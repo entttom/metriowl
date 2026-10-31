@@ -12,7 +12,7 @@ Status: ⬜ offen · 🟡 teilweise (z. B. Ash-Resource generiert, Aktionen/Poli
 |---|---|---|
 | 0 | Inventar (6 Explore-Agenten) → `docs/inventory/*.md`, Matrix unten | ✅ |
 | 1 | Fundament: Projekt, Repo, Schema pro Mandant, alle 127 Ash-Resources + Migrationen + Trigger, Crypto, Passwörter (Argon2id), Session/Auth-Plugs, Policy-Grundgerüst, zentrales HTTP-Modul mit SSRF-Schutz, Layout/Navigation/CSS/PWA/Gettext, Oban-Konfiguration, Health-Endpunkt, Testhilfen | ✅ |
-| 2 | Fachbereiche parallel (Auth, Reviews, Notifications, AI, Intelligence, Insights, Settings, Public) | ⬜ |
+| 2 | Fachbereiche parallel (Auth, Reviews, Notifications, AI, Intelligence, Insights, Settings, Public), zusammengeführt und integriert (Abschnitt Integration) | ✅ |
 | 3 | Integration: Worker-Takte (Scheduler + Oban-Worker ✅), Demo-Seed ✅, Docker/Compose ✅ (`/api/health` 200 verifiziert), Umbenennung → ReviewRelay, README | 🟡 |
 | 4 | Unabhängige Sicherheits- und Paritäts-Reviews, Fixes, Abschlussprüfung | ⬜ |
 
@@ -110,6 +110,13 @@ Status: ⬜ offen · 🟡 teilweise (z. B. Ash-Resource generiert, Aktionen/Poli
 | component | public/manifest.webmanifest + icons | priv/static | ✅ | test/revadra/crypto_test.exs, test/revadra/external_http_test.exs, test/revadra/tenancy_test.exs, test/revadra_web/foundation_web_test.exs |
 | component | PwaRegister.tsx | assets/js/app.js | ✅ | test/revadra/crypto_test.exs, test/revadra/external_http_test.exs, test/revadra/tenancy_test.exs, test/revadra_web/foundation_web_test.exs |
 | component | NetworkStatus.tsx | component + hook | ✅ | test/revadra/crypto_test.exs, test/revadra/external_http_test.exs, test/revadra/tenancy_test.exs, test/revadra_web/foundation_web_test.exs |
+
+**Integration (2026-10-31):** `RevadraWeb.LiveHooks` abonniert für angemeldete Mandanten-Benutzer
+`Revadra.Notifications.Inbox.subscribe/2` und hält das Assign `nav_counts` (`RevadraWeb.NavData.counts/1`) aktuell;
+`Layouts.app/1` und `Layouts.settings/1` reichen es als `nav_counts` an `Nav.tenant_nav` weiter (Badge ohne
+Seitenwechsel). Views, die die Nachricht selbst brauchen, rufen `LiveHooks.forward_notifications_changed/1`.
+`Layouts.settings/1` zeigt die „Zurück zur Einrichtung“-Leiste vor dem Seitenkopf. `NavData` ruft die
+Bereichsfunktionen direkt auf. `Revadra.Settings.TokenCache` läuft unter der Supervision.
 <!-- end:Fundament -->
 
 ### Auth
@@ -242,6 +249,13 @@ Entscheidungen des Auth-Bereichs:
 6. `mix credo --strict` meldet schon im Fundament-Stand zwei Fremddateien (`lib/revadra/notifications/core.ex:9`,
    `lib/revadra/reviews/quality_gate.ex:9`, „More than 3 quotes“).
 
+
+**Integration (2026-10-31):** `Revadra.Auth.Integrations` delegiert an `Revadra.Notifications.Webhooks.save_endpoint/2`,
+`delete_endpoint/2` (benannte Aktionen, Audit `webhook.*` dort) und an `Revadra.Insights.CollaborationChannels`
+(Kanäle, Zuordnung, `collab_test` über `Revadra.Notifications.Collaboration.send_review/2`). Eigene Validierung,
+Verschlüsselung und Audit-Duplikate entfernt. Wünsche: 1 (`RevadraWeb.Plugs.EarlyBodyLimit` vor `Plug.Parsers` +
+Routengrenzen), 2 (`/server/login` bei Revocation), 3 (`RevadraWeb.Plugs.ClientIPSession` legt die Client-IP in die
+Session), 4 und 6 erledigt; 5 (`web:<email>` statt `web:<username>`) ist eine Entscheidung des Fundaments (offen gelassen).
 <!-- end:Auth -->
 
 ### Reviews
@@ -252,7 +266,7 @@ Entscheidungen des Auth-Bereichs:
 |---|---|---|---|---|
 | page | src/app/apps/page.tsx | RevadraWeb.AppsLive.Index | ✅ | test/revadra_web/reviews/reviews_live_test.exs, test/revadra/reviews/workspace_test.exs |
 | page | src/app/connections/page.tsx | RevadraWeb.ConnectionsLive.Index | ✅ | test/revadra_web/reviews/reviews_live_test.exs, test/revadra/reviews/workspace_test.exs |
-| page | src/app/page.tsx | RevadraWeb.DashboardLive | 🟡 | test/revadra_web/reviews/reviews_live_test.exs, test/revadra/reviews/work_queue_test.exs |
+| page | src/app/page.tsx | RevadraWeb.DashboardLive (+ Onboarding-Weiterleitung, SetupCard/SetupStrip, WelcomeCard, Konfigurationshinweise, Backup-Button) | ✅ | test/revadra_web/reviews/reviews_live_test.exs, test/revadra/reviews/work_queue_test.exs |
 | page | src/app/reviews/[id]/handoff/page.tsx | RevadraWeb.ReviewsLive.Handoff | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
 | page | src/app/reviews/[id]/journey/page.tsx | RevadraWeb.ReviewsLive.Journey | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
 | page | src/app/reviews/[id]/page.tsx | RevadraWeb.ReviewsLive.Show | ✅ | test/revadra_web/reviews/reviews_live_test.exs, test/revadra/reviews/workspace_test.exs |
@@ -342,9 +356,17 @@ Entscheidungen des Auth-Bereichs:
 | lib | src/lib/offline-queue-client.ts | assets/js/hooks/reviews.js (OfflineComposer, IndexedDB "revadra-offline") | ✅ | test/revadra_web/reviews/reviews_live_test.exs, test/revadra/reviews/workspace_test.exs |
 | component | OfflineReviewComposer.tsx + offline queue | hook OfflineComposer | ✅ | test/revadra_web/reviews/reviews_live_test.exs, test/revadra/reviews/workspace_test.exs |
 
-**Offen (🟡):** `src/app/page.tsx` – Übersicht ist portiert (Kacheln, „Als Nächstes“, Probleme, App-Zustand, Backup-Hinweis,
-„Reviews abrufen“); es fehlen nur die Teile anderer Bereiche ohne Vertrag: Onboarding-Weiterleitung/SetupCard/SetupStrip,
-WelcomeCard, Konfigurationshinweise und der Backup-Button (siehe Wünsche).
+**Integration (2026-10-31):** Übersicht komplett wie `page.tsx` (einmalige Weiterleitung nach `/onboarding` über
+`Revadra.Onboarding.claim_redirect/3`, `SettingsComponents.setup_card/1`/`setup_strip/1`/`welcome_card/1` + Event
+`welcome_dismiss`, Konfigurationshinweise aus `Revadra.Settings.ConfigStatus.warnings/2`, `backup_button/1` mit
+Step-up); Labels über `Revadra.AI.Labels`; Rückübersetzung/Review-Übersetzung über `Revadra.AI.Drafts.backtranslate_draft/3`
+bzw. `translate_review_to/3` (gespeichert wie `translateReviewTo`); Eskalation immer über `Escalations.create/6`;
+Quality Gate: Brand-Regeln über `Revadra.AI.BrandRules.violations/3`/`context/2`, Kontexttexte aus
+`Revadra.Intelligence.Context.for_app/3` und `Revadra.AI.VocContext.for_review/2`, Review-Text und Kandidat mit
+`Revadra.AI.Privacy.redact_text/2` geschwärzt (wie `redactForAi`); ähnliche Reviews/Antwortbeispiele/Reviewer-Verlauf
+über `Revadra.Intelligence.Analytics.similar_reviews/4`, `Revadra.AI.ResponseMemory.similar_published_responses/4` und
+`Revadra.Insights.Advanced.reviewer_journey/2` (`Revadra.Reviews.Similarity` entfernt). `ReviewsLive.NotFound` heißt
+`NotFoundError`. Alle Wünsche dieses Abschnitts sind erledigt (1: `test_helper.exs` wärmt die Migrationen vor).
 
 **Umsetzung / Abweichungen (Reviews):**
 
@@ -364,9 +386,8 @@ WelcomeCard, Konfigurationshinweise und der Backup-Button (siehe Wünsche).
 * .p8-Upload: die Datei wird im Browser gelesen (≤ 64 KB, `.p8`, Hook `P8File`) und als Schlüsseltext gesendet; der
   Server prüft PEM-Marker und Größe wie bisher (keine LiveView-Uploads, keine Dateien auf dem Server).
 * Support-Link: wird einmalig in der Seite angezeigt statt als eigene no-store-HTML-Antwort (nie in der URL).
-* Ähnliche Reviews, Antwortbeispiele und Reviewer-Verlauf: lokale Ports von `similarReviews`,
-  `similarPublishedResponses`, `reviewerJourney` in `Revadra.Reviews.Similarity` (Intelligence hat dafür keinen
-  Vertrag); Brand-Regeln liest das Quality Gate direkt (nur lesend) aus `Revadra.AI.BrandRule`.
+* Ähnliche Reviews, Antwortbeispiele und Reviewer-Verlauf kommen von den Eigentümern (Intelligence, AI, Insights);
+  Brand-Regeln über `Revadra.AI.BrandRules` (siehe Integration oben).
 * Google-Play-Token-Cache: `:persistent_term` je Mandant+Verbindung mit Fingerprint des verschlüsselten Credentials
   (nur ~1 Schreibzugriff pro Stunde und Verbindung; 401 verwirft den Eintrag).
 * Google-Play-Reviews werden wie in der TS-App nicht an Telegram gemeldet (`notify_new_review` nur für neue
@@ -526,6 +547,12 @@ und `resolve/3`, `Inbox.unread_count/1`, `Delivery.run_tenant/1`, `notify_new_re
    `Revadra.Telegram.Bots.reconcile(enabled_tenant_ids)` alle 10 s (Discovery wie `TELEGRAM_DISCOVERY_MS`).
 4. Optional: eine Elixir-Zeitzonendatenbank (`{:tz, "~> 0.28"}` + `config :elixir, :time_zone_database, Tz.TimeZoneDatabase`)
    würde die DB-Abfrage in `LocalTime` ersetzen; nicht nötig.
+
+**Integration (2026-10-31):** Auth, Insights und Intelligence schreiben Webhooks, Kanäle, Benutzer-Zuordnungen und
+Freigaberegeln nur noch über `Webhooks`, `Collaboration` und `ApprovalPolicies` (benannte Aktionen). Neu:
+`Revadra.Telegram.Debug.send_test/2` (Telegram-Test der Debug-Seite). Wünsche 1 (Live-Badge über `RevadraWeb.LiveHooks`),
+2 und 3 (`Revadra.Workers.Scheduler`/`Processing`/`Delivery`) erledigt; 4 (Zeitzonendatenbank) bleibt optional.
+`NotificationsLive.Index` abonniert nicht mehr selbst, sondern lässt sich die Nachricht vom Hook weiterreichen.
 <!-- end:Notifications -->
 
 ### AI
@@ -636,6 +663,14 @@ hatten in der TS-App keine Tests; die Fälle in `budget_test.exs`/`privacy_test.
 4. `mix credo --strict` meldet drei vorbestehende Hinweise in Stub-Dateien anderer Bereiche
    (`lib/revadra/notifications/core.ex:9`, `lib/revadra/reviews/quality_gate.ex:9`, `lib/revadra/auth/step_up.ex:12`,
    „More than 3 quotes … sigil“); die Eigentümer ersetzen diese Dateien ohnehin.
+
+**Integration (2026-10-31):** neue Verträge `Revadra.AI.Drafts.translate_review_to/3` und `backtranslate_draft/3`
+(gespeicherte Übersetzungen aus `Revadra.AI.Enrichment`, vom Tools-Tab der Reviews genutzt). `Revadra.AI.VocContext`
+liest jetzt auch `shared_known_issues` aus `Intelligence.Context.for_app/3` (verknüpfte Issues fehlten vorher im Prompt).
+Das Quality Gate nutzt `BrandRules.violations/3`/`context/2` und `VocContext.for_review/2`; die Einrichtungsseite
+ruft `Settings.save_openai/2`, die Debug-Seite `OpenAI.test_connection/2` und `transcribe/3`, `/analytics` den
+Kostenbericht `Usage.cost_dashboard/1`. Wünsche: 2 und 4 erledigt; 1 (Detail im `UserError`) und 3 (Index, Schemaänderung)
+sind Entscheidungen des Fundaments.
 <!-- end:AI -->
 
 ### Intelligence
@@ -766,6 +801,15 @@ für zugängliche Apps (`Checks.ChangesetApp`), `product_decisions`/`feedback_li
    Intelligence-Code gibt es keine Credo-Meldungen. `test/revadra/tenancy_test.exs:5` hat ein ungenutztes `require Ash.Query`.
 4. **Routen-Abgleich:** `/insights` steht (laut Auftrag) in `routes/intelligence.ex`; die Insights-Zeile
    `src/app/insights/page.tsx` darf keine zweite Route anlegen.
+
+**Integration (2026-10-31):** `ApprovalRules` schreibt über `Revadra.Notifications.ApprovalPolicies.save/2`/`delete/2`
+(Normalisierung und Audit dort, Kopie entfernt). Store-Status-Tab: „Neu bewerten“/„Jetzt prüfen“/„Zur Kenntnis nehmen“
+rufen `Revadra.Settings.ReleaseGates.evaluate/1`, `ServiceStatus.sync/1`, `ReleaseGates.acknowledge/3` und melden die
+Zähler wie die TS-Route (Test `test/revadra_web/integration/status_tab_test.exs`). `Processing` ist in `run_base/1` und
+`run_periodic/2` geteilt, damit der Durchlauf die Reihenfolge von `processTenantWork` hat (Severity-SLA nach der
+Advanced Intelligence, Feedback-Polls nach den Insights). `similar_reviews/4` liefert zusätzlich
+`published_response_body` (Reviews-Seite „Ähnliche“). Wünsche 1–4 erledigt (Trigger-Fix als Migration
+`20261031150000_fix_incident_reopen_trigger`, der Test-Workaround ist entfernt).
 <!-- end:Intelligence -->
 
 ### Insights
@@ -784,7 +828,7 @@ Testdateien (Kurzform in der Tabelle): `RT` = `test/revadra/insights/regression_
 | page | src/app/analytics/page.tsx | RevadraWeb.InsightsLive.Analytics (`/analytics`, Tabs overview/reports/team, Event `insights_run`) | ✅ | AL |
 | page | src/app/insights/page.tsx | RevadraWeb.InsightsRedirectController (308 → `/analytics?…&tab=reports`, Query bleibt) | ✅ | AL |
 | page | src/app/intelligence/analyst/page.tsx | RevadraWeb.InsightsLive.Analyst (`/intelligence/analyst`) | ✅ | AY |
-| route | src/app/api/intelligence/analyst/route.ts | InsightsLive.Analyst-Events refresh, fact_save, fact_reject, policy_sim, sla_sim, share (share_create/share_revoke) über Revadra.Insights.AnalystActions; collab_save/collab_link/collab_delete als Revadra.Insights.CollaborationChannels | 🟡 | AY, AN, CC – collab_*-Formulare liegen auf `/settings/api` (Auth-Seite, dort verdrahten); collab_test braucht den Sender von Notifications |
+| route | src/app/api/intelligence/analyst/route.ts | InsightsLive.Analyst-Events refresh, fact_save, fact_reject, policy_sim, sla_sim, share (share_create/share_revoke) über Revadra.Insights.AnalystActions; collab_save/collab_link/collab_delete/collab_test über Revadra.Insights.CollaborationChannels (Formulare auf `/settings/api`, `RevadraWeb.SettingsLive.Api` → `Revadra.Auth.Integrations`) | ✅ | AY, AN, CC, test/revadra_web/auth/live_test.exs |
 | route | src/app/api/platform/route.ts (nur `insights_run`) | InsightsLive.Analytics "insights_run" (Admin, Flash, Patch auf `?tab=reports`) | ✅ | AL |
 | lib | src/lib/advanced-intelligence.ts | Revadra.Insights.Advanced | ✅ | RT, PL |
 | lib | src/lib/insight-engine.ts | Revadra.Insights.InsightEngine (inkl. Port von `releaseHealth` für Retrospektiven) | ✅ | RT, PL |
@@ -794,10 +838,10 @@ Testdateien (Kurzform in der Tabelle): `RT` = `test/revadra/insights/regression_
 | lib | src/lib/v7-governance.ts | Revadra.Insights.Governance (ohne processCollaborationNotifications → Notifications) | ✅ | RT, PL |
 | contract | Revadra.Insights.Processing.run_tenant/2 | advanced (10 min) / hourly: InsightEngine.run + Governance.run, Fehler pro Schritt geloggt | ✅ | PL |
 | contract | Revadra.Insights.Analyst | ask/3, search_reviews/4, graph/5 (+ Access.filter_graph_for_actor/2), score_draft_quality/3, draft_quality/3, allowed_app_ids/2 | ✅ | AN, RT |
-| lib | src/lib/analytics.ts (nur `analyticsPageData`) + `aiCostDashboard` (ai-usage.ts) | Revadra.Insights.AnalyticsData (Seitendaten; `detect_trends` kommt aus Revadra.Intelligence.Analytics) | ✅ | AL |
-| lib | src/lib/intel-i18n.ts (Anzeige in Insights-Seiten) | Revadra.Insights.IntelText (Kopie, siehe Hinweise) | ✅ | RT, AN |
-| lib | src/lib/text-stopwords.ts (Tokenizer der Jobs) | Revadra.Insights.Text (Kopie, siehe Hinweise) | ✅ | RT |
-| lib | src/lib/evidence-sharing.ts (create/revoke) | Revadra.Insights.EvidenceShares (über Resource Revadra.Public.EvidenceShareLink) | ✅ | AY |
+| lib | src/lib/analytics.ts (nur `analyticsPageData`) + `aiCostDashboard` (ai-usage.ts) | `Revadra.Intelligence.Analytics.page_data/4`, `detect_trends/1` und `Revadra.AI.Usage.cost_dashboard/1`; Revadra.Insights.AnalyticsData nur noch für seitenspezifische Aggregate (Wochenschnitte, offene Incidents, behobene Known Issues) | ✅ | AL |
+| lib | src/lib/intel-i18n.ts (Anzeige in Insights-Seiten) | RevadraWeb.IntelI18n (Intelligence; Kopie `IntelText` entfernt) | ✅ | RT, AN |
+| lib | src/lib/text-stopwords.ts (Tokenizer der Jobs) | Revadra.Insights.Text (Tokenizer der Jobs) mit der Stoppwortliste aus Revadra.Intelligence.Stopwords | ✅ | RT |
+| lib | src/lib/evidence-sharing.ts (create/revoke) | Revadra.Insights.EvidenceShares → Revadra.Public.EvidenceSharing.create_share/2, revoke_shares/2, share_url/2 | ✅ | AY, test/revadra_web/public/evidence_share_test.exs |
 | table | insight_reports | Revadra.Insights.InsightReport | ✅ | PO, RT, PL |
 | table | review_insights | Revadra.Insights.ReviewInsight | ✅ | PO, PL |
 | table | incident_intelligence | Revadra.Insights.IncidentIntelligence | ✅ | PL, RT |
@@ -846,13 +890,15 @@ Testdateien (Kurzform in der Tabelle): `RT` = `test/revadra/insights/regression_
 * **KI**: `Revadra.AI.OpenAI.respond/4` mit Operation `review_query_plan` (400 Tokens) bzw. `product_analyst` (1400 Tokens, Payload ≤100k Zeichen).
   Datenschutz-Redaktion (Frage, Review-Texte) wird von `respond/4` erwartet („budget and privacy“); ohne KI greift der Regex-Plan bzw. die
   deterministische, lokalisierte Fallback-Antwort. Tests tauschen den Client per `Application.put_env(:revadra, :insights_ai, Fake)`.
-* **Kopien fremder Logik** (bis zur Integration, Phase 3 zusammenführen): `IntelText` = `intel-i18n.ts`, `Text` = Stopwörter/Tokenizer,
-  `AnalyticsData` = `analyticsPageData`/`aiCostDashboard`, `InsightEngine.release_health/1` = `releaseHealth`. Die Originale gehören
-  Intelligence bzw. AI; in diesem Worktree gab es dafür keine Stubs.
+* **Integration (2026-10-31):** die Kopien fremder Logik sind entfernt – `RevadraWeb.IntelI18n` statt `IntelText`, Stoppwörter aus
+  `Revadra.Intelligence.Stopwords`, Seitendaten aus `Revadra.Intelligence.Analytics.page_data/4`, KI-Kosten aus
+  `Revadra.AI.Usage.cost_dashboard/1`, Release-Retrospektiven über `Revadra.Intelligence.ProductIntelligence.release_health/2`.
+  `CollaborationChannels` schreibt über `Revadra.Notifications.Collaboration` (benannte Aktionen, Validierung/Verschlüsselung dort) und
+  auditiert nur `collaboration.channel_saved`; `send_test/2` (= `collab_test`) nutzt `Collaboration.send_review/2`. Share-Links entstehen
+  über `Revadra.Public.EvidenceSharing` (eine Argon2id-Implementierung, öffentliche Basis-URL, Rate-Limit-Reset beim Widerruf).
 * **Abstimmung mit anderen Bereichen**:
-  Public – Share-Link-Passwörter werden als Argon2id-Hash in `password_hash` gespeichert (`password_salt` = nil, Vorgabe „nur Argon2id“);
-  der Resolver muss `Argon2.verify_pass/2` nutzen. Falls Public eigene Aktionen auf `EvidenceShareLink` anlegt, ruft
-  `Revadra.Insights.EvidenceShares` diese statt `:create`/`:update` auf.
+  Public – Share-Links werden über `Revadra.Public.EvidenceSharing` erzeugt (Argon2id in `password_hash`, `password_salt` = nil);
+  der Analyst-Test prüft, dass der öffentliche Resolver den Link mit Passwort annimmt.
   Auth (`/settings/api`) – die collab_*-Events rufen `Revadra.Insights.CollaborationChannels.save/2`, `delete/2`, `link_user/4`
   (Validierung, Verschlüsselung, Audit `collaboration.channel_saved` wie TS). Notifications – `processCollaborationNotifications` und der
   Sender für collab_test gehören dorthin. Intelligence – `applySeveritySla` läuft in deren Processing; `detect_trends/1` wird für den
@@ -870,6 +916,9 @@ Testdateien (Kurzform in der Tabelle): `RT` = `test/revadra/insights/regression_
    `board_packs_unique (app_id, period_start, period_end)`, `knowledge_facts_source_unique (app_id, fact_key, source_type, source_id)`.
    Grund: Postgres behandelt NULL dort (wie SQLite) als verschieden, `ON CONFLICT` greift für NULL-Werte nie.
 3. Integration: Takt für `Revadra.Insights.Processing.run_tenant/2` mit `clocks[:advanced]` (alle 10 min) und `clocks[:hourly]` (stündlich).
+
+**Integration – Wünsche:** 1 und 3 erledigt; 2 (`NULLS NOT DISTINCT`) ist eine Schemaänderung und bleibt eine Entscheidung
+des Fundaments (der Code ist NULL-sicher).
 <!-- end:Insights -->
 
 ### Settings
@@ -1009,6 +1058,14 @@ Support-Integration bearbeiten/leeren/Löschsperre, Onboarding komplett inkl. re
 7. Dashboard (Reviews): `SettingsComponents.setup_card/1` bzw. `setup_strip/1` und `welcome_card/1` einbinden; das Event
    `welcome_dismiss` mit `Revadra.Onboarding.dismiss_welcome(tenant_id, user_id)` behandeln und die einmalige Weiterleitung
    mit `Revadra.Onboarding.claim_redirect/3`.
+
+**Integration (2026-10-31):** `Revadra.Settings.Contracts` ruft für alle Schlüssel die echten Funktionen der Bereiche auf
+(App-Store-Test, OpenAI-Test/Transkription, Telegram-Test, SMTP-Testmail, Verbindungen anlegen/synchronisieren,
+Google Play, Android-App, OpenAI-Einstellungen, Telemetrie) und passt nur die Rückgabeform an; `:not_implemented` und
+„Diese Funktion ist … noch nicht verfügbar“ sind entfernt (Entscheidung 6 ist damit überholt). Die Testmail der
+Debug-Seite zeigt dieselben Meldungen wie die Zustellungsseite; die Onboarding-Formulare zeigen die Erfolgsmeldung des
+Eigentümers. Telemetrie speichern schreibt das Audit nur noch einmal (in `Revadra.Public.Telemetry`). Wünsche 1–7 erledigt
+(3: Leiste im Layout, 4: `TokenCache` unter Supervision, 5: siehe oben, 7: Dashboard).
 <!-- end:Settings -->
 
 ### Public
@@ -1085,36 +1142,65 @@ Hinweise zur Umsetzung:
 5. `mix credo --strict` meldet in den Vertrags-Stubs `lib/revadra/notifications/core.ex:9`,
    `lib/revadra/reviews/quality_gate.ex:9` und `lib/revadra/auth/step_up.ex:12` „More than 3 quotes in string literal“
    (Stand Fundament-Commit 0b563da; nicht im Public-Bereich behebbar).
+
+**Integration (2026-10-31):** Der echte `Reviews.QualityGate` warnt ohne OpenAI (`semantic_check_unavailable`, wie
+`runQualityGate`) – die v1-Tests für 201/502 setzen deshalb ein bestehendes Gate-Fake, ein neuer Test prüft das 409 des
+echten Gates. Notizen und Antworten suchen den Review ohne App-Filter der Leserechte (`Public.API.find_review/2`,
+`find_app/2`) und antworten wie die TS-Routen mit 403 statt 404 für Reviews fremder Apps. Evidence-Share-Links von der
+Analyst-Seite entstehen über `EvidenceSharing.create_share/2`. Wünsche 1–4 hat das Fundament umgesetzt
+(`fetch_session` im Session-Plug, `LenientJSON`, `/sw.js` no-cache, `EarlyBodyLimit`), 5 erledigt.
 <!-- end:Public -->
 
 ### Integration
 
 <!-- section:Integration – nur der zuständige Bereich bearbeitet diesen Abschnitt -->
 
+Tests: **SCH** `test/revadra/workers/scheduler_test.exs` · **ND** `test/revadra/notifications/delivery_test.exs` ·
+**TP** `test/revadra/telegram/poller_test.exs` · **AP** `test/revadra/ai/processing_test.exs` ·
+**IA** `test/revadra/intelligence/automation_test.exs` · **IPL** `test/revadra/insights/pipelines_test.exs` ·
+**SI** `test/revadra/settings/integrations_test.exs` · **ST** `test/revadra/reviews/stores_test.exs` ·
+**INT** `test/revadra_web/integration/*.exs`
+
 | Art | TS-Quelle | Elixir-Ziel | Status | Tests |
 |---|---|---|---|---|
-| worker | reconcileTenants | Revadra.Workers.TenantReconciler (GenServer) | ⬜ |  |
-| worker | tenantStillEnabled guard | check in every job perform/1 | ⬜ |  |
-| worker | runDelivery | Revadra.Workers.Delivery (per tenant, 15s) | ⬜ |  |
-| worker | delivery: new review / SLA / draft-ready notifications | Delivery step 1 | ⬜ |  |
-| worker | delivery: processWebhookEventBridge | Delivery step 2 | ⬜ |  |
-| worker | delivery: emails, push, telegram notifications | Delivery step 3 | ⬜ |  |
-| worker | delivery: processDailyDigests | Delivery step 4 | ⬜ |  |
-| worker | delivery: processWebhookDeliveries(25) | Delivery step 5 (last) | ⬜ |  |
-| worker | runProcessing | Revadra.Workers.Processing (per tenant, 60s) | ⬜ |  |
-| worker | pollAllReviews + pollAllGooglePlayReviews + mapReviewVersions | Revadra.Workers.StorePoll | ⬜ |  |
-| worker | syncAllReleaseNotes | Revadra.Workers.ReleaseNotesSync | ⬜ |  |
-| worker | processReviewEnrichment(8), processAutomaticReviewClassifications | Processing steps | ⬜ |  |
-| worker | applyTriageRules, detectProductIncidents, detectFeatureRequests, processTrendAlerts | Processing steps | ⬜ |  |
-| worker | syncGithubIssueStates, syncFeatureRequestGithubStates | Processing steps | ⬜ |  |
-| worker | processFollowupCampaigns(5), processDraftBacktranslations(5) | Processing steps | ⬜ |  |
-| worker | syncSupportTickets(20) → runExtensionAutomation | SupportTicketSync + ExtensionAutomation | ⬜ |  |
-| worker | processStyleLearning(40) | StyleLearning | ⬜ |  |
-| worker | runAdvancedIntelligence + applySeveritySla | AdvancedIntelligence | ⬜ |  |
-| worker | runScheduledInsights + runV7Governance | InsightRun | ⬜ |  |
-| worker | pollAllCompetitors + pollAllFeedbackSources | ExternalFeedbackPoll | ⬜ |  |
-| worker | processCollaborationNotifications(20) | CollaborationNotify | ⬜ |  |
-| worker | runScheduledRestoreDrill | RestoreCheck | ⬜ |  |
-| worker | ensureTelegramLoops | Revadra.Telegram.BotSupervisor | ⬜ |  |
-| worker | runTelegramLoop | Revadra.Telegram.Poller | ⬜ |  |
+| worker | reconcileTenants | Revadra.Workers.Scheduler (liest die aktiven Mandanten bei jedem Tick) | ✅ | SCH |
+| worker | tenantStillEnabled guard | Revadra.Workers.TenantJob.with_enabled_tenant/2 in jedem perform/1 (`{:cancel, :tenant_disabled}`) | ✅ | SCH |
+| worker | runDelivery | Revadra.Workers.Delivery → Revadra.Notifications.Delivery.run_tenant/1 (15 s, Queue `delivery`) | ✅ | SCH, ND |
+| worker | delivery: new review / SLA / draft-ready notifications | Delivery-Schritte `new_reviews`, `sla`, `drafts` | ✅ | ND |
+| worker | delivery: processWebhookEventBridge | Delivery-Schritt `bridge` (Webhooks.process_bridge/1) | ✅ | ND, test/revadra/notifications/webhooks_test.exs |
+| worker | delivery: emails, push, telegram notifications | Delivery-Schritte `email`, `push`, `telegram` | ✅ | ND |
+| worker | delivery: processDailyDigests | Delivery-Schritt `digests` | ✅ | ND |
+| worker | delivery: processWebhookDeliveries(25) | Delivery-Schritt `webhooks` (zuletzt) | ✅ | ND |
+| worker | runProcessing | Revadra.Workers.Processing.run/2 (60 s, Queue `processing`, Reihenfolge wie processTenantWork) | ✅ | SCH |
+| worker | pollAllReviews + pollAllGooglePlayReviews + mapReviewVersions | Revadra.Workers.StorePoll → Revadra.Reviews.Poller.poll_tenant/2 | ✅ | SCH, ST |
+| worker | syncAllReleaseNotes | StorePoll mit Takt `release_notes` (6 h) → Poller.sync_release_notes/1 | ✅ | ST |
+| worker | processReviewEnrichment(8), processAutomaticReviewClassifications | Revadra.AI.Processing.run_tenant/2 | ✅ | AP |
+| worker | applyTriageRules, detectProductIncidents, detectFeatureRequests, processTrendAlerts | Intelligence.Processing.run_base/1 + Notifications.Delivery.run_trend_alerts/1 | ✅ | IA, test/revadra/notifications/workflow_test.exs |
+| worker | syncGithubIssueStates, syncFeatureRequestGithubStates | Intelligence.Processing.run_base/1 | ✅ | IA, test/revadra/intelligence/product_intelligence_test.exs |
+| worker | processFollowupCampaigns(5), processDraftBacktranslations(5) | Intelligence.Processing.run_base/1, AI.Processing.run_tenant/2 | ✅ | IA, AP |
+| worker | syncSupportTickets(20) → runExtensionAutomation | Revadra.Settings.Processing.run_tenant/2 | ✅ | SI |
+| worker | processStyleLearning(40) | AI.Processing.run_tenant/2 mit Takt `style_learning` (10 min) | ✅ | AP |
+| worker | runAdvancedIntelligence + applySeveritySla | Insights.Processing (Takt `advanced`) → Intelligence.Processing.run_periodic/2 | ✅ | IPL, IA |
+| worker | runScheduledInsights + runV7Governance | Insights.Processing (Takt `hourly`) | ✅ | IPL |
+| worker | pollAllCompetitors + pollAllFeedbackSources | Intelligence.Processing.run_periodic/2 (Takt `hourly`) | ✅ | IA |
+| worker | processCollaborationNotifications(20) | Notifications.Delivery.run_collaboration/1 (Takt `collaboration`, 5 min) | ✅ | test/revadra/notifications/collaboration_test.exs |
+| worker | runScheduledRestoreDrill | Settings.Processing (Takt `restore_check`) | ✅ | SI, test/revadra/settings/backups_test.exs |
+| worker | ensureTelegramLoops | Revadra.Telegram.Bots.reconcile/1 (alle 10 s, DynamicSupervisor `Revadra.Telegram.BotSupervisor`) | ✅ | TP |
+| worker | runTelegramLoop | Revadra.Telegram.Poller | ✅ | TP |
+| integration | Bereichsübergreifende Verträge | siehe „Integration“-Notizen in jedem Abschnitt | ✅ | INT, alle Bereichstests |
+
+**Integration (2026-10-31) – Zusammenfassung**
+
+* Schreibzugriffe auf Notifications-Ressourcen nur über deren benannte Aktionen (`:save`/`:edit`/`:remove`/`:link`);
+  die generischen `create`/`update` bleiben dem System-Actor vorbehalten.
+* Keine Stub-Aufrufe mehr: alle dynamisch aufgerufenen Verträge (`Reviews.Deps`, `Public.Contracts`,
+  `Notifications.Ext`, `Intelligence.Util.contract/1`, `Settings.Contracts`) zeigen auf existierende Funktionen; die
+  Dispatch-Module bleiben als Test-Nahtstellen. `grep -rn not_implemented lib` ist leer.
+* Kopien fremder Logik entfernt: `Reviews.Similarity`, `Insights.IntelText`, Stoppwortliste in `Insights.Text`,
+  `Insights.AnalyticsData.page_data/ai_cost`, `InsightEngine.release_health`, `Intelligence.StatusSources.acknowledge_gate`,
+  Validierungs-/Verschlüsselungskopien in `Auth.Integrations`, `Insights.CollaborationChannels`,
+  `Intelligence.ApprovalRules`, `Reviews.Labels`, Share-Link-Erzeugung in `Insights.EvidenceShares`.
+* Offene Entscheidungen des Fundaments: Auth 5 (Audit-Actor `web:<email>`), AI 1 (`UserError`-Detail) und 3 (Index),
+  Insights 2 (`NULLS NOT DISTINCT`), Notifications 4 (Zeitzonendatenbank, optional); Phase 3 (Umbenennung, README) und
+  Phase 4 stehen noch aus.
 <!-- end:Integration -->
