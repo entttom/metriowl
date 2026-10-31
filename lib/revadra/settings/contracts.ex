@@ -21,6 +21,7 @@ defmodule Revadra.Settings.Contracts do
   | `:google_connection_save` | `Revadra.Reviews.GooglePlay.save_connection(tenant_id, actor, params)` | `{:ok, connection}` |
   | `:android_app_create` | `Revadra.Reviews.Apps.create_android(tenant_id, actor, params)` | `{:ok, app}` |
   | `:openai_save` | `Revadra.AI.Settings.save(tenant_id, actor, params)` | `{:ok, settings}` |
+  | `:telemetry_save` | `Revadra.Public.Telemetry.save_integration(tenant_id, actor, params)` | `{:ok, %{id, ingest_secret}}` |
   """
 
   @defaults %{
@@ -33,7 +34,8 @@ defmodule Revadra.Settings.Contracts do
     connection_sync: {Revadra.Reviews.Connections, :sync_apps},
     google_connection_save: {Revadra.Reviews.GooglePlay, :save_connection},
     android_app_create: {Revadra.Reviews.Apps, :create_android},
-    openai_save: {Revadra.AI.Settings, :save}
+    openai_save: {Revadra.AI.Settings, :save},
+    telemetry_save: {Revadra.Public.Telemetry, :save_integration}
   }
 
   @doc "Calls the contract `key` with `args`; `{:error, :not_implemented}` when the function does not exist."
@@ -46,13 +48,38 @@ defmodule Revadra.Settings.Contracts do
   end
 
   @doc "Review poll of the tenant (`Revadra.Reviews.Poller.poll_tenant/2`)."
-  def poll(tenant_id), do: Revadra.Reviews.Poller.poll_tenant(tenant_id, manual: true)
+  def poll(tenant_id), do: dynamic(Revadra.Reviews.Poller, :poll_tenant, [tenant_id, [manual: true]])
 
   @doc "Release-notes sync (`Revadra.Reviews.Poller.sync_release_notes/1`)."
-  def release_sync(tenant_id), do: Revadra.Reviews.Poller.sync_release_notes(tenant_id)
+  def release_sync(tenant_id), do: dynamic(Revadra.Reviews.Poller, :sync_release_notes, [tenant_id])
 
   @doc "Insights and reports recalculation (`Revadra.Insights.Processing.run_tenant/2` with every step due)."
-  def insights_run(tenant_id), do: Revadra.Insights.Processing.run_tenant(tenant_id, %{force: true})
+  def insights_run(tenant_id), do: dynamic(Revadra.Insights.Processing, :run_tenant, [tenant_id, %{force: true}])
+
+  @doc "Telemetry sync (`Revadra.Public.Handoffs.sync_telemetry/1`)."
+  def telemetry_sync(tenant_id), do: dynamic(Revadra.Public.Handoffs, :sync_telemetry, [tenant_id])
+
+  @doc "Whether the session of `actor` is inside its step-up window (`Revadra.Auth.StepUp.active?/1`)."
+  def step_up_active?(actor), do: dynamic(Revadra.Auth.StepUp, :active?, [actor]) == true
+
+  @doc "Inline step-up (`Revadra.Auth.StepUp.verify/3`): `:ok` or `{:error, term}`."
+  def step_up_verify(actor, params, client_ip) do
+    case dynamic(Revadra.Auth.StepUp, :verify, [actor, params, client_ip]) do
+      :ok -> :ok
+      {:error, _} = error -> error
+      _ -> {:error, :step_up_failed}
+    end
+  end
+
+  # Contracts of other areas are stubs in this worktree; calling them through apply/3 keeps the compiler from
+  # specialising on the stub return values (the owning area replaces the bodies).
+  # Tests may redirect a documented contract with `%{{module, function} => {test_module, test_function}}`.
+  defp dynamic(module, function, args) do
+    {module, function} =
+      Map.get(Application.get_env(:revadra, __MODULE__, %{}), {module, function}, {module, function})
+
+    apply(module, function, args)
+  end
 
   @doc "User-facing text for `{:error, :not_implemented}`."
   def not_available,

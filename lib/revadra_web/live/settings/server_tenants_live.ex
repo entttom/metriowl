@@ -1,0 +1,452 @@
+defmodule RevadraWeb.ServerLive.Tenants do
+  @moduledoc """
+  Server tenants page (port of `src/app/server/tenants/page.tsx` and the create/toggle routes): list, create
+  (`Revadra.Tenants.create/2`), enable/disable (`Revadra.Tenants.set_enabled/3`), the 24 h hand-off panel for a
+  freshly created tenant (`?created=<id>`), the welcome checklist after setup (`?welcome=1`) and the passkey/2FA nudge.
+  """
+  use RevadraWeb, :live_view
+
+  require Ash.Query
+  import RevadraWeb.SettingsComponents, only: [copy_button: 1, focus_link: 1]
+  alias Revadra.Control.{ControlAuditLog, ServerWebauthnCredential}
+  alias RevadraWeb.Feedback
+
+  @reserved ~w(server admin api setup login help share health www)
+  @handoff_max_age_ms 24 * 60 * 60 * 1000
+
+  @impl true
+  def mount(_params, _session, socket) do
+    {:ok, assign(socket, page_title: dgettext("settings", "Tenants"), origin: nil)}
+  end
+
+  @impl true
+  def handle_params(params, url, socket) do
+    uri = URI.parse(url)
+    origin = Revadra.Env.app_env("BASE_URL") || "#{uri.scheme}://#{uri.authority}"
+
+    {:noreply,
+     socket
+     |> assign(origin: String.trim_trailing(origin, "/"), welcome: params["welcome"] == "1", created_id: params["created"])
+     |> load()}
+  end
+
+  defp load(socket) do
+    admin = socket.assigns.current_server_admin
+    tenants = Revadra.Tenants.list(true)
+    handoff = handoff(socket.assigns.created_id, socket.assigns.origin)
+
+    secured =
+      admin.totp_enabled or
+        ServerWebauthnCredential
+        |> Ash.Query.filter(server_admin_id == ^admin.id)
+        |> Ash.exists?(actor: Revadra.Actor.system())
+
+    assign(socket,
+      tenants: tenants,
+      handoff: handoff,
+      secured: secured,
+      show_welcome: is_nil(handoff) and (tenants == [] or socket.assigns.welcome),
+      admin: admin
+    )
+  end
+
+  defp handoff(nil, _origin), do: nil
+
+  defp handoff(id, origin) do
+    with {:ok, %{} = tenant} <- Revadra.Tenants.get(id),
+         true <- DateTime.diff(DateTime.utc_now(), tenant.created_at, :millisecond) < @handoff_max_age_ms do
+      %{tenant: tenant, email: initial_admin_email(tenant.id), login_url: origin <> "/login"}
+    else
+      _ -> nil
+    end
+  rescue
+    _ -> nil
+  end
+
+  defp initial_admin_email(tenant_id) do
+    ControlAuditLog
+    |> Ash.Query.filter(action == "tenant.created" and tenant_id == ^tenant_id)
+    |> Ash.Query.sort(created_at: :desc)
+    |> Ash.Query.limit(1)
+    |> Ash.read_one!(actor: Revadra.Actor.system())
+    |> case do
+      %{detail: detail} when is_binary(detail) ->
+        case Jason.decode(detail) do
+          {:ok, %{"initialAdminEmail" => email}} when is_binary(email) and email != "" -> email
+          _ -> nil
+        end
+
+      _ ->
+        nil
+    end
+  end
+
+  @impl true
+  def handle_event("create", params, socket) do
+    attrs = %{
+      name: params["name"],
+      slug: params["slug"],
+      admin_display_name: params["adminDisplayName"] || "Administrator",
+      admin_email: params["adminEmail"],
+      admin_password: params["adminPassword"],
+      admin_password_confirm: params["adminPasswordConfirm"] || ""
+    }
+
+    case Revadra.Tenants.create(attrs, server_admin_id: socket.assigns.current_server_admin.id) do
+      {:ok, %{tenant: tenant}} ->
+        {:noreply, push_patch(socket, to: "/server/tenants?created=#{URI.encode_www_form(tenant.id)}")}
+
+      {:error, %Revadra.UserError{} = error} ->
+        {:noreply, put_flash(socket, :error, with_detail(error, socket.assigns.locale))}
+    end
+  rescue
+    error ->
+      require Logger
+      Logger.error("[server] tenant creation failed: #{Exception.message(error)}")
+      {:noreply, Feedback.put_error(socket, error)}
+  end
+
+  def handle_event("toggle", %{"id" => id, "enabled" => enabled}, socket) do
+    enabled = enabled == "1"
+
+    case Revadra.Tenants.get(id) do
+      {:ok, %{} = tenant} ->
+        {:ok, _} = Revadra.Tenants.set_enabled(tenant, enabled, server_admin_id: socket.assigns.current_server_admin.id)
+
+        message =
+          if enabled,
+            do: {"Mandant „#{tenant.name}“ wurde aktiviert.", "Tenant “#{tenant.name}” was enabled."},
+            else:
+              {"Mandant „#{tenant.name}“ wurde deaktiviert. Offene Datenbankverbindungen und ORM-Caches wurden geschlossen.",
+               "Tenant “#{tenant.name}” was disabled. Open database connections and ORM caches were closed."}
+
+        {:noreply, socket |> Feedback.put_success(message) |> load()}
+
+      _ ->
+        {:noreply, Feedback.put_error_text(socket, {"Mandant wurde nicht gefunden.", "Tenant was not found."})}
+    end
+  end
+
+  # Detail lines of the Node.js route for the two errors that need an explanation.
+  defp with_detail(%Revadra.UserError{en: "The tenant slug is invalid."} = error, locale),
+    do: %{
+      message: Revadra.UserError.localized(error, locale),
+      detail:
+        RevadraWeb.I18n.tr(
+          locale,
+          "Erlaubt sind 2–50 Kleinbuchstaben, Zahlen und Bindestriche; Anfang und Ende müssen alphanumerisch sein.",
+          "Allowed are 2–50 lowercase letters, digits and hyphens; it must start and end with a letter or digit."
+        )
+    }
+
+  defp with_detail(%Revadra.UserError{en: "This email address is already in use."} = error, locale),
+    do: %{
+      message: Revadra.UserError.localized(error, locale),
+      detail:
+        RevadraWeb.I18n.tr(
+          locale,
+          "Eine E-Mail-Adresse kann serverweit nur einem einzigen Benutzer zugeordnet sein.",
+          "An email address can only be assigned to a single user across the server."
+        )
+    }
+
+  defp with_detail(error, locale), do: Revadra.UserError.localized(error, locale)
+
+  defp handoff_text(nil), do: ""
+
+  defp handoff_text(handoff) do
+    [
+      dgettext("settings", "Revadra – access to the “%{name}” workspace", name: handoff.tenant.name),
+      "#{dgettext("settings", "Sign in")}: #{handoff.login_url}",
+      handoff.email && "#{dgettext("settings", "Email address")}: #{handoff.email}",
+      dgettext("settings", "Password: shared with you separately."),
+      dgettext("settings", "Revadra guides you through the setup when you first sign in.")
+    ]
+    |> Enum.filter(& &1)
+    |> Enum.join("\n")
+  end
+
+  @impl true
+  def render(assigns) do
+    assigns = assign(assigns, reserved: Enum.join(@reserved, ", "), handoff_text: handoff_text(assigns.handoff))
+
+    ~H"""
+    <Layouts.server
+      flash={@flash}
+      current_actor={@current_actor}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+      main_class="admMain"
+    >
+      <div class="admContent admSingle">
+        <.page_header
+          class="admPageHeader"
+          eyebrow={dgettext("settings", "Server administration")}
+          title={dgettext("settings", "Tenants")}
+          description={
+            dgettext("settings", "Each tenant is a separate workspace with its own database, users and integrations.")
+          }
+        >
+          <:actions :if={!@show_welcome}>
+            <.focus_link id="create-tenant-top" class="button" href="#new-tenant" focus_selector="#new-tenant input[name=name]">
+              {dgettext("settings", "Create tenant")}
+            </.focus_link>
+          </:actions>
+        </.page_header>
+
+        <section :if={@handoff} class="card onbHandoff" id="created" aria-labelledby="handoff-title" phx-hook="HashFocus" data-selector="#handoff-title" data-always="1">
+          <div class="onbHandoffHead">
+            <span class="onbSuccessMark" aria-hidden="true"><.icon name="check" size={18} /></span>
+            <div>
+              <h2 id="handoff-title" tabindex="-1">{dgettext("settings", "“%{name}” is ready", name: @handoff.tenant.name)}</h2>
+              <p>
+                {dgettext(
+                  "settings",
+                  "Pass these sign-in details on to the administrator. On first sign-in, Revadra guides them through the setup step by step."
+                )}
+              </p>
+            </div>
+          </div>
+          <dl class="onbFacts">
+            <div>
+              <dt>{dgettext("settings", "Sign-in URL")}</dt>
+              <dd>
+                <code class="onbCode">{@handoff.login_url}</code>
+                <.copy_button
+                  id="copy-login-url"
+                  text={@handoff.login_url}
+                  label={dgettext("settings", "Copy")}
+                  copied_label={dgettext("settings", "Copied")}
+                  failed_label={dgettext("settings", "Copy failed – please select the text manually.")}
+                  class="button ghost sm"
+                />
+              </dd>
+            </div>
+            <div :if={@handoff.email}>
+              <dt>{dgettext("settings", "Email address")}</dt>
+              <dd>
+                <code class="onbCode">{@handoff.email}</code>
+                <.copy_button
+                  id="copy-admin-email"
+                  text={@handoff.email}
+                  label={dgettext("settings", "Copy")}
+                  copied_label={dgettext("settings", "Copied")}
+                  failed_label={dgettext("settings", "Copy failed – please select the text manually.")}
+                  class="button ghost sm"
+                />
+              </dd>
+            </div>
+            <div>
+              <dt>{dgettext("settings", "Password")}</dt>
+              <dd>
+                <span class="onbMuted">
+                  {dgettext(
+                    "settings",
+                    "The password you just set. For security reasons it is not shown again – share it separately through a secure channel."
+                  )}
+                </span>
+              </dd>
+            </div>
+          </dl>
+          <div class="onbHandoffFoot">
+            <.copy_button
+              id="copy-handoff"
+              text={@handoff_text}
+              label={dgettext("settings", "Copy sign-in details (without password)")}
+              copied_label={dgettext("settings", "Sign-in details copied")}
+              failed_label={dgettext("settings", "Copy failed – please select the text manually.")}
+              class="button"
+            />
+            <.focus_link id="create-another" class="button secondary" href="#new-tenant" focus_selector="#new-tenant input[name=name]">
+              {dgettext("settings", "Create another tenant")}
+            </.focus_link>
+            <.link class="button ghost onbPushRight" patch="/server/tenants">{dgettext("settings", "Done")}</.link>
+          </div>
+        </section>
+
+        <section :if={@show_welcome} class="card onbHero" aria-labelledby="server-welcome-title">
+          <div class="onbHeroText">
+            <span class="admEyebrow">{dgettext("settings", "Welcome")}</span>
+            <h2 id="server-welcome-title">
+              {dgettext("settings", "Your server is set up, %{name}.", name: @admin.display_name)}
+            </h2>
+            <p>
+              {dgettext(
+                "settings",
+                "A tenant is an isolated workspace – e.g. per company or team – with its own database, users, store connections and integrations. Here you only manage tenants; their teams work on the reviews."
+              )}
+            </p>
+          </div>
+          <ol class="onbMini">
+            <li class="isDone">
+              <span class="onbMiniMark" aria-hidden="true"><.icon name="check" size={12} /></span>
+              <span>
+                <strong>{dgettext("settings", "Server administrator created")}</strong>
+                <small>{dgettext("settings", "Done")}</small>
+              </span>
+            </li>
+            <li class="isNext">
+              <span class="onbMiniMark" aria-hidden="true">2</span>
+              <span>
+                <strong>{dgettext("settings", "Create the first tenant")}</strong>
+                <small>{dgettext("settings", "Name, slug and first administrator")}</small>
+              </span>
+            </li>
+            <li>
+              <span class="onbMiniMark" aria-hidden="true">3</span>
+              <span>
+                <strong>{dgettext("settings", "Hand over access")}</strong>
+                <small>{dgettext("settings", "The administrator is guided through setup on first sign-in")}</small>
+              </span>
+            </li>
+          </ol>
+          <div class="onbHeroActions">
+            <.focus_link id="create-first" class="button" href="#new-tenant" focus_selector="#new-tenant input[name=name]">
+              {dgettext("settings", "Create the first tenant")}<.icon name="arrowRight" />
+            </.focus_link>
+            <.link :if={!@secured} class="button secondary" navigate="/server/security">
+              <.icon name="security" />{dgettext("settings", "Enable 2FA")}<span class="badge accent">{dgettext("settings", "Recommended")}</span>
+            </.link>
+          </div>
+        </section>
+
+        <div :if={!@secured and !@show_welcome} class="notice info onbNotice" role="note">
+          <.icon name="security" />
+          <p>
+            <strong>{dgettext("settings", "Recommended:")}</strong>
+            {dgettext(
+              "settings",
+              "Protect the server administrator account with two-factor authentication or a passkey."
+            )}
+          </p>
+          <.link class="button secondary sm" navigate="/server/security">{dgettext("settings", "Secure account")}</.link>
+        </div>
+
+        <.adm_section id="all-tenants" flush title={dgettext("settings", "All tenants")}>
+          <:status><.status_pill tone="info">{length(@tenants)}</.status_pill></:status>
+          <ul :if={@tenants != []} class="admList">
+            <li :for={tenant <- @tenants} class="admRow" id={"tenant-#{tenant.id}"}>
+              <div class="admRowMain">
+                <span class="admRowTitle">
+                  {tenant.name}
+                  <.status_pill :if={tenant.enabled} tone="good">{dgettext("settings", "Active")}</.status_pill>
+                  <.status_pill :if={!tenant.enabled} tone="warn">{dgettext("settings", "Disabled")}</.status_pill>
+                </span>
+                <span class="admRowMeta">
+                  <span class="admMono">{tenant.slug}</span>
+                  · {dgettext("settings", "Created")} {RevadraWeb.Format.date(tenant.created_at, @locale)}
+                </span>
+              </div>
+              <div class="admRowActions">
+                <button
+                  :if={tenant.enabled}
+                  class="button danger"
+                  type="button"
+                  phx-click="toggle"
+                  phx-value-id={tenant.id}
+                  phx-value-enabled="0"
+                  data-confirm={
+                    dgettext(
+                      "settings",
+                      "Disable tenant “%{name}”? Users will no longer be able to sign in and background jobs stop.",
+                      name: tenant.name
+                    )
+                  }
+                >
+                  {dgettext("settings", "Disable")}
+                </button>
+                <button
+                  :if={!tenant.enabled}
+                  class="button secondary"
+                  type="button"
+                  phx-click="toggle"
+                  phx-value-id={tenant.id}
+                  phx-value-enabled="1"
+                >
+                  {dgettext("settings", "Enable")}
+                </button>
+              </div>
+            </li>
+          </ul>
+          <.empty_state :if={@tenants == []} title={dgettext("settings", "No tenants yet")}>
+            {dgettext("settings", "Create the first tenant below.")}
+          </.empty_state>
+        </.adm_section>
+
+        <form id="new-tenant" phx-submit="create">
+          <.adm_section
+            id="create-tenant"
+            title={dgettext("settings", "Create tenant")}
+            description={dgettext("settings", "Creates a new workspace together with its first administrator.")}
+          >
+            <div class="admGrid2">
+              <.field label={dgettext("settings", "Name")} error={dgettext("settings", "Please enter a name.")}>
+                <input name="name" maxlength="100" required placeholder="Acme Apps GmbH" autocomplete="organization" />
+              </.field>
+              <.field
+                label={dgettext("settings", "Slug")}
+                hint={
+                  dgettext("settings", "2–50 lowercase letters, digits or hyphens. Not allowed: %{reserved}.",
+                    reserved: @reserved
+                  )
+                }
+                error={dgettext("settings", "Only 2–50 lowercase letters, digits or hyphens.")}
+              >
+                <input
+                  name="slug"
+                  minlength="2"
+                  maxlength="50"
+                  pattern="[a-z0-9\-]{2,50}"
+                  required
+                  placeholder="acme"
+                  autocapitalize="none"
+                  autocomplete="off"
+                  spellcheck="false"
+                  class="admMono"
+                />
+              </.field>
+            </div>
+            <h3 class="admSubhead">{dgettext("settings", "First administrator")}</h3>
+            <div class="admGrid2">
+              <.field label={dgettext("settings", "Display name")} error={dgettext("settings", "Please enter a name.")}>
+                <input name="adminDisplayName" value="Administrator" maxlength="100" required autocomplete="off" />
+              </.field>
+              <.field
+                label={dgettext("settings", "Email address (sign-in)")}
+                hint={dgettext("settings", "Must be unique across the server.")}
+                error={dgettext("settings", "Please enter a valid email address.")}
+              >
+                <input name="adminEmail" type="email" maxlength="254" required autocomplete="off" />
+              </.field>
+              <.field
+                label={dgettext("settings", "Password")}
+                hint={dgettext("settings", "At least 12 characters.")}
+                error={dgettext("settings", "At least 12 characters.")}
+              >
+                <input name="adminPassword" type="password" minlength="12" maxlength="1024" required autocomplete="new-password" />
+              </.field>
+              <.field label={dgettext("settings", "Repeat password")} error={dgettext("settings", "At least 12 characters.")}>
+                <input
+                  name="adminPasswordConfirm"
+                  type="password"
+                  minlength="12"
+                  maxlength="1024"
+                  required
+                  autocomplete="new-password"
+                />
+              </.field>
+            </div>
+            <:footer>
+              <span class="admFootNote">
+                {dgettext("settings", "The administrator can sign in right away with email and password.")}
+              </span>
+              <button class="button" type="submit">{dgettext("settings", "Create tenant")}</button>
+            </:footer>
+          </.adm_section>
+        </form>
+      </div>
+    </Layouts.server>
+    """
+  end
+end
