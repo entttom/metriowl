@@ -13,10 +13,42 @@ defmodule RevadraWeb.Routes.Reviews do
   """
 
   defmacro public_live, do: quote(do: nil)
-  defmacro tenant_live, do: quote(do: nil)
-  defmacro tenant_admin_live, do: quote(do: nil)
+
+  defmacro tenant_live do
+    quote do
+      live "/", RevadraWeb.DashboardLive, :index
+      live "/reviews", RevadraWeb.ReviewsLive.Index, :index
+      live "/reviews/inbox-zero", RevadraWeb.ReviewsLive.InboxZero, :index
+      live "/reviews/views", RevadraWeb.ReviewsLive.SavedViews, :index
+      live "/reviews/:id", RevadraWeb.ReviewsLive.Show, :show
+      live "/reviews/:id/quality-gate", RevadraWeb.ReviewsLive.QualityGate, :show
+      live "/reviews/:id/similar", RevadraWeb.ReviewsLive.Similar, :show
+      live "/reviews/:id/journey", RevadraWeb.ReviewsLive.Journey, :show
+      live "/reviews/:id/tools", RevadraWeb.ReviewsLive.Tools, :show
+      live "/reviews/:id/operations", RevadraWeb.ReviewsLive.Operations, :show
+      live "/reviews/:id/handoff", RevadraWeb.ReviewsLive.Handoff, :show
+    end
+  end
+
+  defmacro tenant_admin_live do
+    quote do
+      live "/apps", RevadraWeb.AppsLive.Index, :index
+      live "/connections", RevadraWeb.ConnectionsLive.Index, :index
+      live "/templates", RevadraWeb.TemplatesLive.Index, :index
+      live "/settings/google-play", RevadraWeb.SettingsLive.GooglePlay, :index
+    end
+  end
+
   defmacro server_live, do: quote(do: nil)
   defmacro browser, do: quote(do: nil)
-  defmacro session_api, do: quote(do: nil)
+
+  defmacro session_api do
+    quote do
+      post "/offline/sync", RevadraWeb.OfflineSyncController, :sync
+      get "/reviews/export", RevadraWeb.ReviewExportController, :export
+      get "/reviews/handoff/attachment/:submission_id", RevadraWeb.HandoffAttachmentController, :show
+    end
+  end
+
   defmacro machine_api, do: quote(do: nil)
 end

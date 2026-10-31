@@ -20,11 +20,7 @@ defmodule Revadra.Reviews.AppStoreConnection do
       authorize_if always()
     end
 
-    policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
-    end
-
-    policy action_type([:create, :update, :destroy]) do
+    policy always() do
       authorize_if Revadra.Policies.Checks.TenantAdmin
     end
   end

@@ -50,11 +50,13 @@ defmodule Revadra.Reviews.App do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      forbid_unless Revadra.Policies.Checks.TenantMember
+      authorize_if {Revadra.Policies.Checks.AccessibleApp, attribute: :id}
     end
 
     policy action_type([:create, :update, :destroy]) do
-      authorize_if Revadra.Policies.Checks.TenantAdmin
+      forbid_unless Revadra.Policies.Checks.TenantAdmin
+      authorize_if {Revadra.Policies.Checks.AccessibleApp, attribute: :id}
     end
   end
 

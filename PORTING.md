@@ -250,97 +250,149 @@ Entscheidungen des Auth-Bereichs:
 
 | Art | TS-Quelle | Elixir-Ziel | Status | Tests |
 |---|---|---|---|---|
-| page | src/app/apps/page.tsx | RevadraWeb.AppsLive.Index | ⬜ |  |
-| page | src/app/connections/page.tsx | RevadraWeb.ConnectionsLive.Index | ⬜ |  |
-| page | src/app/page.tsx | RevadraWeb.DashboardLive | ⬜ |  |
-| page | src/app/reviews/[id]/handoff/page.tsx | RevadraWeb.ReviewsLive.Handoff | ⬜ |  |
-| page | src/app/reviews/[id]/journey/page.tsx | RevadraWeb.ReviewsLive.Journey | ⬜ |  |
-| page | src/app/reviews/[id]/page.tsx | RevadraWeb.ReviewsLive.Show | ⬜ |  |
-| page | src/app/reviews/[id]/quality-gate/page.tsx | RevadraWeb.ReviewsLive.QualityGate | ⬜ |  |
-| page | src/app/reviews/[id]/similar/page.tsx | RevadraWeb.ReviewsLive.Similar | ⬜ |  |
-| page | src/app/reviews/[id]/tools/page.tsx | RevadraWeb.ReviewsLive.Tools | ⬜ |  |
-| page | src/app/reviews/inbox-zero/page.tsx | RevadraWeb.ReviewsLive.InboxZero | ⬜ |  |
-| page | src/app/reviews/page.tsx | RevadraWeb.ReviewsLive.Index | ⬜ |  |
-| page | src/app/reviews/views/page.tsx | RevadraWeb.ReviewsLive.SavedViews | ⬜ |  |
-| page | src/app/templates/page.tsx | RevadraWeb.TemplatesLive.Index | ⬜ |  |
-| route | src/app/api/apps/create-android/route.ts | AppsLive.Index "create_android" | ⬜ |  |
-| route | src/app/api/apps/update/route.ts | AppsLive.Index "save_app" | ⬜ |  |
-| route | src/app/api/connections/create/route.ts | ConnectionsLive.Index "create" (.p8 ≤64KB) | ⬜ |  |
-| route | src/app/api/connections/delete/route.ts | ConnectionsLive.Index "delete" | ⬜ |  |
-| route | src/app/api/connections/sync/route.ts | ConnectionsLive.Index "sync_apps" | ⬜ |  |
-| route | src/app/api/connections/update/route.ts | ConnectionsLive.Index "update" | ⬜ |  |
-| route | src/app/api/reviews/assign/route.ts | ReviewsLive.Show/Index "assign" | ⬜ |  |
-| route | src/app/api/reviews/bulk/route.ts | ReviewsLive.Index "bulk" → Revadra.Reviews.Bulk | ⬜ |  |
-| route | src/app/api/reviews/escalate/route.ts | ReviewsLive.Tools "escalate" | ⬜ |  |
-| route | src/app/api/reviews/export/route.ts | RevadraWeb.ReviewExportController | ⬜ |  |
-| route | src/app/api/reviews/handoff/attachment/[submissionId]/route.ts | RevadraWeb.HandoffAttachmentController | ⬜ |  |
-| route | src/app/api/reviews/handoff/route.ts | ReviewsLive.Handoff "create_link" | ⬜ |  |
-| route | src/app/api/reviews/inbox-zero/route.ts | ReviewsLive.InboxZero "decide" | ⬜ |  |
-| route | src/app/api/reviews/integrations/route.ts | ReviewsLive.Tools translate_review/backtranslate_draft/support_ticket/spam_set | ⬜ |  |
-| route | src/app/api/reviews/notes/route.ts | ReviewsLive.Show "add_note" | ⬜ |  |
-| route | src/app/api/reviews/poll/route.ts | DashboardLive/OnboardingLive "poll_now" | ⬜ |  |
-| route | src/app/api/reviews/templates/use/route.ts | ReviewsLive.Show "apply_template" | ⬜ |  |
-| route | src/app/api/reviews/views/create/route.ts | ReviewsLive.SavedViews "save" | ⬜ |  |
-| route | src/app/api/reviews/views/delete/route.ts | ReviewsLive.SavedViews "delete" | ⬜ |  |
-| route | src/app/api/reviews/web/ai/route.ts | ReviewsLive.Show "ai_draft" (start_async) | ⬜ |  |
-| route | src/app/api/reviews/web/draft/delete/route.ts | ReviewsLive.Show "delete_draft" | ⬜ |  |
-| route | src/app/api/reviews/web/manual/route.ts | ReviewsLive.Show "save_manual_draft" | ⬜ |  |
-| route | src/app/api/reviews/web/publish/route.ts | ReviewsLive.Show/QualityGate "publish" → Revadra.Reviews.Publisher | ⬜ |  |
-| route | src/app/api/templates/create/route.ts | TemplatesLive.Index "create" | ⬜ |  |
-| route | src/app/api/templates/update/route.ts | TemplatesLive.Index "update" | ⬜ |  |
-| lib | src/lib/android-apps.ts | Revadra.Reviews.AndroidApps | ⬜ |  |
-| lib | src/lib/appstore.ts | Revadra.Reviews.AppStore | ⬜ |  |
-| lib | src/lib/detail-requests.ts | Revadra.Reviews.DetailRequests | ⬜ |  |
-| lib | src/lib/google-play.ts | Revadra.Reviews.GooglePlay + token cache (ETS) | ⬜ |  |
-| lib | src/lib/inbox-zero.ts | Revadra.Reviews.InboxZero | ⬜ |  |
-| lib | src/lib/quality-gate.ts | Revadra.Reviews.QualityGate | ⬜ |  |
-| lib | src/lib/release-notes.ts | Revadra.Reviews.ReleaseNotes | ⬜ |  |
-| lib | src/lib/review-actions.ts | Revadra.Reviews.Actions | ⬜ |  |
-| lib | src/lib/review-bulk.ts | Revadra.Reviews.Bulk | ⬜ |  |
-| lib | src/lib/review-display.ts | Revadra.Reviews.Display + RevadraWeb.ReviewComponents | ⬜ |  |
-| lib | src/lib/review-service.ts | Revadra.Reviews.Poller (poll, snoozes, pending refresh); Telegram bot part → Notifications | ⬜ |  |
-| lib | src/lib/review-work-queue.ts | Revadra.Reviews.WorkQueue | ⬜ |  |
-| lib | src/lib/saved-views.ts | Revadra.Reviews.SavedReviewView actions | ⬜ |  |
-| lib | src/lib/store-links.ts | Revadra.Reviews.StoreLinks | ⬜ |  |
-| lib | src/lib/templates.ts | Revadra.Reviews.Templates | ⬜ |  |
-| table | app_store_connections | Revadra.Reviews.AppStoreConnection | 🟡 |  |
-| table | google_play_connections | Revadra.Reviews.GooglePlayConnection | 🟡 |  |
-| table | apps | Revadra.Reviews.App | 🟡 |  |
-| table | reviews | Revadra.Reviews.Review | 🟡 |  |
-| table | review_notes | Revadra.Reviews.ReviewNote | 🟡 |  |
-| table | review_label_assignments | Revadra.Reviews.ReviewLabelAssignment | 🟡 |  |
-| table | response_templates | Revadra.Reviews.ResponseTemplate | 🟡 |  |
-| table | review_deliveries | Revadra.Reviews.ReviewDelivery | 🟡 |  |
-| table | review_drafts | Revadra.Reviews.ReviewDraft | 🟡 |  |
-| table | saved_review_views | Revadra.Reviews.SavedReviewView | 🟡 |  |
-| table | review_revisions | Revadra.Reviews.ReviewRevision | 🟡 |  |
-| table | quality_gate_results | Revadra.Reviews.QualityGateResult | 🟡 |  |
-| table | release_notes | Revadra.Reviews.ReleaseNote | 🟡 |  |
-| table | review_external_tickets | Revadra.Reviews.ReviewExternalTicket | 🟡 |  |
-| table | inbox_actions | Revadra.Reviews.InboxAction | 🟡 |  |
-| table | review_detail_requests | Revadra.Reviews.ReviewDetailRequest | 🟡 |  |
-| table | review_publish_attempts | Revadra.Reviews.ReviewPublishAttempt | 🟡 |  |
-| component | src/components/reviews/ReviewComposer.tsx | ReviewsLive.Show composer | ⬜ |  |
-| component | src/components/reviews/ComposerLoadButton.tsx | JS.dispatch "composer:load" | ⬜ |  |
-| component | src/components/ReviewAiDrafts.tsx | streams + PubSub in ReviewsLive.Show | ⬜ |  |
-| component | src/components/ReviewBulkSelection.tsx | Index assigns (MapSet) | ⬜ |  |
-| component | src/components/ReviewClickableRow.tsx | RowLink hook | ⬜ |  |
-| component | src/components/InboxZeroKeys.tsx | InboxZeroKeys hook | ⬜ |  |
-| component | src/components/MentionTextarea.tsx | MentionTextarea hook | ⬜ |  |
-| component | src/components/ReviewWorkspaceHeader.tsx | ReviewComponents.workspace_header/1 | ⬜ |  |
-| component | src/components/ReviewBits.tsx | ReviewComponents helpers | ⬜ |  |
-| component | src/components/ConfirmSubmitButton.tsx | data-confirm | ⬜ |  |
-| lib | src/lib/review-collaboration.ts | Revadra.Reviews.Collaboration | ⬜ |  |
-| route | src/app/api/reviews/escalations/resolve/route.ts | ReviewsLive.Tools "resolve_escalation" | ⬜ |  |
-| page | src/app/reviews/[id]/operations/page.tsx | RevadraWeb.ReviewsLive.Operations | ⬜ |  |
-| route | src/app/api/reviews/labels/classify/route.ts | ReviewsLive.Tools "classify" | ⬜ |  |
-| route | src/app/api/reviews/labels/set/route.ts | ReviewsLive.Tools "set_label" | ⬜ |  |
-| route | src/app/api/reviews/operations/route.ts | ReviewsLive.Operations events | ⬜ |  |
-| lib | src/lib/dashboard.ts | Revadra.Reviews.Dashboard | ⬜ |  |
-| page | src/app/settings/google-play/page.tsx | RevadraWeb.SettingsLive.GooglePlay | ⬜ |  |
-| route | src/app/api/offline/sync/route.ts | RevadraWeb.OfflineSyncController | ⬜ |  |
-| lib | src/lib/offline-queue-client.ts | assets/js/hooks/offline_queue.js | ⬜ |  |
-| component | OfflineReviewComposer.tsx + offline queue | hook OfflineComposer | ⬜ |  |
+| page | src/app/apps/page.tsx | RevadraWeb.AppsLive.Index | ✅ | test/revadra_web/reviews/reviews_live_test.exs, test/revadra/reviews/workspace_test.exs |
+| page | src/app/connections/page.tsx | RevadraWeb.ConnectionsLive.Index | ✅ | test/revadra_web/reviews/reviews_live_test.exs, test/revadra/reviews/workspace_test.exs |
+| page | src/app/page.tsx | RevadraWeb.DashboardLive | 🟡 | test/revadra_web/reviews/reviews_live_test.exs, test/revadra/reviews/work_queue_test.exs |
+| page | src/app/reviews/[id]/handoff/page.tsx | RevadraWeb.ReviewsLive.Handoff | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
+| page | src/app/reviews/[id]/journey/page.tsx | RevadraWeb.ReviewsLive.Journey | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
+| page | src/app/reviews/[id]/page.tsx | RevadraWeb.ReviewsLive.Show | ✅ | test/revadra_web/reviews/reviews_live_test.exs, test/revadra/reviews/workspace_test.exs |
+| page | src/app/reviews/[id]/quality-gate/page.tsx | RevadraWeb.ReviewsLive.QualityGate | ✅ | test/revadra_web/reviews/reviews_live_test.exs, test/revadra/reviews/workspace_test.exs |
+| page | src/app/reviews/[id]/similar/page.tsx | RevadraWeb.ReviewsLive.Similar | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
+| page | src/app/reviews/[id]/tools/page.tsx | RevadraWeb.ReviewsLive.Tools | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
+| page | src/app/reviews/inbox-zero/page.tsx | RevadraWeb.ReviewsLive.InboxZero | ✅ | test/revadra_web/reviews/reviews_live_test.exs, test/revadra/reviews/work_queue_test.exs |
+| page | src/app/reviews/page.tsx | RevadraWeb.ReviewsLive.Index | ✅ | test/revadra_web/reviews/reviews_live_test.exs, test/revadra/reviews/work_queue_test.exs |
+| page | src/app/reviews/views/page.tsx | RevadraWeb.ReviewsLive.SavedViews | ✅ | test/revadra_web/reviews/reviews_live_test.exs, test/revadra/reviews/workspace_test.exs |
+| page | src/app/templates/page.tsx | RevadraWeb.TemplatesLive.Index | ✅ | test/revadra_web/reviews/reviews_live_test.exs, test/revadra/reviews/workspace_test.exs |
+| route | src/app/api/apps/create-android/route.ts | AppsLive.Index "create_android" | ✅ | test/revadra_web/reviews/reviews_live_test.exs, test/revadra/reviews/stores_test.exs |
+| route | src/app/api/apps/update/route.ts | AppsLive.Index "save_app" | ✅ | test/revadra_web/reviews/reviews_live_test.exs, test/revadra/reviews/workspace_test.exs |
+| route | src/app/api/connections/create/route.ts | ConnectionsLive.Index "create" → Revadra.Reviews.Connections (.p8 ≤64KB, read in the browser) | ✅ | test/revadra/reviews/workspace_test.exs |
+| route | src/app/api/connections/delete/route.ts | ConnectionsLive.Index "delete" → Revadra.Reviews.Connections | ✅ | test/revadra/reviews/workspace_test.exs |
+| route | src/app/api/connections/sync/route.ts | ConnectionsLive.Index "sync" → Revadra.Reviews.Connections/AppStore.sync_apps | ✅ | test/revadra/reviews/workspace_test.exs |
+| route | src/app/api/connections/update/route.ts | ConnectionsLive.Index "update" → Revadra.Reviews.Connections | ✅ | test/revadra/reviews/workspace_test.exs |
+| route | src/app/api/reviews/assign/route.ts | ReviewsLive.Show/Index "assign"/"claim" → Revadra.Reviews.Actions | ✅ | test/revadra/reviews/work_queue_test.exs, test/revadra_web/reviews/reviews_live_test.exs |
+| route | src/app/api/reviews/bulk/route.ts | ReviewsLive.Index "bulk" → Revadra.Reviews.Bulk | ✅ | test/revadra/reviews/work_queue_test.exs, test/revadra_web/reviews/reviews_live_test.exs |
+| route | src/app/api/reviews/escalate/route.ts | ReviewsLive.Tools "escalate" → Revadra.Reviews.Tools | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
+| route | src/app/api/reviews/export/route.ts | RevadraWeb.ReviewExportController | ✅ | test/revadra_web/reviews/reviews_live_test.exs, test/revadra/reviews/work_queue_test.exs, test/revadra/reviews/workspace_test.exs |
+| route | src/app/api/reviews/handoff/attachment/[submissionId]/route.ts | RevadraWeb.HandoffAttachmentController | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
+| route | src/app/api/reviews/handoff/route.ts | ReviewsLive.Handoff "create_link" (link shown once in the page, never in the URL) | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
+| route | src/app/api/reviews/inbox-zero/route.ts | ReviewsLive.InboxZero "decide" → Revadra.Reviews.InboxZero | ✅ | test/revadra/reviews/work_queue_test.exs, test/revadra_web/reviews/reviews_live_test.exs |
+| route | src/app/api/reviews/integrations/route.ts | ReviewsLive.Tools "integration" (translate_review/backtranslate_draft/support_ticket/spam_set) | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
+| route | src/app/api/reviews/notes/route.ts | ReviewsLive.Show "add_note" → Revadra.Reviews.Workspace | ✅ | test/revadra/reviews/workspace_test.exs, test/revadra_web/reviews/reviews_live_test.exs |
+| route | src/app/api/reviews/poll/route.ts | DashboardLive "poll_now" → Revadra.Reviews.Poller.poll_tenant/2 | ✅ | test/revadra/reviews/stores_test.exs, test/revadra_web/reviews/reviews_live_test.exs |
+| route | src/app/api/reviews/templates/use/route.ts | ReviewsLive.Show "compose" (intent template) → Workspace.apply_template | ✅ | test/revadra/reviews/workspace_test.exs |
+| route | src/app/api/reviews/views/create/route.ts | ReviewsLive.SavedViews "save" | ✅ | test/revadra/reviews/workspace_test.exs, test/revadra_web/reviews/reviews_live_test.exs |
+| route | src/app/api/reviews/views/delete/route.ts | ReviewsLive.SavedViews "delete" | ✅ | test/revadra/reviews/workspace_test.exs |
+| route | src/app/api/reviews/web/ai/route.ts | ReviewsLive.Show "compose" (intent ai, start_async) → Workspace.create_ai_draft | ✅ | test/revadra/reviews/workspace_test.exs, test/revadra_web/reviews/reviews_live_test.exs |
+| route | src/app/api/reviews/web/draft/delete/route.ts | ReviewsLive.Show "delete_draft" → Workspace.delete_ai_draft | ✅ | test/revadra/reviews/workspace_test.exs |
+| route | src/app/api/reviews/web/manual/route.ts | ReviewsLive.Show "compose" (intent save) → Workspace.save_manual_draft | ✅ | test/revadra/reviews/workspace_test.exs, test/revadra_web/reviews/reviews_live_test.exs |
+| route | src/app/api/reviews/web/publish/route.ts | ReviewsLive.Show/QualityGate "publish" → Revadra.Reviews.Publishing | ✅ | test/revadra/reviews/workspace_test.exs, test/revadra_web/reviews/reviews_live_test.exs |
+| route | src/app/api/templates/create/route.ts | TemplatesLive.Index "create_template" → Revadra.Reviews.Templates | ✅ | test/revadra/reviews/workspace_test.exs, test/revadra_web/reviews/reviews_live_test.exs |
+| route | src/app/api/templates/update/route.ts | TemplatesLive.Index "update_template" → Revadra.Reviews.Templates | ✅ | test/revadra/reviews/workspace_test.exs |
+| lib | src/lib/android-apps.ts | Revadra.Reviews.AndroidApps | ✅ | test/revadra/reviews/stores_test.exs |
+| lib | src/lib/appstore.ts | Revadra.Reviews.AppStore + Publishing.send_to_store/reconcile_attempts | ✅ | test/revadra/reviews/stores_test.exs |
+| lib | src/lib/detail-requests.ts | Revadra.Reviews.DetailRequests | ✅ | test/revadra/reviews/workspace_test.exs, test/revadra_web/reviews/reviews_live_test.exs |
+| lib | src/lib/google-play.ts | Revadra.Reviews.GooglePlay + token cache (:persistent_term per tenant+connection+fingerprint) | ✅ | test/revadra/reviews/stores_test.exs, test/revadra/reviews/workspace_test.exs |
+| lib | src/lib/inbox-zero.ts | Revadra.Reviews.InboxZero | ✅ | test/revadra/reviews/work_queue_test.exs, test/revadra_web/reviews/reviews_live_test.exs |
+| lib | src/lib/quality-gate.ts | Revadra.Reviews.QualityGate | ✅ | test/revadra/reviews/workspace_test.exs, test/revadra_web/reviews/reviews_live_test.exs |
+| lib | src/lib/release-notes.ts | Revadra.Reviews.ReleaseNotes | ✅ | test/revadra/reviews/stores_test.exs |
+| lib | src/lib/review-actions.ts | Revadra.Reviews.Actions | ✅ | test/revadra/reviews/work_queue_test.exs |
+| lib | src/lib/review-bulk.ts | Revadra.Reviews.Bulk | ✅ | test/revadra/reviews/work_queue_test.exs |
+| lib | src/lib/review-display.ts | Revadra.Reviews.Display + RevadraWeb.ReviewComponents | ✅ | test/revadra/reviews/work_queue_test.exs, test/revadra_web/reviews/reviews_live_test.exs |
+| lib | src/lib/review-service.ts | Revadra.Reviews.Poller (poll, snoozes, pending refresh); Telegram bot part → Notifications | ✅ | test/revadra/reviews/stores_test.exs |
+| lib | src/lib/review-work-queue.ts | Revadra.Reviews.WorkQueue | ✅ | test/revadra/reviews/work_queue_test.exs |
+| lib | src/lib/saved-views.ts | Revadra.Reviews.SavedViews (+ SavedReviewView owner policy) | ✅ | test/revadra/reviews/workspace_test.exs |
+| lib | src/lib/store-links.ts | Revadra.Reviews.StoreLinks | ✅ | test/revadra/reviews/stores_test.exs |
+| lib | src/lib/templates.ts | Revadra.Reviews.Templates | ✅ | test/revadra/reviews/workspace_test.exs |
+| table | app_store_connections | Revadra.Reviews.AppStoreConnection (+ real policies) | ✅ | test/revadra/reviews/workspace_test.exs, test/revadra/reviews/stores_test.exs |
+| table | google_play_connections | Revadra.Reviews.GooglePlayConnection (+ real policies) | ✅ | test/revadra/reviews/workspace_test.exs, test/revadra/reviews/stores_test.exs |
+| table | apps | Revadra.Reviews.App (+ real policies) | ✅ | test/revadra/reviews/stores_test.exs, test/revadra/reviews/workspace_test.exs |
+| table | reviews | Revadra.Reviews.Review (+ real policies) | ✅ | test/revadra/reviews/work_queue_test.exs, test/revadra/reviews/stores_test.exs |
+| table | review_notes | Revadra.Reviews.ReviewNote (+ real policies) | ✅ | test/revadra/reviews/workspace_test.exs |
+| table | review_label_assignments | Revadra.Reviews.ReviewLabelAssignment (+ real policies) | ✅ | test/revadra/reviews/work_queue_test.exs |
+| table | response_templates | Revadra.Reviews.ResponseTemplate (+ real policies) | ✅ | test/revadra/reviews/workspace_test.exs |
+| table | review_deliveries | Revadra.Reviews.ReviewDelivery (+ real policies) | ✅ | test/revadra/reviews/workspace_test.exs |
+| table | review_drafts | Revadra.Reviews.ReviewDraft (+ real policies) | ✅ | test/revadra/reviews/workspace_test.exs, test/revadra/reviews/stores_test.exs |
+| table | saved_review_views | Revadra.Reviews.SavedReviewView (+ real policies) | ✅ | test/revadra/reviews/workspace_test.exs |
+| table | review_revisions | Revadra.Reviews.ReviewRevision (+ real policies) | ✅ | test/revadra/reviews/stores_test.exs |
+| table | quality_gate_results | Revadra.Reviews.QualityGateResult (+ real policies) | ✅ | test/revadra/reviews/workspace_test.exs |
+| table | release_notes | Revadra.Reviews.ReleaseNote (+ real policies) | ✅ | test/revadra/reviews/stores_test.exs |
+| table | review_external_tickets | Revadra.Reviews.ReviewExternalTicket (+ real policies) | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
+| table | inbox_actions | Revadra.Reviews.InboxAction (+ real policies) | ✅ | test/revadra/reviews/work_queue_test.exs |
+| table | review_detail_requests | Revadra.Reviews.ReviewDetailRequest (+ real policies) | ✅ | test/revadra/reviews/workspace_test.exs |
+| table | review_publish_attempts | Revadra.Reviews.ReviewPublishAttempt (+ real policies) | ✅ | test/revadra/reviews/stores_test.exs, test/revadra/reviews/workspace_test.exs |
+| component | src/components/reviews/ReviewComposer.tsx | ReviewsLive.Show composer | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
+| component | src/components/reviews/ComposerLoadButton.tsx | JS.dispatch "composer:load" + ComposerText hook | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
+| component | src/components/ReviewAiDrafts.tsx | ReviewsLive.Show (start_async + PubSub reload of open sessions) | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
+| component | src/components/ReviewBulkSelection.tsx | BulkPageToggle/BulkBar hooks + phx-submit "bulk" | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
+| component | src/components/ReviewClickableRow.tsx | RowLink hook | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
+| component | src/components/InboxZeroKeys.tsx | InboxZeroKeys hook | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
+| component | src/components/MentionTextarea.tsx | MentionTextarea hook | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
+| component | src/components/ReviewWorkspaceHeader.tsx | ReviewComponents.workspace_header/1 | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
+| component | src/components/ReviewBits.tsx | ReviewComponents helpers | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
+| component | src/components/ConfirmSubmitButton.tsx | data-confirm | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
+| lib | src/lib/review-collaboration.ts | Revadra.Reviews.Collaboration | ✅ | test/revadra/reviews/stores_test.exs, test/revadra/reviews/workspace_test.exs |
+| route | src/app/api/reviews/escalations/resolve/route.ts | ReviewsLive.Tools "resolve_escalation" | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
+| page | src/app/reviews/[id]/operations/page.tsx | RevadraWeb.ReviewsLive.Operations | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
+| route | src/app/api/reviews/labels/classify/route.ts | ReviewsLive.Tools "classify" | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
+| route | src/app/api/reviews/labels/set/route.ts | ReviewsLive.Tools "set_label" | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
+| route | src/app/api/reviews/operations/route.ts | ReviewsLive.Operations "operation" → Revadra.Reviews.Tools | ✅ | test/revadra_web/reviews/reviews_live_test.exs, test/revadra/reviews/workspace_test.exs |
+| lib | src/lib/dashboard.ts | Revadra.Reviews.Dashboard | ✅ | test/revadra_web/reviews/reviews_live_test.exs |
+| page | src/app/settings/google-play/page.tsx | RevadraWeb.SettingsLive.GooglePlay | ✅ | test/revadra_web/reviews/reviews_live_test.exs, test/revadra/reviews/workspace_test.exs |
+| route | src/app/api/offline/sync/route.ts | RevadraWeb.OfflineSyncController | ✅ | test/revadra_web/reviews/reviews_live_test.exs, test/revadra/reviews/workspace_test.exs |
+| lib | src/lib/offline-queue-client.ts | assets/js/hooks/reviews.js (OfflineComposer, IndexedDB "revadra-offline") | ✅ | test/revadra_web/reviews/reviews_live_test.exs, test/revadra/reviews/workspace_test.exs |
+| component | OfflineReviewComposer.tsx + offline queue | hook OfflineComposer | ✅ | test/revadra_web/reviews/reviews_live_test.exs, test/revadra/reviews/workspace_test.exs |
+
+**Offen (🟡):** `src/app/page.tsx` – Übersicht ist portiert (Kacheln, „Als Nächstes“, Probleme, App-Zustand, Backup-Hinweis,
+„Reviews abrufen“); es fehlen nur die Teile anderer Bereiche ohne Vertrag: Onboarding-Weiterleitung/SetupCard/SetupStrip,
+WelcomeCard, Konfigurationshinweise und der Backup-Button (siehe Wünsche).
+
+**Umsetzung / Abweichungen (Reviews):**
+
+* Lesen immer mit dem Actor (`Revadra.Tenancy.opts/1`): die Policies filtern nach App-Zugriff vor LIMIT/COUNT
+  (Review/App/ReleaseNote: `AccessibleApp`, alle Review-Kindtabellen: `Revadra.Reviews.Checks.AccessibleReview`,
+  Verbindungen: nur Admins, Vorlagen: lesen Mitglieder/schreiben Admins, gespeicherte Ansichten: nur eigene Zeilen).
+  Schreibende Fachfunktionen prüfen Rolle/Zuweisung wie die TS-Routen und schreiben danach als System
+  (optimistisches Locking über `Revadra.Reviews.Records.claim_version/4` = atomarer `bulk_update` mit Filter auf
+  `edit_version`).
+* Verträge anderer Bereiche werden über `Revadra.Reviews.Deps` (Laufzeit-Auflösung) aufgerufen, damit Tests sie
+  ersetzen können und der Code gegen die dokumentierten Rückgabewerte geschrieben ist.
+* Texte: `RevadraWeb.ReviewComponents.tx/2,3` (Makro → `dgettext("reviews", en)`, Deutsch steht daneben) und `txc/4`
+  (mit Kontext); `reviews.po` wird aus diesen Aufrufen erzeugt.
+* Offline-Queue: online laufen Entwurf/Notiz über LiveView-Events (gleiche Prüfungen/Audit wie die TS-Routen); nur
+  offline werden sie in IndexedDB `revadra-offline` vorgemerkt und beim Wiederverbinden über `POST /api/offline/sync`
+  synchronisiert.
+* .p8-Upload: die Datei wird im Browser gelesen (≤ 64 KB, `.p8`, Hook `P8File`) und als Schlüsseltext gesendet; der
+  Server prüft PEM-Marker und Größe wie bisher (keine LiveView-Uploads, keine Dateien auf dem Server).
+* Support-Link: wird einmalig in der Seite angezeigt statt als eigene no-store-HTML-Antwort (nie in der URL).
+* Ähnliche Reviews, Antwortbeispiele und Reviewer-Verlauf: lokale Ports von `similarReviews`,
+  `similarPublishedResponses`, `reviewerJourney` in `Revadra.Reviews.Similarity` (Intelligence hat dafür keinen
+  Vertrag); Brand-Regeln liest das Quality Gate direkt (nur lesend) aus `Revadra.AI.BrandRule`.
+* Google-Play-Token-Cache: `:persistent_term` je Mandant+Verbindung mit Fingerprint des verschlüsselten Credentials
+  (nur ~1 Schreibzugriff pro Stunde und Verbindung; 401 verwirft den Eintrag).
+* Google-Play-Reviews werden wie in der TS-App nicht an Telegram gemeldet (`notify_new_review` nur für neue
+  App-Store-Reviews und abgelaufene Snoozes); die In-App-Benachrichtigungen erzeugt der Delivery-Pass.
+
+**Wünsche an das Fundament (Reviews):**
+
+1. `test/test_helper.exs` / `Revadra.TestTenants.ensure!/0`: vor dem Anlegen der Testmandanten den
+   `AshPostgres.MigrationCompileCache` mit langem Timeout vorwärmen (der 5-s-Agent-Call läuft auf ausgelasteten
+   Maschinen ab) und einen halb angelegten Mandanten (Exit statt Exception in `Revadra.Tenants.create/2`) wieder
+   entfernen. Ich habe meine Testdatenbank mit einem Skript vorbereitet, das genau das tut.
+2. `Revadra.AI.Drafts.backtranslate_draft(tenant_id, draft, target_language)` als Vertrag (Tools-Tab „Rückübersetzen“
+   ruft ihn auf, solange er fehlt, erscheint „Die Rückübersetzung ist derzeit nicht verfügbar.“).
+3. `Revadra.Notifications.Escalations.create/6` mit Optionen `send_support_email:`/`create_github_issue:` (Formular der
+   Übergabe); Rückgabe-Map mit `support_email_sent_at`, `github_issue_number`, `delivery_errors`. Bis dahin wird
+   `create/5` ohne diese Optionen aufgerufen.
+4. Brand-Regeln als Vertrag des AI-Bereichs (`Revadra.AI.Brand.violations/3`, `context/2`) und ähnliche Reviews /
+   Antwort-Gedächtnis / Reviewer-Verlauf als Verträge von Intelligence/Insights, damit Reviews diese Daten nicht selbst
+   liest bzw. nachbaut.
+5. Onboarding-/Dashboard-Verträge von Settings bzw. Auth für die Übersicht: `Revadra.Onboarding.dashboard(actor)`
+   (Weiterleitung, SetupCard/SetupStrip, WelcomeCard), Konfigurationshinweise (`configurationWarnings`) und eine
+   Backup-Download-Komponente.
+6. `Revadra.Intelligence.Context.for_app/2`: Form von `guardrails` festlegen (erwartet wird eine Map/Struct mit
+   `refund_promises`, `guarantee_promises`, `liability_admissions`, `medical_claims`, `custom_rules`).
+7. `credo --strict` meldet im Fundament-Stand `lib/revadra/auth/step_up.ex:12` und `lib/revadra/notifications/core.ex:9`
+   („More than 3 quotes … use a sigil“); bitte dort beheben, sonst ist `credo --strict` in keinem Bereich grün.
 <!-- end:Reviews -->
 
 ### Notifications

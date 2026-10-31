@@ -1,0 +1,173 @@
+defmodule Revadra.ReviewsFixtures do
+  @moduledoc "Test data helpers of the Reviews area (labels, drafts, connections, access rows, raw lookups)."
+
+  require Ash.Query
+
+  alias Revadra.Fixtures
+  alias Revadra.Tenancy
+
+  def sys(tenant), do: Tenancy.system_opts(tenant.id)
+
+  def label_fixture(tenant, attrs \\ %{}) do
+    n = Fixtures.unique()
+
+    Fixtures.create!(
+      tenant,
+      Revadra.AI.ReviewLabel,
+      Map.merge(%{name: "Label #{n}", slug: "label-#{n}", enabled: true}, Map.new(attrs))
+    )
+  end
+
+  def draft_fixture(tenant, review, attrs \\ %{}) do
+    Fixtures.create!(
+      tenant,
+      Revadra.Reviews.ReviewDraft,
+      Map.merge(
+        %{review_id: review.id, body: "Danke für dein Feedback!", status: "draft", version_number: 1, source: "ai_web"},
+        Map.new(attrs)
+      )
+    )
+  end
+
+  def grant_app(tenant, user, app) do
+    Fixtures.create!(tenant, Revadra.Accounts.UserAppAccess, %{user_id: user.id, app_id: app.id})
+  end
+
+  def asc_connection_fixture(tenant, attrs \\ %{}) do
+    Fixtures.create!(
+      tenant,
+      Revadra.Reviews.AppStoreConnection,
+      Map.merge(
+        %{
+          name: "ASC",
+          key_type: "team",
+          issuer_id: "issuer",
+          key_id: "KEY123",
+          private_key_encrypted: Revadra.Crypto.encrypt_secret(tenant.id, ec_private_key_pem()),
+          enabled: true
+        },
+        Map.new(attrs)
+      )
+    )
+  end
+
+  def google_connection_fixture(tenant, attrs \\ %{}) do
+    account = %{
+      "type" => "service_account",
+      "client_email" => "svc@example.test",
+      "private_key" => rsa_private_key_pem()
+    }
+
+    Fixtures.create!(
+      tenant,
+      Revadra.Reviews.GooglePlayConnection,
+      Map.merge(
+        %{
+          name: "GP",
+          service_account_encrypted: Revadra.Crypto.encrypt_secret(tenant.id, Jason.encode!(account)),
+          enabled: true
+        },
+        Map.new(attrs)
+      )
+    )
+  end
+
+  def ec_private_key_pem do
+    JOSE.JWK.generate_key({:ec, "P-256"}) |> JOSE.JWK.to_pem() |> elem(1)
+  end
+
+  def rsa_private_key_pem do
+    JOSE.JWK.generate_key({:rsa, 2048}) |> JOSE.JWK.to_pem() |> elem(1)
+  end
+
+  def reload(tenant, record), do: Ash.get!(record.__struct__, record.id, sys(tenant))
+
+  def audit_exists?(tenant, event, entity_id, extra \\ []) do
+    Revadra.Accounts.AuditLog
+    |> Ash.Query.filter(event == ^event and entity_id == ^entity_id)
+    |> then(fn q ->
+      case extra[:user_id] do
+        nil -> q
+        user_id -> Ash.Query.filter(q, user_id == ^user_id)
+      end
+    end)
+    |> Ash.exists?(sys(tenant))
+  end
+
+  def all(tenant, resource), do: Ash.read!(resource, sys(tenant))
+end
+
+defmodule Revadra.ReviewsFakes do
+  @moduledoc """
+  Stand-ins for contracts of other areas that are still stubs in the Reviews worktree. Tests install them with
+  `Revadra.ReviewsFakes.install/1` (they are resolved through `Revadra.Reviews.Deps`).
+  """
+
+  defmodule Drafts do
+    @moduledoc false
+    def generate(_tenant_id, _review, opts),
+      do: {:ok, %{body: "KI-Antwort: " <> (opts[:instruction] || "Danke!"), model: "fake"}}
+
+    def translate_review(_tenant_id, _review, target), do: {:ok, %{title: nil, body: "Übersetzt", language: target}}
+    def classify(_tenant_id, _review), do: {:ok, Process.get(:fake_classify, [])}
+    def store_draft_explanation(_tenant_id, _draft), do: :ok
+  end
+
+  defmodule OpenAI do
+    @moduledoc false
+    def respond(_tenant_id, "quality_gate", _params, _opts) do
+      {:ok, %{text: Process.get(:fake_gate_json, ~s({"status":"pass","issues":[]})), model: "fake-model", usage: %{}}}
+    end
+
+    def configured?(_tenant_id), do: true
+  end
+
+  defmodule Notifications do
+    @moduledoc false
+    def notify_user(_tenant_id, user_id, type, opts) do
+      send(self(), {:notify_user, user_id, type, opts})
+      :ok
+    end
+
+    def notify_mentions(_tenant_id, _review, note, _author) do
+      send(self(), {:notify_mentions, note.body})
+      :ok
+    end
+
+    def notify_assignment(_tenant_id, review, assignee_id, _actor) do
+      send(self(), {:notify_assignment, review.id, assignee_id})
+      :ok
+    end
+
+    def notify_approval_required(_tenant_id, review, _draft, _user) do
+      send(self(), {:approval_required, review.id})
+      :ok
+    end
+
+    def notify_draft_ready(_tenant_id, review, _draft) do
+      send(self(), {:draft_ready, review.id})
+      :ok
+    end
+  end
+
+  defmodule Delivery do
+    @moduledoc false
+    def notify_new_review(_tenant_id, review) do
+      send(self(), {:new_review, review.id})
+      :ok
+    end
+  end
+
+  defmodule ApprovalRequired do
+    @moduledoc false
+    def decide(_tenant_id, _review, _draft, role),
+      do: %{required: role != "admin", policy_id: nil, reason: "Testregel"}
+  end
+
+  def install(overrides \\ []) do
+    defaults = [ai_drafts: Drafts, openai: OpenAI, notifications: Notifications, delivery: Delivery]
+    Application.put_env(:revadra, Revadra.Reviews.Deps, Keyword.merge(defaults, overrides))
+    ExUnit.Callbacks.on_exit(fn -> Application.delete_env(:revadra, Revadra.Reviews.Deps) end)
+    :ok
+  end
+end

@@ -1,11 +1,23 @@
 defmodule Revadra.Reviews.Approvals do
-  @moduledoc """
-  Drafts awaiting approval (owner: Reviews).
+  @moduledoc "Drafts awaiting approval (owner: Reviews)."
 
-  Contract stub created by the foundation (phase 1). The owning area replaces the bodies; other areas only call
-  the documented functions.
+  require Ash.Query
+
+  alias Revadra.Actor
+  alias Revadra.Reviews.ReviewDraft
+  alias Revadra.Tenancy
+
+  @doc """
+  Number of drafts awaiting approval whose review and app still exist (navigation badge). Counts only reviews of
+  apps the actor can access; non-admins get 0 (approvals are decided by admins).
   """
+  def pending_count(%Actor{role: "admin"} = actor) do
+    ReviewDraft
+    |> Ash.Query.filter(status == "awaiting_approval" and exists(review, exists(app, true)))
+    |> Ash.count!(Tenancy.opts(actor))
+  rescue
+    _ -> 0
+  end
 
-  @doc "Number of drafts awaiting approval whose review and app still exist (navigation badge)."
   def pending_count(_actor), do: 0
 end
