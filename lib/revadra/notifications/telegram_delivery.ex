@@ -69,7 +69,8 @@ defmodule Revadra.Notifications.TelegramDelivery do
       {:error, error} ->
         Data.update!(tenant_id, row, %{
           telegram_status: "error",
-          telegram_error: error |> Feedback.text(:telegram) |> String.slice(0, 1000)
+          telegram_error:
+            error |> Revadra.Telegram.Handler.telegram_error() |> Feedback.text(:telegram) |> String.slice(0, 1000)
         })
 
         %{acc | failed: acc.failed + 1}

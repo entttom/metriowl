@@ -6,6 +6,7 @@ defmodule Revadra.Notifications.Changes.CollaborationChannelFields do
   """
   use Ash.Resource.Change
 
+  alias Revadra.Notifications.Changes.EncryptSecret
   alias Revadra.Notifications.InvalidInput
   alias Revadra.UserError
 
@@ -16,7 +17,6 @@ defmodule Revadra.Notifications.Changes.CollaborationChannelFields do
     secret = changeset |> Ash.Changeset.get_argument(:signing_secret) |> to_string() |> String.trim()
     kind = Ash.Changeset.get_attribute(changeset, :kind)
     label = if kind == "slack", do: "Slack Webhook", else: "Teams Webhook"
-    tenant_id = Revadra.Tenancy.tenant_id_from_prefix(changeset.tenant)
 
     cond do
       kind not in ["slack", "teams"] ->
@@ -33,25 +33,15 @@ defmodule Revadra.Notifications.Changes.CollaborationChannelFields do
           {:ok, _} ->
             changeset
             |> Ash.Changeset.force_change_attribute(:name, name)
-            |> Ash.Changeset.force_change_attribute(
-              :webhook_encrypted,
-              Revadra.Crypto.encrypt_secret(tenant_id, webhook)
-            )
-            |> put_secret(tenant_id, secret)
+            |> EncryptSecret.encrypt_into(:webhook_encrypted, webhook)
+            |> put_secret(secret)
             |> blank_app_to_nil()
         end
     end
   end
 
-  defp put_secret(changeset, _tenant_id, ""), do: changeset
-
-  defp put_secret(changeset, tenant_id, secret),
-    do:
-      Ash.Changeset.force_change_attribute(
-        changeset,
-        :signing_secret_encrypted,
-        Revadra.Crypto.encrypt_secret(tenant_id, secret)
-      )
+  defp put_secret(changeset, ""), do: changeset
+  defp put_secret(changeset, secret), do: EncryptSecret.encrypt_into(changeset, :signing_secret_encrypted, secret)
 
   defp error(changeset, field, user_error), do: Ash.Changeset.add_error(changeset, InvalidInput.new(field, user_error))
 

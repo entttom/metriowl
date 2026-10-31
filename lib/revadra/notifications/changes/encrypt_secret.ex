@@ -49,9 +49,20 @@ defmodule Revadra.Notifications.Changes.EncryptSecret do
     end
   end
 
-  defp put_encrypted(changeset, attribute, value) do
-    tenant_id = Revadra.Tenancy.tenant_id_from_prefix(changeset.tenant)
-    Ash.Changeset.force_change_attribute(changeset, attribute, Revadra.Crypto.encrypt_secret(tenant_id, value))
+  defp put_encrypted(changeset, attribute, value), do: encrypt_into(changeset, attribute, value)
+
+  @doc """
+  Sets `attribute` to the encrypted `value`. The tenant key is only known once the action runs (the tenant may be
+  passed to `Ash.create/2` instead of the changeset), so the attribute gets a placeholder now and the ciphertext in
+  a before-action hook.
+  """
+  def encrypt_into(changeset, attribute, value) do
+    changeset
+    |> Ash.Changeset.force_change_attribute(attribute, "")
+    |> Ash.Changeset.before_action(fn changeset ->
+      tenant_id = Revadra.Tenancy.tenant_id_from_prefix(changeset.tenant)
+      Ash.Changeset.force_change_attribute(changeset, attribute, Revadra.Crypto.encrypt_secret(tenant_id, value))
+    end)
   end
 
   defp normalize(nil), do: nil

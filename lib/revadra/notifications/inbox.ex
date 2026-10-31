@@ -59,9 +59,11 @@ defmodule Revadra.Notifications.Inbox do
 
   @doc "Marks one own notification (or all when `id` is nil/blank) as read. Returns `{:ok, message}`."
   def mark_read(%Actor{} = actor, id) when id in [nil, ""] do
+    # Row by row: the OwnRow policy is checked per changeset (a bulk update cannot pre-authorize a SimpleCheck).
     Notification
     |> Ash.Query.filter(user_id == ^actor.user_id and is_nil(read_at))
-    |> Ash.bulk_update!(:mark_read, %{}, Tenancy.opts(actor, strategy: [:atomic, :stream], return_errors?: true))
+    |> Ash.read!(Tenancy.opts(actor))
+    |> Enum.each(&(&1 |> Ash.Changeset.for_update(:mark_read, %{}) |> Ash.update!(Tenancy.opts(actor))))
 
     {:ok,
      UserError.new(

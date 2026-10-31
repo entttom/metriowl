@@ -6,6 +6,7 @@ defmodule Revadra.Notifications.Changes.WebhookFields do
   """
   use Ash.Resource.Change
 
+  alias Revadra.Notifications.Changes.EncryptSecret
   alias Revadra.Notifications.{InvalidInput, Webhooks}
   alias Revadra.UserError
 
@@ -35,11 +36,9 @@ defmodule Revadra.Notifications.Changes.WebhookFields do
         )
 
       true ->
-        tenant_id = Revadra.Tenancy.tenant_id_from_prefix(changeset.tenant)
-
         changeset
         |> Ash.Changeset.force_change_attribute(:name, name)
-        |> Ash.Changeset.force_change_attribute(:url_encrypted, Revadra.Crypto.encrypt_secret(tenant_id, url))
+        |> EncryptSecret.encrypt_into(:url_encrypted, url)
         |> Ash.Changeset.force_change_attribute(:events_json, Jason.encode!(events))
         |> blank_app_to_nil()
     end
