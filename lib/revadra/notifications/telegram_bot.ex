@@ -19,6 +19,43 @@ defmodule Revadra.Notifications.TelegramBot do
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    create :register do
+      description "Adds a Telegram bot (admin). The token is encrypted; a legacy webhook secret is generated."
+      accept [:name, :username, :enabled]
+      argument :token, :string, sensitive?: true, constraints: [allow_empty?: true, trim?: false]
+      argument :webhook_secret, :string, sensitive?: true, constraints: [allow_empty?: true, trim?: false]
+
+      change {Revadra.Notifications.Changes.EncryptSecret,
+              argument: :token, attribute: :token_encrypted, required: true}
+
+      change {Revadra.Notifications.Changes.EncryptSecret,
+              argument: :webhook_secret,
+              attribute: :webhook_secret_encrypted,
+              generate: &Revadra.Crypto.random_webhook_secret/0}
+    end
+
+    update :edit do
+      description "Updates a Telegram bot (admin). A blank token keeps the stored one."
+      require_atomic? false
+
+      accept [
+        :name,
+        :username,
+        :enabled,
+        :update_offset,
+        :polling_last_ok_at,
+        :webhook_configured_at,
+        :last_error
+      ]
+
+      argument :token, :string, sensitive?: true, constraints: [allow_empty?: true, trim?: false]
+      change {Revadra.Notifications.Changes.EncryptSecret, argument: :token, attribute: :token_encrypted}
+    end
+
+    destroy :remove do
+      description "Deletes a Telegram bot and its targets (admin)."
+    end
   end
 
   policies do
@@ -27,10 +64,10 @@ defmodule Revadra.Notifications.TelegramBot do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      authorize_if Revadra.Policies.Checks.TenantAdmin
     end
 
-    policy action_type([:create, :update, :destroy]) do
+    policy action([:register, :edit, :remove]) do
       authorize_if Revadra.Policies.Checks.TenantAdmin
     end
   end

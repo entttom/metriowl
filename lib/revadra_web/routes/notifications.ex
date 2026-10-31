@@ -13,10 +13,39 @@ defmodule RevadraWeb.Routes.Notifications do
   """
 
   defmacro public_live, do: quote(do: nil)
-  defmacro tenant_live, do: quote(do: nil)
-  defmacro tenant_admin_live, do: quote(do: nil)
+
+  defmacro tenant_live do
+    quote do
+      live "/notifications", RevadraWeb.NotificationsLive.Index, :index
+      live "/notification-settings", RevadraWeb.NotificationsLive.Settings, :index
+    end
+  end
+
+  defmacro tenant_admin_live do
+    quote do
+      live "/approvals", RevadraWeb.ApprovalsLive.Index, :index
+      live "/settings/delivery", RevadraWeb.SettingsLive.Delivery, :index
+      live "/telegram", RevadraWeb.SettingsLive.Telegram, :index
+    end
+  end
+
   defmacro server_live, do: quote(do: nil)
   defmacro browser, do: quote(do: nil)
-  defmacro session_api, do: quote(do: nil)
-  defmacro machine_api, do: quote(do: nil)
+
+  defmacro session_api do
+    quote do
+      get "/push/public-key", RevadraWeb.PushController, :public_key
+      post "/push/subscribe", RevadraWeb.PushController, :subscribe
+      post "/push/unsubscribe", RevadraWeb.PushController, :unsubscribe
+      get "/collaboration/action", RevadraWeb.CollaborationController, :confirm
+      post "/collaboration/action", RevadraWeb.CollaborationController, :perform
+    end
+  end
+
+  defmacro machine_api do
+    quote do
+      post "/collaboration/slack/:tenant/:channel_id", RevadraWeb.CollaborationController, :slack
+      post "/collaboration/slack/:tenant", RevadraWeb.CollaborationController, :slack_missing_channel
+    end
+  end
 end

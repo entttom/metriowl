@@ -34,6 +34,14 @@ defmodule Revadra.Notifications.NotificationChannelPreference do
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    create :set do
+      description "Sets one cell of the own event × channel matrix (upsert)."
+      accept [:user_id, :event_type, :channel, :enabled]
+      upsert? true
+      upsert_identity :notification_channel_preferences_unique
+      upsert_fields [:enabled, :updated_at]
+    end
   end
 
   policies do
@@ -42,11 +50,12 @@ defmodule Revadra.Notifications.NotificationChannelPreference do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      forbid_unless Revadra.Policies.Checks.TenantMember
+      authorize_if expr(user_id == ^actor(:user_id))
     end
 
-    policy action_type([:create, :update, :destroy]) do
-      authorize_if Revadra.Policies.Checks.TenantAdmin
+    policy action([:set]) do
+      authorize_if Revadra.Notifications.Checks.OwnRow
     end
   end
 

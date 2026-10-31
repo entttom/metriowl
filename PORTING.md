@@ -349,65 +349,131 @@ Entscheidungen des Auth-Bereichs:
 
 | Art | TS-Quelle | Elixir-Ziel | Status | Tests |
 |---|---|---|---|---|
-| lib | src/lib/telegram-access.ts | Revadra.Telegram.Access | ⬜ |  |
-| page | src/app/approvals/page.tsx | RevadraWeb.ApprovalsLive.Index | ⬜ |  |
-| page | src/app/notification-settings/page.tsx | RevadraWeb.NotificationsLive.Settings | ⬜ |  |
-| page | src/app/notifications/page.tsx | RevadraWeb.NotificationsLive.Index | ⬜ |  |
-| page | src/app/settings/delivery/page.tsx | RevadraWeb.SettingsLive.Delivery | ⬜ |  |
-| page | src/app/telegram/page.tsx | RevadraWeb.SettingsLive.Telegram | ⬜ |  |
-| route | src/app/api/collaboration/action/route.ts | RevadraWeb.CollaborationController :confirm (GET) / :perform (POST) | ⬜ |  |
-| route | src/app/api/collaboration/slack/[tenant]/[channelId]/route.ts | RevadraWeb.CollaborationController :slack | ⬜ |  |
-| route | src/app/api/collaboration/slack/[tenant]/route.ts | CollaborationController :slack_missing_channel | ⬜ |  |
-| route | src/app/api/notifications/preferences/route.ts | NotificationsLive.Settings "save" | ⬜ |  |
-| route | src/app/api/notifications/read/route.ts | NotificationsLive.Index "mark_read"/"mark_all_read" | ⬜ |  |
-| route | src/app/api/notifications/retry-delivery/route.ts | NotificationsLive.Index "retry" (push/telegram) | ⬜ |  |
-| route | src/app/api/notifications/retry-email/route.ts | NotificationsLive.Index "retry" (email) | ⬜ |  |
-| route | src/app/api/notifications/smtp/route.ts | SettingsLive.Delivery "save_smtp" | ⬜ |  |
-| route | src/app/api/notifications/test-email/route.ts | SettingsLive.Delivery "test_email" (also DebugLive) | ⬜ |  |
-| route | src/app/api/notifications/test-push/route.ts | NotificationsLive.Settings "test_push" | ⬜ |  |
-| route | src/app/api/notifications/web-push/route.ts | SettingsLive.Delivery "generate_vapid"/"toggle_push" | ⬜ |  |
-| route | src/app/api/push/subscribe/route.ts | RevadraWeb.PushController :subscribe | ⬜ |  |
-| route | src/app/api/push/unsubscribe/route.ts | PushController :unsubscribe | ⬜ |  |
-| route | src/app/api/telegram/bots/create/route.ts | SettingsLive.Telegram "create_bot" | ⬜ |  |
-| route | src/app/api/telegram/bots/delete/route.ts | SettingsLive.Telegram "delete_bot" | ⬜ |  |
-| route | src/app/api/telegram/bots/update/route.ts | SettingsLive.Telegram "update_bot" | ⬜ |  |
-| route | src/app/api/telegram/targets/create/route.ts | SettingsLive.Telegram "create_target" | ⬜ |  |
-| route | src/app/api/telegram/targets/delete/route.ts | SettingsLive.Telegram "delete_target" | ⬜ |  |
-| route | src/app/api/telegram/targets/update/route.ts | SettingsLive.Telegram "update_target" | ⬜ |  |
-| lib | src/lib/approval-policies.ts | Revadra.Notifications.ApprovalPolicies | ⬜ |  |
-| lib | src/lib/collaboration.ts | Revadra.Notifications.Collaboration | ⬜ |  |
-| lib | src/lib/draft-notifications.ts | Revadra.Notifications.DraftReady | ⬜ |  |
-| lib | src/lib/email.ts | Revadra.Notifications.Mailer | ⬜ |  |
-| lib | src/lib/escalations.ts | Revadra.Notifications.Escalations | ⬜ |  |
-| lib | src/lib/notifications.ts | Revadra.Notifications.Core (+ delivery steps) | ⬜ |  |
-| lib | src/lib/telegram-approval.ts | Revadra.Telegram.Approval | ⬜ |  |
-| lib | src/lib/telegram-notifications.ts | Revadra.Notifications.TelegramDelivery | ⬜ |  |
-| lib | src/lib/telegram.ts | Revadra.Telegram.API | ⬜ |  |
-| lib | src/lib/trend-notifications.ts | Revadra.Notifications.TrendAlerts | ⬜ |  |
-| lib | src/lib/web-push.ts | Revadra.Notifications.WebPush | ⬜ |  |
-| lib | src/lib/webhooks.ts | Revadra.Notifications.Webhooks | ⬜ |  |
-| table | telegram_bots | Revadra.Notifications.TelegramBot | 🟡 |  |
-| table | telegram_targets | Revadra.Notifications.TelegramTarget | 🟡 |  |
-| table | notification_preferences | Revadra.Notifications.NotificationPreference | 🟡 |  |
-| table | notification_channel_preferences | Revadra.Notifications.NotificationChannelPreference | 🟡 |  |
-| table | smtp_settings | Revadra.Notifications.SmtpSetting | 🟡 |  |
-| table | web_push_settings | Revadra.Notifications.WebPushSetting | 🟡 |  |
-| table | push_subscriptions | Revadra.Notifications.PushSubscription | 🟡 |  |
-| table | notifications | Revadra.Notifications.Notification | 🟡 |  |
-| table | review_escalations | Revadra.Notifications.ReviewEscalation | 🟡 |  |
-| table | trend_alert_state | Revadra.Notifications.TrendAlertState | 🟡 |  |
-| table | webhook_endpoints | Revadra.Notifications.WebhookEndpoint | 🟡 |  |
-| table | webhook_deliveries | Revadra.Notifications.WebhookDelivery | 🟡 |  |
-| table | approval_policies | Revadra.Notifications.ApprovalPolicy | 🟡 |  |
-| table | collaboration_channels | Revadra.Notifications.CollaborationChannel | 🟡 |  |
-| table | collaboration_actions | Revadra.Notifications.CollaborationAction | 🟡 |  |
-| table | collaboration_user_links | Revadra.Notifications.CollaborationUserLink | 🟡 |  |
-| component | src/components/PushControls.tsx | JS hook PushControls + PushController | ⬜ |  |
-| component | src/components/NotificationMatrix.tsx | `<.notification_matrix>` | ⬜ |  |
-| component | public/sw.js (push, notificationclick) | priv/static/sw.js | ⬜ |  |
-| component | src/app/notification-settings/AccountEmailField.tsx | NotificationsLive.Settings (phx-change) | ⬜ |  |
-| component | src/components/Nav.tsx unread badge | layout assign, PubSub | ⬜ |  |
-| route | src/app/api/push/public-key/route.ts | RevadraWeb.PushController :public_key | ⬜ |  |
+| lib | src/lib/telegram-access.ts | Revadra.Telegram.Access (+ Revadra.Telegram.Authorization für die Telegram-Teile von review-collaboration.ts) | ✅ | test/revadra/telegram/access_test.exs |
+| page | src/app/approvals/page.tsx | RevadraWeb.ApprovalsLive.Index | ✅ | test/revadra_web/notifications/admin_pages_test.exs |
+| page | src/app/notification-settings/page.tsx | RevadraWeb.NotificationsLive.Settings | ✅ | test/revadra_web/notifications/settings_live_test.exs, test/revadra/notifications/personal_settings_test.exs |
+| page | src/app/notifications/page.tsx | RevadraWeb.NotificationsLive.Index | ✅ | test/revadra_web/notifications/inbox_live_test.exs, test/revadra/notifications/core_test.exs |
+| page | src/app/settings/delivery/page.tsx | RevadraWeb.SettingsLive.Delivery | ✅ | test/revadra_web/notifications/admin_pages_test.exs, test/revadra/notifications/smtp_settings_test.exs, test/revadra/notifications/delivery_test.exs |
+| page | src/app/telegram/page.tsx | RevadraWeb.SettingsLive.Telegram (+ Revadra.Telegram.Admin) | ✅ | test/revadra_web/notifications/admin_pages_test.exs, test/revadra/notifications/telegram_admin_test.exs |
+| route | src/app/api/collaboration/action/route.ts | RevadraWeb.CollaborationController :confirm (GET) / :perform (POST) | ✅ | test/revadra_web/notifications/collaboration_controller_test.exs, test/revadra/notifications/collaboration_test.exs |
+| route | src/app/api/collaboration/slack/[tenant]/[channelId]/route.ts | RevadraWeb.CollaborationController :slack | ✅ | test/revadra_web/notifications/collaboration_controller_test.exs, test/revadra/notifications/collaboration_test.exs |
+| route | src/app/api/collaboration/slack/[tenant]/route.ts | CollaborationController :slack_missing_channel | ✅ | test/revadra_web/notifications/collaboration_controller_test.exs |
+| route | src/app/api/notifications/preferences/route.ts | NotificationsLive.Settings "save" → Revadra.Notifications.PersonalSettings.save/3 | ✅ | test/revadra/notifications/personal_settings_test.exs, test/revadra_web/notifications/settings_live_test.exs |
+| route | src/app/api/notifications/read/route.ts | NotificationsLive.Index "mark_read" → Revadra.Notifications.Inbox.mark_read/2 | ✅ | test/revadra_web/notifications/inbox_live_test.exs, test/revadra/notifications/core_test.exs, test/revadra/notifications/policies_test.exs |
+| route | src/app/api/notifications/retry-delivery/route.ts | NotificationsLive.Index "retry" (push/telegram) → Inbox.retry/3 | ✅ | test/revadra_web/notifications/inbox_live_test.exs |
+| route | src/app/api/notifications/retry-email/route.ts | NotificationsLive.Index "retry" (email) → Inbox.retry/3 | ✅ | test/revadra_web/notifications/inbox_live_test.exs |
+| route | src/app/api/notifications/smtp/route.ts | SettingsLive.Delivery "save_smtp" → Revadra.Notifications.SmtpSettings.save/2 | ✅ | test/revadra/notifications/smtp_settings_test.exs, test/revadra_web/notifications/admin_pages_test.exs |
+| route | src/app/api/notifications/test-email/route.ts | SettingsLive.Delivery "test_email" → SmtpSettings.test_email/2 (DebugLive des Server-Bereichs kann dieselbe Funktion nutzen) | ✅ | test/revadra/notifications/smtp_settings_test.exs, test/revadra_web/notifications/admin_pages_test.exs |
+| route | src/app/api/notifications/test-push/route.ts | NotificationsLive.Settings "test_push" → PersonalSettings.test_push/1 | ✅ | test/revadra/notifications/personal_settings_test.exs, test/revadra_web/notifications/settings_live_test.exs |
+| route | src/app/api/notifications/web-push/route.ts | SettingsLive.Delivery "generate_vapid"/"toggle_push" → Revadra.Notifications.WebPush.generate/2, set_enabled/2 | ✅ | test/revadra/notifications/delivery_test.exs, test/revadra_web/notifications/admin_pages_test.exs |
+| route | src/app/api/push/subscribe/route.ts | RevadraWeb.PushController :subscribe | ✅ | test/revadra_web/notifications/push_controller_test.exs, test/revadra/notifications/security_test.exs |
+| route | src/app/api/push/unsubscribe/route.ts | PushController :unsubscribe | ✅ | test/revadra_web/notifications/push_controller_test.exs |
+| route | src/app/api/telegram/bots/create/route.ts | SettingsLive.Telegram "create_bot" → Revadra.Telegram.Admin | ✅ | test/revadra/notifications/telegram_admin_test.exs, test/revadra_web/notifications/admin_pages_test.exs |
+| route | src/app/api/telegram/bots/delete/route.ts | SettingsLive.Telegram "delete_bot" | ✅ | test/revadra/notifications/telegram_admin_test.exs, test/revadra_web/notifications/admin_pages_test.exs |
+| route | src/app/api/telegram/bots/update/route.ts | SettingsLive.Telegram "update_bot" | ✅ | test/revadra/notifications/telegram_admin_test.exs |
+| route | src/app/api/telegram/targets/create/route.ts | SettingsLive.Telegram "create_target" | ✅ | test/revadra/notifications/telegram_admin_test.exs, test/revadra_web/notifications/admin_pages_test.exs |
+| route | src/app/api/telegram/targets/delete/route.ts | SettingsLive.Telegram "delete_target" | ✅ | test/revadra/notifications/telegram_admin_test.exs |
+| route | src/app/api/telegram/targets/update/route.ts | SettingsLive.Telegram "update_target" | ✅ | test/revadra/notifications/telegram_admin_test.exs |
+| lib | src/lib/approval-policies.ts | Revadra.Notifications.ApprovalPolicies (`decide/4`, `save/2`, `delete/2`; Ash-Aktionen ApprovalPolicy :save/:edit/:remove) | ✅ | test/revadra/notifications/workflow_test.exs |
+| lib | src/lib/collaboration.ts | Revadra.Notifications.Collaboration (Ash-Aktionen CollaborationChannel :save/:edit/:remove, CollaborationUserLink :link/:remove) | ✅ | test/revadra/notifications/collaboration_test.exs, test/revadra_web/notifications/collaboration_controller_test.exs |
+| lib | src/lib/draft-notifications.ts | Revadra.Notifications.DraftReady | ✅ | test/revadra/notifications/workflow_test.exs |
+| lib | src/lib/email.ts | Revadra.Notifications.Mailer | ✅ | test/revadra/notifications/security_test.exs, test/revadra/notifications/delivery_test.exs |
+| lib | src/lib/escalations.ts | Revadra.Notifications.Escalations | ✅ | test/revadra/notifications/workflow_test.exs |
+| lib | src/lib/notifications.ts | Revadra.Notifications.Core, Preferences, Inbox, ReviewAlerts (neue Reviews, SLA), EmailDelivery (E-Mail, Digest), LocalTime | ✅ | test/revadra/notifications/core_test.exs, test/revadra/notifications/delivery_test.exs, test/revadra/notifications/workflow_test.exs |
+| lib | src/lib/telegram-approval.ts | Revadra.Telegram.Approval | ✅ | test/revadra/telegram/handler_test.exs |
+| lib | src/lib/telegram-notifications.ts | Revadra.Notifications.TelegramDelivery | ✅ | test/revadra/notifications/delivery_test.exs |
+| lib | src/lib/telegram.ts | Revadra.Telegram.API | ✅ | test/revadra/telegram/review_messages_test.exs, test/revadra/telegram/handler_test.exs |
+| lib | src/lib/trend-notifications.ts | Revadra.Notifications.TrendAlerts | ✅ | test/revadra/notifications/workflow_test.exs |
+| lib | src/lib/web-push.ts | Revadra.Notifications.WebPush (RFC 8291 aes128gcm + RFC 8292 VAPID) | ✅ | test/revadra/notifications/security_test.exs, test/revadra/notifications/delivery_test.exs |
+| lib | src/lib/webhooks.ts | Revadra.Notifications.Webhooks (Ash-Aktionen WebhookEndpoint :save/:edit/:remove) | ✅ | test/revadra/notifications/webhooks_test.exs, test/revadra/notifications/security_test.exs |
+| lib | src/lib/review-service.ts (Telegram: processTelegramUpdate, Menüs, Entwürfe, notifyReview) | Revadra.Telegram.Handler, HandlerMenus, HandlerDrafts, ReviewMessages, Debug | ✅ | test/revadra/telegram/handler_test.exs, test/revadra/telegram/review_messages_test.exs |
+| lib | src/lib/v7-governance.ts (processCollaborationNotifications) | Collaboration.process_notifications/2 über `Delivery.run_collaboration/1` | ✅ | test/revadra/notifications/collaboration_test.exs |
+| worker | src/worker.ts runDelivery / runTelegramLoop / ensureTelegramLoops | `Revadra.Notifications.Delivery.run_tenant/1`, `Revadra.Telegram.Poller` (GenServer je Bot), `Revadra.Telegram.Bots.reconcile/1` | ✅ | test/revadra/notifications/delivery_test.exs, test/revadra/telegram/poller_test.exs |
+| table | telegram_bots | Revadra.Notifications.TelegramBot (:register/:edit/:remove, Admin) | ✅ | test/revadra/notifications/telegram_admin_test.exs, test/revadra/notifications/policies_test.exs |
+| table | telegram_targets | Revadra.Notifications.TelegramTarget (:register/:edit/:remove, Admin) | ✅ | test/revadra/notifications/telegram_admin_test.exs |
+| table | notification_preferences | Revadra.Notifications.NotificationPreference (:save_own, nur eigene Zeile) | ✅ | test/revadra/notifications/policies_test.exs, test/revadra/notifications/personal_settings_test.exs |
+| table | notification_channel_preferences | Revadra.Notifications.NotificationChannelPreference (:set, nur eigene Zeile) | ✅ | test/revadra/notifications/schema_test.exs, test/revadra/notifications/core_test.exs |
+| table | smtp_settings | Revadra.Notifications.SmtpSetting (:save/:edit, Admin) | ✅ | test/revadra/notifications/smtp_settings_test.exs, test/revadra/notifications/policies_test.exs |
+| table | web_push_settings | Revadra.Notifications.WebPushSetting (:save/:edit, Admin) | ✅ | test/revadra/notifications/delivery_test.exs |
+| table | push_subscriptions | Revadra.Notifications.PushSubscription (:subscribe/:unsubscribe, nur eigene Zeile) | ✅ | test/revadra/notifications/policies_test.exs, test/revadra_web/notifications/push_controller_test.exs |
+| table | notifications | Revadra.Notifications.Notification (:mark_read/:requeue, nur eigene Zeile; Erzeugen nur System) | ✅ | test/revadra/notifications/policies_test.exs, test/revadra/notifications/core_test.exs |
+| table | review_escalations | Revadra.Notifications.ReviewEscalation (:open/:resolve, Editor+) | ✅ | test/revadra/notifications/workflow_test.exs |
+| table | trend_alert_state | Revadra.Notifications.TrendAlertState (lesen Admin, schreiben System) | ✅ | test/revadra/notifications/workflow_test.exs |
+| table | webhook_endpoints | Revadra.Notifications.WebhookEndpoint (:save/:edit/:remove, Admin, auditiert) | ✅ | test/revadra/notifications/webhooks_test.exs |
+| table | webhook_deliveries | Revadra.Notifications.WebhookDelivery (lesen Admin, schreiben System) | ✅ | test/revadra/notifications/webhooks_test.exs, test/revadra/notifications/policies_test.exs |
+| table | approval_policies | Revadra.Notifications.ApprovalPolicy (:save/:edit/:remove, Admin, auditiert) | ✅ | test/revadra/notifications/workflow_test.exs |
+| table | collaboration_channels | Revadra.Notifications.CollaborationChannel (:save/:edit/:remove, Admin) | ✅ | test/revadra/notifications/collaboration_test.exs, test/revadra/notifications/schema_test.exs |
+| table | collaboration_actions | Revadra.Notifications.CollaborationAction (lesen Admin, schreiben System) | ✅ | test/revadra/notifications/collaboration_test.exs |
+| table | collaboration_user_links | Revadra.Notifications.CollaborationUserLink (:link/:remove, Admin) | ✅ | test/revadra/notifications/collaboration_test.exs, test/revadra/notifications/schema_test.exs |
+| component | src/components/PushControls.tsx | JS-Hook PushControls (assets/js/hooks/notifications.js) + PushController | ✅ | test/revadra_web/notifications/push_controller_test.exs, test/revadra_web/notifications/settings_live_test.exs |
+| component | src/components/NotificationMatrix.tsx | `<.notification_matrix>` + JS-Hook NotificationMatrix | ✅ | test/revadra_web/notifications/settings_live_test.exs |
+| component | public/sw.js (push, notificationclick) | priv/static/sw.js (Fundament-Kopie; Payload `{title, body, url, tag: "revadra-<id>"}` passt) | ✅ | test/revadra/notifications/security_test.exs |
+| component | src/app/notification-settings/AccountEmailField.tsx | NotificationsLive.Settings (phx-change) | ✅ | test/revadra_web/notifications/settings_live_test.exs |
+| component | src/components/Nav.tsx unread badge | `Revadra.Notifications.Inbox.unread_count/1` (+ PubSub-Topic `Inbox.topic/2`) | ✅ | test/revadra/notifications/core_test.exs |
+| route | src/app/api/push/public-key/route.ts | RevadraWeb.PushController :public_key | ✅ | test/revadra_web/notifications/push_controller_test.exs |
+
+Port der Prüfungen aus `src/scripts/*-test.ts` (Testname nennt den TS-Fall): security-test.ts (SMTP-Pinning + requireTLS,
+SMTP-Host/Port-Guards, Push-Endpoint-SSRF, gepinnter/zeitbegrenzter Push, zweisprachiger Webhook-URL-Fehler) →
+`security_test.exs`, `smtp_settings_test.exs`, `push_controller_test.exs`; review-regression-test.ts (Collaboration-Token
+claim/release/replay, Bulk-Zuweisung benachrichtigt, Notification-Index-Guards) → `collaboration_test.exs`,
+`workflow_test.exs`, `schema_test.exs`; db-test.ts (CHECK der Kanal-Präferenzen, Collaboration-FK) → `schema_test.exs`;
+web-security-test.ts (Slack-Callback ohne CSRF/Origin/Session) → `collaboration_controller_test.exs`. Die übrigen
+genannten Regression-Fälle (draftStaleReason, Severity-SLA, Onboarding-Schritt) gehören Reviews, Intelligence und Settings.
+
+**Schnittstellen dieses Bereichs** (Signaturen unverändert): `Core.notify_user/4`, `notify_mentions/4`,
+`notify_assignment/4`, `notify_approval_required/4`, `notify_draft_ready/3` (geben `:ok` zurück; `Core.create/4` und
+`Core.mention_ids/4` liefern die erzeugten IDs, `Core.notify_publish_error/3` für den Store-Publish-Fehler),
+`ApprovalPolicies.decide/4`, `Escalations.create/5` (optional 6. Argument `send_support_email:`, `create_github_issue:`)
+und `resolve/3`, `Inbox.unread_count/1`, `Delivery.run_tenant/1`, `notify_new_review/2` (`:ok` oder
+`{:error, %UserError{}}`; der Poller setzt dann `reviews.error`), `run_collaboration/1`, `run_trend_alerts/1`,
+`Telegram.Bots.reconcile/1`. Für andere Bereiche zusätzlich: `Webhooks.save_endpoint/2`, `delete_endpoint/2`,
+`emit/4`, `ApprovalPolicies.save/2`, `delete/2`, `list/1`, `Collaboration.save_channel/2`, `link_user/4`,
+`list_channels/1`, `send_review/2`, `Telegram.API.send_message/5` (Debug-Seite). Die Ash-Aktionen validieren selbst
+(URL-Guard, Verschlüsselung, Audit) und liefern Fehler als `Revadra.Notifications.InvalidInput` (zweisprachig,
+`InvalidInput.user_error/1`).
+
+**Entscheidungen und Abweichungen**
+
+1. Zeitzonen (Ruhezeiten, Digest-Stunde) rechnet PostgreSQL (`AT TIME ZONE`, gültige Namen aus `pg_timezone_names`),
+   weil das Projekt keine Elixir-Zeitzonendatenbank hat (`Revadra.Notifications.LocalTime`). Unbekannte Zone →
+   Europe/Vienna wie in der TS-App.
+2. Web Push: Verschlüsselung (RFC 8291, `aes128gcm`) und VAPID-JWT (ES256 über JOSE) sind selbst implementiert.
+   `web_push_elixir` kann nur das veraltete `aesgcm` und liest die VAPID-Schlüssel aus globaler Konfiguration (pro
+   Mandant unbrauchbar); es wird nicht verwendet. Versand über `ExternalHTTP.request(..., mode: :public)`.
+3. SMTP: gen_smtp begrenzt nur den Verbindungsaufbau (10 s); Greeting/Socket (10 s/20 s in Node) werden durch eine
+   Gesamtfrist von 40 s pro SMTP-Vorgang ersetzt. STARTTLS ist ohne implizites TLS Pflicht (`tls: :always`), TLS prüft
+   Zertifikat und Hostname (SNI) gegen den Hostnamen, verbunden wird mit der geprüften IP.
+4. Texte mit „ReviewRelay“ heißen „Revadra“ (E-Mail-Betreff `[Revadra] …`, Telegram-Befehle, Push-Tag `revadra-<id>`,
+   Webhook-Header `X-Revadra-Event|Signature|Delivery`, `User-Agent: Revadra-Webhooks/1`).
+5. Generische `create`/`update`-Aktionen der Notification-Ressourcen sind nur für den System-Actor; Benutzer und
+   Admins schreiben nur über die benannten Aktionen mit Policies (eigene Zeile bzw. Admin).
+6. Ein fehlschlagender Schritt des Zustelldurchlaufs wird geloggt, die folgenden Schritte laufen weiter (TS brach den
+   ganzen Durchlauf ab).
+7. Aufrufe von Schnittstellen anderer Bereiche laufen über `Revadra.Notifications.Ext.call/3` (verhindert
+   Typprüfer-Warnungen gegen die Stubs; Tests ersetzen Module mit `Ext.put_override/2`).
+8. `localizeIntelText` (Übersetzung gespeicherter deutscher Intelligence-Texte beim Anzeigen) gehört Intelligence und
+   ist noch nicht portiert; der Posteingang zeigt Titel/Text so, wie sie gespeichert sind.
+9. Freigabe auf `/approvals` ruft `Revadra.Reviews.Publishing.publish_draft/5` direkt und zeigt das Ergebnis als Flash
+   (TS lief über die Web-Publish-Route).
+10. Der Telegram-Poller ist ein GenServer pro `{tenant, bot}` (Registry-Key `{:telegram_poller, tenant_id, bot_id}`),
+    `getUpdates` mit Timeout 30 s (HTTP-Frist 45 s), Offset vor der Verarbeitung gespeichert, Retry 5 s; er beendet
+    sich selbst, sobald Mandant oder Bot deaktiviert ist. `debug:ai` nutzt einen eigenen kurzen Prompt über
+    `Revadra.AI.OpenAI.respond/4` (der Standard-Systemprompt liegt im AI-Bereich).
+
+**Wünsche an das Fundament**
+
+1. Navigation: das Unread-Badge aktualisiert sich erst bei der nächsten Navigation. Bitte in `RevadraWeb.LiveHooks`
+   (oder Nav) für Tenant-Benutzer `Revadra.Notifications.Inbox.subscribe(tenant_id, user_id)` abonnieren und bei der
+   Nachricht `:notifications_changed` die Nav-Zähler neu berechnen (z. B. Assign `nav_counts`, das `Nav.tenant_nav`
+   liest). Der Bereich sendet die Nachricht bei jeder neuen Benachrichtigung und beim Als-gelesen-Markieren.
+2. `mix credo --strict` meldet zwei Fundament-Stubs (in jeder Arbeitskopie): `lib/revadra/auth/step_up.ex:12` und
+   `lib/revadra/reviews/quality_gate.ex:9` („More than 3 quotes found inside string literal“). Bitte die `@doc`-Strings
+   als `~S|…|` schreiben (oder die Eigentümer Auth/Reviews beim Ersetzen der Stubs).
+3. Integration (Phase 3): `Revadra.Workers.Scheduler` muss `Delivery.run_tenant/1` alle 15 s, `Delivery.run_collaboration/1`
+   alle 5 min und `Delivery.run_trend_alerts/1` im 60-s-Verarbeitungsdurchlauf aufrufen sowie
+   `Revadra.Telegram.Bots.reconcile(enabled_tenant_ids)` alle 10 s (Discovery wie `TELEGRAM_DISCOVERY_MS`).
+4. Optional: eine Elixir-Zeitzonendatenbank (`{:tz, "~> 0.28"}` + `config :elixir, :time_zone_database, Tz.TimeZoneDatabase`)
+   würde die DB-Abfrage in `LocalTime` ersetzen; nicht nötig.
 <!-- end:Notifications -->
 
 ### AI

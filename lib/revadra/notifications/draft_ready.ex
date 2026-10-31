@@ -1,0 +1,50 @@
+defmodule Revadra.Notifications.DraftReady do
+  @moduledoc """
+  "AI draft ready" notifications (port of src/lib/draft-notifications.ts). Looks at the newest 500 drafts created by a
+  user with an `ai_*` source; a draft is notified once (dedupe: a `draft_ready` row of the same user and review
+  created at or after the draft).
+  """
+
+  require Ash.Query
+  alias Revadra.Notifications.{Core, Data, Notification}
+  alias Revadra.Reviews.ReviewDraft
+
+  @doc "Returns the number of drafts notified."
+  def process(tenant_id) do
+    ReviewDraft
+    |> Ash.Query.filter(not is_nil(created_by_user_id) and status not in ["manual_input", "consumed"])
+    |> Ash.Query.sort(created_at: :desc)
+    |> Ash.Query.limit(500)
+    |> Ash.read!(Data.opts(tenant_id))
+    |> Enum.filter(&String.starts_with?(to_string(&1.source), "ai_"))
+    |> Enum.reduce(0, fn draft, generated ->
+      if notified?(tenant_id, draft) do
+        generated
+      else
+        case Data.review(tenant_id, draft.review_id) do
+          nil ->
+            generated
+
+          review ->
+            if Data.app(tenant_id, review.app_id) do
+              Core.notify_draft_ready(tenant_id, review, draft)
+              generated + 1
+            else
+              generated
+            end
+        end
+      end
+    end)
+  end
+
+  defp notified?(tenant_id, draft) do
+    Notification
+    |> Ash.Query.filter(
+      user_id == ^draft.created_by_user_id and review_id == ^draft.review_id and type == "draft_ready" and
+        created_at >= ^draft.created_at
+    )
+    |> Ash.Query.limit(1)
+    |> Ash.read!(Data.opts(tenant_id))
+    |> Kernel.!=([])
+  end
+end
