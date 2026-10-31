@@ -715,7 +715,14 @@ defmodule ReviewRelayWeb.ReviewsLive.Show do
                         )}
                   </small>
                 </form>
-                <div class="notice" data-offline-notice hidden></div>
+                <div
+                  class="notice"
+                  id={"offline-notice-draft-#{@review.id}"}
+                  phx-update="ignore"
+                  data-offline-notice
+                  hidden
+                >
+                </div>
               </div>
             <% else %>
               <%= cond do %>
@@ -890,7 +897,8 @@ defmodule ReviewRelayWeb.ReviewsLive.Show do
               </label>
               <button class="button secondary" type="submit">{tx("Notiz speichern", "Save note")}</button>
             </form>
-            <div class="notice" data-offline-notice hidden></div>
+            <div class="notice" id={"offline-notice-note-#{@review.id}"} phx-update="ignore" data-offline-notice hidden>
+            </div>
           </div>
           <div class="stack" style="margin-top: 16px">
             <div :for={note <- @notes} class="noteCard">

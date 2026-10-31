@@ -268,21 +268,70 @@ const OfflineComposer = {
     const userId = this.el.dataset.userId
     const reviewId = this.el.dataset.reviewId
     const notice = this.el.parentElement?.querySelector("[data-offline-notice]")
-    const show = (text) => { if (notice) { notice.hidden = !text; notice.textContent = text || "" } }
+    const t = (deText, enText) => (de ? deText : enText)
+    const el = (tag, attrs = {}, children = []) => {
+      const node = document.createElement(tag)
+      for (const [key, value] of Object.entries(attrs)) {
+        if (key === "text") node.textContent = value
+        else if (key === "onClick") node.addEventListener("click", value)
+        else node.setAttribute(key, value)
+      }
+      for (const child of children) if (child) node.appendChild(child)
+      return node
+    }
+    const show = (text) => { if (notice) { notice.className = "notice good"; notice.hidden = !text; notice.textContent = text || "" } }
+
+    // "Restore to editor" (TS QueueNotice onRestore): puts the local copy back into the textarea of this form.
+    const restore = (row) => {
+      const field = this.el.querySelector('textarea[name="body"]')
+      if (!field) return
+      field.value = row.body
+      field.dispatchEvent(new Event("input", {bubbles: true}))
+      field.focus()
+    }
+    const discard = async (row) => { await deleteOp(row.id); await this.refresh() }
+
+    // Port of QueueNotice (OfflineReviewComposer.tsx): waiting count, every conflicted/failed operation with its local
+    // copy and the actions "Restore to editor" / "Discard local copy", and the device-storage hint. User text is only
+    // ever set as textContent.
+    const render = (rows) => {
+      if (!notice) return
+      const problems = [...rows.filter((row) => row.status === "conflict"), ...rows.filter((row) => row.status === "error")]
+      notice.replaceChildren()
+      notice.className = problems.length ? "notice" : "notice good"
+      notice.hidden = false
+      notice.appendChild(el("strong", {text: t("Offline-Synchronisation", "Offline synchronization")}))
+      notice.appendChild(el("p", {text: t(
+        `${rows.length} lokale Änderung${rows.length === 1 ? "" : "en"} wartet auf Synchronisation.`,
+        `${rows.length} local change${rows.length === 1 ? "" : "s"} waiting for synchronization.`,
+      )}))
+      for (const row of problems) {
+        const conflict = row.status === "conflict"
+        notice.appendChild(el("div", {class: "offlineQueueItem", "data-offline-op": row.id}, [
+          el("div", {style: "min-width:0;flex:1"}, [
+            el("strong", {text: conflict ? t("Konflikt", "Conflict") : t("Synchronisationsfehler", "Synchronization error")}),
+            el("p", {text: conflict
+              ? t("Der Review wurde inzwischen geändert. ReviewRelay überschreibt den neueren Serverstand nicht.", "The review changed in the meantime. ReviewRelay will not overwrite the newer server state.")
+              : (row.lastError || t("Synchronisation fehlgeschlagen.", "Synchronization failed."))}),
+            el("div", {class: "offlineLocalCopy"}, [el("small", {text: t("Lokale Kopie", "Local copy")}), el("pre", {text: row.body})]),
+          ]),
+          el("div", {class: "inline"}, [
+            el("button", {type: "button", class: "button secondary", text: t("Ins Eingabefeld übernehmen", "Restore to editor"), onClick: () => restore(row)}),
+            el("button", {type: "button", class: "button secondary", text: t("Lokale Kopie verwerfen", "Discard local copy"), onClick: () => discard(row)}),
+          ]),
+        ]))
+      }
+      notice.appendChild(el("small", {text: t(
+        "Offline-Inhalte liegen bis zur Synchronisation nur im Browser dieses Geräts (IndexedDB). Auf gemeinsam genutzten Geräten lokale Kopien nach Konflikten bewusst verwerfen.",
+        "Until synchronized, offline content is stored only in this device's browser (IndexedDB). On shared devices, explicitly discard local copies after conflicts.",
+      )}))
+    }
 
     this.refresh = async () => {
       try {
         const rows = (await listOps(userId, reviewId)).filter((row) => row.type === type)
-        const problems = rows.filter((row) => row.status === "conflict" || row.status === "error")
         if (!rows.length) return show("")
-        if (problems.length) {
-          const conflict = problems.some((row) => row.status === "conflict")
-          show(conflict
-            ? (de ? "Konflikt: Der Review wurde inzwischen geändert. ReviewRelay überschreibt den neueren Serverstand nicht. Die lokale Kopie bleibt im Browser gespeichert." : "Conflict: the review changed in the meantime. ReviewRelay will not overwrite the newer server state. The local copy stays stored in this browser.")
-            : (de ? "Synchronisation derzeit nicht möglich. Die Änderung bleibt lokal gespeichert." : "Synchronization is currently unavailable. The change remains stored locally."))
-        } else {
-          show(de ? `${rows.length} lokale Änderung${rows.length === 1 ? "" : "en"} wartet auf Synchronisation.` : `${rows.length} local change${rows.length === 1 ? "" : "s"} waiting for synchronization.`)
-        }
+        render(rows)
       } catch {
         show("")
       }
