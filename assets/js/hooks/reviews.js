@@ -1,2 +1,411 @@
 // LiveView hooks of the reviews area. Each area owns exactly one file; app.js merges them.
-export default {}
+//
+// RowLink          – whole work-queue row opens the review (ReviewClickableRow.tsx); cmd/ctrl/shift/middle click → new tab
+// BulkPageToggle   – "select all on this page" checkbox of the work queue (ReviewBulkSelection.tsx)
+// BulkBar          – live selection count / clear button of the bulk bar
+// ComposerText     – response composer textarea: counter, "composer:load" (draft → editor), clear after save
+// OfflineComposer  – offline queue for manual drafts and notes (IndexedDB "revadra-offline", POST /api/offline/sync)
+// MentionTextarea  – @mention suggestions in internal notes (MentionTextarea.tsx)
+// InboxZeroKeys    – single-key shortcuts of the focus mode (InboxZeroKeys.tsx)
+
+const DB_NAME = "revadra-offline"
+const DB_VERSION = 1
+const STORE = "operations"
+
+function isInteractive(target) {
+  return target instanceof Element && Boolean(target.closest("a,button,input,select,textarea,label,form,details,summary"))
+}
+
+function hasSelectedText() {
+  return Boolean(window.getSelection()?.toString().trim())
+}
+
+let menuCloserUsers = 0
+function closeOpenRowMenus(event) {
+  const target = event.target instanceof Node ? event.target : null
+  if (event instanceof KeyboardEvent && event.key !== "Escape") return
+  document.querySelectorAll("details.rqMenu[open]").forEach((menu) => {
+    if (event instanceof KeyboardEvent || !target || !menu.contains(target)) {
+      menu.open = false
+      if (event instanceof KeyboardEvent && menu.contains(document.activeElement)) menu.querySelector("summary")?.focus()
+    }
+  })
+}
+
+const RowLink = {
+  mounted() {
+    if (menuCloserUsers++ === 0) {
+      document.addEventListener("click", closeOpenRowMenus)
+      document.addEventListener("keydown", closeOpenRowMenus)
+    }
+    this.onClick = (event) => {
+      if (event.defaultPrevented || event.button !== 0 || isInteractive(event.target) || hasSelectedText() || event.altKey) return
+      const href = this.el.dataset.href
+      if (event.metaKey || event.ctrlKey || event.shiftKey) {
+        window.open(href, "_blank", "noopener,noreferrer")
+        return
+      }
+      this.liveSocket.js().navigate(href)
+    }
+    this.onAux = (event) => {
+      if (event.button !== 1 || isInteractive(event.target) || hasSelectedText()) return
+      event.preventDefault()
+      window.open(this.el.dataset.href, "_blank", "noopener,noreferrer")
+    }
+    this.el.addEventListener("click", this.onClick)
+    this.el.addEventListener("auxclick", this.onAux)
+  },
+  destroyed() {
+    if (--menuCloserUsers === 0) {
+      document.removeEventListener("click", closeOpenRowMenus)
+      document.removeEventListener("keydown", closeOpenRowMenus)
+    }
+  },
+}
+
+function rowBoxes(formId) {
+  return Array.from(document.querySelectorAll(`input[type="checkbox"][form="${formId}"]`))
+}
+
+function syncBulk(formId) {
+  document.dispatchEvent(new CustomEvent("revadra:bulk-selection", {detail: {formId}}))
+}
+
+const BulkPageToggle = {
+  mounted() {
+    const formId = this.el.dataset.form
+    this.update = () => {
+      const boxes = rowBoxes(formId)
+      const checked = boxes.filter((box) => box.checked).length
+      this.el.checked = boxes.length > 0 && checked === boxes.length
+      this.el.indeterminate = checked > 0 && checked < boxes.length
+    }
+    this.el.addEventListener("change", () => {
+      rowBoxes(formId).forEach((box) => { box.checked = this.el.checked })
+      syncBulk(formId)
+    })
+    this.onSelection = () => this.update()
+    this.onChange = (event) => { if (event.target?.getAttribute?.("form") === formId) syncBulk(formId) }
+    document.addEventListener("revadra:bulk-selection", this.onSelection)
+    document.addEventListener("change", this.onChange)
+    this.update()
+  },
+  updated() { this.update() },
+  destroyed() {
+    document.removeEventListener("revadra:bulk-selection", this.onSelection)
+    document.removeEventListener("change", this.onChange)
+  },
+}
+
+const BulkBar = {
+  mounted() {
+    const formId = this.el.id
+    const de = this.el.dataset.locale !== "en"
+    const all = () => this.el.querySelector('input[name="selectAll"]')
+    this.update = () => {
+      const checked = rowBoxes(formId).filter((box) => box.checked).length
+      const matched = Number(this.el.dataset.matched || 0)
+      const capped = Math.min(matched, Number(this.el.dataset.max || 500))
+      const allMatching = Boolean(all()?.checked)
+      const count = this.el.querySelector("[data-bulk-count]")
+      if (count) count.textContent = allMatching ? (de ? `Alle ${capped} Treffer ausgewählt` : `All ${capped} matching selected`) : (de ? `${checked} ausgewählt` : `${checked} selected`)
+      this.el.dataset.enhanced = "1"
+      this.el.dataset.selected = String(allMatching ? capped : checked)
+    }
+    this.el.querySelector("[data-bulk-clear]")?.addEventListener("click", () => {
+      rowBoxes(formId).forEach((box) => { box.checked = false })
+      if (all()) all().checked = false
+      syncBulk(formId)
+      document.querySelector(`[data-bulk-table="${formId}"] input[type="checkbox"]`)?.focus()
+    })
+    this.el.addEventListener("change", () => this.update())
+    this.el.addEventListener("submit", () => this.el.querySelectorAll("details[open]").forEach((menu) => { menu.open = false }))
+    this.onSelection = () => this.update()
+    document.addEventListener("revadra:bulk-selection", this.onSelection)
+    this.update()
+  },
+  updated() { this.update() },
+  destroyed() { document.removeEventListener("revadra:bulk-selection", this.onSelection) },
+}
+
+const ComposerText = {
+  mounted() {
+    const max = Number(this.el.dataset.max || 5970)
+    const counter = this.el.closest("form")?.querySelector("[data-composer-count]")
+    const format = (n) => n.toLocaleString(document.documentElement.lang === "en" ? "en-US" : "de-AT")
+    this.count = () => {
+      if (!counter) return
+      counter.textContent = `${format(this.el.value.length)} / ${format(max)}`
+      counter.classList.toggle("rcOver", this.el.value.length > max)
+    }
+    this.el.addEventListener("input", this.count)
+    this.el.addEventListener("composer:load", (event) => {
+      const text = event.detail?.body
+      if (typeof text !== "string") return
+      this.el.value = text.slice(0, max)
+      this.count()
+      this.el.scrollIntoView({block: "center", behavior: "smooth"})
+      this.el.focus({preventScroll: true})
+    })
+    this.handleEvent("composer:clear", () => { this.el.value = ""; this.count() })
+    const template = this.el.closest("form")?.querySelector("[data-confirm-unsaved]")
+    template?.addEventListener("click", (event) => {
+      if (this.el.value.trim() && !window.confirm(template.dataset.confirmUnsaved)) event.preventDefault()
+    })
+    this.count()
+  },
+}
+
+// ------------------------------------------------------------------------------------------------- offline queue
+
+function openDb() {
+  return new Promise((resolve, reject) => {
+    const request = indexedDB.open(DB_NAME, DB_VERSION)
+    request.onupgradeneeded = () => {
+      const db = request.result
+      if (!db.objectStoreNames.contains(STORE)) {
+        const store = db.createObjectStore(STORE, {keyPath: "id"})
+        store.createIndex("userId", "userId", {unique: false})
+        store.createIndex("reviewId", "reviewId", {unique: false})
+        store.createIndex("createdAt", "createdAt", {unique: false})
+      }
+    }
+    request.onsuccess = () => resolve(request.result)
+    request.onerror = () => reject(request.error || new Error("IndexedDB could not be opened"))
+  })
+}
+
+function tx(mode, run) {
+  return openDb().then((db) => new Promise((resolve, reject) => {
+    const transaction = db.transaction(STORE, mode)
+    const store = transaction.objectStore(STORE)
+    transaction.onabort = () => reject(transaction.error || new Error("IndexedDB transaction aborted"))
+    transaction.onerror = () => reject(transaction.error || new Error("IndexedDB transaction failed"))
+    transaction.oncomplete = () => db.close()
+    run(store, resolve, reject)
+  }))
+}
+
+function listOps(userId, reviewId) {
+  return tx("readonly", (store, resolve, reject) => {
+    const request = store.getAll()
+    request.onsuccess = () => resolve(request.result
+      .filter((row) => row.userId === userId && (!reviewId || row.reviewId === reviewId))
+      .sort((a, b) => a.createdAt.localeCompare(b.createdAt)))
+    request.onerror = () => reject(request.error)
+  })
+}
+
+function putOp(op) {
+  return tx("readwrite", (store, resolve, reject) => {
+    const request = store.put(op)
+    request.onsuccess = () => resolve()
+    request.onerror = () => reject(request.error)
+  })
+}
+
+function deleteOp(id) {
+  return tx("readwrite", (store, resolve, reject) => {
+    const request = store.delete(id)
+    request.onsuccess = () => resolve()
+    request.onerror = () => reject(request.error)
+  })
+}
+
+function uuid() {
+  if (typeof crypto.randomUUID === "function") return crypto.randomUUID()
+  const bytes = crypto.getRandomValues(new Uint8Array(16))
+  bytes[6] = (bytes[6] & 0x0f) | 0x40
+  bytes[8] = (bytes[8] & 0x3f) | 0x80
+  const hex = [...bytes].map((value) => value.toString(16).padStart(2, "0"))
+  return `${hex.slice(0, 4).join("")}-${hex.slice(4, 6).join("")}-${hex.slice(6, 8).join("")}-${hex.slice(8, 10).join("")}-${hex.slice(10).join("")}`
+}
+
+const syncs = new Map()
+
+async function doSync(userId, reviewId) {
+  const rows = await listOps(userId, reviewId)
+  const blocked = new Set()
+  let synced = 0, conflicts = 0, failed = 0
+  for (const row of rows) {
+    if (blocked.has(row.reviewId)) continue
+    try {
+      const response = await fetch("/api/offline/sync", {
+        method: "POST",
+        credentials: "same-origin",
+        headers: {"Content-Type": "application/json", "Accept": "application/json"},
+        body: JSON.stringify(row),
+      })
+      const payload = await response.json().catch(() => ({ok: false, error: `HTTP ${response.status}`}))
+      if (response.ok && payload.ok) { await deleteOp(row.id); synced++; continue }
+      const conflict = response.status === 409 || Boolean(payload.conflict)
+      await putOp({...row, status: conflict ? "conflict" : "error", lastError: payload.error || `HTTP ${response.status}`, currentEditVersion: payload.currentEditVersion ?? null})
+      blocked.add(row.reviewId)
+      if (conflict) conflicts++; else failed++
+    } catch (error) {
+      await putOp({...row, status: "error", lastError: error instanceof Error ? error.message : String(error), currentEditVersion: null})
+      failed++
+      break
+    }
+  }
+  return {synced, conflicts, failed, remaining: (await listOps(userId, reviewId)).length}
+}
+
+function syncOps(userId, reviewId) {
+  const key = `${userId}:${reviewId || "*"}`
+  if (syncs.has(key)) return syncs.get(key)
+  const promise = doSync(userId, reviewId).finally(() => syncs.delete(key))
+  syncs.set(key, promise)
+  return promise
+}
+
+// The form is handled by LiveView while online (same validation and audit as the Node.js routes). Offline, the
+// submit is queued in IndexedDB and synchronized through /api/offline/sync as soon as the browser is online again.
+const OfflineComposer = {
+  mounted() {
+    const de = this.el.dataset.locale !== "en"
+    const type = this.el.dataset.offlineType
+    const userId = this.el.dataset.userId
+    const reviewId = this.el.dataset.reviewId
+    const notice = this.el.parentElement?.querySelector("[data-offline-notice]")
+    const show = (text) => { if (notice) { notice.hidden = !text; notice.textContent = text || "" } }
+
+    this.refresh = async () => {
+      try {
+        const rows = (await listOps(userId, reviewId)).filter((row) => row.type === type)
+        const problems = rows.filter((row) => row.status === "conflict" || row.status === "error")
+        if (!rows.length) return show("")
+        if (problems.length) {
+          const conflict = problems.some((row) => row.status === "conflict")
+          show(conflict
+            ? (de ? "Konflikt: Der Review wurde inzwischen geändert. Revadra überschreibt den neueren Serverstand nicht. Die lokale Kopie bleibt im Browser gespeichert." : "Conflict: the review changed in the meantime. Revadra will not overwrite the newer server state. The local copy stays stored in this browser.")
+            : (de ? "Synchronisation derzeit nicht möglich. Die Änderung bleibt lokal gespeichert." : "Synchronization is currently unavailable. The change remains stored locally."))
+        } else {
+          show(de ? `${rows.length} lokale Änderung${rows.length === 1 ? "" : "en"} wartet auf Synchronisation.` : `${rows.length} local change${rows.length === 1 ? "" : "s"} waiting for synchronization.`)
+        }
+      } catch {
+        show("")
+      }
+    }
+
+    this.sync = async () => {
+      if (!navigator.onLine) return
+      try {
+        const result = await syncOps(userId, reviewId)
+        await this.refresh()
+        if (result.synced > 0) this.pushEvent("offline_synced", {synced: result.synced})
+      } catch {
+        /* keep queued */
+      }
+    }
+
+    this.onSubmit = async (event) => {
+      if (navigator.onLine) return
+      const submitter = event.submitter
+      if (submitter && submitter.value && submitter.value !== "save") return
+      event.preventDefault()
+      event.stopImmediatePropagation()
+      const field = this.el.querySelector('textarea[name="body"]')
+      const body = (field?.value || "").trim()
+      if (!body) return
+      const existing = await listOps(userId, reviewId)
+      const base = Number(this.el.dataset.editVersion || 0)
+      await putOp({
+        id: uuid(), userId, type, reviewId, body,
+        expectedVersion: type === "manual_draft" ? base + existing.length : null,
+        createdAt: new Date().toISOString(), status: "pending", lastError: null, currentEditVersion: null,
+      })
+      if (field) field.value = ""
+      await this.refresh()
+      show(type === "note"
+        ? (de ? "Notiz offline gespeichert. Sie wird bei der nächsten Verbindung synchronisiert; @Mentions werden erst dann versendet." : "Note saved offline. It will sync when connectivity returns; @mentions are sent only after synchronization.")
+        : (de ? "Offline gespeichert. Revadra synchronisiert den Entwurf automatisch, sobald wieder eine Verbindung besteht." : "Saved offline. Revadra will synchronize the draft automatically when connectivity returns."))
+    }
+
+    this.el.addEventListener("submit", this.onSubmit, true)
+    this.onOnline = () => this.sync()
+    window.addEventListener("online", this.onOnline)
+    this.handleEvent("note:clear", () => { if (type === "note") this.el.querySelector('textarea[name="body"]').value = "" })
+    this.refresh().then(() => this.sync())
+  },
+  updated() { this.refresh() },
+  destroyed() { window.removeEventListener("online", this.onOnline) },
+}
+
+const MentionTextarea = {
+  mounted() {
+    let candidates = []
+    try { candidates = JSON.parse(this.el.dataset.candidates || "[]") } catch { candidates = [] }
+    // The suggestion box is a sibling of the textarea; it is re-inserted when a LiveView patch removed it.
+    const box = document.createElement("div")
+    box.className = "mentionSuggestions"
+    box.hidden = true
+    const ensureBox = () => {
+      if (box.isConnected) return
+      this.el.parentNode.style.position = "relative"
+      this.el.insertAdjacentElement("afterend", box)
+    }
+
+    const tokenBefore = () => /(?:^|\s)@([a-z0-9._-]*)$/i.exec(this.el.value.slice(0, this.el.selectionStart))
+    const choose = (candidate) => {
+      const position = this.el.selectionStart
+      const found = tokenBefore()
+      if (!found) return
+      const tokenStart = position - found[1].length - 1
+      const prefix = this.el.value.slice(0, tokenStart)
+      const replacement = `@${candidate.username} `
+      this.el.value = `${prefix}${replacement}${this.el.value.slice(position)}`
+      const cursor = prefix.length + replacement.length
+      box.hidden = true
+      requestAnimationFrame(() => { this.el.focus(); this.el.setSelectionRange(cursor, cursor) })
+    }
+    const render = () => {
+      ensureBox()
+      const found = tokenBefore()
+      const match = found ? found[1].toLowerCase() : null
+      const list = match === null ? [] : candidates.filter((c) => c.username.toLowerCase().startsWith(match) || String(c.display_name || "").toLowerCase().includes(match)).slice(0, 8)
+      box.replaceChildren(...list.map((candidate) => {
+        const button = document.createElement("button")
+        button.type = "button"
+        button.className = "mentionSuggestion"
+        const strong = document.createElement("strong")
+        strong.textContent = `@${candidate.username}`
+        const span = document.createElement("span")
+        span.textContent = candidate.display_name || ""
+        button.append(strong, span)
+        button.addEventListener("mousedown", (event) => event.preventDefault())
+        button.addEventListener("click", () => choose(candidate))
+        return button
+      }))
+      box.hidden = list.length === 0
+    }
+    this.el.setAttribute("autocomplete", "off")
+    this.el.addEventListener("input", render)
+    this.el.addEventListener("click", render)
+    this.el.addEventListener("keyup", render)
+  },
+}
+
+function isTypingTarget(target) {
+  if (!(target instanceof HTMLElement)) return false
+  return ["INPUT", "TEXTAREA", "SELECT"].includes(target.tagName) || target.isContentEditable || Boolean(target.closest("[contenteditable='true'],[role='textbox'],[role='combobox']"))
+}
+
+const InboxZeroKeys = {
+  mounted() {
+    this.handler = (event) => {
+      if (event.defaultPrevented || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return
+      if (isTypingTarget(event.target) || isTypingTarget(document.activeElement)) return
+      const key = event.key.toLowerCase()
+      if (key.length !== 1) return
+      const element = document.querySelector(`[data-inbox-key="${CSS.escape(key)}"]`)
+      if (!element || (element instanceof HTMLButtonElement && element.disabled)) return
+      event.preventDefault()
+      element.click()
+    }
+    window.addEventListener("keydown", this.handler)
+  },
+  destroyed() { window.removeEventListener("keydown", this.handler) },
+}
+
+export default {RowLink, BulkPageToggle, BulkBar, ComposerText, OfflineComposer, MentionTextarea, InboxZeroKeys}

@@ -432,7 +432,7 @@ defmodule RevadraWeb.ReviewsLive.Index do
               <th scope="col" class="rqColMain">{tx("Review", "Review")}</th>
               <th scope="col" class="rqColStatus">{tx("Status", "Status")}</th>
               <th scope="col" class="rqColSla">SLA</th>
-              <th scope="col" class="rqColAssignee">{tx("Zuständig", "Assignee")}</th>
+              <th scope="col" class="rqColAssignee">{txc("owner", "Zuständig", "Assignee")}</th>
               <th scope="col" class="rqColActions"><span class="srOnly">{tx("Aktionen", "Actions")}</span></th>
             </tr>
           </thead>
@@ -508,7 +508,7 @@ defmodule RevadraWeb.ReviewsLive.Index do
             <tr :if={@result.rows == []} class="rqEmptyRow">
               <td colspan={if @can_edit, do: 6, else: 5}>
                 <div class="emptyState">
-                  <h3>{if @result.has_accessible_reviews, do: tx("Keine passenden Reviews", "No matching reviews"), else: tx("Noch keine Reviews vorhanden", "No reviews yet")}</h3>
+                  <h3>{if @result.has_accessible_reviews, do: tx("Keine passenden Reviews", "No matching reviews"), else: txc("queue", "Noch keine Reviews vorhanden", "No reviews yet")}</h3>
                   <p>
                     <%= cond do %>
                       <% @result.has_accessible_reviews and @filters.scope in ~w(open mine unassigned overdue) -> %>

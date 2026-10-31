@@ -119,7 +119,7 @@ defmodule RevadraWeb.SettingsLive.GooglePlay do
               <textarea name="serviceAccountJson" required placeholder={~s({"client_email":"…","private_key":"…"})} autocomplete="off" spellcheck="false" class="admMono"></textarea>
             </.field>
             <.check_field name="enabled" label={tx("Aktiv", "Active")} checked />
-            <div class="admRowActions"><button class="button" type="submit">{tx("Verbindung anlegen", "Add connection")}</button></div>
+            <div class="admRowActions"><button class="button" type="submit">{txc("button", "Verbindung anlegen", "Add connection")}</button></div>
           </form>
         </details>
       </.adm_section>

@@ -9,7 +9,7 @@ defmodule Revadra.Reviews.Workspace do
 
   alias Revadra.Accounts.User
   alias Revadra.Actor
-  alias Revadra.AI.AiDraftExplanation
+  alias Revadra.AI.AIDraftExplanation
   alias Revadra.Auth.Access
   alias Revadra.Reviews.{Collaboration, Feedback, Records, ReviewDelivery, ReviewDraft, ReviewNote, Templates}
   alias Revadra.Tenancy
@@ -449,7 +449,7 @@ defmodule Revadra.Reviews.Workspace do
   end
 
   defp delete_explanations(tenant_id, draft_id) do
-    AiDraftExplanation
+    AIDraftExplanation
     |> Ash.Query.filter(draft_id == ^draft_id)
     |> Ash.bulk_destroy!(
       :destroy,

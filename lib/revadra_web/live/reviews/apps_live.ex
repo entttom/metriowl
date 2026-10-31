@@ -198,7 +198,7 @@ defmodule RevadraWeb.AppsLive.Index do
                 <option :for={c <- @google_connections} value={c.id} selected={length(@google_connections) == 1}>{c.name}{if !c.enabled, do: " (#{tx("deaktiviert", "disabled")})"}</option>
               </select>
             </.field>
-            <div class="admRowActions"><button class="button" type="submit">{tx("Android-App anlegen", "Add Android app")}</button></div>
+            <div class="admRowActions"><button class="button" type="submit">{txc("button", "Android-App anlegen", "Add Android app")}</button></div>
           </form>
         <% else %>
           <.empty_state title={tx("Noch keine Google-Play-Verbindung", "No Google Play connection yet")}>

@@ -136,7 +136,7 @@ defmodule Revadra.Reviews.Context do
   def explanations(tenant_id, draft_ids) do
     safe(
       fn ->
-        Revadra.AI.AiDraftExplanation
+        Revadra.AI.AIDraftExplanation
         |> Ash.Query.filter(draft_id in ^draft_ids)
         |> Ash.read!(sys(tenant_id))
         |> Map.new(fn row -> {row.draft_id, decode_facts(row.facts_json)} end)

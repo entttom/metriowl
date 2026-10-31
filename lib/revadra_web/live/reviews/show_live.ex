@@ -137,6 +137,7 @@ defmodule RevadraWeb.ReviewsLive.Show do
 
   @impl true
   def handle_info(:review_changed, socket), do: {:noreply, reload(socket)}
+  def handle_info(_message, socket), do: {:noreply, socket}
 
   # --------------------------------------------------------------------------------------------- events
 
@@ -402,7 +403,7 @@ defmodule RevadraWeb.ReviewsLive.Show do
 
       <div class="rdStatusBar">
         <div class="rdField">
-          <span class="rdFieldLabel">{tx("Zuständig", "Assignee")}</span>
+          <span class="rdFieldLabel">{txc("owner", "Zuständig", "Assignee")}</span>
           <%= if @assigned_name do %>
             <strong title={@review.assigned_at && Format.date_time(@review.assigned_at, @locale)}>{if @review.assigned_user_id == @user_id, do: "#{@assigned_name} (#{tx("ich", "me")})", else: @assigned_name}</strong>
           <% else %>

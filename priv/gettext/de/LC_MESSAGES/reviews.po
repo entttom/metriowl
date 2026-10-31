@@ -1,7 +1,1710 @@
 ## German translations of the "reviews" area. msgid = English text, msgstr = German text.
-## Owned by the reviews area; edit by hand (do not run a global gettext.extract --merge).
+## Generated from the tx("de", "en") calls in lib/revadra_web/live/reviews and reviews_components.ex
+## (the German text stands next to the English msgid in the templates). Do not run a global gettext.extract --merge.
 msgid ""
 msgstr ""
 "Language: de\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid " show"
+msgstr " anzeigen"
+
+msgid " · this app only"
+msgstr " · nur diese App"
+
+msgid "%{count} apps"
+msgstr "%{count} Apps"
+
+msgid "%{count} issues"
+msgstr "%{count} Probleme"
+
+msgid "%{count} open"
+msgstr "%{count} offen"
+
+msgid "%{count} reviews"
+msgstr "%{count} Reviews"
+
+msgid "%{count} selected"
+msgstr "%{count} ausgewählt"
+
+msgid "%{count} skipped – reset"
+msgstr "%{count} übersprungen – zurücksetzen"
+
+msgid "%{count} still open"
+msgstr "noch %{count} offen"
+
+msgid "%{count} support link(s) for this review – the reviewer's submissions are shown there."
+msgstr "%{count} Support-Link(s) für diesen Review – Nachreichungen des Reviewers siehst du dort."
+
+msgid "%{mapped} of %{total} active"
+msgstr "%{mapped} von %{total} aktiv"
+
+msgid "%{name} (me)"
+msgstr "%{name} (ich)"
+
+msgid "%{n} open"
+msgstr "%{n} offen"
+
+msgid "1 app"
+msgstr "1 App"
+
+msgid "1 issue"
+msgstr "1 Problem"
+
+msgid "24 hours"
+msgstr "24 Stunden"
+
+msgid "2–64 lowercase letters, digits or hyphens. Cannot be changed later."
+msgstr "2–64 Kleinbuchstaben, Zahlen oder Bindestriche. Nicht änderbar."
+
+msgid "3 days"
+msgstr "3 Tage"
+
+msgid "7 days"
+msgstr "7 Tage"
+
+msgid "A response for this review is awaiting admin approval."
+msgstr "Für diesen Review wartet eine Antwort auf Admin-Freigabe."
+
+msgid "AI"
+msgstr "KI"
+
+msgid "AI draft context"
+msgstr "Grundlagen des KI-Entwurfs"
+
+msgid "AI instruction"
+msgstr "KI-Anweisung"
+
+msgid "AI is writing …"
+msgstr "KI schreibt …"
+
+msgid "AI knowledge"
+msgstr "KI-Wissensbasis"
+
+msgid "Actions"
+msgstr "Aktionen"
+
+msgid "Actions & handoff"
+msgstr "Aktionen & Übergabe"
+
+msgid "Active"
+msgstr "Aktiv"
+
+msgid "Active filters"
+msgstr "Aktive Filter"
+
+msgid "Active issues"
+msgstr "Aktive Probleme"
+
+msgid "Activity"
+msgstr "Aktivität"
+
+msgid "Add"
+msgstr "Hinzufügen"
+
+msgid "Add Android app"
+msgstr "Android-App hinzufügen"
+
+msgid "Add a Google Play service account first."
+msgstr "Lege zuerst einen Google-Play-Service-Account an."
+
+msgid "Add connection"
+msgstr "Verbindung hinzufügen"
+
+msgid "Add your first App Store Connect API key below."
+msgstr "Füge unten deinen ersten App-Store-Connect-API-Schlüssel hinzu."
+
+msgid "Additional app context"
+msgstr "Zusätzlicher App-Kontext"
+
+msgid "Adjust the filters or reset them."
+msgstr "Passe die Filter an oder setze sie zurück."
+
+msgid "Admin approval required"
+msgstr "Admin-Freigabe erforderlich"
+
+msgid "Admin exception approved"
+msgstr "Ausnahme durch Admin freigegeben"
+
+msgid "After"
+msgstr "Nachher"
+
+msgid "After saving, run “Sync apps” to import the account’s apps."
+msgstr "Nach dem Speichern „Apps synchronisieren“ ausführen, um die Apps des Accounts zu übernehmen."
+
+msgid "All"
+msgstr "Alle"
+
+msgid "All apps"
+msgstr "Alle Apps"
+
+msgid "All apps (global)"
+msgstr "Alle Apps (global)"
+
+msgid "All caught up"
+msgstr "Alles erledigt"
+
+msgid "All issues"
+msgstr "Alle Probleme"
+
+msgid "All labels"
+msgstr "Alle Labels"
+
+msgid "All matching (first %{max} of %{count})"
+msgstr "Alle Treffer (die ersten %{max} von %{count})"
+
+msgid "All priorities"
+msgstr "Alle Prioritäten"
+
+msgid "All ratings"
+msgstr "Alle Sterne"
+
+msgid "All routes"
+msgstr "Alle Routen"
+
+msgid "All statuses"
+msgstr "Alle Status"
+
+msgid "All versions"
+msgstr "Alle Versionen"
+
+msgid "Allowed claims"
+msgstr "Erlaubte Aussagen"
+
+msgid "Already assigned"
+msgstr "Bereits zugewiesen"
+
+msgid "Alternative: Personal Access Token (PAT)"
+msgstr "Alternative: Persönlicher Zugriffstoken (PAT)"
+
+msgid "An admin is reviewing the submitted response. No changes are possible until a decision is made."
+msgstr "Die eingereichte Antwort wird von einem Admin geprüft. Bis zur Entscheidung sind keine Änderungen möglich."
+
+msgid "An administrator first needs to connect a store. New reviews to work on will then appear here."
+msgstr "Ein Administrator muss zuerst einen Store verbinden. Danach erscheinen hier neue Reviews zur Bearbeitung."
+
+msgid "App health"
+msgstr "Zustand deiner Apps"
+
+msgid "App name"
+msgstr "App-Name"
+
+msgid "App version"
+msgstr "App-Version"
+
+msgid "Apple only lets you download the .p8 file once. Keep it secure."
+msgstr "Apple stellt die .p8-Datei nur einmal zum Download bereit. Bewahre sie sicher auf."
+
+msgid "Applies to"
+msgstr "Gültig für"
+
+msgid "Apply"
+msgstr "Anwenden"
+
+msgid "Apply as version"
+msgstr "Als Version übernehmen"
+
+msgid "Approval"
+msgstr "Freigabe"
+
+msgid "Approve & publish"
+msgstr "Freigeben & veröffentlichen"
+
+msgid "Approve exception and send to %{store}"
+msgstr "Ausnahme freigeben und an %{store} senden"
+
+msgid "Apps come from App Store Connect or are added as Android-only apps."
+msgstr "Apps kommen aus App Store Connect oder werden als reine Android-App angelegt."
+
+msgid "As shown in the Google Play Console, e.g. com.example.app."
+msgstr "Wie in der Google Play Console, z. B. com.example.app."
+
+msgid "Ask an administrator to assign apps to you under Users & access. Your work then shows up here."
+msgstr "Bitte einen Administrator, dir unter Benutzer & Zugriffe Apps zuzuweisen. Danach siehst du hier deine Arbeit."
+
+msgid "Ask for details"
+msgstr "Gezielte Rückfrage"
+
+msgid "Assign"
+msgstr "Zuweisen"
+
+msgid "Assign labels manually or let AI suggest matching categories."
+msgstr "Ordne Labels manuell zu oder lasse passende Kategorien vorschlagen."
+
+msgid "Assign the review to yourself before creating a response."
+msgstr "Übernimm den Review zuerst mit „Mir zuweisen“, bevor du eine Antwort erstellst."
+
+msgid "Assign to"
+msgstr "Zuweisen an"
+
+msgid "Assign to me"
+msgstr "Mir zuweisen"
+
+msgid "Assigned"
+msgstr "Zugewiesen"
+
+msgid "Assigned to you"
+msgstr "Dir zugewiesen"
+
+msgid "Assignee"
+msgstr "Bearbeiter"
+
+msgid "Automatically classify new reviews"
+msgstr "Neue Reviews automatisch klassifizieren"
+
+msgid "Back to list"
+msgstr "Zurück zur Liste"
+
+msgid "Backtranslate"
+msgstr "Rückübersetzen"
+
+msgid "Backtranslate drafts"
+msgstr "Entwürfe rückübersetzen"
+
+msgid "Backtranslation"
+msgstr "Rückübersetzung"
+
+msgid "Backup recommended"
+msgstr "Datensicherung empfohlen"
+
+msgid "Before"
+msgstr "Vorher"
+
+msgid "Between 1 and 720."
+msgstr "Zwischen 1 und 720."
+
+msgid "Between 100 and 4000."
+msgstr "Zwischen 100 und 4000."
+
+msgid "Blank = global default model."
+msgstr "Leer = globales Standardmodell."
+
+msgid "Brand voice"
+msgstr "Markenstil"
+
+msgid "Bulk actions for selected reviews"
+msgstr "Sammelaktionen für ausgewählte Reviews"
+
+msgid "Changed credentials are tested when saving."
+msgstr "Geänderte Zugangsdaten werden beim Speichern getestet."
+
+msgid "Changes to this review"
+msgstr "Änderungen an diesem Review"
+
+msgid "Check"
+msgstr "Prüfung"
+
+msgid "Checked at"
+msgstr "Prüfzeitpunkt"
+
+msgid "Checked response"
+msgstr "Geprüfte Antwort"
+
+msgid "Choose a template …"
+msgstr "Vorlage auswählen …"
+
+msgid "Claim"
+msgstr "Übernehmen"
+
+msgid "Claim review: %{excerpt}"
+msgstr "Review übernehmen: %{excerpt}"
+
+msgid "Classification"
+msgstr "Einstufung"
+
+msgid "Classify"
+msgstr "Einordnen"
+
+msgid "Classify with AI"
+msgstr "Mit KI klassifizieren"
+
+msgid "Clear selection"
+msgstr "Auswahl aufheben"
+
+msgid "Complete response text"
+msgstr "Fertiger Antworttext"
+
+msgid "Connect App Store Connect accounts with an API key. Revadra uses it to read reviews and publish responses."
+msgstr "Verbinde App-Store-Connect-Accounts über einen API-Schlüssel. Revadra liest damit Reviews und veröffentlicht Antworten."
+
+msgid "Connect App Store Connect or Google Play and import your apps – open reviews, deadlines and issues then appear here."
+msgstr "Verbinde App Store Connect oder Google Play und übernimm deine Apps – danach erscheinen hier offene Reviews, Fristen und Probleme."
+
+msgid "Connect a Google Play service account and map apps to their package names."
+msgstr "Verbinde einen Google-Play-Service-Account und ordne Apps ihren Package-Namen zu."
+
+msgid "Connect a store"
+msgstr "Store verbinden"
+
+msgid "Connect a store, import your apps and fetch the first reviews – the setup guides you through every step."
+msgstr "Verbinde einen Store, übernimm deine Apps und rufe die ersten Reviews ab – die Einrichtung führt dich durch alle Schritte."
+
+msgid "Connected"
+msgstr "Verbunden"
+
+msgid "Connections"
+msgstr "Verbindungen"
+
+msgid "Content"
+msgstr "Inhalt"
+
+msgid "Content screening"
+msgstr "Inhaltsprüfung"
+
+msgid "Context & similar reviews"
+msgstr "Kontext & ähnliche Reviews"
+
+msgid "Copy the link now. It is shown in full only once and expires automatically."
+msgstr "Kopiere den Link jetzt. Er wird nur einmal vollständig angezeigt und läuft automatisch ab."
+
+msgid "Create GitHub issue"
+msgstr "GitHub-Issue erstellen"
+
+msgid "Create a Team Key or Individual API Key and download the .p8 file."
+msgstr "Erstelle einen Team Key oder Individual API Key und lade die .p8-Datei herunter."
+
+msgid "Create a link if you need additional information from the reviewer."
+msgstr "Erstelle einen Link, wenn du zusätzliche Angaben vom Reviewer benötigst."
+
+msgid "Create a new view"
+msgstr "Neue Ansicht anlegen"
+
+msgid "Create escalation"
+msgstr "Übergabe anlegen"
+
+msgid "Create follow-up draft"
+msgstr "Rückfrage-Entwurf erstellen"
+
+msgid "Create issue from review"
+msgstr "Ticket aus Review erstellen"
+
+msgid "Create label"
+msgstr "Label anlegen"
+
+msgid "Create support link"
+msgstr "Support-Link erstellen"
+
+msgid "Create template"
+msgstr "Vorlage anlegen"
+
+msgid "Create ticket"
+msgstr "Ticket anlegen"
+
+msgid "Create your first label below."
+msgstr "Lege unten dein erstes Label an."
+
+msgid "Create your first response template below."
+msgstr "Lege unten deine erste Antwortvorlage an."
+
+msgid "Creates an editable response draft asking for the most useful missing detail."
+msgstr "Erstellt einen bearbeitbaren Antwortentwurf mit einer gezielten Frage nach der wichtigsten fehlenden Information."
+
+msgid "Credentials from the Google Cloud Console; stored encrypted."
+msgstr "Zugangsdaten aus der Google Cloud Console; werden verschlüsselt gespeichert."
+
+msgid "Current review"
+msgstr "Aktueller Review"
+
+msgid "Current service status"
+msgstr "Aktueller Service-Status"
+
+msgid "Date: newest first"
+msgstr "Datum: Neueste zuerst"
+
+msgid "Date: oldest first"
+msgstr "Datum: Älteste zuerst"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Delete connection"
+msgstr "Verbindung löschen"
+
+msgid "Delete this AI draft?"
+msgstr "Diesen KI-Entwurf wirklich löschen?"
+
+msgid "Delete view “%{name}”?"
+msgstr "Ansicht „%{name}“ wirklich löschen?"
+
+msgid "Description"
+msgstr "Beschreibung"
+
+msgid "Destination"
+msgstr "Ziel"
+
+msgid "Detected language"
+msgstr "Erkannte Sprache"
+
+msgid "Development"
+msgstr "Entwicklung"
+
+msgid "Development issue"
+msgstr "Entwicklungs-Ticket"
+
+msgid "Direct publishing allowed"
+msgstr "Direkte Veröffentlichung erlaubt"
+
+msgid "Disabled"
+msgstr "Deaktiviert"
+
+msgid "Disabled connections are not polled."
+msgstr "Deaktivierte Verbindungen werden nicht abgefragt."
+
+msgid "Disabled connections are not polled; responses cannot be published."
+msgstr "Deaktivierte Verbindungen werden nicht abgefragt; Antworten können nicht veröffentlicht werden."
+
+msgid "Disallowed claims"
+msgstr "Nicht erlaubte Aussagen"
+
+msgid "Draft"
+msgstr "Entwurf"
+
+msgid "Draft with AI"
+msgstr "Mit KI entwerfen"
+
+msgid "Drafts & versions"
+msgstr "Entwürfe & Versionen"
+
+msgid "Edit"
+msgstr "Bearbeiten"
+
+msgid "Edit connection"
+msgstr "Verbindung bearbeiten"
+
+msgid "Edit in composer"
+msgstr "Im Editor bearbeiten"
+
+msgid "Edit labels"
+msgstr "Labels bearbeiten"
+
+msgid "Enter the Key ID and, for Team Keys, the Issuer ID here."
+msgstr "Übertrage Key ID und – bei Team Keys – Issuer ID hierher."
+
+msgid "Error"
+msgstr "Fehler"
+
+msgid "Escalate"
+msgstr "Übergeben"
+
+msgid "Escalate to support or development"
+msgstr "An Support oder Entwicklung übergeben"
+
+msgid "Escalation history"
+msgstr "Übergabeverlauf"
+
+msgid "Exception approval"
+msgstr "Ausnahmefreigabe"
+
+msgid "Expand an app to configure it."
+msgstr "Zum Konfigurieren eine App aufklappen."
+
+msgid "Export"
+msgstr "Exportieren"
+
+msgid "Export as CSV"
+msgstr "Als CSV exportieren"
+
+msgid "Export as JSON"
+msgstr "Als JSON exportieren"
+
+msgid "External backup failed"
+msgstr "Externe Datensicherung fehlgeschlagen"
+
+msgid "Fetch reviews"
+msgstr "Reviews abrufen"
+
+msgid "Fetch the first reviews once your apps are imported."
+msgstr "Rufe die ersten Reviews ab, sobald deine Apps übernommen sind."
+
+msgid "Filters"
+msgstr "Filter"
+
+msgid "Flags reviews that were not answered in time."
+msgstr "Markiert Reviews, die nicht rechtzeitig beantwortet wurden."
+
+msgid "Focus mode"
+msgstr "Fokusmodus"
+
+msgid "For apps listed only on Google Play. For apps that are also on the App Store, map the package name under Platform › Google Play instead."
+msgstr "Für Apps, die nur bei Google Play gelistet sind. Apps mit App-Store-Eintrag ordnest du stattdessen unter Plattform › Google Play zu."
+
+msgid "For cases where the GitHub App cannot be used. If a GitHub App is set up it takes precedence and the token is only used as a fallback."
+msgstr "Für Fälle, in denen die GitHub App nicht genutzt werden kann. Ist eine GitHub App eingerichtet, hat sie Vorrang; der Token dient dann nur als Rückfallebene."
+
+msgid "For selected reviews:"
+msgstr "Für ausgewählte Reviews:"
+
+msgid "Forbidden claims"
+msgstr "Verbotene Aussagen"
+
+msgid "Form of address"
+msgstr "Ansprache"
+
+msgid "Format: com.example.app"
+msgstr "Format: com.example.app"
+
+msgid "Format: owner/repository"
+msgstr "Format: owner/repository"
+
+msgid "From the Google Cloud Console. Must contain client_email and private_key; stored encrypted."
+msgstr "Aus der Google Cloud Console. Muss client_email und private_key enthalten; wird verschlüsselt gespeichert."
+
+msgid "General"
+msgstr "Allgemein"
+
+msgid "GitHub App connected"
+msgstr "GitHub App verbunden"
+
+msgid "GitHub escalation"
+msgstr "GitHub-Eskalation"
+
+msgid "GitHub fine-grained PAT"
+msgstr "GitHub Fine-grained PAT"
+
+msgid "GitHub repository"
+msgstr "GitHub-Repository"
+
+msgid "Global default model"
+msgstr "Globales Standardmodell"
+
+msgid "Go to App Store Connect"
+msgstr "Zu App Store Connect"
+
+msgid "Go to Google Play"
+msgstr "Zu Google Play"
+
+msgid "Go to list"
+msgstr "Zur Liste"
+
+msgid "Go to response"
+msgstr "Zur Antwort"
+
+msgid "Go to review list"
+msgstr "Zur Review-Liste"
+
+msgid "Google Play connection"
+msgstr "Google-Play-Verbindung"
+
+msgid "Google Play only. Manage its connection and package name under "
+msgstr "Nur Google Play. Verbindung und Package-Name verwaltest du unter "
+
+msgid "Google connection"
+msgstr "Google-Verbindung"
+
+msgid "Hand off to support"
+msgstr "An Support übergeben"
+
+msgid "Health score from ratings, complaints, issues and SLA over the last 30 days (0–100)."
+msgstr "Gesundheitswert aus Bewertungen, Beschwerden, Problemen und SLA der letzten 30 Tage (0–100)."
+
+msgid "Helps the AI assign the label correctly."
+msgstr "Hilft der KI, das Label korrekt zuzuordnen."
+
+msgid "Ignore"
+msgstr "Ignorieren"
+
+msgid "Inactive"
+msgstr "Inaktiv"
+
+msgid "Inactive templates are not offered when answering."
+msgstr "Inaktive Vorlagen werden beim Antworten nicht angeboten."
+
+msgid "Instruction for AI (optional)"
+msgstr "Hinweis an die KI (optional)"
+
+msgid "Internal description"
+msgstr "Interne Beschreibung"
+
+msgid "Internal notes"
+msgstr "Interne Notizen"
+
+msgid "Internal only – e.g. @max please check"
+msgstr "Nur intern sichtbar – z. B. @max bitte prüfen"
+
+msgid "Issues are created through the GitHub App “%{name}”."
+msgstr "Issues werden über die GitHub App „%{name}“ erstellt."
+
+msgid "Key figures"
+msgstr "Kennzahlen"
+
+msgid "Key type"
+msgstr "Key-Typ"
+
+msgid "Keyboard shortcuts"
+msgstr "Tastenkürzel"
+
+msgid "Known issues / current facts"
+msgstr "Bekannte Probleme / aktuelle Fakten"
+
+msgid "Known issues / facts"
+msgstr "Bekannte Probleme / Fakten"
+
+msgid "Labels & AI classification"
+msgstr "Labels & KI-Kategorisierung"
+
+msgid "Labels categorize reviews – manually or via AI classification based on the description."
+msgstr "Labels kategorisieren Reviews – manuell oder per KI-Klassifizierung anhand der Beschreibung."
+
+msgid "Labels, translation & escalation"
+msgstr "Labels, Übersetzung & Übergabe"
+
+msgid "Language & backtranslation"
+msgstr "Sprache & Rückübersetzung"
+
+msgid "Last backup"
+msgstr "Letzte Sicherung"
+
+msgid "Last polled"
+msgstr "Zuletzt abgefragt"
+
+msgid "Last sync"
+msgstr "Letzte Synchronisierung"
+
+msgid "Manage views"
+msgstr "Ansichten verwalten"
+
+msgid "Manual"
+msgstr "Manuell"
+
+msgid "Map apps"
+msgstr "Apps zuordnen"
+
+msgid "Mark resolved"
+msgstr "Als erledigt markieren"
+
+msgid "Maximum response length (characters)"
+msgstr "Maximale Antwortlänge (Zeichen)"
+
+msgid "More actions"
+msgstr "Weitere Aktionen"
+
+msgid "More filters"
+msgstr "Weitere Filter"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "New internal note"
+msgstr "Neue interne Notiz"
+
+msgid "New reviews will appear here as they come in."
+msgstr "Sobald neue Reviews eingehen, erscheinen sie hier."
+
+msgid "Next"
+msgstr "Weiter"
+
+msgid "No GitHub App connected yet – issues cannot be created without it."
+msgstr "Noch keine GitHub App verbunden – ohne sie können keine Issues erstellt werden."
+
+msgid "No GitHub, Jira, or Linear integration is configured for this app yet."
+msgstr "Für diese App ist noch keine GitHub-, Jira- oder Linear-Integration eingerichtet."
+
+msgid "No Google Play connection yet"
+msgstr "Noch keine Google-Play-Verbindung"
+
+msgid "No SLA"
+msgstr "Keine SLA"
+
+msgid "No Telegram targets configured yet."
+msgstr "Noch keine Telegram-Ziele eingerichtet."
+
+msgid "No accessible review needs a decision right now."
+msgstr "Gerade braucht kein zugänglicher Review eine Entscheidung."
+
+msgid "No active incident is known from configured status sources."
+msgstr "Keine aktive Störung aus den konfigurierten Statusquellen bekannt."
+
+msgid "No active issues"
+msgstr "Keine aktiven Probleme"
+
+msgid "No activity recorded yet."
+msgstr "Noch keine Bearbeitung protokolliert."
+
+msgid "No additional style warnings."
+msgstr "Keine zusätzlichen Stilhinweise."
+
+msgid "No app connected yet"
+msgstr "Noch keine App verbunden"
+
+msgid "No apps shared with you yet"
+msgstr "Noch keine Apps für dich freigegeben"
+
+msgid "No apps yet"
+msgstr "Noch keine Apps"
+
+msgid "No backup was downloaded in the last 30 days and no automatic backup target is set up."
+msgstr "In den letzten 30 Tagen wurde keine Sicherung heruntergeladen und kein automatisches Sicherungsziel ist eingerichtet."
+
+msgid "No connection yet"
+msgstr "Noch keine Verbindung"
+
+msgid "No development issue linked yet."
+msgstr "Noch kein Entwicklungs-Ticket verknüpft."
+
+msgid "No drafts yet. Write a response above or let AI draft one."
+msgstr "Noch keine Entwürfe. Schreib oben eine Antwort oder lass sie mit KI entwerfen."
+
+msgid "No escalations yet."
+msgstr "Noch keine Übergaben."
+
+msgid "No follow-up questions yet."
+msgstr "Noch keine Rückfragen erstellt."
+
+msgid "No internal notes yet."
+msgstr "Noch keine internen Notizen."
+
+msgid "No issues detected."
+msgstr "Keine Probleme erkannt."
+
+msgid "No labels yet"
+msgstr "Noch keine Labels"
+
+msgid "No later edit has been detected for this review."
+msgstr "Für diesen Review wurde bisher keine spätere Änderung erkannt."
+
+msgid "No matching response examples yet"
+msgstr "Noch keine passenden Antwortbeispiele"
+
+msgid "No matching reviews"
+msgstr "Keine passenden Reviews"
+
+msgid "No matching technical signal was found for this review."
+msgstr "Für diesen Review wurde kein passendes technisches Signal gefunden."
+
+msgid "No matching telemetry"
+msgstr "Keine passende Telemetrie"
+
+msgid "No more reviews"
+msgstr "Keine weiteren Reviews"
+
+msgid "No open review is waiting for a decision right now."
+msgstr "Gerade wartet kein offener Review auf eine Entscheidung."
+
+msgid "No package name"
+msgstr "Kein Package-Name"
+
+msgid "No release notes have been synced for this version yet."
+msgstr "Für diese Version wurden noch keine Release Notes synchronisiert."
+
+msgid "No reply needed"
+msgstr "Keine Antwort nötig"
+
+msgid "No response needed"
+msgstr "Keine Antwort nötig"
+
+msgid "No review text"
+msgstr "Kein Bewertungstext"
+
+msgid "No reviews yet"
+msgstr "Noch keine Reviews"
+
+msgid "No saved view yet."
+msgstr "Noch keine gespeicherte Ansicht."
+
+msgid "No saved views yet."
+msgstr "Noch keine gespeicherten Ansichten."
+
+msgid "No similar reviews found"
+msgstr "Keine ähnlichen Reviews gefunden"
+
+msgid "No store is connected yet. Reviews appear here once an administrator has completed the setup."
+msgstr "Es ist noch kein Store verbunden. Sobald ein Administrator die Einrichtung abgeschlossen hat, erscheinen hier die Reviews."
+
+msgid "No structured explanation exists for the current drafts yet."
+msgstr "Für die vorhandenen Entwürfe liegt noch keine strukturierte Erklärung vor."
+
+msgid "No subsequent change"
+msgstr "Keine nachträgliche Änderung"
+
+msgid "No support handoff yet"
+msgstr "Noch keine Support-Übergabe"
+
+msgid "No support link yet. It lets the reviewer voluntarily send more details."
+msgstr "Noch kein Support-Link erstellt. Damit kann der Reviewer freiwillig Details nachreichen."
+
+msgid "No support system is configured for this app."
+msgstr "Für diese App ist kein Support-System konfiguriert."
+
+msgid "No support ticket linked yet."
+msgstr "Noch kein Support-Ticket verknüpft."
+
+msgid "No templates yet"
+msgstr "Noch keine Vorlagen"
+
+msgid "No text"
+msgstr "Kein Text"
+
+msgid "None"
+msgstr "Keine"
+
+msgid "Not automatically scored yet"
+msgstr "Noch nicht automatisch bewertet"
+
+msgid "Not calculated yet"
+msgstr "Wird noch berechnet"
+
+msgid "Not checked yet"
+msgstr "Noch nicht geprüft"
+
+msgid "Not configured"
+msgstr "Nicht eingerichtet"
+
+msgid "Not connected"
+msgstr "Nicht verbunden"
+
+msgid "Nothing is open in this work queue right now. Adjust the filters or switch lists."
+msgstr "In dieser Arbeitsliste ist gerade nichts offen. Passe die Filter an oder wechsle die Liste."
+
+msgid "Official release notes"
+msgstr "Offizielle Release Notes"
+
+msgid "Once a store is connected and the first reviews have been fetched, you work through them here one by one."
+msgstr "Sobald ein Store verbunden ist und die ersten Reviews abgerufen wurden, arbeitest du sie hier eine nach der anderen ab."
+
+msgid "Once similar reviews have been answered, they will appear here."
+msgstr "Sobald ähnliche Reviews beantwortet wurden, erscheinen sie hier."
+
+msgid "One review at a time – decide, move on. Most urgent first."
+msgstr "Ein Review nach dem anderen – entscheiden, weiter. Die dringendsten zuerst."
+
+msgid "Only 2–64 lowercase letters, digits or hyphens."
+msgstr "Nur 2–64 Kleinbuchstaben, Zahlen oder Bindestriche."
+
+msgid "Only admins and editors can create support links."
+msgstr "Nur Admins und Bearbeiter können Support-Links erstellen."
+
+msgid "Only the assigned editor or an admin can change labels."
+msgstr "Nur der zugewiesene Bearbeiter oder ein Admin kann Labels ändern."
+
+msgid "Only the assigned editor or an admin can create an escalation."
+msgstr "Nur der zugewiesene Bearbeiter oder ein Admin kann eine Übergabe anlegen."
+
+msgid "Only the assignee or admin can create tickets."
+msgstr "Nur der Bearbeiter oder Admin kann Tickets anlegen."
+
+msgid "Only the assignee or an admin can create a follow-up draft."
+msgstr "Nur der zugewiesene Bearbeiter oder ein Admin kann eine Rückfrage erstellen."
+
+msgid "Only used to tell connections apart."
+msgstr "Nur zur Unterscheidung in Revadra."
+
+msgid "Open"
+msgstr "Öffnen"
+
+msgid "Open & respond"
+msgstr "Öffnen & antworten"
+
+msgid "Open approvals"
+msgstr "Zu den Freigaben"
+
+msgid "Open attachment"
+msgstr "Anhang öffnen"
+
+msgid "Open backup settings"
+msgstr "Sicherungseinstellungen öffnen"
+
+msgid "Open in target system"
+msgstr "Im Zielsystem öffnen"
+
+msgid "Open response check"
+msgstr "Antwortprüfung öffnen"
+
+msgid "Open review"
+msgstr "Review öffnen"
+
+msgid "Open review: %{excerpt}"
+msgstr "Review öffnen: %{excerpt}"
+
+msgid "Open setup"
+msgstr "Einrichtung öffnen"
+
+msgid "Open status source"
+msgstr "Statusquelle öffnen"
+
+msgid "Open support link"
+msgstr "Support-Link öffnen"
+
+msgid "Open telemetry"
+msgstr "Telemetrie öffnen"
+
+msgid "Open ticket"
+msgstr "Ticket öffnen"
+
+msgid "Open “Users and Access” → “Integrations” in App Store Connect."
+msgstr "Öffne in App Store Connect „Benutzer und Zugriff“ → „Integrationen“."
+
+msgid "OpenAI model"
+msgstr "OpenAI-Modell"
+
+msgid "Other reviews from the same pseudonymous reviewer within this app."
+msgstr "Weitere Bewertungen desselben pseudonymisierten Reviewers innerhalb dieser App."
+
+msgid "Other similar reviews"
+msgstr "Weitere ähnliche Reviews"
+
+msgid "Overview"
+msgstr "Übersicht"
+
+msgid "Package name"
+msgstr "Package-Name"
+
+msgid "Page"
+msgstr "Seite"
+
+msgid "Per app: connection, package name and whether Google Play reviews are polled."
+msgstr "Pro App: Verbindung, Package-Name und ob Google-Play-Reviews abgefragt werden."
+
+msgid "Permanently delete the App Store connection “%{name}”?"
+msgstr "App-Store-Verbindung „%{name}“ endgültig löschen?"
+
+msgid "Permanently delete the Google Play connection “%{name}”?"
+msgstr "Google-Play-Verbindung „%{name}“ endgültig löschen?"
+
+msgid "Permanently removes the connection and its stored credentials."
+msgstr "Entfernt die Verbindung und die gespeicherten Zugangsdaten endgültig."
+
+msgid "Permanently removes the connection and its stored key."
+msgstr "Entfernt die Verbindung und den gespeicherten Schlüssel endgültig."
+
+msgid "Please enter a full URL including https://."
+msgstr "Bitte eine vollständige URL mit https:// eingeben."
+
+msgid "Please enter a name."
+msgstr "Bitte einen Namen eingeben."
+
+msgid "Please enter a valid email address."
+msgstr "Bitte eine gültige E-Mail-Adresse eingeben."
+
+msgid "Please enter content."
+msgstr "Bitte einen Inhalt eingeben."
+
+msgid "Please enter the Key ID."
+msgstr "Bitte die Key ID eingeben."
+
+msgid "Please paste the JSON contents."
+msgstr "Bitte den JSON-Inhalt einfügen."
+
+msgid "Please select a connection."
+msgstr "Bitte eine Verbindung auswählen."
+
+msgid "Poll Google Play reviews"
+msgstr "Google-Play-Reviews abfragen"
+
+msgid "Poll reviews for this app"
+msgstr "Reviews dieser App abfragen"
+
+msgid "Previous"
+msgstr "Zurück"
+
+msgid "Previous handoffs"
+msgstr "Bisherige Übergaben"
+
+msgid "Priority"
+msgstr "Priorität"
+
+msgid "Private key (.p8)"
+msgstr "Privater Schlüssel (.p8)"
+
+msgid "Processing failed"
+msgstr "Verarbeitung fehlgeschlagen"
+
+msgid "Progress today"
+msgstr "Fortschritt heute"
+
+msgid "Public response"
+msgstr "Öffentliche Antwort"
+
+msgid "Publicly visible once published."
+msgstr "Öffentlich sichtbar, sobald veröffentlicht."
+
+msgid "Publish to %{store}"
+msgstr "In %{store} veröffentlichen"
+
+msgid "Published response"
+msgstr "Veröffentlichte Antwort"
+
+msgid "Published response examples"
+msgstr "Veröffentlichte Antwortbeispiele"
+
+msgid "Publishing blocked"
+msgstr "Veröffentlichung blockiert"
+
+msgid "Rating"
+msgstr "Bewertung"
+
+msgid "Rating: highest first"
+msgstr "Bewertung: Höchste zuerst"
+
+msgid "Rating: lowest first"
+msgstr "Bewertung: Niedrigste zuerst"
+
+msgid "Reason"
+msgstr "Begründung"
+
+msgid "Reference:"
+msgstr "Referenz:"
+
+msgid "References for style and tone. Factual claims must always fit the current review."
+msgstr "Orientierung für Stil und Ton. Inhaltliche Fakten müssen immer zum aktuellen Review passen."
+
+msgid "Related telemetry"
+msgstr "Passende Telemetrie"
+
+msgid "Release"
+msgstr "Zuweisung lösen"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "Remove filter"
+msgstr "Filter entfernen"
+
+msgid "Remove stored token"
+msgstr "Gespeicherten Token entfernen"
+
+msgid "Require admin approval before publishing"
+msgstr "Admin-Freigabe vor Veröffentlichung"
+
+msgid "Required for Team Keys only."
+msgstr "Nur für Team Keys erforderlich."
+
+msgid "Requires a connection and package name."
+msgstr "Erfordert Verbindung und Package-Name."
+
+msgid "Reset all filters"
+msgstr "Alle Filter zurücksetzen"
+
+msgid "Reset filters"
+msgstr "Filter zurücksetzen"
+
+msgid "Resolution"
+msgstr "Klärung"
+
+msgid "Resolve"
+msgstr "Erledigen"
+
+msgid "Respond"
+msgstr "Antworten"
+
+msgid "Response"
+msgstr "Antwort"
+
+msgid "Response check"
+msgstr "Antwortprüfung"
+
+msgid "Response context for this app"
+msgstr "Antwortkontext dieser App"
+
+msgid "Response templates"
+msgstr "Antwortvorlagen"
+
+msgid "Response templates now live in the response composer; release notes and the app's response context are under Context → Tickets & signals."
+msgstr "Antwortvorlagen findest du jetzt direkt im Antwort-Editor; Release Notes und Antwortkontext der App unter Kontext → Tickets & Signale."
+
+msgid "Response text"
+msgstr "Antworttext"
+
+msgid "Response text is inserted as-is; an AI instruction steers the AI draft."
+msgstr "Antworttext wird direkt eingefügt; eine KI-Anweisung steuert den KI-Entwurf."
+
+msgid "Responses from editors go to Approvals first."
+msgstr "Antworten von Bearbeitern landen erst unter Freigaben."
+
+msgid "Reusable response snippets and the categories used to sort reviews."
+msgstr "Wiederverwendbare Antwortbausteine und die Kategorien, mit denen Reviews sortiert werden."
+
+msgid "Revadra reports clusters of complaints about one topic or version here."
+msgstr "Revadra meldet hier gehäufte Beschwerden zu einem Thema oder einer Version."
+
+msgid "Review"
+msgstr "Review"
+
+msgid "Review handling, AI context, approvals and escalations per app. App Store apps are synced from App Store Connect; add Android-only apps below."
+msgstr "Review-Verarbeitung, KI-Kontext, Freigaben und Eskalationen pro App. App-Store-Apps werden über App Store Connect synchronisiert, reine Android-Apps legst du unten an."
+
+msgid "Review labels"
+msgstr "Review-Labels"
+
+msgid "Review model"
+msgstr "Prüfmodell"
+
+msgid "Review pagination"
+msgstr "Seitennavigation der Reviews"
+
+msgid "Review result"
+msgstr "Prüfergebnis"
+
+msgid "Review the submitted version below or in Approvals."
+msgstr "Prüfe die eingereichte Version unten oder in den Freigaben."
+
+msgid "Review the warnings before sending the response."
+msgstr "Prüfe die Hinweise bewusst, bevor du die Antwort sendest."
+
+msgid "Review warnings"
+msgstr "Hinweise prüfen"
+
+msgid "Review without text"
+msgstr "Review ohne Text"
+
+msgid "Review work queues"
+msgstr "Review-Arbeitslisten"
+
+msgid "Review, app, reviewer, response …"
+msgstr "Review, App, Autor, Antwort …"
+
+msgid "Reviewed and send to %{store}"
+msgstr "Geprüft und an %{store} senden"
+
+msgid "Reviews"
+msgstr "Reviews"
+
+msgid "Reviews from this reviewer"
+msgstr "Bewertungen dieses Reviewers"
+
+msgid "Revise the draft. If it is still correct after human review, an admin can approve a documented exception."
+msgstr "Überarbeite den Entwurf. Falls die Antwort nach menschlicher Prüfung dennoch korrekt ist, kann ein Admin eine begründete Ausnahme freigeben."
+
+msgid "Route"
+msgstr "Route"
+
+msgid "SLA 1–2 stars (hours)"
+msgstr "SLA 1–2 Sterne (Stunden)"
+
+msgid "SLA 3–5 stars (hours)"
+msgstr "SLA 3–5 Sterne (Stunden)"
+
+msgid "SLA for new reviews"
+msgstr "SLA für neue Reviews"
+
+msgid "SLA: due first"
+msgstr "SLA: Fälligkeit zuerst"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Save and test"
+msgstr "Speichern und testen"
+
+msgid "Save as draft"
+msgstr "Als Entwurf speichern"
+
+msgid "Save classification"
+msgstr "Einstufung speichern"
+
+msgid "Save current filters"
+msgstr "Aktuelle Filter speichern"
+
+msgid "Save current filters …"
+msgstr "Aktuelle Filter speichern …"
+
+msgid "Save frequently used review filters and reopen them with one click – also from “View & export” in the review list."
+msgstr "Häufig verwendete Review-Filter speichern und mit einem Klick wieder öffnen – auch über „Ansicht & Export“ in der Review-Liste."
+
+msgid "Save label"
+msgstr "Label speichern"
+
+msgid "Save note"
+msgstr "Notiz speichern"
+
+msgid "Save template"
+msgstr "Vorlage speichern"
+
+msgid "Save view"
+msgstr "Ansicht speichern"
+
+msgid "Save “%{name}”"
+msgstr "„%{name}“ speichern"
+
+msgid "Saved drafts appear below as a version. Only “Publish to %{store}” sends the response. Without a connection your draft is queued locally."
+msgstr "Gespeicherte Entwürfe erscheinen unten als Version. Erst „In %{store} veröffentlichen“ sendet die Antwort. Ohne Verbindung wird dein Entwurf lokal vorgemerkt."
+
+msgid "Saved review filter"
+msgstr "Gespeicherter Review-Filter"
+
+msgid "Saved views"
+msgstr "Gespeicherte Ansichten"
+
+msgid "Search reviews"
+msgstr "Review suchen"
+
+msgid "Select all %{count} matching"
+msgstr "Alle %{count} Treffer auswählen"
+
+msgid "Select all reviews on this page"
+msgstr "Alle Reviews dieser Seite auswählen"
+
+msgid "Select connection"
+msgstr "Verbindung auswählen"
+
+msgid "Select: %{excerpt}"
+msgstr "Auswählen: %{excerpt}"
+
+msgid "Selection"
+msgstr "Auswahl"
+
+msgid "Send by email to app support"
+msgstr "Per E-Mail an den App-Support senden"
+
+msgid "Service account"
+msgstr "Service-Account"
+
+msgid "Service account JSON"
+msgstr "Service-Account-JSON"
+
+msgid "Service accounts"
+msgstr "Service-Accounts"
+
+msgid "Set the filters you want in the review list, then choose “Save current filters” under “View & export”."
+msgstr "Setze in der Review-Liste die gewünschten Filter und wähle unter „Ansicht & Export“ den Eintrag „Aktuelle Filter speichern“."
+
+msgid "Set up GitHub App"
+msgstr "GitHub App einrichten"
+
+msgid "Settings › Google Play"
+msgstr "Einstellungen › Google Play"
+
+msgid "Share done today"
+msgstr "Anteil heute erledigt"
+
+msgid "Show last app error"
+msgstr "Letzten App-Fehler anzeigen"
+
+msgid "Show last connection error"
+msgstr "Letzten Verbindungsfehler anzeigen"
+
+msgid "Show last error"
+msgstr "Letzten Fehler anzeigen"
+
+msgid "Show skipped again"
+msgstr "Übersprungene erneut zeigen"
+
+msgid "Show technical matching details"
+msgstr "Technische Zuordnung anzeigen"
+
+msgid "Similar reviews & examples"
+msgstr "Ähnliche Reviews & Antwortbeispiele"
+
+msgid "Skip"
+msgstr "Überspringen"
+
+msgid "Snooze"
+msgstr "Zurückstellen"
+
+msgid "Snooze 24 h"
+msgstr "24 Std. zurückstellen"
+
+msgid "Sort by"
+msgstr "Sortierung"
+
+msgid "Start focus mode"
+msgstr "Fokusmodus starten"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Still assigned to %{count} app(s). Reassign them under “Map apps” below or disable the connection instead."
+msgstr "Noch %{count} App(s) zugeordnet. Ordne sie unten unter „Apps zuordnen“ neu zu oder deaktiviere die Verbindung stattdessen."
+
+msgid "Still used by %{apps}, so it cannot be deleted. Disable the connection instead – apps, reviews and responses are kept."
+msgstr "Wird noch von %{apps} verwendet und kann deshalb nicht gelöscht werden. Deaktiviere die Verbindung stattdessen – Apps, Reviews und Antworten bleiben erhalten."
+
+msgid "Style review"
+msgstr "Stilprüfung"
+
+msgid "Submit for approval"
+msgstr "Zur Freigabe einreichen"
+
+msgid "Submitted details"
+msgstr "Nachgereichte Angaben"
+
+msgid "Support URL"
+msgstr "Support-URL"
+
+msgid "Support email"
+msgstr "Support-E-Mail"
+
+msgid "Support email sent"
+msgstr "Support-Mail gesendet"
+
+msgid "Support handoffs"
+msgstr "Support-Übergaben"
+
+msgid "Support link created"
+msgstr "Support-Link erstellt"
+
+msgid "Support system"
+msgstr "Support-System"
+
+msgid "Support ticket"
+msgstr "Support-Ticket"
+
+msgid "Sync apps"
+msgstr "Apps synchronisieren"
+
+msgid "Sync your apps through an App Store Connect connection, or add an Android-only app below."
+msgstr "Synchronisiere deine Apps über eine App-Store-Connect-Verbindung oder lege unten eine reine Android-App an."
+
+msgid "Target language"
+msgstr "Zielsprache"
+
+msgid "Target system"
+msgstr "Zielsystem"
+
+msgid "Technical details"
+msgstr "Technische Details"
+
+msgid "Technical error details"
+msgstr "Technische Fehlerdetails"
+
+msgid "Technical review details"
+msgstr "Technische Prüfinformationen"
+
+msgid "Telegram target"
+msgstr "Telegram-Ziel"
+
+msgid "Template"
+msgstr "Vorlage"
+
+msgid "Templates & labels"
+msgstr "Vorlagen & Labels"
+
+msgid "Templates can be picked when answering a review."
+msgstr "Vorlagen stehen beim Beantworten eines Reviews zur Auswahl."
+
+msgid "Test connection"
+msgstr "Verbindung testen"
+
+msgid "Text or AI instruction …"
+msgstr "Text oder KI-Anweisung …"
+
+msgid "The AI assigns matching labels."
+msgstr "Die KI vergibt passende Labels."
+
+msgid "The AI draft is saved as a new version; your text in the composer stays as it is."
+msgstr "Der KI-Entwurf wird als neue Version gespeichert; dein Text im Editor bleibt unverändert."
+
+msgid "The automatic backup is older than three days."
+msgstr "Die automatische Sicherung ist älter als drei Tage."
+
+msgid "The classification is advisory. Reviews are never automatically deleted or ignored because of it."
+msgstr "Die Einstufung dient als Hinweis. Reviews werden dadurch nicht automatisch gelöscht oder ignoriert."
+
+msgid "The connection is tested when saving."
+msgstr "Die Verbindung wird beim Speichern getestet."
+
+msgid "The filters from the review list have been carried over. Just give this view a name."
+msgstr "Die Filter aus der Review-Übersicht wurden übernommen. Gib der Ansicht nur noch einen Namen."
+
+msgid "The last automatic backup could not be stored. Check the backup target."
+msgstr "Die letzte automatische Sicherung konnte nicht abgelegt werden. Prüfe das Sicherungsziel."
+
+msgid "The last processing attempt could not be completed. Try the action again or contact an administrator."
+msgstr "Die letzte Verarbeitung konnte nicht abgeschlossen werden. Versuche die Aktion erneut oder wende dich an die Administration."
+
+msgid "The last processing attempt failed."
+msgstr "Die letzte Verarbeitung ist fehlgeschlagen."
+
+msgid "The match applies only within this app and uses a local pseudonymous identifier."
+msgstr "Die Zuordnung gilt nur innerhalb dieser App und verwendet eine lokale pseudonymisierte Kennung."
+
+msgid "The private key is stored encrypted and never shown again."
+msgstr "Der private Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt."
+
+msgid "The review has not been mapped to a version yet."
+msgstr "Der Review ist noch keiner Version zugeordnet."
+
+msgid "Then"
+msgstr "Danach"
+
+msgid "There are currently no reviews for the apps you can access. If no store is connected yet, an administrator needs to do that first."
+msgstr "Für deine freigegebenen Apps sind derzeit keine Reviews vorhanden. Falls noch kein Store verbunden ist, muss das zuerst ein Administrator erledigen."
+
+msgid "There are currently no sufficiently similar matches for this review."
+msgstr "Für diesen Review gibt es derzeit keine ausreichend ähnlichen Treffer."
+
+msgid "These details are included in every AI response draft for this app."
+msgstr "Diese Angaben fließen in jeden KI-Antwortentwurf für diese App ein."
+
+msgid "These scores help review tone and repetition."
+msgstr "Die Werte helfen bei der Prüfung von Tonalität und Wiederholungen."
+
+msgid "This app requires admin approval: drafts are submitted for approval, not published directly."
+msgstr "Für diese App ist eine Admin-Freigabe nötig: Entwürfe werden zur Freigabe eingereicht, nicht direkt veröffentlicht."
+
+msgid "This review is assigned to someone else. You can view or skip it – only the assignee or an admin can decide on it."
+msgstr "Dieser Review ist einer anderen Person zugewiesen. Du kannst ihn ansehen oder überspringen – entscheiden kann nur die zuständige Person oder ein Admin."
+
+msgid "This review is being handled by %{name}."
+msgstr "Dieser Review wird von %{name} bearbeitet."
+
+msgid "This shows the structured facts and rules associated with the draft."
+msgstr "Hier siehst du die strukturierten Fakten und Regeln, die dem Entwurf zugeordnet wurden."
+
+msgid "Through the link the reviewer can voluntarily provide additional details such as contact information, device details or an attachment. The link is shown in full once after creation."
+msgstr "Der Reviewer kann über den Link freiwillig zusätzliche Angaben wie Kontaktdaten, Gerätedetails oder einen Anhang übermitteln. Der Link wird nach dem Erstellen einmalig vollständig angezeigt."
+
+msgid "Tickets & language"
+msgstr "Tickets & Sprache"
+
+msgid "To replace it, paste the new key or upload a .p8 file below."
+msgstr "Zum Ersetzen den neuen Schlüssel einfügen oder unten eine .p8-Datei hochladen."
+
+msgid "Toggle labels"
+msgstr "Labels umschalten"
+
+msgid "Tone"
+msgstr "Tonalität"
+
+msgid "Tone / address"
+msgstr "Tonalität / Ansprache"
+
+msgid "Translate review"
+msgstr "Review übersetzen"
+
+msgid "Translation"
+msgstr "Übersetzung"
+
+msgid "Type"
+msgstr "Typ"
+
+msgid "Type @ and a name for suggestions. Mentioned users are notified through their selected channels. The note is never published to the store."
+msgstr "Tippe @ und einen Namen für Vorschläge. Erwähnte Benutzer werden über ihre gewählten Kanäle benachrichtigt. Die Notiz wird niemals im Store veröffentlicht."
+
+msgid "Unassign"
+msgstr "Zuweisung aufheben"
+
+msgid "Unassigned"
+msgstr "Nicht zugewiesen"
+
+msgid "Unknown"
+msgstr "Unbekannt"
+
+msgid "Unknown app"
+msgstr "Unbekannte App"
+
+msgid "Up next"
+msgstr "Als Nächstes"
+
+msgid "Upload .p8 file"
+msgstr ".p8-Datei hochladen"
+
+msgid "Upload new .p8 file"
+msgstr "Neue .p8-Datei hochladen"
+
+msgid "Use default target"
+msgstr "Standardziel verwenden"
+
+msgid "Use internal notes as additional AI context"
+msgstr "Interne Notizen als zusätzlichen KI-Kontext verwenden"
+
+msgid "Use only when the flagged statement has been manually verified as correct and acceptable. The reason is recorded."
+msgstr "Nur verwenden, wenn die beanstandete Aussage nach menschlicher Prüfung korrekt und zulässig ist. Die Begründung wird protokolliert."
+
+msgid "User"
+msgstr "Benutzer"
+
+msgid "Valid for days"
+msgstr "Gültigkeit in Tagen"
+
+msgid "Variables:"
+msgstr "Variablen:"
+
+msgid "Variety"
+msgstr "Abwechslung"
+
+msgid "Version"
+msgstr "Version"
+
+msgid "Version, status, assignee, label, priority …"
+msgstr "Version, Status, Bearbeiter, Label, Priorität …"
+
+msgid "View & export"
+msgstr "Ansicht & Export"
+
+msgid "View all reviews"
+msgstr "Alle Reviews ansehen"
+
+msgid "View only"
+msgstr "Nur zur Ansicht"
+
+msgid "Waiting for admin approval"
+msgstr "Wartet auf Admin-Freigabe"
+
+msgid "What needs doing today: open reviews, deadlines and issues across your apps."
+msgstr "Was heute ansteht: offene Reviews, Fristen und Auffälligkeiten deiner Apps."
+
+msgid "What should the AI keep in mind?"
+msgstr "Was soll die KI beachten?"
+
+msgid "When disabled, Revadra does not fetch new reviews for this app."
+msgstr "Wenn deaktiviert, holt Revadra keine neuen Reviews für diese App."
+
+msgid "When should this label be used? Also used by the AI."
+msgstr "Wann soll dieses Label verwendet werden? Wird auch von der KI genutzt."
+
+msgid "Where do I find the API credentials?"
+msgstr "Wo finde ich die API-Zugangsdaten?"
+
+msgid "Why can this response still be published?"
+msgstr "Warum kann diese Antwort trotzdem veröffentlicht werden?"
+
+msgid "With read access you can view reviews but not make decisions."
+msgstr "Mit Leserechten kannst du Reviews ansehen, aber keine Entscheidungen treffen."
+
+msgid "Without a service account Revadra cannot fetch Google Play reviews. Add a connection below."
+msgstr "Ohne Service-Account kann Revadra keine Google-Play-Reviews abrufen. Lege unten eine Verbindung an."
+
+msgid "Work in focus mode"
+msgstr "Im Fokusmodus bearbeiten"
+
+msgid "Workflow"
+msgstr "Workflow"
+
+msgid "Write the public response – or let AI draft it …"
+msgstr "Öffentliche Antwort schreiben – oder mit KI entwerfen lassen …"
+
+msgid "You can view the warnings, but your role cannot publish responses."
+msgstr "Du kannst die Hinweise sehen, aber mit deiner Rolle keine Antworten veröffentlichen."
+
+msgid "You do not have edit permission for this review."
+msgstr "Du hast für diesen Review keine Bearbeitungsberechtigung."
+
+msgid "You have read access to this app. Only admins and editors can create or publish responses."
+msgstr "Du hast Leserechte für diese App. Antworten können nur Admins und Bearbeiter erstellen oder veröffentlichen."
+
+msgid "You skipped the remaining open reviews."
+msgstr "Du hast die übrigen offenen Reviews übersprungen."
+
+msgid "Your apps"
+msgstr "Deine Apps"
+
+msgid "Your apps at a glance – open reviews, deadlines and active issues."
+msgstr "Lage deiner Apps auf einen Blick – offene Reviews, Fristen und aktive Probleme."
+
+msgid "Your unsaved text in the composer will be lost. Apply the template anyway?"
+msgstr "Dein ungespeicherter Text im Editor geht dabei verloren. Vorlage trotzdem übernehmen?"
+
+msgid "Your work queue for new reviews, responses and escalations."
+msgstr "Deine Arbeitsliste für neue Bewertungen, Antworten und Eskalationen."
+
+msgid "active"
+msgstr "aktiv"
+
+msgid "affected users"
+msgstr "betroffene Nutzer"
+
+msgid "alternative"
+msgstr "alternativ"
+
+msgid "another editor"
+msgstr "einem anderen Bearbeiter"
+
+msgid "assigned"
+msgstr "zugewiesen"
+
+msgid "assigned to me"
+msgstr "mir zugewiesen"
+
+msgid "assigned to you"
+msgstr "dir zugewiesen"
+
+msgid "confidence"
+msgstr "Sicherheit"
+
+msgid "default"
+msgstr "Standard"
+
+msgid "disabled"
+msgstr "deaktiviert"
+
+msgid "done today"
+msgstr "heute erledigt"
+
+msgid "e.g. Contact support"
+msgstr "z. B. Support kontaktieren"
+
+msgid "e.g. My company"
+msgstr "z. B. Meine Firma"
+
+msgid "e.g. My open 1–2 star reviews"
+msgstr "z. B. Meine offenen 1–2-Sterne-Reviews"
+
+msgid "e.g. Sync issues"
+msgstr "z. B. Synchronisation"
+
+msgid "e.g. Thank them and mention that we are investigating the issue."
+msgstr "z. B. Bedanke dich und erwähne, dass wir das Problem prüfen."
+
+msgid "escalated"
+msgstr "eskaliert"
+
+msgid "events"
+msgstr "Ereignisse"
+
+msgid "facts"
+msgstr "Fakten"
+
+msgid "filters active"
+msgstr "Filter aktiv"
+
+msgid "friendly, concise, factual"
+msgstr "freundlich, knapp, sachlich"
+
+msgid "informal / formal / neutral"
+msgstr "Du / Sie / neutral"
+
+msgid "match"
+msgstr "Übereinstimmung"
+
+msgid "me"
+msgstr "ich"
+
+msgid "not mapped yet"
+msgstr "noch nicht zugeordnet"
+
+msgid "of"
+msgstr "von"
+
+msgid "optional"
+msgstr "optional"
+
+msgid "overdue"
+msgstr "überfällig"
+
+msgid "please choose"
+msgstr "bitte wählen"
+
+msgid "recommended"
+msgstr "empfohlen"
+
+msgid "results"
+msgstr "Treffer"
+
+msgid "similar"
+msgstr "ähnlich"
+
+msgid "unassigned"
+msgstr "nicht zugewiesen"
+
+msgid "valid until"
+msgstr "gültig bis"
+
+msgid "… or paste the contents"
+msgstr "… oder Inhalt einfügen"
+
+msgctxt "button"
+msgid "Add Android app"
+msgstr "Android-App anlegen"
+
+msgctxt "button"
+msgid "Add connection"
+msgstr "Verbindung anlegen"
+
+msgctxt "owner"
+msgid "Assignee"
+msgstr "Zuständig"
+
+msgctxt "queue"
+msgid "No reviews yet"
+msgstr "Noch keine Reviews vorhanden"

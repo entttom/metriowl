@@ -20,6 +20,13 @@ defmodule RevadraWeb.ReviewComponents do
     end
   end
 
+  @doc "Like `tx/3` with a Gettext context, for identical English texts that need a different German translation."
+  defmacro txc(context, _de, en, bindings \\ []) do
+    quote do
+      dpgettext("reviews", unquote(context), unquote(en), unquote(bindings))
+    end
+  end
+
   @doc "Localized `{de, en}` pair (domain feedback)."
   def pair({de, en}, locale), do: RevadraWeb.I18n.tr(locale, de, en)
   def pair(nil, _locale), do: nil
