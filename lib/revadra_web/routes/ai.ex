@@ -14,11 +14,13 @@ defmodule RevadraWeb.Routes.AI do
 
   defmacro public_live, do: quote(do: nil)
   defmacro tenant_live, do: quote(do: nil)
+
   defmacro tenant_admin_live do
     quote do
       live "/openai", RevadraWeb.AILive.Settings, :index
     end
   end
+
   defmacro server_live, do: quote(do: nil)
   defmacro browser, do: quote(do: nil)
   defmacro session_api, do: quote(do: nil)

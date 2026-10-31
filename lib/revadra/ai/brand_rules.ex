@@ -99,7 +99,8 @@ defmodule Revadra.AI.BrandRules do
     end
   end
 
-  defp app_exists(_app_id, _opts), do: {:error, UserError.new("Die App wurde nicht gefunden.", "The app was not found.")}
+  defp app_exists(_app_id, _opts),
+    do: {:error, UserError.new("Die App wurde nicht gefunden.", "The app was not found.")}
 
   defp upsert(id, app_id, attrs, opts) do
     existing =
@@ -120,9 +121,14 @@ defmodule Revadra.AI.BrandRules do
       end
 
     case result do
-      {:ok, rule} -> {:ok, rule}
-      {:error, %Ash.Error.Forbidden{}} -> {:error, forbidden()}
-      {:error, _} -> {:error, UserError.new("Die Datenbankoperation ist fehlgeschlagen.", "The database operation failed.")}
+      {:ok, rule} ->
+        {:ok, rule}
+
+      {:error, %Ash.Error.Forbidden{}} ->
+        {:error, forbidden()}
+
+      {:error, _} ->
+        {:error, UserError.new("Die Datenbankoperation ist fehlgeschlagen.", "The database operation failed.")}
     end
   end
 
@@ -130,7 +136,8 @@ defmodule Revadra.AI.BrandRules do
   def delete(%Revadra.Actor{} = actor, id) do
     opts = Tenancy.opts(actor)
 
-    with {:ok, %BrandRule{} = rule} <- Ash.get(BrandRule, to_string(id || ""), Keyword.put(opts, :not_found_error?, false)),
+    with {:ok, %BrandRule{} = rule} <-
+           Ash.get(BrandRule, to_string(id || ""), Keyword.put(opts, :not_found_error?, false)),
          :ok <- Ash.destroy(rule, opts) do
       Revadra.Audit.log(actor.tenant_id, "operations.brand_rule_deleted",
         entity_type: "brand_rule",
@@ -140,9 +147,14 @@ defmodule Revadra.AI.BrandRules do
 
       {:ok, Feedback.new("Brand Rule gelöscht.", "Brand rule deleted.")}
     else
-      {:ok, nil} -> {:ok, Feedback.new("Brand Rule gelöscht.", "Brand rule deleted.")}
-      {:error, %Ash.Error.Forbidden{}} -> {:error, forbidden()}
-      {:error, _} -> {:error, UserError.new("Die Datenbankoperation ist fehlgeschlagen.", "The database operation failed.")}
+      {:ok, nil} ->
+        {:ok, Feedback.new("Brand Rule gelöscht.", "Brand rule deleted.")}
+
+      {:error, %Ash.Error.Forbidden{}} ->
+        {:error, forbidden()}
+
+      {:error, _} ->
+        {:error, UserError.new("Die Datenbankoperation ist fehlgeschlagen.", "The database operation failed.")}
     end
   end
 

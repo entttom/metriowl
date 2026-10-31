@@ -41,12 +41,19 @@ defmodule Revadra.AI.EnrichmentTest do
     assert_received {:openai_request, %{"input" => input, "max_output_tokens" => 300}}
     assert input =~ "[PHONE]"
     updated = reload(review, opts)
-    assert {updated.spam_state, updated.spam_score, updated.detected_language, updated.spam_reason} == {"clean", 1.0, "fr", "ok"}
+
+    assert {updated.spam_state, updated.spam_score, updated.detected_language, updated.spam_reason} ==
+             {"clean", 1.0, "fr", "ok"}
+
     assert [%{detail: detail}] = audit_events(tenant, "review.ai_enriched")
     assert Jason.decode!(detail) == %{"state" => "clean", "score" => 1.0, "language" => "fr"}
   end
 
-  test "process_review_enrichment skips imports and translates foreign reviews to German", %{tenant: tenant, app: app, opts: opts} do
+  test "process_review_enrichment skips imports and translates foreign reviews to German", %{
+    tenant: tenant,
+    app: app,
+    opts: opts
+  } do
     imported = review_fixture(tenant, app, %{status: "imported", body: "alt"})
     french = review_fixture(tenant, app, %{body: "Application géniale"})
 
@@ -67,7 +74,11 @@ defmodule Revadra.AI.EnrichmentTest do
 
   # Port of review-regression-test.ts "backtranslation queue not starved by de/en drafts": five German drafts and one
   # French draft, limit 5 → exactly one backtranslation attempt.
-  test "review-regression-test: backtranslation queue is not starved by German/English drafts", %{tenant: tenant, app: app, opts: opts} do
+  test "review-regression-test: backtranslation queue is not starved by German/English drafts", %{
+    tenant: tenant,
+    app: app,
+    opts: opts
+  } do
     for i <- 0..5 do
       review = review_fixture(tenant, app, %{detected_language: if(i < 5, do: "de", else: "fr")})
 

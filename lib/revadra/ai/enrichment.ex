@@ -29,7 +29,12 @@ defmodule Revadra.AI.Enrichment do
 
       case likely_duplicate(review, raw_text, opts) do
         %{id: dup_id, score: score} ->
-          update_review(review, %{spam_state: "duplicate", spam_score: score, spam_reason: "Sehr ähnlich zu Review #{dup_id}"}, opts)
+          update_review(
+            review,
+            %{spam_state: "duplicate", spam_score: score, spam_reason: "Sehr ähnlich zu Review #{dup_id}"},
+            opts
+          )
+
           {:ok, %{language: nil, state: "duplicate", score: score}}
 
         nil ->
@@ -40,13 +45,20 @@ defmodule Revadra.AI.Enrichment do
 
   defp ai_enrich(tenant_id, review, app, raw_text, opts) do
     safe = Privacy.redact_text(tenant_id, raw_text)
-    input = "App: #{app.name}\nRating: #{review.rating}/5\nReview:\n#{if safe in [nil, ""], do: "(no written text)", else: safe}"
+
+    input =
+      "App: #{app.name}\nRating: #{review.rating}/5\nReview:\n#{if safe in [nil, ""], do: "(no written text)", else: safe}"
 
     with {:ok, %{text: text}} <-
            OpenAI.respond(
              tenant_id,
              "review_enrichment",
-             %{model: Drafts.model_for(app), instructions: @enrichment_instructions, input: input, max_output_tokens: 300},
+             %{
+               model: Drafts.model_for(app),
+               instructions: @enrichment_instructions,
+               input: input,
+               max_output_tokens: 300
+             },
              app_id: app.id,
              review_id: review.id
            ),
@@ -56,7 +68,11 @@ defmodule Revadra.AI.Enrichment do
       language = parsed["language"] |> stringify() |> String.slice(0, 30) |> nil_if_empty()
       reason = parsed["reason"] |> stringify() |> String.slice(0, 800) |> nil_if_empty()
 
-      update_review(review, %{spam_state: state, spam_score: score, spam_reason: reason, detected_language: language}, opts)
+      update_review(
+        review,
+        %{spam_state: state, spam_score: score, spam_reason: reason, detected_language: language},
+        opts
+      )
 
       Revadra.Audit.log(tenant_id, "review.ai_enriched",
         entity_type: "review",
@@ -143,7 +159,11 @@ defmodule Revadra.AI.Enrichment do
       {:ok, existing}
     else
       with {:ok, review, app} <- Drafts.review_context(tenant_id, review_id) do
-        safe = Privacy.redact_text(tenant_id, [review.title, review.body] |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join("\n"))
+        safe =
+          Privacy.redact_text(
+            tenant_id,
+            [review.title, review.body] |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join("\n")
+          )
 
         instructions =
           "Translate the supplied app review faithfully into #{target_language}. Preserve tone and meaning. Do not answer it. Return only the translation."
@@ -183,7 +203,9 @@ defmodule Revadra.AI.Enrichment do
 
     existing =
       ReviewTranslation
-      |> Ash.Query.filter(draft_id == ^draft_id and kind == "draft_backtranslation" and target_language == ^target_language)
+      |> Ash.Query.filter(
+        draft_id == ^draft_id and kind == "draft_backtranslation" and target_language == ^target_language
+      )
       |> Ash.Query.sort(created_at: :desc)
       |> Ash.Query.limit(1)
       |> Ash.read_one!(opts)
@@ -203,7 +225,12 @@ defmodule Revadra.AI.Enrichment do
                  OpenAI.respond(
                    tenant_id,
                    "draft_backtranslation",
-                   %{model: Drafts.model_for(app), instructions: instructions, input: safe || "", max_output_tokens: 1400},
+                   %{
+                     model: Drafts.model_for(app),
+                     instructions: instructions,
+                     input: safe || "",
+                     max_output_tokens: 1400
+                   },
                    app_id: app.id,
                    review_id: draft.review_id
                  ),

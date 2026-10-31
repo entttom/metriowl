@@ -17,7 +17,10 @@ defmodule Revadra.Fixtures.AI do
     create!(
       tenant,
       OpenaiSetting,
-      Map.merge(%{id: 1, api_key_encrypted: encrypted, model: "gpt-5.6-luna", system_prompt: "Test prompt"}, Map.new(attrs))
+      Map.merge(
+        %{id: 1, api_key_encrypted: encrypted, model: "gpt-5.6-luna", system_prompt: "Test prompt"},
+        Map.new(attrs)
+      )
     )
   end
 
@@ -86,7 +89,9 @@ defmodule Revadra.Fixtures.AI do
 
       case if(is_function(responder), do: responder.(request), else: responder) do
         {status, payload} when is_integer(status) ->
-          conn |> Plug.Conn.put_resp_content_type("application/json") |> Plug.Conn.send_resp(status, Jason.encode!(payload))
+          conn
+          |> Plug.Conn.put_resp_content_type("application/json")
+          |> Plug.Conn.send_resp(status, Jason.encode!(payload))
 
         text when is_binary(text) ->
           Req.Test.json(conn, response(text, usage))

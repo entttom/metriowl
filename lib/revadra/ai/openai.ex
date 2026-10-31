@@ -217,7 +217,9 @@ defmodule Revadra.AI.OpenAI do
   end
 
   defp post_audio(api_key, audio, opts) do
-    file = {audio, filename: opts[:filename] || "audio.webm", content_type: opts[:content_type] || "application/octet-stream"}
+    file =
+      {audio,
+       filename: opts[:filename] || "audio.webm", content_type: opts[:content_type] || "application/octet-stream"}
 
     request = fn ->
       ExternalHTTP.vendor_request(:post, @transcriptions_url,
@@ -260,9 +262,14 @@ defmodule Revadra.AI.OpenAI do
 
   defp decode(%{status: status} = response) when status in 200..299 do
     case ExternalHTTP.json(response, "OpenAI") do
-      {:ok, %{} = json} -> {:ok, json}
-      {:ok, _} -> {:error, UserError.new("OpenAI lieferte eine ungültige Antwort.", "OpenAI returned an invalid response.")}
-      error -> error
+      {:ok, %{} = json} ->
+        {:ok, json}
+
+      {:ok, _} ->
+        {:error, UserError.new("OpenAI lieferte eine ungültige Antwort.", "OpenAI returned an invalid response.")}
+
+      error ->
+        error
     end
   end
 

@@ -5,3 +5,294 @@ msgstr ""
 "Language: de\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "AI & OpenAI"
+msgstr "KI & OpenAI"
+
+msgid "Preferred term"
+msgstr "Bevorzugter Begriff"
+
+msgid "Disallowed term"
+msgstr "Nicht erlaubter Begriff"
+
+msgid "Required phrase"
+msgstr "Erforderliche Formulierung"
+
+msgid "Tone / style rule"
+msgstr "Ton-/Stilregel"
+
+msgid "Fact rule"
+msgstr "Faktenregel"
+
+msgid "API access, model and cost limit for AI drafts, plus privacy filter, model prices and response style."
+msgstr "API-Zugang, Modell und Kostenlimit für KI-Entwürfe, dazu Datenschutzfilter, Modellpreise und Antwortstil."
+
+msgid "Connected"
+msgstr "Verbunden"
+
+msgid "Not configured"
+msgstr "Nicht eingerichtet"
+
+msgid "AI cost this month"
+msgstr "KI-Kosten diesen Monat"
+
+msgid "Cost limit usage"
+msgstr "Verbrauch des Kostenlimits"
+
+msgid "%{pct}% of %{limit} used"
+msgstr "%{pct} % von %{limit} verwendet"
+
+msgid "No cost limit set"
+msgstr "Kein Kostenlimit gesetzt"
+
+msgid "In-flight reservations: %{amount}"
+msgstr "Laufende Reservierungen: %{amount}"
+
+msgid "Default model"
+msgstr "Standardmodell"
+
+msgid "per 1M tokens"
+msgstr "pro 1 Mio. Tokens"
+
+msgid "No price stored – costs cannot be estimated."
+msgstr "Kein Preis hinterlegt – Kosten können nicht geschätzt werden."
+
+msgid "Calls this month"
+msgstr "Aufrufe diesen Monat"
+
+msgid "all time"
+msgstr "gesamt"
+
+msgid "AI calls are blocked"
+msgstr "KI-Aufrufe werden blockiert"
+
+msgid "No price is stored for the default model. While a cost limit is active, Revadra blocks calls without a price."
+msgstr "Für das Standardmodell ist kein Preis hinterlegt. Solange ein Kostenlimit aktiv ist, blockiert Revadra Aufrufe ohne Preis."
+
+msgid "Add one under “Model pricing”"
+msgstr "Preis unter „Modellpreise“ eintragen"
+
+msgid "Cost limit reached"
+msgstr "Kostenlimit erreicht"
+
+msgid "Cost warning"
+msgstr "Kostenwarnung"
+
+msgid "Current usage: %{used} of %{limit}."
+msgstr "Aktueller Verbrauch: %{used} von %{limit}."
+
+msgid "API access & model"
+msgstr "API-Zugang & Modell"
+
+msgid "The key is stored encrypted and never shown again."
+msgstr "Der Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt."
+
+msgid "Type for suggestions. Apps can override the model individually."
+msgstr "Vorschläge per Eingabe. Apps können das Modell einzeln überschreiben."
+
+msgid "Please enter a model."
+msgstr "Bitte ein Modell angeben."
+
+msgid "Monthly cost limit"
+msgstr "Monatliches Kostenlimit"
+
+msgid "When the limit is reached, Revadra pauses AI calls until the end of the month. Default prices for suggested models: %{date}."
+msgstr "Bei Erreichen des Limits pausiert Revadra KI-Aufrufe bis zum Monatsende. Preisvorgaben für vorgeschlagene Modelle: Stand %{date}."
+
+msgid "No limit"
+msgstr "Kein Limit"
+
+msgid "Limit in USD"
+msgstr "Limit in USD"
+
+msgid "blank = no limit"
+msgstr "leer = kein Limit"
+
+msgid "Between 0.01 and 1,000,000."
+msgstr "Zwischen 0,01 und 1.000.000."
+
+msgid "Warn at (%)"
+msgstr "Warnung ab (%)"
+
+msgid "Between 1 and 100."
+msgstr "Zwischen 1 und 100."
+
+msgid "Global system prompt"
+msgstr "Globaler System-Prompt"
+
+msgid "Base rules for all response drafts. App-specific guidance is maintained under Apps."
+msgstr "Grundregeln für alle Antwortentwürfe. App-spezifische Hinweise pflegst du unter Apps."
+
+msgid "Customized"
+msgstr "Angepasst"
+
+msgid "Default"
+msgstr "Standard"
+
+msgid "System prompt"
+msgstr "System-Prompt"
+
+msgid "Saves access, cost limit and system prompt."
+msgstr "Speichert Zugang, Kostenlimit und System-Prompt."
+
+msgid "Save changes"
+msgstr "Änderungen speichern"
+
+msgid "AI privacy filter"
+msgstr "KI-Datenschutzfilter"
+
+msgid "Masks personal data before review texts are sent to the AI."
+msgstr "Maskiert personenbezogene Daten, bevor Review-Texte an die KI gesendet werden."
+
+msgid "Active"
+msgstr "Aktiv"
+
+msgid "Off"
+msgstr "Aus"
+
+msgid "Save filter"
+msgstr "Filter speichern"
+
+msgid "Privacy filter enabled"
+msgstr "Datenschutzfilter aktiv"
+
+msgid "Mask"
+msgstr "Maskieren"
+
+msgid "Email addresses"
+msgstr "E-Mail-Adressen"
+
+msgid "Phone numbers"
+msgstr "Telefonnummern"
+
+msgid "Order / ticket IDs"
+msgstr "Bestell-/Ticket-IDs"
+
+msgid "Account / customer IDs"
+msgstr "Konto-/Kunden-IDs"
+
+msgid "Custom patterns"
+msgstr "Eigene Muster"
+
+msgid "optional"
+msgstr "optional"
+
+msgid "One regular expression per line."
+msgstr "Ein regulärer Ausdruck pro Zeile."
+
+msgid "Model pricing"
+msgstr "Modellpreise"
+
+msgid "Prices per 1M tokens enable cost estimates and the cost limit."
+msgstr "Preise pro 1 Mio. Tokens ermöglichen Kostenschätzungen und das Kostenlimit."
+
+msgid "1 model"
+msgstr "1 Modell"
+
+msgid "%{count} models"
+msgstr "%{count} Modelle"
+
+msgid "Default model price missing"
+msgstr "Preis fürs Standardmodell fehlt"
+
+msgid "Model"
+msgstr "Modell"
+
+msgid "No prices stored yet"
+msgstr "Noch keine Preise hinterlegt"
+
+msgid "Without a price Revadra cannot estimate costs."
+msgstr "Ohne Preis kann Revadra keine Kosten schätzen."
+
+msgid "Add or update price"
+msgstr "Preis hinzufügen oder ändern"
+
+msgid "Number ≥ 0"
+msgstr "Zahl ≥ 0"
+
+msgid "Save price"
+msgstr "Preis speichern"
+
+msgid "Brand voice & terminology"
+msgstr "Markenstil & Terminologie"
+
+msgid "Terms, required phrases and tone rules per app that AI drafts and the quality gate follow."
+msgstr "Begriffe, Pflichtformulierungen und Tonregeln pro App, die KI-Entwürfe und die Antwortprüfung beachten."
+
+msgid "No rules"
+msgstr "Keine Regeln"
+
+msgid "1 rule"
+msgstr "1 Regel"
+
+msgid "%{count} rules"
+msgstr "%{count} Regeln"
+
+msgid "Inactive"
+msgstr "Inaktiv"
+
+msgid "Delete this brand rule?"
+msgstr "Diese Markenregel wirklich löschen?"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "No brand rules yet"
+msgstr "Noch keine Markenregeln"
+
+msgid "For example: “membership” instead of “subscription”, or a sentence every response must contain."
+msgstr "Zum Beispiel: „Abo“ statt „Subscription“ oder ein Satz, der in jeder Antwort stehen muss."
+
+msgid "Add rule"
+msgstr "Regel hinzufügen"
+
+msgid "Rule type"
+msgstr "Regeltyp"
+
+msgid "Source text"
+msgstr "Ausgangstext"
+
+msgid "Preferred replacement"
+msgstr "Bevorzugter Ersatz"
+
+msgid "Instruction"
+msgstr "Anweisung"
+
+msgid "For tone and fact rules: what the AI should follow."
+msgstr "Für Ton- und Faktenregeln: was die KI beachten soll."
+
+msgid "Save rule"
+msgstr "Regel speichern"
+
+msgid "Learned response style"
+msgstr "Gelerntes Antwortverhalten"
+
+msgid "Revadra suggests style rules based on your edits. Only accepted suggestions are used in new AI drafts."
+msgstr "Revadra schlägt Stilregeln aus euren Korrekturen vor. Nur übernommene Vorschläge fließen in neue KI-Entwürfe ein."
+
+msgid "1 open suggestion"
+msgstr "1 offener Vorschlag"
+
+msgid "%{count} open suggestions"
+msgstr "%{count} offene Vorschläge"
+
+msgid "All decided"
+msgstr "Alles entschieden"
+
+msgid "All apps"
+msgstr "Alle Apps"
+
+msgid "evidence items"
+msgstr "Belege"
+
+msgid "Accept"
+msgstr "Übernehmen"
+
+msgid "Reject"
+msgstr "Verwerfen"
+
+msgid "No style suggestions yet"
+msgstr "Noch keine Stilvorschläge"
+
+msgid "Suggestions appear when team members repeatedly edit AI drafts in similar ways."
+msgstr "Vorschläge entstehen, wenn Teammitglieder KI-Entwürfe wiederholt ähnlich anpassen."

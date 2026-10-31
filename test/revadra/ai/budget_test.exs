@@ -4,7 +4,6 @@ defmodule Revadra.AI.BudgetTest do
 
   import Revadra.Fixtures.AI
 
-
   alias Revadra.AI.{AIUsage, Budget, Usage}
   alias Revadra.{Tenancy, UserError}
 
@@ -68,7 +67,12 @@ defmodule Revadra.AI.BudgetTest do
     price(tenant, "free-model", 0, 0)
 
     assert {:error, %UserError{}} =
-             Budget.reserve(tenant.id, %{model: "free-model", operation: "draft", input_text: "x", max_output_tokens: 10})
+             Budget.reserve(tenant.id, %{
+               model: "free-model",
+               operation: "draft",
+               input_text: "x",
+               max_output_tokens: 10
+             })
   end
 
   test "reservation is stored, counted in the status and released", %{tenant: tenant, opts: opts} do
@@ -110,7 +114,10 @@ defmodule Revadra.AI.BudgetTest do
     assert reached =~ "Das monatliche OpenAI-Kostenlimit von $1.00 ist erreicht"
   end
 
-  test "reservations older than 15 minutes expire; usage of earlier months does not count", %{tenant: tenant, opts: opts} do
+  test "reservations older than 15 minutes expire; usage of earlier months does not count", %{
+    tenant: tenant,
+    opts: opts
+  } do
     budget(tenant, 5)
     old = DateTime.add(DateTime.utc_now(), -16 * 60, :second)
     usage!(tenant, %{operation: "__budget_reservation__:draft", estimated_cost_usd: 4.0, created_at: old})
@@ -160,7 +167,9 @@ defmodule Revadra.AI.BudgetTest do
   end
 
   test "usage falls back to prompt/completion tokens and zero price", %{tenant: tenant} do
-    result = Usage.record(tenant.id, %{"prompt_tokens" => 10, "completion_tokens" => 5}, %{operation: "x", model: "nope"})
+    result =
+      Usage.record(tenant.id, %{"prompt_tokens" => 10, "completion_tokens" => 5}, %{operation: "x", model: "nope"})
+
     assert result == %{input_tokens: 10, output_tokens: 5, total_tokens: 15, estimated_cost_usd: 0.0}
   end
 
@@ -190,7 +199,10 @@ defmodule Revadra.AI.BudgetTest do
     assert_in_delta Budget.status(tenant.id).reserved_usd, 0.8, 0.0001
   end
 
-  test "model prices: reserved name and negative prices are rejected; budget row stays internal", %{tenant: tenant, opts: opts} do
+  test "model prices: reserved name and negative prices are rejected; budget row stays internal", %{
+    tenant: tenant,
+    opts: opts
+  } do
     budget(tenant, 10)
 
     assert {:error, %UserError{en: "The model name is missing or reserved."}} =

@@ -10,11 +10,22 @@ defmodule Revadra.AI.Drafts do
 
   require Ash.Query
 
-  alias Revadra.AI.{BrandRules, DraftExplanations, Labels, OpenAI, Privacy, ResponseMemory, StyleLearning, Text, VocContext}
+  alias Revadra.AI.{
+    BrandRules,
+    DraftExplanations,
+    Labels,
+    OpenAI,
+    Privacy,
+    ResponseMemory,
+    StyleLearning,
+    Text,
+    VocContext
+  }
+
   alias Revadra.Reviews.{App, ReleaseNote, Review}
   alias Revadra.{Tenancy, UserError}
 
-  @classification_instructions "Classify this mobile app store review using only the supplied label slugs. Select every clearly applicable label, preferably 1 to 3. Use 'other' only if nothing else fits. Return ONLY a JSON array of slug strings, for example [\"bug\",\"performance\"]."
+  @classification_instructions ~s(Classify this mobile app store review using only the supplied label slugs. Select every clearly applicable label, preferably 1 to 3. Use 'other' only if nothing else fits. Return ONLY a JSON array of slug strings, for example ["bug","performance"].)
 
   @doc """
   Generates a draft for a review (struct or id). Options: `:instruction`, `:previous_draft`, `:actor`.
@@ -63,7 +74,8 @@ defmodule Revadra.AI.Drafts do
                review_id: review.id,
                user_id: actor_user_id(opts[:actor])
              ),
-           :ok <- OpenAI.non_empty(text, "OpenAI hat einen leeren Entwurf geliefert.", "OpenAI returned an empty draft."),
+           :ok <-
+             OpenAI.non_empty(text, "OpenAI hat einen leeren Entwurf geliefert.", "OpenAI returned an empty draft."),
            :ok <- check_length(text, app.response_max_chars) do
         {:ok, %{body: text, model: model}}
       end
@@ -109,7 +121,12 @@ defmodule Revadra.AI.Drafts do
                app_id: app.id,
                review_id: review.id
              ),
-           :ok <- OpenAI.non_empty(text, "OpenAI hat eine leere Übersetzung geliefert.", "OpenAI returned an empty translation.") do
+           :ok <-
+             OpenAI.non_empty(
+               text,
+               "OpenAI hat eine leere Übersetzung geliefert.",
+               "OpenAI returned an empty translation."
+             ) do
         {:ok, %{title: nil, body: text, language: if(language == "English", do: "en", else: "de")}}
       end
     end
@@ -144,14 +161,26 @@ defmodule Revadra.AI.Drafts do
                  OpenAI.respond(
                    tenant_id,
                    "classification",
-                   %{model: model_for(app), instructions: @classification_instructions, input: input, max_output_tokens: 300},
+                   %{
+                     model: model_for(app),
+                     instructions: @classification_instructions,
+                     input: input,
+                     max_output_tokens: 300
+                   },
                    app_id: app.id,
                    review_id: review.id
                  ),
-               :ok <- OpenAI.non_empty(raw, "OpenAI hat eine leere Klassifizierung geliefert.", "OpenAI returned an empty classification."),
+               :ok <-
+                 OpenAI.non_empty(
+                   raw,
+                   "OpenAI hat eine leere Klassifizierung geliefert.",
+                   "OpenAI returned an empty classification."
+                 ),
                {:ok, slugs} <- parse_classification(raw) do
             allowed = MapSet.new(labels, & &1.slug)
-            {:ok, slugs |> Enum.map(&to_string/1) |> Enum.filter(&MapSet.member?(allowed, &1)) |> Enum.uniq() |> Enum.take(5)}
+
+            {:ok,
+             slugs |> Enum.map(&to_string/1) |> Enum.filter(&MapSet.member?(allowed, &1)) |> Enum.uniq() |> Enum.take(5)}
           end
       end
     end
@@ -191,7 +220,9 @@ defmodule Revadra.AI.Drafts do
   end
 
   def review_context(tenant_id, %{app_id: app_id} = review) do
-    with true <- OpenAI.configured?(tenant_id) || {:error, UserError.new("OpenAI ist nicht eingerichtet.", "OpenAI is not configured.")},
+    with true <-
+           OpenAI.configured?(tenant_id) ||
+             {:error, UserError.new("OpenAI ist nicht eingerichtet.", "OpenAI is not configured.")},
          {:ok, %App{} = app} <- Ash.get(App, app_id, Tenancy.system_opts(tenant_id, not_found_error?: false)) do
       {:ok, review, app}
     else
@@ -220,7 +251,7 @@ defmodule Revadra.AI.Drafts do
         present(app.known_issues) && "Known issues / current factual notes:\n#{app.known_issues}",
         present(app.allowed_claims) && "Allowed factual claims:\n#{app.allowed_claims}",
         present(app.forbidden_claims) && "Forbidden claims / things that must not be stated:\n#{app.forbidden_claims}",
-        is_integer(app.response_max_chars) and app.response_max_chars > 0 &&
+        (is_integer(app.response_max_chars) and app.response_max_chars > 0) &&
           "Maximum response length: #{app.response_max_chars} characters",
         present(app.ai_prompt) && "Additional app-specific context / rules:\n#{app.ai_prompt}"
       ]

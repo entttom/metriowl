@@ -19,15 +19,23 @@ defmodule Revadra.AI.Processing do
   def run_tenant(tenant_id, clocks \\ %{}) do
     configured = OpenAI.configured?(tenant_id)
 
-    enrichment = if configured, do: step("review enrichment", @empty, fn -> Enrichment.process_review_enrichment(tenant_id, 8) end), else: @empty
+    enrichment =
+      if configured,
+        do: step("review enrichment", @empty, fn -> Enrichment.process_review_enrichment(tenant_id, 8) end),
+        else: @empty
 
     classifications =
-      if configured, do: step("auto classification", @empty, fn -> Classification.process_automatic(tenant_id, 10) end), else: @empty
+      if configured,
+        do: step("auto classification", @empty, fn -> Classification.process_automatic(tenant_id, 10) end),
+        else: @empty
 
     backtranslations =
-      if configured, do: step("draft backtranslations", @empty, fn -> Enrichment.process_draft_backtranslations(tenant_id, 5) end), else: @empty
+      if configured,
+        do: step("draft backtranslations", @empty, fn -> Enrichment.process_draft_backtranslations(tenant_id, 5) end),
+        else: @empty
 
-    explanations = step("draft explanations", %{created: 0, checked: 0}, fn -> DraftExplanations.backfill(tenant_id, 100) end)
+    explanations =
+      step("draft explanations", %{created: 0, checked: 0}, fn -> DraftExplanations.backfill(tenant_id, 100) end)
 
     style =
       if clocks[:style_learning],

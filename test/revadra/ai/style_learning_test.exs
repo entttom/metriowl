@@ -14,6 +14,7 @@ defmodule Revadra.AI.StyleLearningTest do
 
   test "suggestion keys from a draft → published edit" do
     before = "Sorry for the trouble!! Please contact our support team, we will look into it right away for you."
+
     assert StyleLearning.suggestion_keys(before, "We are looking into it.") ==
              ["prefer_concise", "avoid_apology_formula", "support_only_when_needed", "restrained_exclamation"]
 
@@ -23,7 +24,13 @@ defmodule Revadra.AI.StyleLearningTest do
   test "process learns from published AI drafts once and accumulates evidence", %{tenant: tenant, app: app, opts: opts} do
     published = fn body ->
       review = review_fixture(tenant, app, %{published_response_body: body})
-      create!(tenant, ReviewDraft, %{review_id: review.id, body: "Sorry!! Long answer with many words here", source: "ai_web"})
+
+      create!(tenant, ReviewDraft, %{
+        review_id: review.id,
+        body: "Sorry!! Long answer with many words here",
+        source: "ai_web"
+      })
+
       review
     end
 
@@ -52,14 +59,24 @@ defmodule Revadra.AI.StyleLearningTest do
     admin = actor(tenant, TestTenants.admin(tenant))
 
     suggestion =
-      create!(tenant, ResponseStyleSuggestion, %{app_id: app.id, key: "prefer_concise", suggestion: "Be brief", evidence_count: 3})
+      create!(tenant, ResponseStyleSuggestion, %{
+        app_id: app.id,
+        key: "prefer_concise",
+        suggestion: "Be brief",
+        evidence_count: 3
+      })
 
     assert StyleLearning.accepted_rules(tenant.id, app.id) == ""
-    assert {:ok, %{message: %UserError{de: "Stilregel übernommen."}}} = StyleLearning.decide(admin, suggestion.id, "accepted")
+
+    assert {:ok, %{message: %UserError{de: "Stilregel übernommen."}}} =
+             StyleLearning.decide(admin, suggestion.id, "accepted")
+
     assert StyleLearning.accepted_rules(tenant.id, app.id) == "Approved learned style rules:\n- Be brief"
     assert [%{detail: ~s({"status":"accepted"})}] = audit_events(tenant, "style_suggestion.decided")
 
-    assert {:ok, %{message: %UserError{de: "Stilvorschlag verworfen."}}} = StyleLearning.decide(admin, suggestion.id, "x")
+    assert {:ok, %{message: %UserError{de: "Stilvorschlag verworfen."}}} =
+             StyleLearning.decide(admin, suggestion.id, "x")
+
     assert StyleLearning.accepted_rules(tenant.id, app.id) == ""
     assert {:error, %UserError{en: "Style suggestion not found."}} = StyleLearning.decide(admin, "missing", "accepted")
 

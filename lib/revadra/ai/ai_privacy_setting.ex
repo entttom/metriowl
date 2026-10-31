@@ -25,6 +25,7 @@ defmodule Revadra.AI.AIPrivacySetting do
     end
 
     policy action_type(:read) do
+      access_type :strict
       authorize_if Revadra.Policies.Checks.TenantAdmin
     end
 

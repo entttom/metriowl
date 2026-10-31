@@ -14,7 +14,8 @@ defmodule Revadra.AI.ClassificationTest do
     %{tenant: tenant, opts: Tenancy.system_opts(tenant.id)}
   end
 
-  defp state(opts, review_id), do: Ash.get!(ReviewClassificationState, review_id, Keyword.put(opts, :not_found_error?, false))
+  defp state(opts, review_id),
+    do: Ash.get!(ReviewClassificationState, review_id, Keyword.put(opts, :not_found_error?, false))
 
   test "auto classification stores labels once, marks done and audits", %{tenant: tenant, opts: opts} do
     configure_openai(tenant)

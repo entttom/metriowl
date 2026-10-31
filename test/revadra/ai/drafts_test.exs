@@ -75,7 +75,8 @@ defmodule Revadra.AI.DraftsTest do
     assert {:ok, %{body: "Danke für dein Feedback!", model: "gpt-5.4"}} =
              Drafts.generate(tenant.id, review.id, instruction: "Antworte an max@example.com", previous_draft: "Alt")
 
-    assert_received {:openai_request, %{"input" => input, "instructions" => "System rules", "max_output_tokens" => 1200}}
+    assert_received {:openai_request,
+                     %{"input" => input, "instructions" => "System rules", "max_output_tokens" => 1200}}
 
     markers = [
       "Store: Apple App Store",
@@ -183,14 +184,27 @@ defmodule Revadra.AI.DraftsTest do
       VocContext.format(%{
         context: %{
           known_issues: [
-            %{title: "Login loop", status: "investigating", severity: "critical", shared: true, affected_versions: "4.0", response_guidance: "Apologize"},
+            %{
+              title: "Login loop",
+              status: "investigating",
+              severity: "critical",
+              shared: true,
+              affected_versions: "4.0",
+              response_guidance: "Apologize"
+            },
             %{title: "Own only", status: "fixed", severity: "info", shared: false}
           ],
           outage: %{title: "Backend down", guidance: nil, sla_hours: 4},
           guardrails: %{refund_promises: true, pii_publication: true, custom_rules: "forbid: kostenlos\n\nNo ETAs"}
         },
         metadata: %{store_claims: "Offline mode", expected_capabilities: nil, unsupported_capabilities: "Web app"},
-        insight: %{severity_score: 72, churn_risk: 40, billing_sensitive: true, expectation_gap_json: ~s(["offline"]), metadata_feedback_json: nil},
+        insight: %{
+          severity_score: 72,
+          churn_risk: 40,
+          billing_sensitive: true,
+          expectation_gap_json: ~s(["offline"]),
+          metadata_feedback_json: nil
+        },
         provenance: "Fact provenance register. X"
       })
 
@@ -214,7 +228,14 @@ defmodule Revadra.AI.DraftsTest do
     issues = [
       %{app_id: "a", title: "Open", status: "investigating", severity: "warning", description: "Facts"},
       %{app_id: "a", title: "Fixed other", status: "fixed", severity: "info", affected_versions: "3.0"},
-      %{app_id: "a", title: "Fixed same", status: "fixed", severity: "info", affected_versions: "4.0.0, 4.0.1", fixed_version: "4.0.2"},
+      %{
+        app_id: "a",
+        title: "Fixed same",
+        status: "fixed",
+        severity: "info",
+        affected_versions: "4.0.0, 4.0.1",
+        fixed_version: "4.0.2"
+      },
       %{app_id: "b", title: "Other app", status: "investigating", severity: "info"}
     ]
 

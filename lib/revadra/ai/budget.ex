@@ -227,7 +227,11 @@ defmodule Revadra.AI.Budget do
     AIUsage
     |> Ash.Query.filter(id == ^id)
     |> Ash.Query.do_filter(reservation_expr())
-    |> Ash.bulk_destroy!(:destroy, %{}, Tenancy.system_opts(tenant_id, strategy: [:atomic, :stream], return_errors?: true))
+    |> Ash.bulk_destroy!(
+      :destroy,
+      %{},
+      Tenancy.system_opts(tenant_id, strategy: [:atomic, :stream], return_errors?: true)
+    )
 
     :ok
   end

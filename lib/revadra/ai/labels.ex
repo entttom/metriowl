@@ -74,7 +74,11 @@ defmodule Revadra.AI.Labels do
     description = params |> param("description") |> String.trim()
 
     with {:ok, label} <- fetch(actor, label_id),
-         :ok <- if(name == "", do: {:error, UserError.new("Bitte einen Label-Namen eingeben.", "Please enter a label name.")}, else: :ok) do
+         :ok <-
+           if(name == "",
+             do: {:error, UserError.new("Bitte einen Label-Namen eingeben.", "Please enter a label name.")},
+             else: :ok
+           ) do
       label
       |> Ash.Changeset.for_update(
         :update,

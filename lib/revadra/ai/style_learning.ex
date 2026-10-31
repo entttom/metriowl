@@ -60,8 +60,8 @@ defmodule Revadra.AI.StyleLearning do
   def suggestion_keys(before, after_text) do
     [
       String.length(after_text) < String.length(before) * 0.72 && "prefer_concise",
-      Regex.match?(@apology, before) and not Regex.match?(@apology, after_text) && "avoid_apology_formula",
-      Regex.match?(@support, before) and not Regex.match?(@support, after_text) && "support_only_when_needed",
+      (Regex.match?(@apology, before) and not Regex.match?(@apology, after_text)) && "avoid_apology_formula",
+      (Regex.match?(@support, before) and not Regex.match?(@support, after_text)) && "support_only_when_needed",
       exclamations(before) > exclamations(after_text) && "restrained_exclamation"
     ]
     |> Enum.filter(&is_binary/1)
@@ -164,7 +164,8 @@ defmodule Revadra.AI.StyleLearning do
          )}
 
       {:error, %Ash.Error.Forbidden{}} ->
-        {:error, UserError.new("Für diese Aktion fehlen die Berechtigungen.", "You do not have permission for this action.")}
+        {:error,
+         UserError.new("Für diese Aktion fehlen die Berechtigungen.", "You do not have permission for this action.")}
 
       _ ->
         {:error, UserError.new("Stilvorschlag nicht gefunden.", "Style suggestion not found.")}

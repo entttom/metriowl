@@ -39,10 +39,17 @@ defmodule Revadra.AI.Settings do
 
       {:ok, success(monthly_budget)}
     else
-      {:error, %Ash.Error.Forbidden{}} -> {:error, forbidden()}
-      {:error, %UserError{}} = error -> error
-      {:error, %Feedback{}} = error -> error
-      {:error, _} -> {:error, UserError.new("Die Datenbankoperation ist fehlgeschlagen.", "The database operation failed.")}
+      {:error, %Ash.Error.Forbidden{}} ->
+        {:error, forbidden()}
+
+      {:error, %UserError{}} = error ->
+        error
+
+      {:error, %Feedback{}} = error ->
+        error
+
+      {:error, _} ->
+        {:error, UserError.new("Die Datenbankoperation ist fehlgeschlagen.", "The database operation failed.")}
     end
   end
 
@@ -159,9 +166,10 @@ defmodule Revadra.AI.Settings do
     do: UserError.new("Für diese Aktion fehlen die Berechtigungen.", "You do not have permission for this action.")
 
   @doc false
+  # Like JavaScript `Number(raw)`: integral values stay integers (JSON `80`, not `80.0`).
   def parse_number(raw) do
     case Float.parse(raw) do
-      {value, ""} -> value
+      {value, ""} -> if value == Float.round(value) and abs(value) < 1.0e15, do: trunc(value), else: value
       _ -> nil
     end
   end

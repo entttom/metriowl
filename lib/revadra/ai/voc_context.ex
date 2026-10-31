@@ -190,12 +190,12 @@ defmodule Revadra.AI.VocContext do
   @doc false
   def format_register(issues, app_id, app_version) do
     issues
-    |> Enum.filter(&(get(&1, :app_id) == app_id))
     |> Enum.filter(fn issue ->
       affected = get(issue, :affected_versions)
 
-      get(issue, :status) != "fixed" or affected in [nil, ""] or app_version in [nil, ""] or
-        String.contains?(String.downcase(affected), String.downcase(app_version))
+      get(issue, :app_id) == app_id and
+        (get(issue, :status) != "fixed" or affected in [nil, ""] or app_version in [nil, ""] or
+           String.contains?(String.downcase(affected), String.downcase(app_version)))
     end)
     |> Enum.take(12)
     |> case do

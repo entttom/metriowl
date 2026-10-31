@@ -126,7 +126,8 @@ defmodule Revadra.AI.Usage do
         error
 
       {:error, %Ash.Error.Forbidden{}} ->
-        {:error, UserError.new("Für diese Aktion fehlen die Berechtigungen.", "You do not have permission for this action.")}
+        {:error,
+         UserError.new("Für diese Aktion fehlen die Berechtigungen.", "You do not have permission for this action.")}
 
       {:error, _} ->
         {:error, UserError.new("Die Datenbankoperation ist fehlgeschlagen.", "The database operation failed.")}
@@ -166,7 +167,15 @@ defmodule Revadra.AI.Usage do
       AIUsage
       |> Ash.Query.filter(created_at >= ^start)
       |> Ash.Query.do_filter(Budget.usage_expr())
-      |> Ash.Query.select([:operation, :app_id, :user_id, :input_tokens, :output_tokens, :total_tokens, :estimated_cost_usd])
+      |> Ash.Query.select([
+        :operation,
+        :app_id,
+        :user_id,
+        :input_tokens,
+        :output_tokens,
+        :total_tokens,
+        :estimated_cost_usd
+      ])
       |> Ash.read!(opts)
 
     apps = Revadra.Reviews.App |> Ash.Query.select([:id, :name]) |> Ash.read!(opts) |> Map.new(&{&1.id, &1.name})

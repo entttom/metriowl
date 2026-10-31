@@ -17,7 +17,12 @@ defmodule Revadra.AI.DraftExplanations do
     with {:ok, %{} = review} <- Ash.get(Revadra.Reviews.Review, review_id, Keyword.put(opts, :not_found_error?, false)),
          {:ok, %{} = app} <- Ash.get(Revadra.Reviews.App, review.app_id, Keyword.put(opts, :not_found_error?, false)) do
       [
-        fact("review", "Review language", review.detected_language || review.source_locale || review.territory || "unknown", "review"),
+        fact(
+          "review",
+          "Review language",
+          review.detected_language || review.source_locale || review.territory || "unknown",
+          "review"
+        ),
         fact("review", "Rating", "#{review.rating}/5", "review"),
         review.app_version && fact("review", "App version", review.app_version, "review"),
         present(app.tone) && fact("brand", "Configured tone", app.tone, "app settings"),
@@ -70,7 +75,14 @@ defmodule Revadra.AI.DraftExplanations do
     |> Ash.read!(opts)
     |> Enum.sort_by(&sort_key(&1.released_at || &1.synced_at), :desc)
     |> Enum.take(4)
-    |> Enum.map(&fact("release_note", "Release note #{&1.source}/#{&1.locale}", String.slice(&1.notes || "", 0, 500), "release notes"))
+    |> Enum.map(
+      &fact(
+        "release_note",
+        "Release note #{&1.source}/#{&1.locale}",
+        String.slice(&1.notes || "", 0, 500),
+        "release notes"
+      )
+    )
   end
 
   defp sort_key(nil), do: 0
@@ -83,7 +95,9 @@ defmodule Revadra.AI.DraftExplanations do
     |> Ash.Query.limit(20)
     |> Ash.read!(opts)
     |> Enum.map(fn rule ->
-      value = rule.instruction || [rule.source_text, rule.replacement_text] |> Enum.reject(&is_nil/1) |> Enum.join(" → ")
+      value =
+        rule.instruction || [rule.source_text, rule.replacement_text] |> Enum.reject(&is_nil/1) |> Enum.join(" → ")
+
       fact("brand", rule.kind, value, "brand rules")
     end)
   end
@@ -98,8 +112,11 @@ defmodule Revadra.AI.DraftExplanations do
 
     signals =
       case Enum.map(correlations, & &1.telemetry_signal_id) do
-        [] -> %{}
-        ids -> Revadra.Public.TelemetrySignal |> Ash.Query.filter(id in ^ids) |> Ash.read!(opts) |> Map.new(&{&1.id, &1})
+        [] ->
+          %{}
+
+        ids ->
+          Revadra.Public.TelemetrySignal |> Ash.Query.filter(id in ^ids) |> Ash.read!(opts) |> Map.new(&{&1.id, &1})
       end
 
     Enum.flat_map(correlations, fn c ->
@@ -108,7 +125,14 @@ defmodule Revadra.AI.DraftExplanations do
           []
 
         signal ->
-          [fact("telemetry", "Telemetry match #{round(c.score * 100)}%", signal.title, c.reason || "telemetry correlation")]
+          [
+            fact(
+              "telemetry",
+              "Telemetry match #{round(c.score * 100)}%",
+              signal.title,
+              c.reason || "telemetry correlation"
+            )
+          ]
       end
     end)
   end

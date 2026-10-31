@@ -7,7 +7,7 @@ defmodule RevadraWeb.AILive.Settings do
   """
   use RevadraWeb, :live_view
 
-  alias Revadra.AI.{Budget, BrandRules, Feedback, Models, OpenAI, Privacy, StyleLearning, Usage}
+  alias Revadra.AI.{BrandRules, Budget, Feedback, Models, OpenAI, Privacy, StyleLearning, Usage}
   alias RevadraWeb.{Format, UILabels}
 
   @impl true
@@ -32,7 +32,9 @@ defmodule RevadraWeb.AILive.Settings do
       actor
       |> BrandRules.list_all()
       |> Enum.filter(&Map.has_key?(app_names, &1.app_id))
-      |> Enum.sort_by(&{String.downcase(app_names[&1.app_id] || ""), &1.kind, DateTime.to_unix(&1.created_at, :microsecond)})
+      |> Enum.sort_by(
+        &{String.downcase(app_names[&1.app_id] || ""), &1.kind, DateTime.to_unix(&1.created_at, :microsecond)}
+      )
 
     suggestions = StyleLearning.list(actor)
 
@@ -98,7 +100,10 @@ defmodule RevadraWeb.AILive.Settings do
 
   defp forbidden,
     do:
-      Revadra.UserError.new("Für diese Aktion fehlen die Berechtigungen.", "You do not have permission for this action.")
+      Revadra.UserError.new(
+        "Für diese Aktion fehlen die Berechtigungen.",
+        "You do not have permission for this action."
+      )
 
   # -- helpers --------------------------------------------------------------------------------------------------------
 
@@ -469,7 +474,8 @@ defmodule RevadraWeb.AILive.Settings do
                 <tbody>
                   <tr :for={price <- @cost.prices}>
                     <td class="admMono">
-                      {price.model}<%= if price.model == @current_model do %>
+                      {price.model}
+                      <%= if price.model == @current_model do %>
                         <.status_pill tone="info">{dgettext("ai", "Default")}</.status_pill>
                       <% end %>
                     </td>
@@ -539,7 +545,8 @@ defmodule RevadraWeb.AILive.Settings do
               <li :for={rule <- @brand} class="admRow" id={"brand-#{rule.id}"}>
                 <div class="admRowMain">
                   <span class="admRowTitle">
-                    {brand_kind(rule.kind)}<.status_pill :if={!rule.enabled}>{dgettext("ai", "Inactive")}</.status_pill>
+                    {brand_kind(rule.kind)}
+                    <.status_pill :if={!rule.enabled}>{dgettext("ai", "Inactive")}</.status_pill>
                   </span>
                   <span class="admRowMeta">{@app_names[rule.app_id]} · {rule_text(rule)}</span>
                 </div>
