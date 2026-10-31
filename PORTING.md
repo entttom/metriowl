@@ -1235,11 +1235,11 @@ Tests: **SCH** `test/reviewrelay/workers/scheduler_test.exs` · **ND** `test/rev
 | P1-2 Überlappung | StorePoll und Processing in einer Unique-Spur (`TenantJob.lane_args/2`); Scheduler rückt Takte/`poll_at` nur bei echtem Insert vor | `test/reviewrelay/workers/scheduler_test.exs` |
 | P1-3 Restore im Betrieb | `ReviewRelay.Release.restore_server/2`, `restore_tenant/2`, `check/0`, `cli/1`; `rel/overlays/bin/restore-server`, `restore-tenant`, `db-check`; `Settings.ServerRecovery.restore/3`, `Settings.DbCheck`; Entscheidung 15 | `test/reviewrelay/settings/release_restore_test.exs` |
 | P1-4 Settings-Takte | `from_scheduler/2` war schon behoben; Restore-Test eigener 6-h-Takt `restore_test` | `test/reviewrelay/settings/integrations_test.exs` |
-| P1-5 Offline-Composer | QueueNotice-Port im Hook `OfflineComposer`: lokale Kopie, „Ins Eingabefeld übernehmen“, „Lokale Kopie verwerfen“ | nur JS (Bundle gebaut), kein Browser-Test |
+| P1-5 Offline-Composer | QueueNotice-Port im Hook `OfflineComposer`: lokale Kopie, „Ins Eingabefeld übernehmen“, „Lokale Kopie verwerfen“ | JS; im Browser geprüft (Demo-Modus, Konflikt-Operation in IndexedDB: Anzeige, Übernehmen, Verwerfen) |
 | P2 Inbox Zero | Viewer → „Keine Berechtigung.“ (auch claim) | `test/reviewrelay/reviews/work_queue_test.exs` |
 | P2 Freigaben | `Publishing.publish/5` mit angezeigter `edit_version`; Gate-Warnung/-Sperre → Quality-Gate-Seite; Feedback auf `/reviews/:id` | `test/reviewrelay_web/notifications/admin_pages_test.exs` |
 | P2 Quality-Gate-Seite | nach Fehlern zurück auf `/reviews/:id` (kein veralteter editVersion) | `test/reviewrelay_web/reviews/reviews_live_test.exs` |
-| P2 „Alle N Treffer“ | Hook `BulkBar` setzt `data-page-full` | nur JS |
+| P2 „Alle N Treffer“ | Hook `BulkBar` setzt `data-page-full` | JS; im Browser geprüft (50 von 91 gewählt → Option sichtbar) |
 | P2 Scheduler-Takte | siehe P1-2 | `scheduler_test.exs` |
 | P2 Telegram | Lesefehler stoppt laufende Poller nicht; Audit `telegram:<id>` + verknüpfter Benutzer, Entwurf mit `created_by_user_id` | `test/reviewrelay/telegram/poller_test.exs`, `handler_test.exs` |
 | P2 offene LiveViews / P2 chunked Bodies | Sicherheits-Agent | – |
