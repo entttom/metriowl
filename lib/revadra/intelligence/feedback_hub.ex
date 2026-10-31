@@ -873,24 +873,7 @@ defmodule Revadra.Intelligence.FeedbackHub do
     previous = existing && parse_metadata(existing.metadata_json)
 
     {comments, error, omitted, budget} =
-      cond do
-        comments_count > 0 and is_map(previous) and to_int(previous["comments_count"]) == comments_count and
-          previous["comments_omitted"] != true and previous["comments_error"] in [nil, ""] and
-            is_list(previous["comments"]) ->
-          {previous["comments"], nil, false, budget}
-
-        comments_count > 0 and budget > 0 ->
-          case github_issue_comments(repo_api, issue["number"], comments_count, headers) do
-            {:ok, list} -> {list, nil, false, budget - 1}
-            {:error, e} -> {[], String.slice(error_text(e), 0, 500), true, budget - 1}
-          end
-
-        comments_count > 0 ->
-          {[], nil, true, budget}
-
-        true ->
-          {[], nil, false, budget}
-      end
+      issue_comments(previous, comments_count, budget, repo_api, issue["number"], headers)
 
     metadata = safe_metadata(issue_metadata(issue, repository, comments_count, comments, omitted, error))
     title = Util.clean(issue["title"], 1000)
@@ -945,6 +928,31 @@ defmodule Revadra.Intelligence.FeedbackHub do
       true ->
         {created, updated, budget}
     end
+  end
+
+  # Same comment count and a complete earlier fetch (e.g. only labels/state changed): keep the stored comments; else
+  # fetch within the per-run budget, or mark them omitted for the backfill queue.
+  defp issue_comments(_previous, 0, budget, _repo_api, _number, _headers), do: {[], nil, false, budget}
+
+  defp issue_comments(previous, count, budget, repo_api, number, headers) do
+    cond do
+      reusable_comments?(previous, count) ->
+        {previous["comments"], nil, false, budget}
+
+      budget > 0 ->
+        case github_issue_comments(repo_api, number, count, headers) do
+          {:ok, list} -> {list, nil, false, budget - 1}
+          {:error, e} -> {[], String.slice(error_text(e), 0, 500), true, budget - 1}
+        end
+
+      true ->
+        {[], nil, true, budget}
+    end
+  end
+
+  defp reusable_comments?(previous, count) do
+    is_map(previous) and to_int(previous["comments_count"]) == count and previous["comments_omitted"] != true and
+      previous["comments_error"] in [nil, ""] and is_list(previous["comments"])
   end
 
   defp same_time?(nil, nil), do: true

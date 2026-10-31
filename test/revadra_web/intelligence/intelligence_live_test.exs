@@ -21,6 +21,9 @@ defmodule RevadraWeb.Intelligence.IntelligenceLiveTest do
       known_issue_fixture(tenant, app, %{title: "Login broken"})
 
       {:ok, view, html} = live(conn, "/intelligence")
+      # German is the default locale (texts from priv/gettext/de/LC_MESSAGES/intelligence.po).
+      assert html =~ "Probleme &amp; Releases"
+      assert html =~ "Aktive Incidents"
       assert html =~ "Login · Version 2.0"
       assert html =~ "Login broken"
       assert html =~ ~s(id="known-issues")

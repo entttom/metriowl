@@ -12,7 +12,8 @@ defmodule Revadra.Intelligence.RegressionTest do
     ProductIntelligence,
     SeveritySla,
     Stopwords,
-    Triage
+    Triage,
+    Util
   }
 
   alias RevadraWeb.IntelI18n
@@ -84,9 +85,7 @@ defmodule Revadra.Intelligence.RegressionTest do
 
     breached_at = ~U[2026-10-31 10:00:00.000000Z]
 
-    Revadra.Intelligence.Util.update_all(tenant.id, from(r in "reviews", where: r.id == ^review.id),
-      sla_breached_at: breached_at
-    )
+    Util.update_all(tenant.id, from(r in "reviews", where: r.id == ^review.id), sla_breached_at: breached_at)
 
     assert SeveritySla.apply(tenant.id).escalated == 0
 
@@ -227,11 +226,11 @@ defmodule Revadra.Intelligence.RegressionTest do
     refute MapSet.member?(stop, "stürzt")
     refute MapSet.member?(stop, "crash")
 
-    tokens = Revadra.Intelligence.Util.words("Nach dem Update stürzt die App nach dem Start ab", stop)
+    tokens = Util.words("Nach dem Update stürzt die App nach dem Start ab", stop)
     assert "stürzt" in tokens
     refute Enum.any?(tokens, &(&1 in ["nach", "dem", "die"]))
     # Decomposed input (NFD) is normalised to NFC before tokenising.
-    assert "stürzt" in Revadra.Intelligence.Util.words(:unicode.characters_to_nfd_binary("Stürzt ständig"), stop)
+    assert "stürzt" in Util.words(:unicode.characters_to_nfd_binary("Stürzt ständig"), stop)
   end
 
   describe "GitHub feedback sync (L591 perf guard)" do

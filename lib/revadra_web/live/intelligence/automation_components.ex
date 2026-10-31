@@ -488,7 +488,7 @@ defmodule RevadraWeb.AutomationComponents do
         text={
           dgettext(
             "intelligence",
-            "Before a release, define which terms ReviewRelay should watch, e.g. “login” after version 4.2."
+            "Before a release, define which terms Revadra should watch, e.g. “login” after version 4.2."
           )
         }
       />
@@ -552,7 +552,7 @@ defmodule RevadraWeb.AutomationComponents do
         <p class="ixMuted" style="margin: 0; font-size: 13px">
           {dgettext(
             "intelligence",
-            "ReviewRelay uses this to detect expectation gaps: reviews missing something the store promises or the app does not support."
+            "Revadra uses this to detect expectation gaps: reviews missing something the store promises or the app does not support."
           )}
         </p>
         <%= if @apps != [] do %>

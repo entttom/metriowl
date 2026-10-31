@@ -1,7 +1,1560 @@
 ## German translations of the "intelligence" area. msgid = English text, msgstr = German text.
 ## Owned by the intelligence area; edit by hand (do not run a global gettext.extract --merge).
+## German texts are the de/en pairs of the Next.js sources (product name ReviewRelay -> Revadra).
 msgid ""
 msgstr ""
 "Language: de\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Create evidence pack"
+msgstr "Evidenzpaket erstellen"
+
+msgid "Decision"
+msgstr "Entscheidung"
+
+msgid "Rationale"
+msgstr "Begründung"
+
+msgid "Record decision"
+msgstr "Entscheidung festhalten"
+
+msgid "Automation"
+msgstr "Automatisierung"
+
+msgid "%{count} rule"
+msgstr "%{count} Regel"
+
+msgid "%{count} rules"
+msgstr "%{count} Regeln"
+
+msgid "%{count} fixed issue"
+msgstr "%{count} behobenes Problem"
+
+msgid "%{count} fixed issues"
+msgstr "%{count} behobene Probleme"
+
+msgid "%{count} campaign"
+msgstr "%{count} Kampagne"
+
+msgid "%{count} campaigns"
+msgstr "%{count} Kampagnen"
+
+msgid "AI draft"
+msgstr "KI-Entwurf"
+
+msgid "Manual"
+msgstr "Manuell"
+
+msgid "Unknown"
+msgstr "Unbekannt"
+
+msgid "Response source"
+msgstr "Antwortquelle"
+
+msgid "any rating"
+msgstr "alle Sterne"
+
+msgid "Rules that triage reviews, control approvals, prepare follow-ups after fixes and detect anomalies. No rule publishes responses on its own."
+msgstr "Regeln, die Reviews einordnen, Freigaben steuern, Follow-ups nach Fixes vorbereiten und Auffälligkeiten erkennen. Keine Regel veröffentlicht selbst Antworten."
+
+msgid "Feature requests"
+msgstr "Feature-Wünsche"
+
+msgid "Key metrics"
+msgstr "Kennzahlen"
+
+msgid "Active triage rules"
+msgstr "Aktive Triage-Regeln"
+
+msgid "%{count} in total"
+msgstr "%{count} insgesamt"
+
+msgid "Active approval rules"
+msgstr "Aktive Freigaberegeln"
+
+msgid "Active watchlists"
+msgstr "Aktive Watchlists"
+
+msgid "Avg. rating change after response"
+msgstr "Ø Bewertungsänderung nach Antwort"
+
+msgid "%{count} changed · observation, not causation"
+msgstr "%{count} geändert · Beobachtung, keine Kausalität"
+
+msgid "no changes yet"
+msgstr "noch keine Änderungen"
+
+msgid "Triage rules"
+msgstr "Triage-Regeln"
+
+msgid "Automatically organize new reviews: priority, route, owner and SLA. The first matching active rule (by order) applies."
+msgstr "Ordnen neue Reviews automatisch ein: Priorität, Bereich, Zuständigkeit und SLA. Die erste passende aktive Regel (nach Reihenfolge) gilt."
+
+msgid "Active"
+msgstr "Aktiv"
+
+msgid "Inactive"
+msgstr "Inaktiv"
+
+msgid "Not set up"
+msgstr "Nicht eingerichtet"
+
+msgid "Order"
+msgstr "Reihenfolge"
+
+msgid "All apps"
+msgstr "Alle Apps"
+
+msgid "any label"
+msgstr "jedes Label"
+
+msgid "Unknown user"
+msgstr "Unbekannter Benutzer"
+
+msgid "Edit"
+msgstr "Bearbeiten"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Delete rule “%{name}”?"
+msgstr "Regel „%{name}“ wirklich löschen?"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "No triage rules yet"
+msgstr "Noch keine Triage-Regeln"
+
+msgid "Create your first rule, e.g. “1–2★ with label crash → development, high priority”."
+msgstr "Lege die erste Regel an, z. B. „1–2★ mit Label Absturz → Entwicklung, Priorität hoch“."
+
+msgid "Create triage rule"
+msgstr "Triage-Regel anlegen"
+
+msgid "Create rule"
+msgstr "Regel anlegen"
+
+msgid "Follow-up after a fix"
+msgstr "Follow-up nach behobenem Problem"
+
+msgid "Prepares new response drafts for already answered reviews of a fixed issue – nothing is published before you review it."
+msgstr "Bereitet neue Antwortentwürfe für bereits beantwortete Reviews eines behobenen Problems vor – veröffentlicht wird erst nach deiner Prüfung."
+
+msgid "Ready"
+msgstr "Bereit"
+
+msgid "No fixed issue"
+msgstr "Kein behobenes Problem"
+
+msgid "fixed in"
+msgstr "behoben in"
+
+msgid "Prepare follow-ups"
+msgstr "Follow-ups vorbereiten"
+
+msgid "No issue marked fixed yet"
+msgstr "Noch kein Problem als behoben markiert"
+
+msgid "Once a known issue is marked fixed, you can prepare follow-up responses here."
+msgstr "Sobald ein bekanntes Problem als behoben gilt, kannst du hier Follow-up-Antworten vorbereiten."
+
+msgid "Open known issues"
+msgstr "Offene bekannte Probleme"
+
+msgid "Follow-up campaigns"
+msgstr "Follow-up-Kampagnen"
+
+msgid "Progress of prepared follow-ups: how many drafts were created and where something failed."
+msgstr "Stand der vorbereiteten Follow-ups: wie viele Entwürfe erstellt wurden und wo es Fehler gab."
+
+msgid "%{count} running"
+msgstr "%{count} laufend"
+
+msgid "None yet"
+msgstr "Noch keine"
+
+msgid "drafts"
+msgstr "Entwürfe"
+
+msgid "failed"
+msgstr "Fehler"
+
+msgid "No campaigns yet"
+msgstr "Noch keine Kampagnen"
+
+msgid "Campaigns are created when you prepare follow-ups under “Follow-up after a fix”."
+msgstr "Kampagnen entstehen, wenn du unter „Follow-up nach behobenem Problem“ Follow-ups vorbereitest."
+
+msgid "Rating after a published response"
+msgstr "Bewertung nach veröffentlichter Antwort"
+
+msgid "Observed changes after customers reacted to your response – %{count} answered reviews were originally rated 1–2★. This does not establish causation."
+msgstr "Beobachtete Änderungen, nachdem Kunden auf deine Antwort reagiert haben – %{count} beantwortete Reviews waren ursprünglich 1–2★. Daraus lässt sich keine Kausalität ableiten."
+
+msgid "%{improved} improved · %{worsened} worsened"
+msgstr "%{improved} verbessert · %{worsened} verschlechtert"
+
+msgid "No data yet"
+msgstr "Noch keine Daten"
+
+msgid "changed"
+msgstr "geändert"
+
+msgid "improved"
+msgstr "verbessert"
+
+msgid "worsened"
+msgstr "verschlechtert"
+
+msgid "Avg. change"
+msgstr "Ø Änderung"
+
+msgid "No changes after responses observed yet"
+msgstr "Noch keine Änderungen nach Antworten beobachtet"
+
+msgid "When a customer edits their review after your response, it appears here."
+msgstr "Ändert ein Kunde sein Review nach deiner Antwort, erscheint das hier."
+
+msgid "Name"
+msgstr "Name"
+
+msgid "e.g. Critical crash reviews"
+msgstr "z. B. Kritische Crash-Reviews"
+
+msgid "Min rating"
+msgstr "Min. Sterne"
+
+msgid "Max rating"
+msgstr "Max. Sterne"
+
+msgid "Any label"
+msgstr "Jedes Label"
+
+msgid "Territory"
+msgstr "Land / Region"
+
+msgid "Only review status"
+msgstr "Nur Review-Status"
+
+msgid "Any open status"
+msgstr "Jeder offene Status"
+
+msgid "Assign to"
+msgstr "Zuweisen an"
+
+msgid "Do not change"
+msgstr "Nicht ändern"
+
+msgid "Priority"
+msgstr "Priorität"
+
+msgid "Route"
+msgstr "Bereich"
+
+msgid "SLA hours"
+msgstr "SLA in Stunden"
+
+msgid "do not change"
+msgstr "nicht ändern"
+
+msgid "Snooze (hours)"
+msgstr "Zurückstellen (Stunden)"
+
+msgid "do not snooze"
+msgstr "nicht zurückstellen"
+
+msgid "Rule enabled"
+msgstr "Regel aktiv"
+
+msgid "Editor"
+msgstr "Bearbeiter"
+
+msgid "Viewer"
+msgstr "Leser"
+
+msgid "Unknown app"
+msgstr "Unbekannte App"
+
+msgid "Active · %{count} rule"
+msgstr "Aktiv · %{count} Regel"
+
+msgid "Active · %{count} rules"
+msgstr "Aktiv · %{count} Regeln"
+
+msgid "Inactive · %{count} rule"
+msgstr "Inaktiv · %{count} Regel"
+
+msgid "Inactive · %{count} rules"
+msgstr "Inaktiv · %{count} Regeln"
+
+msgid "Approval rules"
+msgstr "Freigaberegeln"
+
+msgid "Decide which responses need admin approval before publishing. The first matching active rule applies; if none matches, the app setting applies."
+msgstr "Entscheiden, welche Antworten vor dem Veröffentlichen eine Admin-Freigabe brauchen. Die erste passende aktive Regel gilt; ohne Treffer gilt die Einstellung der App."
+
+msgid "All reviews"
+msgstr "Alle Reviews"
+
+msgid "Admin approval"
+msgstr "Admin-Freigabe"
+
+msgid "Direct"
+msgstr "Direkt"
+
+msgid "Delete approval rule “%{name}”?"
+msgstr "Freigaberegel „%{name}“ wirklich löschen?"
+
+msgid "No approval rules yet"
+msgstr "Noch keine Freigaberegeln"
+
+msgid "Each app's approval setting applies. Add a rule, e.g. “1–2★ responses by editors need admin approval”."
+msgstr "Es gilt die Freigabe-Einstellung der jeweiligen App. Lege eine Regel an, z. B. „1–2★-Antworten von Bearbeitern brauchen eine Admin-Freigabe“."
+
+msgid "Add approval rule"
+msgstr "Freigaberegel anlegen"
+
+msgid "Add rule"
+msgstr "Regel hinzufügen"
+
+msgid "lower = first"
+msgstr "kleiner = zuerst"
+
+msgid "All"
+msgstr "Alle"
+
+msgid "Rating from"
+msgstr "Bewertung von"
+
+msgid "Any"
+msgstr "Beliebig"
+
+msgid "Rating to"
+msgstr "Bewertung bis"
+
+msgid "Quality gate"
+msgstr "Antwortprüfung"
+
+msgid "Author role"
+msgstr "Rolle des Verfassers"
+
+msgid "Admin approval required"
+msgstr "Admin-Freigabe erforderlich"
+
+msgid "unchecked = responses may be published directly"
+msgstr "deaktiviert = Antworten dürfen direkt veröffentlicht werden"
+
+msgid "Watchlists & detection rules"
+msgstr "Watchlists & Erkennungsregeln"
+
+msgid "Watches terms around upcoming releases and compares reviews with your store claims – matches appear under “Issues & releases”."
+msgstr "Beobachtet Begriffe rund um kommende Releases und gleicht Reviews mit den Versprechen im Store ab – Treffer erscheinen unter „Probleme & Releases“."
+
+msgid "All inactive"
+msgstr "Alle inaktiv"
+
+msgid "Pre-release watchlists"
+msgstr "Pre-Release-Watchlists"
+
+msgid "Version"
+msgstr "Version"
+
+msgid "Delete watchlist “%{topic}”?"
+msgstr "Watchlist „%{topic}“ wirklich löschen?"
+
+msgid "No watchlist yet"
+msgstr "Noch keine Watchlist"
+
+msgid "Before a release, define which terms Revadra should watch, e.g. “login” after version 4.2."
+msgstr "Lege vor einem Release fest, auf welche Begriffe Revadra achten soll, z. B. „Login“ nach Version 4.2."
+
+msgid "Create watchlist"
+msgstr "Watchlist anlegen"
+
+msgid "optional"
+msgstr "optional"
+
+msgid "Topic"
+msgstr "Thema"
+
+msgid "e.g. login after 4.2"
+msgstr "z. B. Login nach 4.2"
+
+msgid "Severity"
+msgstr "Relevanz"
+
+msgid "Keywords (comma-separated)"
+msgstr "Schlüsselwörter (kommagetrennt)"
+
+msgid "Store claims & expectations per app"
+msgstr "Store-Versprechen & Erwartungen je App"
+
+msgid "%{count} of %{total} maintained"
+msgstr "%{count} von %{total} gepflegt"
+
+msgid "Revadra uses this to detect expectation gaps: reviews missing something the store promises or the app does not support."
+msgstr "Daraus erkennt Revadra Erwartungslücken: Reviews, die etwas vermissen, das der Store verspricht oder die App nicht kann."
+
+msgid "Store claims"
+msgstr "Versprechen im Store"
+
+msgid "offline, family sharing …"
+msgstr "offline, Familienfreigabe …"
+
+msgid "Expected capabilities"
+msgstr "Erwartete Fähigkeiten"
+
+msgid "Unsupported capabilities"
+msgstr "Nicht unterstützte Fähigkeiten"
+
+msgid "Save expectations"
+msgstr "Erwartungen speichern"
+
+msgid "Known issues shared across apps"
+msgstr "Bekannte Probleme für mehrere Apps"
+
+msgid "A known issue also applies to other apps – reviews of those apps are matched to it too."
+msgstr "Ein bekanntes Problem gilt zusätzlich für weitere Apps – Reviews dieser Apps werden ihm ebenfalls zugeordnet."
+
+msgid "Known issue"
+msgstr "Bekanntes Problem"
+
+msgid "Additional app"
+msgstr "Zusätzliche App"
+
+msgid "Link app"
+msgstr "App verknüpfen"
+
+msgid "No known issues yet"
+msgstr "Noch keine bekannten Probleme"
+
+msgid "Remove this app link?"
+msgstr "Diese App-Verknüpfung wirklich entfernen?"
+
+msgid "Remove link"
+msgstr "Verknüpfung entfernen"
+
+msgid "Outage mode"
+msgstr "Störungsmodus"
+
+msgid "During an active outage, responses use stored guidance and a shorter handling deadline."
+msgstr "Bei einer aktiven Störung nutzen Antworten einen hinterlegten Leitfaden und eine verkürzte Bearbeitungsfrist."
+
+msgid "%{count} active"
+msgstr "%{count} aktiv"
+
+msgid "End"
+msgstr "Beenden"
+
+msgid "Outage mode not used yet"
+msgstr "Noch kein Störungsmodus genutzt"
+
+msgid "Turn it on when many reviews report the same problem, e.g. a login outage."
+msgstr "Aktiviere ihn, wenn viele Reviews dasselbe Problem melden, z. B. eine Login-Störung."
+
+msgid "Enable outage mode"
+msgstr "Störungsmodus aktivieren"
+
+msgid "Title"
+msgstr "Titel"
+
+msgid "Login outage"
+msgstr "Login-Störung"
+
+msgid "Deadline (hours)"
+msgstr "Frist in Stunden"
+
+msgid "Response guidance"
+msgstr "Antwortleitfaden"
+
+msgid "Acknowledge the issue, do not promise an ETA …"
+msgstr "Problem bestätigen, keine ETA versprechen …"
+
+msgid "Content guardrails"
+msgstr "Inhaltliche Schutzregeln"
+
+msgid "Blocks risky statements in responses, e.g. refund promises or personal data – adjustable per app."
+msgstr "Blockiert riskante Aussagen in Antworten, z. B. Erstattungsversprechen oder personenbezogene Daten – je App anpassbar."
+
+msgid "Customized · %{count} of %{total} apps"
+msgstr "Angepasst · %{count} von %{total} Apps"
+
+msgid "Default rules active"
+msgstr "Standardregeln aktiv"
+
+msgid "Block medical claims"
+msgstr "Medizinische Aussagen blockieren"
+
+msgid "Block refund promises"
+msgstr "Erstattungsversprechen blockieren"
+
+msgid "Block guarantee promises"
+msgstr "Garantieversprechen blockieren"
+
+msgid "Block liability admissions"
+msgstr "Schuldeingeständnisse blockieren"
+
+msgid "Block publication of personal data"
+msgstr "Veröffentlichung personenbezogener Daten blockieren"
+
+msgid "Custom rules (one per line)"
+msgstr "Eigene Regeln (eine pro Zeile)"
+
+msgid "Save guardrails"
+msgstr "Schutzregeln speichern"
+
+msgid "Active · %{count} watchlist"
+msgstr "Aktiv · %{count} Watchlist"
+
+msgid "Active · %{count} watchlists"
+msgstr "Aktiv · %{count} Watchlists"
+
+msgid "empty"
+msgstr "leer"
+
+msgid "saved %{time}"
+msgstr "gespeichert %{time}"
+
+msgid "Default"
+msgstr "Standard"
+
+msgid "No enabled apps"
+msgstr "Keine aktiven Apps"
+
+msgid "Enable an app first to use these rules."
+msgstr "Aktiviere zuerst eine App, um diese Regeln zu nutzen."
+
+msgid "Sync"
+msgstr "Synchronisierung"
+
+msgid "%{count} source(s) failed during the last sync"
+msgstr "%{count} Quelle(n) mit Fehler bei der letzten Synchronisierung"
+
+msgid "Check sources"
+msgstr "Quellen prüfen"
+
+msgid "Inbox"
+msgstr "Eingang"
+
+msgid "New feedback first, then by latest activity."
+msgstr "Neues Feedback zuerst, danach nach letzter Aktivität."
+
+msgid "Remove status filter “%{label}”"
+msgstr "Statusfilter „%{label}“ entfernen"
+
+msgid "Remove source filter “%{name}”"
+msgstr "Quellenfilter „%{name}“ entfernen"
+
+msgid "Filter"
+msgstr "Filter"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Source"
+msgstr "Quelle"
+
+msgid "All sources"
+msgstr "Alle Quellen"
+
+msgid "Apply"
+msgstr "Anwenden"
+
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+msgid "No items match this filter"
+msgstr "Keine Einträge für diesen Filter"
+
+msgid "No external feedback yet"
+msgstr "Noch kein externes Feedback"
+
+msgid "Reset filters"
+msgstr "Filter zurücksetzen"
+
+msgid "Connect a source"
+msgstr "Quelle verbinden"
+
+msgid "Add feedback"
+msgstr "Feedback erfassen"
+
+msgid "Show all %{count}"
+msgstr "Alle %{count} anzeigen"
+
+msgid "Add feedback manually"
+msgstr "Feedback manuell erfassen"
+
+msgid "For feedback from emails, calls or tests that no source delivers automatically."
+msgstr "Für Rückmeldungen aus E-Mails, Gesprächen oder Tests, die keine Quelle automatisch liefert."
+
+msgid "Rating"
+msgstr "Bewertung"
+
+msgid "Author"
+msgstr "Autor"
+
+msgid "Text"
+msgstr "Text"
+
+msgid "Add"
+msgstr "Hinzufügen"
+
+msgid "Feedback sources"
+msgstr "Feedback-Quellen"
+
+msgid "GitHub Issues or JSON endpoints Revadra fetches feedback from on a schedule."
+msgstr "GitHub Issues oder JSON-Endpunkte, aus denen Revadra Feedback regelmäßig abholt."
+
+msgid "%{count} failing"
+msgstr "%{count} mit Fehler"
+
+msgid "Active · %{count} connected"
+msgstr "Aktiv · %{count} verbunden"
+
+msgid "Error"
+msgstr "Fehler"
+
+msgid "Disabled"
+msgstr "Deaktiviert"
+
+msgid "synced %{when}"
+msgstr "synchronisiert %{when}"
+
+msgid "never synced"
+msgstr "noch nie synchronisiert"
+
+msgid "Delete feedback source “%{name}”?"
+msgstr "Feedback-Quelle „%{name}“ wirklich löschen?"
+
+msgid "Show last error"
+msgstr "Letzten Fehler anzeigen"
+
+msgid "Connect GitHub Issues or a JSON source. Private GitHub repositories require a token with read access."
+msgstr "Verbinde GitHub Issues oder eine JSON-Quelle. Für private GitHub-Repositories ist ein Token mit Leserechten erforderlich."
+
+msgid "Type"
+msgstr "Typ"
+
+msgid "Other JSON source"
+msgstr "Andere JSON-Quelle"
+
+msgid "Repository or endpoint"
+msgstr "Repository oder Endpunkt"
+
+msgid "owner/repo or https://…"
+msgstr "owner/repo oder https://…"
+
+msgid "if required"
+msgstr "falls benötigt"
+
+msgid "Add source"
+msgstr "Quelle hinzufügen"
+
+msgid "Change or clear the filters to see all items again."
+msgstr "Ändere oder entferne die Filter, um wieder alle Einträge zu sehen."
+
+msgid "Sync your sources or add feedback manually."
+msgstr "Synchronisiere deine Quellen oder erfasse Feedback manuell."
+
+msgid "Connect a feedback source, e.g. a GitHub repository – new feedback then appears here."
+msgstr "Verbinde eine Feedback-Quelle, z. B. ein GitHub-Repository – neues Feedback erscheint dann hier."
+
+msgid "An administrator can connect feedback sources."
+msgstr "Ein Administrator kann Feedback-Quellen verbinden."
+
+msgid "Untitled"
+msgstr "Ohne Titel"
+
+msgid "%{rating} of 5 stars"
+msgstr "%{rating} von 5 Sternen"
+
+msgid "Filter by this source"
+msgstr "Nach dieser Quelle filtern"
+
+msgid "GitHub: open"
+msgstr "GitHub: offen"
+
+msgid "GitHub: closed"
+msgstr "GitHub: geschlossen"
+
+msgid "Actions for “%{title}”"
+msgstr "Aktionen für „%{title}“"
+
+msgid "Set status"
+msgstr "Status setzen"
+
+msgid "Open on GitHub"
+msgstr "Auf GitHub öffnen"
+
+msgid "Details & triage"
+msgstr "Details & Einordnung"
+
+msgid "Details"
+msgstr "Details"
+
+msgid "%{count} comments"
+msgstr "%{count} Kommentare"
+
+msgid "Assignees"
+msgstr "Zuständig"
+
+msgid "Milestone"
+msgstr "Meilenstein"
+
+msgid "Comments"
+msgstr "Kommentare"
+
+msgid "updated %{when}"
+msgstr "aktualisiert %{when}"
+
+msgid "GitHub user"
+msgstr "GitHub-Benutzer"
+
+msgid "Additional comments will be added during a future sync."
+msgstr "Weitere Kommentare werden bei einer der nächsten Synchronisierungen ergänzt."
+
+msgid "Comments could not be loaded during the last sync."
+msgstr "Kommentare konnten zuletzt nicht geladen werden."
+
+msgid "Link"
+msgstr "Verknüpfen"
+
+msgid "Attaches this feedback to a feature request, incident, known issue or review."
+msgstr "Ordnet das Feedback einem Feature-Wunsch, Incident, bekannten Problem oder Review zu."
+
+msgid "Target type"
+msgstr "Art des Zielobjekts"
+
+msgid "Feature request"
+msgstr "Feature-Anfrage"
+
+msgid "Target record ID"
+msgstr "ID des Zielobjekts"
+
+msgid "Product decision"
+msgstr "Produktentscheidung"
+
+msgid "Save decision"
+msgstr "Entscheidung speichern"
+
+msgid "Not planned"
+msgstr "Nicht eingeplant"
+
+msgid "Considering"
+msgstr "In Prüfung"
+
+msgid "Open"
+msgstr "Offen"
+
+msgid "Planned"
+msgstr "Eingeplant"
+
+msgid "No feature requests detected yet"
+msgstr "Noch keine Feature-Wünsche erkannt"
+
+msgid "Reviews labelled “feature request” are grouped into shared topics automatically and ranked by demand. They appear here as soon as such reviews come in."
+msgstr "Reviews mit dem Label „Feature-Wunsch“ werden automatisch zu gemeinsamen Themen gebündelt und nach Nachfrage sortiert. Sobald solche Reviews eingehen, erscheinen sie hier."
+
+msgid "Open reviews"
+msgstr "Reviews öffnen"
+
+msgid "Feature request metrics"
+msgstr "Kennzahlen Feature-Wünsche"
+
+msgid "Open requests"
+msgstr "Offene Wünsche"
+
+msgid "%{count} currently growing"
+msgstr "%{count} wachsen derzeit"
+
+msgid "planned or in progress"
+msgstr "geplant oder in Bearbeitung"
+
+msgid "delivered requests"
+msgstr "umgesetzte Wünsche"
+
+msgid "Reviews with requests"
+msgstr "Reviews mit Wünschen"
+
+msgid "grouped into open requests"
+msgstr "in offenen Wünschen gebündelt"
+
+msgid "Feature requests by demand"
+msgstr "Feature-Wünsche nach Nachfrage"
+
+msgid "Score combines volume, recency, growth, version and territory breadth – it supports prioritization but does not make product decisions."
+msgstr "Score aus Volumen, Aktualität, Wachstum sowie Versions- und Länderbreite – unterstützt die Priorisierung, ersetzt aber keine Produktentscheidung."
+
+msgid "Filter feature requests"
+msgstr "Feature-Wünsche filtern"
+
+msgid "No feature requests in this view"
+msgstr "Keine Feature-Wünsche in dieser Ansicht"
+
+msgid "Switch the view to see all requests."
+msgstr "Wechsle die Ansicht, um alle Wünsche zu sehen."
+
+msgid "Show all"
+msgstr "Alle anzeigen"
+
+msgid "updated"
+msgstr "aktualisiert"
+
+msgid "Target"
+msgstr "Ziel"
+
+msgid "Project"
+msgstr "Projekt"
+
+msgid "Demand %{value} of 100"
+msgstr "Nachfrage %{value} von 100"
+
+msgid "Demand"
+msgstr "Nachfrage"
+
+msgid "Growth"
+msgstr "Wachstum"
+
+msgid "territories"
+msgstr "Länder"
+
+msgid "versions"
+msgstr "Versionen"
+
+msgid "Roadmap"
+msgstr "Roadmap"
+
+msgid "Create GitHub issue"
+msgstr "GitHub-Issue erstellen"
+
+msgid "Edit & roadmap"
+msgstr "Bearbeiten & Roadmap"
+
+msgid "Request"
+msgstr "Wunsch"
+
+msgid "Summary"
+msgstr "Zusammenfassung"
+
+msgid "Link the request to a milestone, target version and project."
+msgstr "Verknüpfe den Wunsch mit Meilenstein, Zielversion und Projekt."
+
+msgid "Roadmap status"
+msgstr "Roadmap-Status"
+
+msgid "Target version"
+msgstr "Zielversion"
+
+msgid "Project URL"
+msgstr "Projekt-URL"
+
+msgid "Save roadmap"
+msgstr "Roadmap speichern"
+
+msgid "Customer feedback"
+msgstr "Kundenfeedback"
+
+msgid "Requests from reviews, grouped by topic and ranked by demand – with status, GitHub issue and roadmap in one place."
+msgstr "Wünsche aus Reviews, gebündelt nach Thema und sortiert nach Nachfrage – mit Status, GitHub-Issue und Roadmap an einem Ort."
+
+msgid "Feedback from GitHub, support, website, beta and TestFlight – in one place next to your store reviews."
+msgstr "Feedback aus GitHub, Support, Website, Beta und TestFlight – an einem Ort neben deinen Store-Reviews."
+
+msgid "Sync all sources"
+msgstr "Alle Quellen synchronisieren"
+
+msgid "Customer feedback sections"
+msgstr "Kundenfeedback-Bereiche"
+
+msgid "%{count} new"
+msgstr "%{count} neu"
+
+msgid "%{count} open"
+msgstr "%{count} offen"
+
+msgid "Incident detected"
+msgstr "Incident erkannt"
+
+msgid "Negative review"
+msgstr "Negatives Review"
+
+msgid "Follow-up campaign"
+msgstr "Follow-up-Kampagne"
+
+msgid "Issues & releases"
+msgstr "Probleme & Releases"
+
+msgid "Possible regression"
+msgstr "Mögliche Regression"
+
+msgid "detected"
+msgstr "erkannt"
+
+msgid "Affected reviews"
+msgstr "Betroffene Reviews"
+
+msgid "Hypothesis confidence"
+msgstr "Sicherheit der Hypothese"
+
+msgid "Time to signal"
+msgstr "Erkannt nach"
+
+msgid "Last updated"
+msgstr "Letzte Aktualisierung"
+
+msgid "What is happening"
+msgstr "Was passiert"
+
+msgid "Investigation summary generated %{when}"
+msgstr "Untersuchungsübersicht erstellt %{when}"
+
+msgid "Observation"
+msgstr "Beobachtung"
+
+msgid "Possible cause"
+msgstr "Mögliche Ursache"
+
+msgid "Not narrowed down yet."
+msgstr "Noch nicht eingegrenzt."
+
+msgid "Territories"
+msgstr "Länder / Regionen"
+
+msgid "Devices"
+msgstr "Geräte"
+
+msgid "Platforms"
+msgstr "Plattformen"
+
+msgid "No investigation summary yet"
+msgstr "Noch keine Untersuchungsübersicht"
+
+msgid "It will be created automatically during the next analysis run."
+msgstr "Sie wird beim nächsten Analyselauf automatisch erstellt."
+
+msgid "Evidence"
+msgstr "Belege"
+
+msgid "Representative reviews of this issue cluster."
+msgstr "Typische Reviews dieses Problemclusters."
+
+msgid "No representative reviews selected yet"
+msgstr "Noch keine typischen Reviews ausgewählt"
+
+msgid "The linked reviews are listed in the timeline."
+msgstr "Die zugeordneten Reviews findest du im Verlauf."
+
+msgid "Timeline"
+msgstr "Verlauf"
+
+msgid "%{count} linked reviews"
+msgstr "%{count} zugeordnete Reviews"
+
+msgid "Open review"
+msgstr "Review öffnen"
+
+msgid "No events yet"
+msgstr "Noch keine Ereignisse"
+
+msgid "Related signals"
+msgstr "Zusammenhänge"
+
+msgid "Linked reviews, topics and other signals around this incident."
+msgstr "Verknüpfte Reviews, Themen und weitere Signale im Umfeld dieses Incidents."
+
+msgid "Show relationships"
+msgstr "Beziehungen anzeigen"
+
+msgid "No additional relationships detected yet"
+msgstr "Noch keine weiteren Zusammenhänge erkannt"
+
+msgid "Next steps"
+msgstr "Nächste Schritte"
+
+msgid "Recommendations from the analysis and what has been decided already."
+msgstr "Empfehlungen aus der Analyse und was bereits entschieden wurde."
+
+msgid "No recommendations yet – they come with the investigation summary."
+msgstr "Noch keine Empfehlungen – sie entstehen mit der Untersuchungsübersicht."
+
+msgid "Latest decision"
+msgstr "Letzte Entscheidung"
+
+msgid "Monitor"
+msgstr "Beobachten"
+
+msgid "Promote to known issue"
+msgstr "Als bekanntes Problem übernehmen"
+
+msgid "Mark resolved"
+msgstr "Als erledigt markieren"
+
+msgid "Incidents"
+msgstr "Incidents"
+
+msgid "Releases"
+msgstr "Releases"
+
+msgid "Signals"
+msgstr "Signale"
+
+msgid "Store status"
+msgstr "Store-Status"
+
+msgid "%{count} need attention"
+msgstr "%{count} brauchen Aufmerksamkeit"
+
+msgid "Issue clusters from negative reviews with a cause hypothesis and next steps – plus the known issues used in responses."
+msgstr "Problemcluster aus negativen Reviews mit Ursachenhypothese und nächsten Schritten – und die bekannten Probleme, die in Antworten einfließen."
+
+msgid "How each app version performs compared with its predecessor – from the first reviews to the bundled evidence."
+msgstr "Wie sich jede App-Version im Vergleich zur Vorversion schlägt – von den ersten Reviews bis zur gebündelten Evidenz."
+
+msgid "Early hints from reviews: expectation gaps, sentiment shifts, new phrases, patterns and competitors."
+msgstr "Frühe Hinweise aus Reviews: Erwartungslücken, Stimmungswechsel, neue Formulierungen, Muster und Wettbewerb."
+
+msgid "Service incidents, rollout signals and unusual review patterns."
+msgstr "Service-Störungen, Rollout-Signale und ungewöhnliche Review-Muster."
+
+msgid "Refresh analyses"
+msgstr "Analysen aktualisieren"
+
+msgid "Ask the analyst"
+msgstr "Analyst fragen"
+
+msgid "No apps available yet"
+msgstr "Noch keine Apps verfügbar"
+
+msgid "Once apps are connected and reviews imported, Revadra detects issue clusters and release signals here."
+msgstr "Sobald Apps verbunden und Reviews importiert sind, erkennt Revadra hier Problemcluster und Release-Signale."
+
+msgid "An administrator first needs to connect a store and share apps with you. Revadra then detects issue clusters and release signals here."
+msgstr "Ein Administrator muss zuerst einen Store verbinden und dir Apps freigeben. Danach erkennt Revadra hier Problemcluster und Release-Signale."
+
+msgid "Open setup"
+msgstr "Einrichtung öffnen"
+
+msgid "Sections"
+msgstr "Bereiche"
+
+msgid "Responses use the stored guidance and a shorter deadline."
+msgstr "Antworten nutzen den hinterlegten Leitfaden und eine verkürzte Frist."
+
+msgid "Manage outage mode"
+msgstr "Störungsmodus verwalten"
+
+msgid "Active incidents"
+msgstr "Aktive Incidents"
+
+msgid "Recurring negative reviews for the same app version, grouped into issue clusters – with a cause hypothesis and suggested steps."
+msgstr "Wiederkehrende negative Reviews derselben App-Version, gebündelt zu Problemclustern – mit Ursachenhypothese und empfohlenen Schritten."
+
+msgid "No active incidents"
+msgstr "Keine aktiven Incidents"
+
+msgid "There are currently no notable issue clusters in the apps you can access."
+msgstr "Aktuell gibt es keine auffälligen Problemcluster in den zugänglichen Apps."
+
+msgid "Resolved incidents"
+msgstr "Erledigte Incidents"
+
+msgid "%{count} reviews"
+msgstr "%{count} Reviews"
+
+msgid "resolved"
+msgstr "erledigt"
+
+msgid "Known issues"
+msgstr "Bekannte Probleme"
+
+msgid "Confirmed issues are used as facts in AI response drafts."
+msgstr "Bestätigte Probleme fließen als Fakten in KI-Antwortentwürfe ein."
+
+msgid "Create known issue"
+msgstr "Bekanntes Problem anlegen"
+
+msgid "Affected"
+msgstr "Betroffen"
+
+msgid "Fixed in"
+msgstr "Behoben in"
+
+msgid "Create a known issue or promote an incident – AI drafts will then take it into account."
+msgstr "Lege ein bekanntes Problem an oder übernimm einen Incident – die KI berücksichtigt es dann in Antworten."
+
+msgid "Administrators can record confirmed issues here."
+msgstr "Administratoren können bestätigte Probleme hier hinterlegen."
+
+msgid "Evidence packs"
+msgstr "Evidenzpakete"
+
+msgid "Bundled evidence for incidents, patterns and releases – to hand over to product and engineering."
+msgstr "Gebündelte Belege zu Incidents, Mustern und Releases – zum Weitergeben an Produkt und Entwicklung."
+
+msgid "Create share links for evidence packs in the "
+msgstr "Freigabelinks für Evidenzpakete erstellst du im "
+
+msgid "No evidence packs yet"
+msgstr "Noch keine Evidenzpakete"
+
+msgid "Create them from an incident's ⋯ menu, on cross-app patterns or in the release evidence."
+msgstr "Erstelle sie über das ⋯-Menü eines Incidents, bei app-übergreifenden Mustern oder in der Release-Evidenz."
+
+msgid " (after %{duration})"
+msgstr " (nach %{duration})"
+
+msgid "Early signal"
+msgstr "Frühsignal"
+
+msgid "Suspected cause:"
+msgstr "Vermutete Ursache:"
+
+msgid "Hypothesis confidence %{value} of 100"
+msgstr "Sicherheit der Hypothese %{value} von 100"
+
+msgid "Investigate"
+msgstr "Untersuchen"
+
+msgid "More actions for %{title}"
+msgstr "Weitere Aktionen für %{title}"
+
+msgid "Suggested steps & decision"
+msgstr "Empfohlene Schritte & Entscheidung"
+
+msgid "Suggested steps"
+msgstr "Empfohlene Schritte"
+
+msgid "Latest decision:"
+msgstr "Letzte Entscheidung:"
+
+msgid "e.g. Login fails after update"
+msgstr "z. B. Login schlägt nach Update fehl"
+
+msgid "Affected versions"
+msgstr "Betroffene Versionen"
+
+msgid "Fixed in version"
+msgstr "Behoben in Version"
+
+msgid "Facts / description"
+msgstr "Fakten / Beschreibung"
+
+msgid "Only confirmed facts that should be considered when drafting responses."
+msgstr "Nur bestätigte Fakten, die bei Antworten berücksichtigt werden sollen."
+
+msgid "AI response guidance"
+msgstr "Antwort-Hinweis für die KI"
+
+msgid "e.g. Acknowledge the issue, provide support link, do not promise a release date."
+msgstr "z. B. Problem bestätigen, Support-Link nennen, kein Veröffentlichungsdatum versprechen."
+
+msgid "Rollout"
+msgstr "Rollout"
+
+msgid "%{count} rollout signals need a decision"
+msgstr "%{count} Rollout-Signale brauchen eine Entscheidung"
+
+msgid "Go to rollout signals"
+msgstr "Zu den Rollout-Signalen"
+
+msgid "Release health"
+msgstr "Release-Gesundheit"
+
+msgid "Compares each app version with its predecessor using mapped reviews."
+msgstr "Vergleicht jede App-Version anhand der zugeordneten Reviews mit der Vorversion."
+
+msgid "%{count} flagged"
+msgstr "%{count} auffällig"
+
+msgid "%{count} versions"
+msgstr "%{count} Versionen"
+
+msgid "%{app}: signal per version, oldest first"
+msgstr "%{app}: Signal je Version, älteste zuerst"
+
+msgid "No version data yet"
+msgstr "Noch keine Versionsdaten"
+
+msgid "Once reviews are mapped to app versions, the comparison appears here."
+msgstr "Sobald Reviews einer App-Version zugeordnet sind, erscheint hier der Vergleich."
+
+msgid "Flagged versions"
+msgstr "Auffällige Versionen"
+
+msgid "Stable"
+msgstr "Stabil"
+
+msgid "No version shows a notable deterioration."
+msgstr "Keine Version zeigt eine auffällige Verschlechterung."
+
+msgid "Show stable versions"
+msgstr "Stabile Versionen anzeigen"
+
+msgid "Stable versions"
+msgstr "Stabile Versionen"
+
+msgid "Early release warnings"
+msgstr "Frühe Release-Warnungen"
+
+msgid "Scores the first 10/25/50 reviews of a new version – an early signal of 50 or more is a warning."
+msgstr "Bewertet die ersten 10/25/50 Reviews einer neuen Version – Frühsignal ab 50 gilt als Warnung."
+
+msgid "%{count} warnings"
+msgstr "%{count} Warnungen"
+
+msgid "No warning"
+msgstr "Keine Warnung"
+
+msgid "first %{count} reviews"
+msgstr "erste %{count} Reviews"
+
+msgid "No new versions yet"
+msgstr "Noch keine neuen Versionen"
+
+msgid "Early signals are calculated for the first reviews of new app versions."
+msgstr "Frühsignale entstehen für die ersten Reviews neuer App-Versionen."
+
+msgid "Release evidence"
+msgstr "Release-Evidenz"
+
+msgid "Bundles reviews, incidents, feature requests and known issues per version."
+msgstr "Bündelt Reviews, Incidents, Feature-Wünsche und bekannte Probleme je Version."
+
+msgid "Action"
+msgstr "Aktion"
+
+msgid "No release evidence calculated yet"
+msgstr "Noch keine Release-Evidenz berechnet"
+
+msgid "It is created during the next analysis run."
+msgstr "Sie wird beim nächsten Analyselauf erstellt."
+
+msgid "Edited reviews"
+msgstr "Geänderte Reviews"
+
+msgid "Reviews customers edited after import – often after a fix or a response."
+msgstr "Reviews, die Kunden nach dem Import bearbeitet haben – oft nach einem Fix oder einer Antwort."
+
+msgid "%{count} edited · %{improved} improved"
+msgstr "%{count} geändert · %{improved} besser"
+
+msgid "Review without text"
+msgstr "Review ohne Text"
+
+msgid "No edited reviews"
+msgstr "Keine geänderten Reviews"
+
+msgid "When a customer edits a review, the change appears here."
+msgstr "Bearbeitet ein Kunde sein Review, erscheint die Änderung hier."
+
+msgid "App / version"
+msgstr "App / Version"
+
+msgid "Signal"
+msgstr "Signal"
+
+msgid "Avg. vs previous"
+msgstr "Ø vs. vorher"
+
+msgid "vs"
+msgstr "vs."
+
+msgid "Expected: %{subject}"
+msgstr "Erwartet: %{subject}"
+
+msgid "Not supported: %{subject}"
+msgstr "Nicht unterstützt: %{subject}"
+
+msgid "Store claim: %{subject}"
+msgstr "Store-Versprechen: %{subject}"
+
+msgid "Expectation gaps & churn risk"
+msgstr "Erwartungslücken & Kündigungsrisiko"
+
+msgid "Reviews where the app falls short of what customers expected – or that mention cancelling or billing."
+msgstr "Reviews, in denen die App etwas nicht erfüllt, was Kunden erwartet haben – oder mit Kündigungs- und Abrechnungsbezug."
+
+msgid "%{count} churn risk"
+msgstr "%{count} mit Kündigungsrisiko"
+
+msgid "Churn risk"
+msgstr "Kündigungsrisiko"
+
+msgid "Billing"
+msgstr "Abrechnung"
+
+msgid "Severity %{value} of 100"
+msgstr "Relevanz %{value} von 100"
+
+msgid "No notable expectation gaps"
+msgstr "Keine auffälligen Erwartungslücken"
+
+msgid "Maintain store claims and expected capabilities per app under Automation."
+msgstr "Store-Versprechen und erwartete Fähigkeiten je App pflegst du unter Automatisierung."
+
+msgid "Maintain expectations"
+msgstr "Erwartungen pflegen"
+
+msgid "Sentiment shift at the same rating"
+msgstr "Stimmung kippt bei gleicher Sternezahl"
+
+msgid "Reviews whose tone changed noticeably although the star rating stayed the same."
+msgstr "Reviews, deren Ton sich deutlich geändert hat, obwohl die Sterne gleich geblieben sind."
+
+msgid "Sentiment"
+msgstr "Stimmung"
+
+msgid "Resolution"
+msgstr "Klärung"
+
+msgid "better"
+msgstr "besser"
+
+msgid "worse"
+msgstr "schlechter"
+
+msgid "No meaningful sentiment change"
+msgstr "Keine deutliche Stimmungsänderung"
+
+msgid "Rising customer phrases"
+msgstr "Häufiger werdende Formulierungen"
+
+msgid "Phrases that appeared more often in the latest period than before."
+msgstr "Wendungen, die im letzten Zeitraum öfter vorkamen als davor."
+
+msgid "%{count} rising"
+msgstr "%{count} steigend"
+
+msgid "“%{phrase}”: %{count} times, %{delta} vs before"
+msgstr "„%{phrase}“: %{count}-mal, %{delta} gegenüber vorher"
+
+msgid "No notable phrases"
+msgstr "Keine auffälligen Formulierungen"
+
+msgid "Repeated complaints"
+msgstr "Wiederholte Beschwerden"
+
+msgid "Near-identical reviews – a hint at a widespread problem or a campaign."
+msgstr "Nahezu gleichlautende Reviews – Hinweis auf ein verbreitetes Problem oder auf Kampagnen."
+
+msgid "%{count} groups"
+msgstr "%{count} Gruppen"
+
+msgid "No repeated complaints"
+msgstr "Keine Serienbeschwerden"
+
+msgid "Cross-app patterns"
+msgstr "App-übergreifende Muster"
+
+msgid "Topics showing up in several apps at the same time."
+msgstr "Themen, die in mehreren Apps gleichzeitig auftauchen."
+
+msgid "%{count} patterns"
+msgstr "%{count} Muster"
+
+msgid "No cross-app patterns"
+msgstr "Keine app-übergreifenden Muster"
+
+msgid "Watchlist alerts"
+msgstr "Watchlist-Treffer"
+
+msgid "Hits from the watchlists for upcoming releases."
+msgstr "Treffer der Beobachtungslisten für kommende Releases."
+
+msgid "%{count} alerts"
+msgstr "%{count} Treffer"
+
+msgid "No active watchlist alerts"
+msgstr "Keine aktiven Watchlist-Treffer"
+
+msgid "%{count} active watchlists – no hits so far."
+msgstr "%{count} aktive Watchlists – bisher ohne Treffer."
+
+msgid "No watchlist created yet."
+msgstr "Noch keine Watchlist angelegt."
+
+msgid "Manage watchlists"
+msgstr "Watchlists verwalten"
+
+msgid "Handling coverage by app"
+msgstr "Bearbeitungsabdeckung je App"
+
+msgid "How completely critical reviews, incidents, feature feedback and follow-ups are handled."
+msgstr "Wie vollständig kritische Reviews, Incidents, Feature-Feedback und Follow-ups bearbeitet werden."
+
+msgid "avg. %{value}%"
+msgstr "Ø %{value} %"
+
+msgid "%{app}: coverage %{value}%"
+msgstr "%{app}: Abdeckung %{value} %"
+
+msgid "critical reviews answered"
+msgstr "kritische Reviews beantwortet"
+
+msgid "incidents handled"
+msgstr "Incidents bearbeitet"
+
+msgid "feature feedback linked"
+msgstr "Feature-Feedback verknüpft"
+
+msgid "Follow-ups"
+msgstr "Follow-ups"
+
+msgid "Feedback from other sources"
+msgstr "Feedback aus anderen Quellen"
+
+msgid "Support tickets, beta feedback and website feedback are collected centrally under Customer feedback."
+msgstr "Support-Tickets, Beta-Feedback und Website-Rückmeldungen werden zentral unter Kundenfeedback gesammelt."
+
+msgid "Open customer feedback"
+msgstr "Kundenfeedback öffnen"
+
+msgid "Confidence %{value} of 100"
+msgstr "Sicherheit %{value} von 100"
+
+msgid "Confidence"
+msgstr "Sicherheit"
+
+msgid "Competitor analysis"
+msgstr "Wettbewerbsanalyse"
+
+msgid "Reads public Apple reviews from selected competitors for analysis only."
+msgstr "Liest öffentliche Apple-Reviews ausgewählter Wettbewerber ausschließlich zur Analyse."
+
+msgid "Sync all"
+msgstr "Alle synchronisieren"
+
+msgid "%{count} reviews in 30 days · %{share} 1–2★"
+msgstr "%{count} Reviews in 30 Tagen · %{share} 1–2★"
+
+msgid "synced"
+msgstr "synchronisiert"
+
+msgid "Last sync error"
+msgstr "Letzter Synchronisierungsfehler"
+
+msgid "Pause"
+msgstr "Pausieren"
+
+msgid "No active competitors yet"
+msgstr "Noch keine aktiven Wettbewerber"
+
+msgid "Add an Apple app ID to compare its public reviews."
+msgstr "Füge eine Apple-App-ID hinzu, um deren öffentliche Reviews zu vergleichen."
+
+msgid "Administrators can add competitors for comparison."
+msgstr "Administratoren können Wettbewerber zum Vergleich hinzufügen."
+
+msgid "Paused competitors"
+msgstr "Pausierte Wettbewerber"
+
+msgid "Re-enable"
+msgstr "Wieder aktivieren"
+
+msgid "Add competitor"
+msgstr "Wettbewerber hinzufügen"
+
+msgid "Apple app ID"
+msgstr "Apple-App-ID"
+
+msgid "Store country"
+msgstr "Land (Store)"
+
+msgid "Delete competitor “%{name}”?"
+msgstr "Wettbewerber „%{name}“ wirklich löschen?"
+
+msgid "Duplicate texts"
+msgstr "Gleichlautende Texte"
+
+msgid "Rating spike"
+msgstr "Bewertungsspitze"
+
+msgid "Territory concentration"
+msgstr "Häufung aus einem Land"
+
+msgid "Service & store status"
+msgstr "Service- & Store-Status"
+
+msgid "Active incidents from the connected status sources – they are taken into account in response drafts."
+msgstr "Aktive Störungen aus den verbundenen Statusquellen – sie fließen in Antwortentwürfe ein."
+
+msgid "%{count} incidents"
+msgstr "%{count} Störungen"
+
+msgid "Operational"
+msgstr "Normal"
+
+msgid "Not connected"
+msgstr "Nicht verbunden"
+
+msgid "Check now"
+msgstr "Jetzt prüfen"
+
+msgid "%{count} status sources"
+msgstr "%{count} Statusquellen"
+
+msgid "since"
+msgstr "seit"
+
+msgid "Status page"
+msgstr "Statusseite"
+
+msgid "No active incident is known from the configured sources."
+msgstr "Keine aktive Störung aus den konfigurierten Quellen bekannt."
+
+msgid "No status source connected"
+msgstr "Keine Statusquelle verbunden"
+
+msgid "With a status source (e.g. Statuspage.io, Apple or Google) Revadra detects outages and takes them into account in responses."
+msgstr "Mit einer Statusquelle (z. B. Statuspage.io, Apple oder Google) erkennt Revadra Störungen und berücksichtigt sie in Antworten."
+
+msgid "Connect status source"
+msgstr "Statusquelle verbinden"
+
+msgid "Rollout signals"
+msgstr "Rollout-Signale"
+
+msgid "Supports decisions for staged rollouts. Revadra does not change the store rollout itself."
+msgstr "Unterstützt Entscheidungen bei gestaffelten Rollouts. Revadra verändert den Store-Rollout nicht selbst."
+
+msgid "%{count} need a decision"
+msgstr "%{count} brauchen eine Entscheidung"
+
+msgid "No open warning"
+msgstr "Keine offene Warnung"
+
+msgid "Recalculate"
+msgstr "Neu bewerten"
+
+msgid "Score"
+msgstr "Wert"
+
+msgid "Acknowledge"
+msgstr "Zur Kenntnis nehmen"
+
+msgid "No rollout signals yet"
+msgstr "Noch keine Rollout-Signale"
+
+msgid "They appear once reviews are mapped to new app versions."
+msgstr "Sie entstehen, sobald Reviews neuen App-Versionen zugeordnet sind."
+
+msgid "%{count} more stable versions hidden."
+msgstr "%{count} weitere, unauffällige Versionen ausgeblendet."
+
+msgid "Review anomalies"
+msgstr "Review-Anomalien"
+
+msgid "Unusual review patterns as a signal to check – not an automatic claim of manipulation."
+msgstr "Ungewöhnliche Review-Muster als Prüfsignal – keine automatische Behauptung von Manipulation."
+
+msgid "Analyze now"
+msgstr "Jetzt analysieren"
+
+msgid "Status for %{signal}"
+msgstr "Status für %{signal}"
+
+msgid "No anomalies detected"
+msgstr "Keine Anomalien erkannt"
+

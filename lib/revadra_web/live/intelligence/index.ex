@@ -180,12 +180,12 @@ defmodule RevadraWeb.IntelligenceLive.Index do
                 do:
                   dgettext(
                     "intelligence",
-                    "Once apps are connected and reviews imported, ReviewRelay detects issue clusters and release signals here."
+                    "Once apps are connected and reviews imported, Revadra detects issue clusters and release signals here."
                   ),
                 else:
                   dgettext(
                     "intelligence",
-                    "An administrator first needs to connect a store and share apps with you. ReviewRelay then detects issue clusters and release signals here."
+                    "An administrator first needs to connect a store and share apps with you. Revadra then detects issue clusters and release signals here."
                   )
             }
           >

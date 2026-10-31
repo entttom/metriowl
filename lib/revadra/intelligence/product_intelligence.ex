@@ -110,9 +110,9 @@ defmodule Revadra.Intelligence.ProductIntelligence do
     issues =
       tenant_id
       |> list_known_issues()
-      |> Enum.filter(&(&1.app_id == app_id))
       |> Enum.filter(fn issue ->
         cond do
+          issue.app_id != app_id -> false
           issue.status != "fixed" -> true
           blank?(issue.affected_versions) or blank?(app_version) -> true
           true -> String.contains?(String.downcase(issue.affected_versions), String.downcase(app_version))
@@ -458,37 +458,35 @@ defmodule Revadra.Intelligence.ProductIntelligence do
   defp resource(:known_issue), do: KnownIssue
 
   defp do_create_github_issue(tenant_id, type, entity, actor) do
-    with {:ok, app} <- Apps.fetch(tenant_id, entity.app_id) do
-      label = if type == :incident, do: "Incident", else: "Known Issue"
-      title = String.slice("[Revadra #{label}] #{entity.title}", 0, 220)
-      body = issue_body(tenant_id, type, entity, app)
+    with {:ok, app} <- Apps.fetch(tenant_id, entity.app_id),
+         {:ok, %{"number" => number, "html_url" => url} = result} <-
+           GitHub.request(tenant_id, app, :post, "/issues", issue_payload(tenant_id, type, entity, app)) do
+      entity
+      |> Ash.Changeset.for_update(:update, %{
+        github_issue_number: number,
+        github_issue_url: url,
+        github_state: result["state"] || "open",
+        github_synced_at: Util.now()
+      })
+      |> Ash.update!(Util.ash_opts(tenant_id, actor))
 
-      with {:ok, %{"number" => number, "html_url" => url} = result} <-
-             GitHub.request(tenant_id, app, :post, "/issues", %{title: title, body: body}) do
-        now = Util.now()
+      Util.audit(tenant_id, "#{type}.github_issue_created",
+        entity_type: to_string(type),
+        entity_id: entity.id,
+        actor: actor,
+        detail: %{issueNumber: number, url: url}
+      )
 
-        entity
-        |> Ash.Changeset.for_update(:update, %{
-          github_issue_number: number,
-          github_issue_url: url,
-          github_state: result["state"] || "open",
-          github_synced_at: now
-        })
-        |> Ash.update!(Util.ash_opts(tenant_id, actor))
-
-        Util.audit(tenant_id, "#{type}.github_issue_created",
-          entity_type: to_string(type),
-          entity_id: entity.id,
-          actor: actor,
-          detail: %{issueNumber: number, url: url}
-        )
-
-        {:ok, %{number: number, html_url: url}}
-      else
-        {:ok, _} -> {:error, UserError.new("GitHub-Antwort unvollständig.", "Incomplete GitHub response.")}
-        error -> error
-      end
+      {:ok, %{number: number, html_url: url}}
+    else
+      {:ok, _} -> {:error, UserError.new("GitHub-Antwort unvollständig.", "Incomplete GitHub response.")}
+      error -> error
     end
+  end
+
+  defp issue_payload(tenant_id, type, entity, app) do
+    label = if type == :incident, do: "Incident", else: "Known Issue"
+    %{title: String.slice("[Revadra #{label}] #{entity.title}", 0, 220), body: issue_body(tenant_id, type, entity, app)}
   end
 
   defp issue_body(tenant_id, :incident, incident, app) do

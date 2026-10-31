@@ -1447,7 +1447,7 @@ defmodule RevadraWeb.IntelligenceTabs do
             body={
               dgettext(
                 "intelligence",
-                "With a status source (e.g. Statuspage.io, Apple or Google) ReviewRelay detects outages and takes them into account in responses."
+                "With a status source (e.g. Statuspage.io, Apple or Google) Revadra detects outages and takes them into account in responses."
               )
             }
           >
@@ -1468,7 +1468,7 @@ defmodule RevadraWeb.IntelligenceTabs do
       description={
         dgettext(
           "intelligence",
-          "Supports decisions for staged rollouts. ReviewRelay does not change the store rollout itself."
+          "Supports decisions for staged rollouts. Revadra does not change the store rollout itself."
         )
       }
     >

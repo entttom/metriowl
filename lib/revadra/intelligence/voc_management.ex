@@ -10,14 +10,16 @@ defmodule Revadra.Intelligence.VocManagement do
   require Revadra.Intelligence.Util
 
   alias Revadra.Intelligence.{
-    Apps,
     AppMetadataExpectation,
+    Apps,
     EvidencePack,
+    FeatureRequests,
     FeatureRoadmapLink,
     KnownIssueAppLink,
     OutageMode,
     PolicyGuardrail,
     ProductDecision,
+    ProductIntelligence,
     ReleaseWatchlist,
     Util
   }
@@ -209,7 +211,7 @@ defmodule Revadra.Intelligence.VocManagement do
   def save_roadmap_link(tenant_id, input, actor) do
     status = if input[:status] in @roadmap_statuses, do: input[:status], else: "unlinked"
 
-    with {:ok, request} <- Revadra.Intelligence.FeatureRequests.get(tenant_id, input[:feature_request_id], actor) do
+    with {:ok, request} <- FeatureRequests.get(tenant_id, input[:feature_request_id], actor) do
       attrs = %{
         milestone: Util.clean(input[:milestone]),
         project_url: Util.clean(input[:project_url]),
@@ -291,7 +293,7 @@ defmodule Revadra.Intelligence.VocManagement do
 
   @doc "Links a known issue to an additional app."
   def link_known_issue(tenant_id, known_issue_id, app_id, actor) do
-    with {:ok, issue} <- Revadra.Intelligence.ProductIntelligence.get_known_issue(tenant_id, known_issue_id, actor),
+    with {:ok, issue} <- ProductIntelligence.get_known_issue(tenant_id, known_issue_id, actor),
          {:ok, app} <- Apps.fetch(tenant_id, app_id, actor) do
       Util.insert_ignore(tenant_id, "known_issue_app_links", [
         %{id: Util.uuid(), known_issue_id: issue.id, app_id: app.id, created_at: Util.now()}
@@ -378,7 +380,9 @@ defmodule Revadra.Intelligence.VocManagement do
   or cross-app signal. Returns `{:ok, id}`.
   """
   def generate_evidence_pack(tenant_id, entity_type, entity_id, actor) do
-    with {:ok, {app_id, title, details}} <- evidence_source(tenant_id, entity_type, to_string(entity_id || ""), actor) do
+    source = evidence_source(tenant_id, entity_type, to_string(entity_id || ""), actor)
+
+    with {:ok, {app_id, title, details}} <- source do
       reps = representative_reviews(tenant_id, entity_type, entity_id)
 
       feedback =
@@ -423,7 +427,7 @@ defmodule Revadra.Intelligence.VocManagement do
   end
 
   defp evidence_source(tenant_id, "incident", id, actor) do
-    with {:ok, incident} <- Revadra.Intelligence.ProductIntelligence.get_incident(tenant_id, id, actor) do
+    with {:ok, incident} <- ProductIntelligence.get_incident(tenant_id, id, actor) do
       intel =
         Util.one(
           tenant_id,
@@ -443,7 +447,7 @@ defmodule Revadra.Intelligence.VocManagement do
   end
 
   defp evidence_source(tenant_id, "feature_request", id, actor) do
-    with {:ok, request} <- Revadra.Intelligence.FeatureRequests.get(tenant_id, id, actor) do
+    with {:ok, request} <- FeatureRequests.get(tenant_id, id, actor) do
       roadmap =
         case Ash.get(FeatureRoadmapLink, id, Util.system(tenant_id, not_found_error?: false)) do
           {:ok, %{} = link} ->
@@ -458,7 +462,7 @@ defmodule Revadra.Intelligence.VocManagement do
   end
 
   defp evidence_source(tenant_id, "known_issue", id, actor) do
-    with {:ok, issue} <- Revadra.Intelligence.ProductIntelligence.get_known_issue(tenant_id, id, actor) do
+    with {:ok, issue} <- ProductIntelligence.get_known_issue(tenant_id, id, actor) do
       shared =
         Util.all(
           tenant_id,

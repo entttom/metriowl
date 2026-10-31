@@ -234,7 +234,7 @@ defmodule RevadraWeb.AuditLabels do
     end
   end
 
-  @doc "Label for an audit event; unknown events fall back to \"Entity · humanized action\"."
+  @doc ~s|Label for an audit event; unknown events fall back to "Entity · humanized action".|
   def event_label(event, locale) do
     case Map.fetch(@event_labels, event) do
       {:ok, label} ->
@@ -257,7 +257,7 @@ defmodule RevadraWeb.AuditLabels do
     end
   end
 
-  @doc "Label for an audit entity type (e.g. \"known_issue\" → \"Bekanntes Problem\")."
+  @doc ~s|Label for an audit entity type (e.g. "known_issue" → "Bekanntes Problem").|
   def entity_label(nil, _locale), do: "—"
   def entity_label("", _locale), do: "—"
 

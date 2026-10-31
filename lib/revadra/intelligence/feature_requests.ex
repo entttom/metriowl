@@ -203,56 +203,57 @@ defmodule Revadra.Intelligence.FeatureRequests do
   end
 
   defp do_create_github_issue(tenant_id, item, actor) do
-    with {:ok, app} <- Apps.fetch(tenant_id, item.app_id) do
-      reviews =
-        Util.all(
-          tenant_id,
-          from(frr in "feature_request_reviews",
-            join: r in "reviews",
-            on: r.id == frr.review_id,
-            where: frr.feature_request_id == ^item.id,
-            order_by: [desc: Util.effective_at(r)],
-            limit: 20,
-            select: %{rating: r.rating, title: r.title, body: r.body, territory: r.territory}
-          )
-        )
+    with {:ok, app} <- Apps.fetch(tenant_id, item.app_id),
+         {:ok, %{"number" => number, "html_url" => url} = result} <-
+           GitHub.request(tenant_id, app, :post, "/issues", issue_payload(tenant_id, item, app), "2022-11-28") do
+      item
+      |> Ash.Changeset.for_update(:update, %{
+        github_issue_number: number,
+        github_issue_url: url,
+        github_state: result["state"] || "open"
+      })
+      |> Ash.update!(Util.ash_opts(tenant_id, actor))
 
-      body =
-        [
-          "App: #{app.name}",
-          "Review count: #{item.review_count}",
-          item.summary || "",
-          "Representative reviews:"
-          | Enum.map(reviews, &ProductIntelligence.review_line/1)
-        ]
-        |> Enum.reject(&(&1 == ""))
-        |> Enum.join("\n\n")
+      Util.audit(tenant_id, "feature_request.github_issue_created",
+        entity_type: "feature_request",
+        entity_id: item.id,
+        actor: actor,
+        detail: %{issueNumber: number}
+      )
 
-      title = String.slice("[Revadra Feature] #{item.title}", 0, 220)
-
-      with {:ok, %{"number" => number, "html_url" => url} = result} <-
-             GitHub.request(tenant_id, app, :post, "/issues", %{title: title, body: body}, "2022-11-28") do
-        item
-        |> Ash.Changeset.for_update(:update, %{
-          github_issue_number: number,
-          github_issue_url: url,
-          github_state: result["state"] || "open"
-        })
-        |> Ash.update!(Util.ash_opts(tenant_id, actor))
-
-        Util.audit(tenant_id, "feature_request.github_issue_created",
-          entity_type: "feature_request",
-          entity_id: item.id,
-          actor: actor,
-          detail: %{issueNumber: number}
-        )
-
-        {:ok, %{number: number, html_url: url}}
-      else
-        {:ok, _} -> {:error, UserError.new("GitHub-Antwort unvollständig.", "Incomplete GitHub response.")}
-        error -> error
-      end
+      {:ok, %{number: number, html_url: url}}
+    else
+      {:ok, _} -> {:error, UserError.new("GitHub-Antwort unvollständig.", "Incomplete GitHub response.")}
+      error -> error
     end
+  end
+
+  defp issue_payload(tenant_id, item, app) do
+    reviews =
+      Util.all(
+        tenant_id,
+        from(frr in "feature_request_reviews",
+          join: r in "reviews",
+          on: r.id == frr.review_id,
+          where: frr.feature_request_id == ^item.id,
+          order_by: [desc: Util.effective_at(r)],
+          limit: 20,
+          select: %{rating: r.rating, title: r.title, body: r.body, territory: r.territory}
+        )
+      )
+
+    body =
+      [
+        "App: #{app.name}",
+        "Review count: #{item.review_count}",
+        item.summary || "",
+        "Representative reviews:"
+        | Enum.map(reviews, &ProductIntelligence.review_line/1)
+      ]
+      |> Enum.reject(&(&1 == ""))
+      |> Enum.join("\n\n")
+
+    %{title: String.slice("[Revadra Feature] #{item.title}", 0, 220), body: body}
   end
 
   @doc """

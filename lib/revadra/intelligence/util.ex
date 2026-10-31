@@ -94,7 +94,7 @@ defmodule Revadra.Intelligence.Util do
     end
   end
 
-  @doc "German decimal (`toFixed(digits).replace(\".\", \",\")`)."
+  @doc ~s|German decimal (`toFixed(digits).replace(".", ",")`).|
   def de_decimal(value, digits) do
     value |> :erlang.float_to_binary(decimals: digits) |> String.replace(".", ",", global: false)
   end

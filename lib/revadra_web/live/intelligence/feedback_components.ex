@@ -279,7 +279,7 @@ defmodule RevadraWeb.FeedbackComponents do
         open={@sources == []}
         title={dgettext("intelligence", "Feedback sources")}
         description={
-          dgettext("intelligence", "GitHub Issues or JSON endpoints ReviewRelay fetches feedback from on a schedule.")
+          dgettext("intelligence", "GitHub Issues or JSON endpoints Revadra fetches feedback from on a schedule.")
         }
       >
         <:status>

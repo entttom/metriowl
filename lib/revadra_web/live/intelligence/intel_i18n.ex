@@ -129,7 +129,7 @@ defmodule RevadraWeb.IntelI18n do
 
   defp known_issue_state(_m, title, state, version) do
     label = if state == "in Bearbeitung", do: "in progress", else: "under investigation"
-    suffix = if version not in [nil, ""], do: ", fix planned for version #{version}", else: ""
+    suffix = if version in [nil, ""], do: "", else: ", fix planned for version #{version}"
     "Known issue “#{title}”: #{label}#{suffix}."
   end
 
