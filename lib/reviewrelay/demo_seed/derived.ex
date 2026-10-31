@@ -35,8 +35,88 @@ defmodule ReviewRelay.DemoSeed.Derived do
   @doc "Runs after the second processing pass."
   def finish(ctx) do
     followup_campaign(ctx)
+    status_and_anomalies(ctx)
     notification_times(ctx)
     :ok
+  end
+
+  # Store-status tab: a status source with one active and one resolved event, and abuse/anomaly signals. Added after
+  # the processing passes because the source would be polled (never in demo mode, see ReviewRelay.DemoMode).
+  defp status_and_anomalies(ctx) do
+    integration = Ash.UUID.generate()
+    created = R.ago(ctx.now, 60 * @day)
+
+    Repo.insert_all(
+      "service_status_integrations",
+      [
+        %{
+          id: integration,
+          app_id: ctx.apps.budget.id,
+          name: "Bankdienstleister (Statuspage)",
+          provider: "statuspage",
+          url: "https://status.example.com/api/v2/summary.json",
+          enabled: true,
+          created_at: created,
+          updated_at: created
+        }
+      ],
+      prefix: ctx.prefix
+    )
+
+    events = [
+      {"degraded_performance", "Verzögerte Kontoabrufe bei einzelnen Sparkassen", 6 * @hour, nil},
+      {"resolved", "Wartungsarbeiten an der PSD2-Schnittstelle", 9 * @day, 9 * @day - 3 * @hour}
+    ]
+
+    R.insert_chunks(
+      Enum.map(events, fn {state, title, started, resolved} ->
+        %{
+          id: Ash.UUID.generate(),
+          integration_id: integration,
+          external_id: "demo-#{started}",
+          state: state,
+          title: title,
+          detail: "Gemeldet über die Statusseite des Bankdienstleisters.",
+          started_at: R.ago(ctx.now, started),
+          resolved_at: resolved && R.ago(ctx.now, resolved),
+          source_url: "https://status.example.com",
+          created_at: R.ago(ctx.now, started),
+          updated_at: R.ago(ctx.now, resolved || started)
+        }
+      end),
+      ctx,
+      "service_status_events"
+    )
+
+    signals = [
+      {ctx.apps.pulse.id, "rating_spike", 0.82, "warning", "open",
+       "Ungewöhnlich viele 1★-Bewertungen innerhalb von 48 Stunden nach Release 4.0.0.", 1},
+      {ctx.apps.budget.id, "duplicate_text_cluster", 0.64, "info", "dismissed",
+       "Drei nahezu identische Texte aus derselben Region – vermutlich kein Missbrauch.", 12}
+    ]
+
+    R.insert_chunks(
+      Enum.map(signals, fn {app_id, type, score, severity, state, summary, days} ->
+        at = R.ago(ctx.now, days * @day)
+
+        %{
+          id: Ash.UUID.generate(),
+          app_id: app_id,
+          window_start: DateTime.to_iso8601(R.ago(at, 2 * @day)),
+          window_end: DateTime.to_iso8601(at),
+          signal_type: type,
+          score: score,
+          severity: severity,
+          summary: summary,
+          evidence_json: Jason.encode!(%{reviewCount: 6, baseline: 1.2}),
+          state: state,
+          created_at: at,
+          updated_at: at
+        }
+      end),
+      ctx,
+      "abuse_signals"
+    )
   end
 
   # ------------------------------------------------------------------------------------------------ incidents

@@ -13,7 +13,7 @@ Status: ⬜ offen · 🟡 teilweise (z. B. Ash-Resource generiert, Aktionen/Poli
 | 0 | Inventar (6 Explore-Agenten) → `docs/inventory/*.md`, Matrix unten | ✅ |
 | 1 | Fundament: Projekt, Repo, Schema pro Mandant, alle 127 Ash-Resources + Migrationen + Trigger, Crypto, Passwörter (Argon2id), Session/Auth-Plugs, Policy-Grundgerüst, zentrales HTTP-Modul mit SSRF-Schutz, Layout/Navigation/CSS/PWA/Gettext, Oban-Konfiguration, Health-Endpunkt, Testhilfen | ✅ |
 | 2 | Fachbereiche parallel (Auth, Reviews, Notifications, AI, Intelligence, Insights, Settings, Public), zusammengeführt und integriert (Abschnitt Integration) | ✅ |
-| 3 | Integration: Worker-Takte (Scheduler + Oban-Worker ✅), Demo-Seed ✅, Docker/Compose ✅ (`/api/health` 200 verifiziert), Umbenennung → ReviewRelay, README | 🟡 |
+| 3 | Integration: Worker-Takte (Scheduler + Oban-Worker ✅), Demo-Seed + Demo-Modus ✅ (Abschnitt Demo), Docker/Compose ✅ (`/api/health` 200 verifiziert), Umbenennung → ReviewRelay, README | 🟡 |
 | 4 | Unabhängige Sicherheits- und Paritäts-Reviews, Fixes, Abschlussprüfung | ⬜ |
 
 ## Entscheidungen und Abweichungen
@@ -1203,3 +1203,43 @@ Tests: **SCH** `test/reviewrelay/workers/scheduler_test.exs` · **ND** `test/rev
   Insights 2 (`NULLS NOT DISTINCT`), Notifications 4 (Zeitzonendatenbank, optional); Phase 3 (Umbenennung, README) und
   Phase 4 stehen noch aus.
 <!-- end:Integration -->
+
+## Demo
+
+`ReviewRelay.DemoSeed` (`mix reviewrelay.demo_seed [--force]`, Port von `src/scripts/demo-seed.ts`) legt den
+Mandanten „Demo Workspace“ (Slug `demo`) mit drei Apps (Pulse Fitness iOS, Haushaltsbuch Plus Android, Kochbuch Pro
+iOS + Android), rund 200 Reviews (de/en/es/fr, letzte 90 Tage, alle Arbeitsstatus, Entwürfe in jedem Status,
+Freigaben mit Quality-Gate, Notizen mit @Erwähnungen, Eskalationen, Revisionen, Übersetzungen) und der gesamten
+Arbeitsbereich-Konfiguration an. Abgeleitete Daten (Triage, Incidents, Feature-Requests, Release-Risiko/-Gates,
+Insights, Wissensgraph, Executive Briefs, Board Packs, App-Health) berechnet der echte Verarbeitungslauf
+(`Workers.Processing.run/2`, zweimal); Produktentscheidungen (Incident → Known Issue, Outage-Modus, Roadmap,
+Follow-up-Kampagne, Evidence Pack, Support-Hand-off, Benachrichtigungen) laufen über die Domänenfunktionen der
+Bereiche. Alle Zeiten sind relativ zu „jetzt“. OpenAI ist nicht konfiguriert; KI-Ergebnisse (Übersetzungen,
+KI-Nutzung, Stilvorschläge, Quality-Gate) sind gespeicherte plausible Ergebnisse. Store-Verbindungen sind
+deaktivierte Platzhalter.
+
+| Konto | Rolle |
+|---|---|
+| `server-admin@demo.test` | Server-Administration (`/server/login`) |
+| `admin@demo.test` | Admin |
+| `editor@demo.test` | Editor |
+| `viewer@demo.test` | Viewer (nur Pulse Fitness und Kochbuch Pro) |
+
+Passwort aller Konten: `DEMO_PASSWORD` oder der lokale Standard aus `ReviewRelay.DemoSeed`; es wird nie geloggt.
+
+**Demo-Modus** (`REVIEWRELAY_DEMO_MODE=1`, Standard aus, `ReviewRelay.DemoMode`) für die öffentliche Demo:
+
+* Keine ausgehenden Verbindungen: `ExternalHTTP.request/3` und `vendor_request/3` sowie der SMTP-Mailer liefern einen
+  freundlichen `UserError`; der Scheduler plant keine Store-Polls und startet keine Telegram-Poller; der
+  Zustelllauf erzeugt nur In-App-Benachrichtigungen; Wettbewerber- und Feedback-Quellen werden nicht abgefragt.
+* `DemoMode.guard/1` verweigert mit Hinweis: Passwortänderung, 2FA, „überall abmelden“, Passkeys, Benutzer ändern
+  oder deaktivieren, API-Tokens anlegen, Mandanten anlegen/deaktivieren (Server), Datenbank-Backup und
+  Recovery-Export.
+* Die Login-Seite zeigt die Demo-Konten mit Passwort und Ein-Klick-Anmeldung.
+* Nächtlicher Reset: Oban-Cron `30 3 * * *` (UTC) → `ReviewRelay.Workers.DemoReset` (`DemoSeed.run(force: true)`),
+  nur im Demo-Modus in `config/runtime.exs` eingetragen. Beim Start legt `ReviewRelay.DemoMode.Bootstrap` die Demo an,
+  wenn der Mandant `demo` fehlt.
+
+Tests: `test/reviewrelay/demo/demo_seed_test.exs` (Seed Ende-zu-Ende, Zählungen, alle Hauptseiten als Demo-Admin,
+Editor, Viewer und Server-Admin), `test/reviewrelay/demo/demo_mode_test.exs` (Sperren, ausgehende Verbindungen,
+Login-Seite, Reset-Job, Bootstrap).

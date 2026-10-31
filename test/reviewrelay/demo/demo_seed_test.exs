@@ -165,12 +165,25 @@ defmodule ReviewRelay.DemoSeedTest do
     for email <- ["editor@demo.test", "viewer@demo.test"] do
       response = post(build_conn(), "/api/auth/login", %{email: email, password: DemoSeed.password()})
       assert redirected_to(response, 303) == "/"
+      signed_in = recycle(response)
+
+      for path <- ["/", "/reviews", "/intelligence", "/notifications"],
+          do: assert(signed_in |> get(path) |> html_response(200) =~ "Pulse Fitness", "#{email} #{path}")
+
+      # The viewer only sees Pulse Fitness and Kochbuch Pro.
+      if email == "viewer@demo.test",
+        do: refute(signed_in |> get("/reviews") |> html_response(200) =~ "Haushaltsbuch Plus")
     end
 
     response =
       post(conn, "/api/auth/server/login", %{email: "server-admin@demo.test", password: DemoSeed.password()})
 
     assert redirected_to(response, 303) =~ "/server"
+    server = recycle(response)
+    assert server |> get("/server/tenants") |> html_response(200) =~ "Demo Workspace"
+
+    for path <- ["/runtime", "/server/security"],
+        do: assert({:ok, _view, _html} = live(server, path))
   end
 
   test "force replaces an existing demo tenant, without force it refuses", %{tenant: tenant} do
