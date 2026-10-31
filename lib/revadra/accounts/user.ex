@@ -26,6 +26,28 @@ defmodule Revadra.Accounts.User do
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    update :update_account do
+      description "Admin edit on the users page (display name, sign-in email, role, enabled, app scope, password reset)."
+      accept [:display_name, :email, :role, :enabled, :access_all_apps, :password_hash]
+    end
+
+    update :set_telegram do
+      description "Admin links/unlinks the Telegram user id."
+      accept [:telegram_user_id]
+    end
+
+    update :update_security do
+      description "Self-service password and two-factor changes of the signed-in user."
+      accept [:password_hash, :totp_secret_encrypted, :totp_enabled, :recovery_codes_json, :mfa_updated_at]
+      # The self-only policy is a filter check: evaluate it on the loaded record instead of inside the atomic UPDATE.
+      require_atomic? false
+    end
+
+    update :record_login do
+      description "Last sign-in timestamp (login flows run as the system actor)."
+      accept [:last_login_at]
+    end
   end
 
   policies do
@@ -37,8 +59,17 @@ defmodule Revadra.Accounts.User do
       authorize_if Revadra.Policies.Checks.TenantMember
     end
 
-    policy action_type([:create, :update, :destroy]) do
+    policy action(:update_security) do
+      forbid_unless Revadra.Policies.Checks.TenantMember
+      authorize_if expr(id == ^actor(:user_id))
+    end
+
+    policy action([:create, :update, :destroy, :update_account, :set_telegram]) do
       authorize_if Revadra.Policies.Checks.TenantAdmin
+    end
+
+    policy action(:record_login) do
+      forbid_if always()
     end
   end
 

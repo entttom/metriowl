@@ -6,7 +6,15 @@ defmodule RevadraWeb.RawBody do
 
   @raw_paths ["/api/collaboration/slack/", "/api/telemetry/ingest/", "/api/mcp", "/api/v1/"]
 
+  # Path-dependent caps for bodies without Content-Length (chunked); RevadraWeb.Plugs.EarlyBodyLimit handles the rest.
+  @small_paths ["/api/auth/", "/api/security/", "/api/server/security/", "/api/push/", "/api/offline/"]
+
   def read_body(conn, opts) do
+    opts =
+      if Enum.any?(@small_paths, &String.starts_with?(conn.request_path, &1)),
+        do: Keyword.update(opts, :length, 64_000, &min(&1, 64_000)),
+        else: opts
+
     case Plug.Conn.read_body(conn, opts) do
       {:ok, body, conn} -> {:ok, body, maybe_store(conn, body)}
       {:more, body, conn} -> {:more, body, maybe_store(conn, body)}

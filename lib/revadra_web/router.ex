@@ -11,6 +11,7 @@ defmodule RevadraWeb.Router do
   pipeline :browser do
     plug :accepts, ["html"]
     plug RevadraWeb.Plugs.Session
+    plug RevadraWeb.Plugs.ClientIPSession
     plug RevadraWeb.Plugs.Locale
     plug :fetch_live_flash
     plug :put_root_layout, html: {RevadraWeb.Layouts, :root}

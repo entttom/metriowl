@@ -20,8 +20,9 @@ defmodule Revadra.Control.MfaTotpReplayGuard do
       authorize_if always()
     end
 
+    # Security state: written and read only by the auth domain code (system actor), never by a user or admin directly.
     policy always() do
-      authorize_if Revadra.Policies.Checks.ServerAdmin
+      forbid_if always()
     end
   end
 

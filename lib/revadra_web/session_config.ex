@@ -30,7 +30,10 @@ defmodule RevadraWeb.SessionConfig do
 end
 
 defmodule RevadraWeb.Plugs.Session do
-  @moduledoc "Plug.Session with the runtime options of `RevadraWeb.SessionConfig`."
+  @moduledoc """
+  Plug.Session with the runtime options of `RevadraWeb.SessionConfig`, fetched right away: the pipelines read the
+  session next (flash, locale, current actor).
+  """
   def init(_opts), do: :runtime
 
   def call(conn, :runtime) do

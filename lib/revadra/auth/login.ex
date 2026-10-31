@@ -1,0 +1,285 @@
+defmodule Revadra.Auth.Login do
+  @moduledoc """
+  Password sign-in and the TOTP second step (`src/app/api/auth/login/*`, `src/app/api/auth/server/login/*`).
+
+  Tenant users sign in with their email only: the login directory (HMAC digests) names exactly one tenant and user.
+  Unknown, ambiguous or disabled accounts spend the same Argon2 work as a real check (constant-time reject) and get
+  the same answer. Throttle check → password check → record run under a per-email (per-account) and per-IP lock, so
+  a burst of parallel requests cannot all pass before the first failure is recorded.
+  """
+
+  alias Revadra.Accounts.User
+  alias Revadra.Auth.{IpThrottle, LoginThrottle, Passwords, ServerAdmins, TOTP}
+  alias Revadra.{Tenancy, UserError}
+
+  @directory_scope "tenant-directory"
+  @email ~r/^[^\s@]+@[^\s@]+\.[^\s@]+$/
+  @server_email ~r/^\S+@\S+\.\S+$/
+
+  def directory_scope, do: @directory_scope
+
+  @type result ::
+          {:session, String.t(), User.t()}
+          | {:mfa, String.t(), User.t()}
+          | {:error, :invalid | :missing | {:ip_blocked, pos_integer()} | {:throttled, pos_integer()}}
+
+  # ------------------------------------------------------------------------------------------- tenant
+
+  @doc "Tenant password login. `{:session | :mfa, tenant_id, user}` or `{:error, reason}`."
+  def tenant(email, password, client_ip) do
+    email = email |> to_string() |> String.trim() |> String.downcase()
+    password = to_string(password || "")
+    ip_state = IpThrottle.status("login", client_ip)
+
+    cond do
+      ip_state.blocked ->
+        {:error, {:ip_blocked, ip_state.retry_after_seconds}}
+
+      String.length(email) > 254 or not Regex.match?(@email, email) or String.length(password) > 1024 ->
+        {:error, :invalid}
+
+      password == "" ->
+        {:error, :missing}
+
+      true ->
+        keys = ["login-throttle:#{@directory_scope}:#{email}"] ++ ip_keys("login", client_ip)
+
+        Revadra.KeyLock.with_locks(keys, fn -> verify_tenant(email, password, client_ip) end)
+        |> finish_tenant()
+    end
+  end
+
+  defp verify_tenant(email, password, client_ip) do
+    ip_now = IpThrottle.status("login", client_ip)
+    throttle = LoginThrottle.status(@directory_scope, email)
+
+    cond do
+      ip_now.blocked ->
+        {:error, {:ip_blocked, ip_now.retry_after_seconds}}
+
+      throttle.blocked ->
+        {:error, {:throttled, throttle.retry_after_seconds}}
+
+      true ->
+        match =
+          case Revadra.LoginDirectory.candidates(email) do
+            [candidate] -> check_candidate(candidate, email, password)
+            _ -> reject(password)
+          end
+
+        if match do
+          LoginThrottle.clear(@directory_scope, email)
+          {:ok, match}
+        else
+          LoginThrottle.record_failure(@directory_scope, email)
+          IpThrottle.record("login", client_ip)
+          {:error, :invalid}
+        end
+    end
+  end
+
+  defp check_candidate(candidate, email, password) do
+    case Ash.get(User, candidate.user_id, Tenancy.system_opts(candidate.tenant_id, not_found_error?: false)) do
+      {:ok, %User{enabled: true} = user} ->
+        if normalize(user.email) == email and Passwords.verify(password, user.password_hash),
+          do: {candidate.tenant_id, user}
+
+      _ ->
+        reject(password)
+    end
+  end
+
+  defp finish_tenant({:ok, {tenant_id, %User{} = user}}) do
+    if user.totp_enabled do
+      {:mfa, tenant_id, user}
+    else
+      record_tenant_login(tenant_id, user, "web:#{user.email}", %{resolvedBy: "email_directory"})
+      {:session, tenant_id, user}
+    end
+  end
+
+  defp finish_tenant({:error, _} = error), do: error
+
+  @doc "Second step of a tenant login. `{:session, user}` or `{:error, reason}`."
+  def tenant_mfa(tenant_id, user_id, code, client_ip) do
+    code = code |> to_string() |> String.trim()
+    scope = "tenant:#{tenant_id}"
+
+    with {:ok, %User{enabled: true} = user} <-
+           Ash.get(User, user_id, Tenancy.system_opts(tenant_id, not_found_error?: false)),
+         throttle = LoginThrottle.status(scope, user.id),
+         false <- throttle.blocked && {:throttled, throttle.retry_after_seconds} do
+      if TOTP.verify({:tenant, tenant_id, user.id}, code) do
+        LoginThrottle.clear(scope, user.id)
+        record_tenant_login(tenant_id, user, "web:#{user.username}", %{resolvedBy: "login_directory", mfa: true})
+        {:session, user}
+      else
+        LoginThrottle.record_failure(scope, user.id)
+        IpThrottle.record("mfa", client_ip)
+        {:error, :wrong_code}
+      end
+    else
+      {:throttled, seconds} -> {:error, {:throttled, seconds}}
+      _ -> {:error, :invalid}
+    end
+  end
+
+  @doc "Updates `last_login_at` and writes `user.login` (or the given event) to the tenant audit log."
+  def record_tenant_login(tenant_id, user, actor, detail, event \\ "user.login") do
+    user
+    |> Ash.Changeset.for_update(:record_login, %{last_login_at: DateTime.utc_now()})
+    |> Ash.update(Tenancy.system_opts(tenant_id))
+
+    Revadra.Audit.log(tenant_id, event,
+      entity_type: "user",
+      entity_id: user.id,
+      user_id: user.id,
+      actor: actor,
+      detail: detail
+    )
+  end
+
+  # ------------------------------------------------------------------------------------------- server
+
+  @doc "Server-admin password login. `{:session | :mfa, admin}` or `{:error, reason}`."
+  def server(email, password, client_ip) do
+    email = email |> to_string() |> String.trim() |> String.downcase()
+    password = to_string(password || "")
+    ip_state = IpThrottle.status("login", client_ip)
+
+    cond do
+      ip_state.blocked ->
+        {:error, {:ip_blocked, ip_state.retry_after_seconds}}
+
+      String.length(email) > 254 or not Regex.match?(@server_email, email) or String.length(password) > 1024 ->
+        {:error, :invalid}
+
+      password == "" ->
+        {:error, :missing}
+
+      true ->
+        keys = ["login-throttle:server-email:#{email}"] ++ ip_keys("login", client_ip)
+
+        Revadra.KeyLock.with_locks(keys, fn -> verify_server(email, password, client_ip) end)
+        |> finish_server()
+    end
+  end
+
+  defp verify_server(email, password, client_ip) do
+    ip_now = IpThrottle.status("login", client_ip)
+    admin = ServerAdmins.find_by_email(email)
+    throttle = if admin, do: LoginThrottle.status("server", admin.id), else: %{blocked: false}
+
+    cond do
+      ip_now.blocked ->
+        {:error, {:ip_blocked, ip_now.retry_after_seconds}}
+
+      throttle.blocked ->
+        {:error, {:throttled, throttle.retry_after_seconds}}
+
+      true ->
+        ok =
+          if admin && admin.enabled,
+            do: Passwords.verify(password, admin.password_hash),
+            else: Passwords.reject_constant_time(password)
+
+        if admin && ok do
+          LoginThrottle.clear("server", admin.id)
+          {:ok, admin}
+        else
+          if admin && admin.enabled, do: LoginThrottle.record_failure("server", admin.id)
+          IpThrottle.record("login", client_ip)
+          {:error, :invalid}
+        end
+    end
+  end
+
+  defp finish_server({:ok, admin}) do
+    if admin.totp_enabled do
+      {:mfa, admin}
+    else
+      ServerAdmins.record_login(admin)
+      Revadra.ControlAudit.log("server_admin.login", server_admin_id: admin.id)
+      {:session, admin}
+    end
+  end
+
+  defp finish_server({:error, _} = error), do: error
+
+  @doc "Second step of a server-admin login."
+  def server_mfa(admin_id, code, client_ip) do
+    code = code |> to_string() |> String.trim()
+
+    case ServerAdmins.get(admin_id) do
+      %{enabled: true} = admin ->
+        throttle = LoginThrottle.status("server", admin.id)
+
+        cond do
+          throttle.blocked ->
+            {:error, {:throttled, throttle.retry_after_seconds}}
+
+          TOTP.verify({:server, admin.id}, code) ->
+            LoginThrottle.clear("server", admin.id)
+            ServerAdmins.record_login(admin)
+            Revadra.ControlAudit.log("server_admin.login", server_admin_id: admin.id, detail: %{mfa: true})
+            {:session, admin}
+
+          true ->
+            LoginThrottle.record_failure("server", admin.id)
+            IpThrottle.record("mfa", client_ip)
+            {:error, :wrong_code}
+        end
+
+      _ ->
+        {:error, :invalid}
+    end
+  end
+
+  # ------------------------------------------------------------------------------------------- texts
+
+  def invalid_error,
+    do: UserError.new("Anmeldedaten sind nicht korrekt.", "The sign-in credentials are incorrect.")
+
+  def missing_error,
+    do:
+      UserError.new(
+        "Bitte E-Mail-Adresse und Passwort eingeben.",
+        "Please enter your email address and password."
+      )
+
+  def throttled_error,
+    do: UserError.new("Zu viele fehlgeschlagene Anmeldeversuche.", "Too many failed sign-in attempts.")
+
+  def mfa_throttled_error, do: UserError.new("Zu viele fehlgeschlagene 2FA-Versuche.", "Too many failed 2FA attempts.")
+
+  def wrong_code_error,
+    do: UserError.new("Der 2FA- oder Recovery-Code ist nicht korrekt.", "The 2FA or recovery code is incorrect.")
+
+  def invalid_code_error,
+    do:
+      UserError.new(
+        "Bitte einen gültigen 2FA- oder Recovery-Code eingeben.",
+        "Please enter a valid 2FA or recovery code."
+      )
+
+  def expired_error,
+    do:
+      UserError.new(
+        "Die Anmeldung ist abgelaufen. Bitte erneut anmelden.",
+        "The sign-in has expired. Please sign in again."
+      )
+
+  def setup_error,
+    do: UserError.new("Revadra muss zuerst eingerichtet werden.", "Revadra must be set up first.")
+
+  defp reject(password) do
+    Passwords.reject_constant_time(password)
+    nil
+  end
+
+  defp ip_keys(_bucket, nil), do: []
+  defp ip_keys(bucket, ip), do: ["ip-throttle:#{bucket}:#{ip}"]
+
+  defp normalize(nil), do: ""
+  defp normalize(value), do: value |> to_string() |> String.trim() |> String.downcase()
+end
