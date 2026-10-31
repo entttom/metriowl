@@ -39,8 +39,37 @@ defmodule ReviewRelayWeb.ReturnTo do
 
   defp parse(_), do: :error
 
-  defp check_relative({:ok, %URI{scheme: nil, host: nil} = uri}), do: {:ok, uri}
+  # The path is normalized like the WHATWG URL parser of the TS version (`new URL(raw, base).pathname`): dot segments
+  # (also percent-encoded `%2e`) are resolved before the prefix check, so `/feedback/../users` becomes `/users`.
+  defp check_relative({:ok, %URI{scheme: nil, host: nil} = uri}), do: {:ok, %{uri | path: normalize(uri.path || "/")}}
   defp check_relative(_), do: :error
+
+  @doc false
+  def normalize("/" <> rest) do
+    {segments, trailing?} =
+      rest
+      |> String.split("/")
+      |> Enum.reduce({[], false}, fn segment, {acc, _} ->
+        case dot_segment(segment) do
+          :current -> {acc, true}
+          :parent -> {Enum.drop(acc, 1), true}
+          nil -> {[segment | acc], false}
+        end
+      end)
+
+    path = "/" <> (segments |> Enum.reverse() |> Enum.join("/"))
+    if trailing? and segments != [], do: path <> "/", else: path
+  end
+
+  def normalize(path), do: path
+
+  defp dot_segment(segment) do
+    case String.downcase(segment) do
+      s when s in [".", "%2e"] -> :current
+      s when s in ["..", ".%2e", "%2e.", "%2e%2e"] -> :parent
+      _ -> nil
+    end
+  end
 
   defp render(%URI{path: path, query: query, fragment: fragment}) do
     (path || "/") <> if(query, do: "?" <> query, else: "") <> if(fragment, do: "#" <> fragment, else: "")
