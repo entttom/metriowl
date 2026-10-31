@@ -330,16 +330,8 @@ defmodule Revadra.Notifications.WebPush do
     with true <- valid_keys?(subscription.p256dh, subscription.auth) || :gone,
          {:ok, uri} <- validate_endpoint(subscription.endpoint),
          {:ok, body} <- encrypt(payload, subscription.p256dh, subscription.auth) do
-      headers = [
-        {"content-type", "application/octet-stream"},
-        {"content-encoding", "aes128gcm"},
-        {"ttl", Integer.to_string(@ttl)},
-        {"urgency", "normal"},
-        {"authorization", vapid_authorization(uri, vapid)}
-      ]
-
       case Revadra.ExternalHTTP.request(:post, subscription.endpoint,
-             headers: headers,
+             headers: request_headers(uri, vapid),
              body: body,
              mode: :public,
              label: "Push endpoint",
@@ -356,6 +348,17 @@ defmodule Revadra.Notifications.WebPush do
       {:error, %UserError{}} -> :gone
       {:error, :invalid_keys} -> :gone
     end
+  end
+
+  @doc "Headers of a push request (aes128gcm body, TTL 3600, VAPID authorization)."
+  def request_headers(%URI{} = uri, vapid) do
+    [
+      {"content-type", "application/octet-stream"},
+      {"content-encoding", "aes128gcm"},
+      {"ttl", Integer.to_string(@ttl)},
+      {"urgency", "normal"},
+      {"authorization", vapid_authorization(uri, vapid)}
+    ]
   end
 
   defp log_and_fail(error) do
