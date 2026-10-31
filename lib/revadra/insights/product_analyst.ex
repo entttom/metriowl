@@ -10,7 +10,7 @@ defmodule Revadra.Insights.ProductAnalyst do
 
   import Revadra.Insights.SQL, only: [rows: 1, scalar: 1, num: 1]
 
-  alias Revadra.Insights.{IntelText, Predictive, SQL}
+  alias Revadra.Insights.{Predictive, SQL}
   alias Revadra.Repo
 
   @plan_instructions "Convert a natural-language request for mobile app reviews into a SAFE JSON filter plan. Never output SQL. Allowed keys only: appId,minRating,maxRating,territory,version,source,since,until,keywords,churnMin,billing,question,status. source may be app_store or google_play. Dates must be ISO-8601. Resolve app names only from the supplied app list. Return JSON only."
@@ -475,10 +475,13 @@ defmodule Revadra.Insights.ProductAnalyst do
       |> Enum.join(" ")
 
     %{
-      answer: IntelText.localize(answer, locale),
+      answer: RevadraWeb.IntelI18n.text(answer, locale),
       evidence: evidence |> Enum.take(8) |> Enum.map(&Map.put(&1, :href, evidence_href(&1.type, &1.id))),
       caveats: [
-        IntelText.localize("Deterministische Fallback-Antwort; semantische Analysten-KI war nicht verfügbar.", locale)
+        RevadraWeb.IntelI18n.text(
+          "Deterministische Fallback-Antwort; semantische Analysten-KI war nicht verfügbar.",
+          locale
+        )
       ],
       data: payload
     }

@@ -15,7 +15,6 @@ defmodule RevadraWeb.InsightsLive.Analyst do
   alias Revadra.Insights.{
     Analyst,
     AnalystActions,
-    IntelText,
     KnowledgeFact,
     Predictive,
     ProductAnalyst,
@@ -312,7 +311,7 @@ defmodule RevadraWeb.InsightsLive.Analyst do
   end
 
   defp issues_text(raw, locale) do
-    case raw |> SQL.decode([]) |> IntelText.localize_value(locale) do
+    case raw |> SQL.decode([]) |> RevadraWeb.IntelI18n.value(locale) do
       list when is_list(list) and list != [] -> Enum.join(list, " · ")
       _ -> nil
     end
@@ -890,7 +889,7 @@ defmodule RevadraWeb.InsightsLive.Analyst do
             <ul :if={@facts != []} class="ixRows">
               <li :for={fact <- @facts} class="ixRow">
                 <div class="ixRowMain">
-                  <p class="ixRowText ixRowTextStrong">{IntelText.localize(fact.value, @locale)}</p>
+                  <p class="ixRowText ixRowTextStrong">{RevadraWeb.IntelI18n.text(fact.value, @locale)}</p>
                   <div class="ixRowMeta">
                     <span>{fact.app_name || dgettext("insights", "All apps")}</span>
                     <span>{dgettext("insights", "Confidence")} {Format.int(fact.confidence, @locale)}</span>

@@ -415,80 +415,16 @@ defmodule Revadra.Insights.InsightEngine do
     end)
   end
 
-  @doc "Per-version release health (port of `releaseHealth` in product-intelligence.ts, used for retrospectives)."
-  def release_health(tenant_id), do: SQL.run(tenant_id, &do_release_health/0)
-
-  defp do_release_health do
-    rows =
-      rows(
-        Repo.query!(
-          "SELECT app_id,app_version,MAX(platform) platform,COUNT(*) count,AVG(rating)::float8 average,COUNT(*) FILTER (WHERE rating<=2) low,MIN(COALESCE(apple_created_at,created_at)) first,MAX(COALESCE(apple_created_at,created_at)) last FROM reviews WHERE app_version IS NOT NULL AND app_version!='' GROUP BY app_id,app_version,COALESCE(platform,'')",
-          []
-        )
-      )
-
-    rows
-    |> Enum.map(fn r ->
-      count = num(r["count"])
-
-      %{
-        app_id: r["app_id"],
-        version: r["app_version"],
-        platform: if(r["platform"] in [nil, ""], do: nil, else: r["platform"]),
-        count: count,
-        average: num(r["average"]),
-        low_share: num(r["low"]) / count,
-        first: r["first"],
-        last: r["last"]
-      }
-    end)
-    |> Enum.group_by(& &1.app_id)
-    |> Enum.flat_map(fn {_app, list} ->
-      list = Enum.sort_by(list, &SQL.ms(&1.first), :desc)
-
-      list
-      |> Enum.with_index()
-      |> Enum.map(fn {current, index} ->
-        previous = list |> Enum.drop(index + 1) |> Enum.find(&(&1.platform == current.platform))
-        average_delta = previous && current.average - previous.average
-        low_delta = previous && current.low_share - previous.low_share
-
-        %{
-          app_id: current.app_id,
-          version: current.version,
-          platform: current.platform,
-          count: current.count,
-          average_rating: current.average,
-          low_rating_share: current.low_share,
-          first_seen_at: current.first,
-          last_seen_at: current.last,
-          previous_version: previous && previous.version,
-          average_delta: average_delta,
-          low_rating_share_delta: low_delta,
-          signal: release_signal(current.count, average_delta, low_delta)
-        }
-      end)
-    end)
-    |> Enum.sort_by(&SQL.ms(&1.first_seen_at), :desc)
-  end
-
-  defp release_signal(count, avg_delta, low_delta) when count >= 3 do
-    cond do
-      (avg_delta != nil and avg_delta <= -0.75) or (low_delta != nil and low_delta >= 0.25) -> "critical"
-      (avg_delta != nil and avg_delta <= -0.4) or (low_delta != nil and low_delta >= 0.15) -> "warning"
-      true -> "stable"
-    end
-  end
-
-  defp release_signal(_count, _avg, _low), do: "stable"
-
   @doc "7-day retrospective of every version with ≥3 reviews whose first review is at least 7 days old."
   def generate_release_postmortems(tenant_id) do
     SQL.run(tenant_id, fn ->
       apps = Repo.query!("SELECT id,name FROM apps", []) |> rows() |> Map.new(&{&1["id"], &1["name"]})
 
+      # releaseHealth belongs to Intelligence (product-intelligence.ts).
       created =
-        Enum.count(do_release_health(), fn row ->
+        tenant_id
+        |> Revadra.Intelligence.ProductIntelligence.release_health()
+        |> Enum.count(fn row ->
           key = "#{row.app_id}:#{row.platform || "unknown"}:#{row.version}:7d"
 
           if row.count < 3 or report_exists?("release_postmortem", key, row.app_id) do

@@ -7,7 +7,7 @@ defmodule RevadraWeb.InsightsLive.Analytics do
 
   import RevadraWeb.InsightsComponents
 
-  alias Revadra.Insights.{Analyst, AnalyticsData, InsightEngine, IntelText, SQL}
+  alias Revadra.Insights.{Analyst, AnalyticsData, InsightEngine, SQL}
 
   @periods [7, 30, 90]
   @day 86_400_000
@@ -63,7 +63,13 @@ defmodule RevadraWeb.InsightsLive.Analytics do
       |> Revadra.Intelligence.Analytics.detect_trends()
       |> Enum.filter(&MapSet.member?(visible, &1.app_id))
       |> Enum.sort_by(&if(&1.severity == "critical", do: 0, else: 1))
-      |> Enum.map(&%{&1 | title: IntelText.localize(&1.title, locale), detail: IntelText.localize(&1.detail, locale)})
+      |> Enum.map(
+        &%{
+          &1
+          | title: RevadraWeb.IntelI18n.text(&1.title, locale),
+            detail: RevadraWeb.IntelI18n.text(&1.detail, locale)
+        }
+      )
 
     bucket_days = if period == 7, do: 1, else: 7
     bucket_count = %{7 => 14, 30 => 12, 90 => 26}[period]
@@ -76,7 +82,15 @@ defmodule RevadraWeb.InsightsLive.Analytics do
         %{from_ms: from_ms, to_ms: to_ms, from: naive(from_ms), to: naive(to_ms)}
       end
 
-    data = AnalyticsData.page_data(tenant_id, ids, period, buckets)
+    # analyticsPageData belongs to Intelligence (`Revadra.Intelligence.Analytics.page_data/4`, buckets in ms).
+    data =
+      Revadra.Intelligence.Analytics.page_data(
+        tenant_id,
+        ids,
+        period,
+        Enum.map(buckets, &%{from: &1.from_ms, to: &1.to_ms})
+      )
+
     %{weekly: weekly, incidents: incidents} = AnalyticsData.weekly_and_incidents(tenant_id, ids)
 
     assign(socket,
@@ -119,7 +133,8 @@ defmodule RevadraWeb.InsightsLive.Analytics do
         do: nil,
         else: actor.tenant_id |> InsightEngine.list_reports(200, ids) |> Enum.find(&(&1["type"] == "team_quality"))
 
-    assign(socket, team: %{report: report, cost: AnalyticsData.ai_cost(actor.tenant_id)})
+    # aiCostDashboard belongs to AI (`Revadra.AI.Usage.cost_dashboard/1`, admin actor; the tab is admin-only).
+    assign(socket, team: %{report: report, cost: Revadra.AI.Usage.cost_dashboard(actor)})
   end
 
   defp naive(ms), do: ms |> DateTime.from_unix!(:millisecond) |> DateTime.to_naive()

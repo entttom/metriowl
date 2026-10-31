@@ -128,7 +128,7 @@ defmodule Revadra.Insights.KnowledgeGraph do
     %{expired: SQL.affected(result)}
   end
 
-  @doc "Human-readable German canonical sentence of a known issue (localised via `IntelText`)."
+  @doc "Human-readable German canonical sentence of a known issue (localised via `RevadraWeb.IntelI18n`)."
   def known_issue_fact_text(k) do
     fixed_version = blank_nil(k["fixed_version"])
 

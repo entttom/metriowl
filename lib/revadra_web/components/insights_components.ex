@@ -6,7 +6,6 @@ defmodule RevadraWeb.InsightsComponents do
   """
   use RevadraWeb, :html
 
-  alias Revadra.Insights.IntelText
   alias RevadraWeb.Format
 
   @day 86_400_000
@@ -1009,7 +1008,7 @@ defmodule RevadraWeb.InsightsComponents do
   defp list(_), do: []
 
   defp report_body(report, locale),
-    do: report["body_json"] |> Revadra.Insights.SQL.decode(%{}) |> IntelText.localize_value(locale)
+    do: report["body_json"] |> Revadra.Insights.SQL.decode(%{}) |> RevadraWeb.IntelI18n.value(locale)
 
   defp verification_tone("verified"), do: "good"
   defp verification_tone("regression"), do: "bad"

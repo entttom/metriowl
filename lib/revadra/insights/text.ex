@@ -1,32 +1,15 @@
 defmodule Revadra.Insights.Text do
   @moduledoc """
-  Tokenisation helpers of the intelligence jobs (port of the helpers in `advanced-intelligence.ts`,
-  `predictive-intelligence.ts` and the shared German/English stopword list `text-stopwords.ts`).
+  Tokenisation helpers of the Insights jobs (port of the helpers in `advanced-intelligence.ts` and
+  `predictive-intelligence.ts`); the stopword list of `text-stopwords.ts` comes from `Revadra.Intelligence.Stopwords`.
   Tokens are lower-cased and NFC-normalised, so German umlauts stay inside words ("stürzt").
   """
 
-  @stopwords MapSet.new(~w(
-    aber alle allem allen aller alles als also am an andere anderen auch auf aus bei beim bin bis bist bitte
-    da dabei dadurch dafür damit dann daran darauf darf darum das dass daß dazu dem den denen denn der deren des deshalb
-    dich die dies diese diesem diesen dieser dieses dir doch dort du durch ein eine einem einen einer eines einfach einmal
-    er es etwas euch euer eure für gab gar gegen geht gibt habe haben hat hatte hätte hier hin ich ihm ihn ihnen ihr ihre
-    ihrem ihren ihrer im immer in ins ist ja jede jedem jeden jeder jedes jetzt kann kein keine keinem keinen keiner können
-    könnte machen macht mal man mehr mein meine meinem meinen meiner mich mir mit muss musste nach nachdem nein nicht nichts
-    noch nun nur ob oder ohne schon sehr sein seine seit sich sie sind so sogar soll sollte sondern über um und uns unser
-    unsere unter viel viele vom von vor wann war waren warum was weil weiter welche wenn wer werde werden wie wieder will
-    wir wird wo wurde wurden wäre zu zum zur zwar zwischen
-    a about after again all also am an and any are as at be been before being both but by can cannot could did do
-    does doing dont don't down during each even every few for from get gets got had has have having he her here him his
-    how i i'm if in into is it it's its just let many me more most much my no nor not now of off on once only or
-    other our out over own please really same she should so some still such than that the their them then there these they
-    this those through to too under until up us very was we were what when where which while who whom why will with
-    would you your yours
-  ))
+  # The shared list of `text-stopwords.ts` is owned by Intelligence (`Revadra.Intelligence.Stopwords`).
+  @stop Revadra.Intelligence.Stopwords.with(["app", "application", "apps"])
 
-  @stop MapSet.union(@stopwords, MapSet.new(["app", "application", "apps"]))
-
-  @doc "The shared German + English stopwords."
-  def stopwords, do: @stopwords
+  @doc "The shared German + English stopwords (`Revadra.Intelligence.Stopwords.set/0`)."
+  def stopwords, do: Revadra.Intelligence.Stopwords.set()
 
   @doc "Stopwords plus app/application/apps (advanced + predictive intelligence)."
   def stop, do: @stop

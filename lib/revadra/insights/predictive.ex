@@ -11,7 +11,7 @@ defmodule Revadra.Insights.Predictive do
 
   import Revadra.Insights.SQL, only: [rows: 1, one: 1, scalar: 1, column: 1, num: 1, clamp: 1, js_round: 1, avg: 1]
 
-  alias Revadra.Insights.{IntelText, SQL, Text}
+  alias Revadra.Insights.{SQL, Text}
   alias Revadra.Repo
 
   @device_pairs [
@@ -885,7 +885,7 @@ defmodule Revadra.Insights.Predictive do
         best_length: List.first(length_groups),
         best_timing: List.first(timing),
         disclaimer:
-          IntelText.localize(
+          RevadraWeb.IntelI18n.text(
             "Nur beobachtete Korrelation; ReviewRelay randomisiert keine Nutzer und behauptet keine Kausalität.",
             locale
           )

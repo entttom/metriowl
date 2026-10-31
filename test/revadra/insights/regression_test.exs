@@ -4,7 +4,7 @@ defmodule Revadra.Insights.RegressionTest do
 
   import Revadra.InsightsFixtures
 
-  alias Revadra.Insights.{Advanced, Analyst, Governance, InsightEngine, IntelText, KnowledgeGraph, Predictive}
+  alias Revadra.Insights.{Advanced, Analyst, Governance, InsightEngine, KnowledgeGraph, Predictive}
 
   setup do
     tenant = TestTenants.a()
@@ -167,16 +167,16 @@ defmodule Revadra.Insights.RegressionTest do
 
     fact = value!(tenant, "SELECT value FROM knowledge_facts WHERE fact_key='known_issue:bi-ki'")
     assert fact == "Known Issue „Crash“: behoben in Version 9.1."
-    assert IntelText.localize(fact, "en") == "Known issue “Crash”: fixed in version 9.1."
+    assert RevadraWeb.IntelI18n.text(fact, "en") == "Known issue “Crash”: fixed in version 9.1."
 
-    assert IntelText.localize("6 negative Reviews in den letzten 7 Tagen · Ø 1,33 Sterne · Version 4.0.0.", "en") ==
+    assert RevadraWeb.IntelI18n.text("6 negative Reviews in den letzten 7 Tagen · Ø 1,33 Sterne · Version 4.0.0.", "en") ==
              "6 negative reviews in the last 7 days · avg 1.33 stars · version 4.0.0."
 
-    assert IntelText.localize("Adaptiver Schwellenwert: 6 Reviews in 7 Tagen", "en") ==
+    assert RevadraWeb.IntelI18n.text("Adaptiver Schwellenwert: 6 Reviews in 7 Tagen", "en") ==
              "Adaptive threshold: 6 reviews in 7 days"
 
-    assert IntelText.localize("App-übergreifendes Muster: Sync", "en") == "Cross-app pattern: Sync"
-    assert IntelText.localize("App-übergreifendes Muster: Sync", "de") == "App-übergreifendes Muster: Sync"
+    assert RevadraWeb.IntelI18n.text("App-übergreifendes Muster: Sync", "en") == "Cross-app pattern: Sync"
+    assert RevadraWeb.IntelI18n.text("App-übergreifendes Muster: Sync", "de") == "App-übergreifendes Muster: Sync"
   end
 
   test "perf guard: incremental knowledge graph (watermark + back-fill of missing review nodes)", %{tenant: tenant} do

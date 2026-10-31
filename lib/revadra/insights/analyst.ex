@@ -69,7 +69,7 @@ defmodule Revadra.Insights.Analyst do
     end
   end
 
-  @doc "Full draft quality: `%{brand_voice_score, diversity_score, warnings}` (warnings in German, see `IntelText`)."
+  @doc "Full draft quality: `%{brand_voice_score, diversity_score, warnings}` (warnings in German, see `RevadraWeb.IntelI18n`)."
   def draft_quality(tenant_id, review, %{id: draft_id} = draft) when is_binary(draft_id) do
     Advanced.score_draft(tenant_id, draft_id) || Advanced.draft_quality(tenant_id, review, Map.get(draft, :body))
   end
