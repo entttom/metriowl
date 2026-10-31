@@ -13,8 +13,32 @@ defmodule Revadra.AI.ReviewLabel do
     identity_index_names review_labels_slug_unique: "review_labels_slug_unique"
   end
 
+  code_interface do
+    define :create_label, action: :create
+    define :update_label, action: :update
+  end
+
   actions do
-    defaults [:read, :destroy, create: :*, update: :*]
+    defaults [:read, :destroy]
+
+    create :create do
+      description "Creates a label (`/api/labels/create`): name required, slug `[a-z0-9-]{2,64}`, unique."
+      primary? true
+      accept [:name, :slug, :description]
+      change Revadra.AI.ReviewLabel.Normalize
+      validate Revadra.AI.ReviewLabel.Validate
+      change {Revadra.AI.ReviewLabel.Audit, event: "label.created"}
+    end
+
+    update :update do
+      description "Updates name, description and enabled (`/api/labels/update`); the slug never changes."
+      primary? true
+      require_atomic? false
+      accept [:name, :description, :enabled]
+      change Revadra.AI.ReviewLabel.Normalize
+      validate Revadra.AI.ReviewLabel.Validate
+      change {Revadra.AI.ReviewLabel.Audit, event: "label.updated"}
+    end
   end
 
   policies do

@@ -21,7 +21,7 @@ defmodule Revadra.AI.OpenaiSetting do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      authorize_if Revadra.Policies.Checks.TenantAdmin
     end
 
     policy action_type([:create, :update, :destroy]) do

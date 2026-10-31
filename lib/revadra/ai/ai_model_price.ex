@@ -23,6 +23,13 @@ defmodule Revadra.AI.AIModelPrice do
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    create :upsert do
+      description "Insert or update a model price (also the internal budget configuration row)."
+      accept [:model, :input_per_million_usd, :output_per_million_usd]
+      upsert? true
+      upsert_fields [:input_per_million_usd, :output_per_million_usd, :updated_at]
+    end
   end
 
   policies do
@@ -31,7 +38,7 @@ defmodule Revadra.AI.AIModelPrice do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      authorize_if Revadra.Policies.Checks.TenantAdmin
     end
 
     policy action_type([:create, :update, :destroy]) do
