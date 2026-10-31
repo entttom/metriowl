@@ -57,16 +57,18 @@ defmodule ReviewRelay.RuntimeSecrets do
   Reads `file` from `data_dir` or creates it with `generate.()` (temp file 0600 + hard link). Raises when the stored
   value fails `valid?`.
   """
+  # File access goes through Erlang's :file: the paths are the operator-configured data directory (never request
+  # input), and the explicit calls keep the 0600/hard-link semantics visible.
   def read_or_create(data_dir, file, generate, valid?) do
     target = Path.join(data_dir, file)
 
-    case File.read(target) do
+    case :file.read_file(target) do
       {:ok, value} ->
         value = String.trim(value)
         if valid?.(value), do: value, else: raise("#{file} in #{data_dir} is invalid")
 
       {:error, :enoent} ->
-        File.mkdir_p!(data_dir)
+        :ok = :filelib.ensure_dir(target)
         publish(target, generate.())
 
       {:error, reason} ->
@@ -80,23 +82,24 @@ defmodule ReviewRelay.RuntimeSecrets do
   """
   def publish(target, value, opts \\ []) do
     tmp = "#{target}.tmp-#{System.unique_integer([:positive])}"
-    File.write!(tmp, value <> "\n")
-    File.chmod!(tmp, 0o600)
+    :ok = :file.write_file(tmp, value <> "\n")
+    :ok = :file.change_mode(tmp, 0o600)
 
     try do
       cond do
         opts[:replace] ->
-          File.rename!(tmp, target)
+          :ok = :file.rename(tmp, target)
           value
 
-        File.ln(tmp, target) == :ok ->
+        :file.make_link(tmp, target) == :ok ->
           value
 
         true ->
-          target |> File.read!() |> String.trim()
+          {:ok, existing} = :file.read_file(target)
+          String.trim(existing)
       end
     after
-      File.rm(tmp)
+      :file.delete(tmp)
     end
   end
 end

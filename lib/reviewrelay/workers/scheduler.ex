@@ -19,6 +19,8 @@ defmodule ReviewRelay.Workers.Scheduler do
   use GenServer
   require Logger
 
+  alias ReviewRelay.Telegram.Bots
+
   @tick_ms 5_000
   @delivery_s 15
   @processing_s 60
@@ -75,8 +77,8 @@ defmodule ReviewRelay.Workers.Scheduler do
     else
       # Several nodes: only Oban's leader schedules and runs the Telegram pollers (two long polls of one bot would
       # conflict at Telegram). Pollers left over from an earlier leadership are stopped.
-      if ReviewRelay.Telegram.Bots.running() != [],
-        do: safe(&ReviewRelay.Telegram.Bots.stop_all/0, "telegram stop (not leader)")
+      if Bots.running() != [],
+        do: safe(&Bots.stop_all/0, "telegram stop (not leader)")
 
       %{state | tenants: %{}, telegram_at: 0}
     end
@@ -99,7 +101,7 @@ defmodule ReviewRelay.Workers.Scheduler do
 
     telegram_at =
       if now - state.telegram_at >= @telegram_s and ReviewRelay.DemoMode.outbound_allowed?() do
-        safe(fn -> ReviewRelay.Telegram.Bots.reconcile(ids) end, "telegram reconcile")
+        safe(fn -> Bots.reconcile(ids) end, "telegram reconcile")
         now
       else
         state.telegram_at

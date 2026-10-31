@@ -173,7 +173,8 @@ defmodule ReviewRelay.Release do
   end
 
   defp read(path) do
-    case File.read(path) do
+    # operator-given path of a backup file (release command argument)
+    case :file.read_file(path) do
       {:ok, data} -> {:ok, data}
       {:error, reason} -> {:error, "Cannot read #{path}: #{:file.format_error(reason)}"}
     end

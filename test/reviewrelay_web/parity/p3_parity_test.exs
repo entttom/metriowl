@@ -6,6 +6,7 @@ defmodule ReviewRelayWeb.Parity.P3ParityTest do
   import ReviewRelay.PublicFixtures
 
   alias ReviewRelay.Reviews.Workspace
+  alias ReviewRelay.Telegram.Admin
 
   setup do
     tenant = TestTenants.a()
@@ -125,12 +126,12 @@ defmodule ReviewRelayWeb.Parity.P3ParityTest do
     base = %{"targetId" => target.id, "botId" => bot.id, "name" => "Team", "chatId" => "-100", "enabled" => "1"}
 
     assert {:error, %{de: "Die Telegram-Chat-ID ist ungültig."}, _} =
-             ReviewRelay.Telegram.Admin.update_target(actor, Map.put(base, "chatId", ""))
+             Admin.update_target(actor, Map.put(base, "chatId", ""))
 
     assert {:error, %{de: "Der ausgewählte Telegram-Bot wurde nicht gefunden."}, _} =
-             ReviewRelay.Telegram.Admin.update_target(actor, Map.put(base, "botId", ""))
+             Admin.update_target(actor, Map.put(base, "botId", ""))
 
-    assert {:ok, _, _} = ReviewRelay.Telegram.Admin.update_target(actor, base)
+    assert {:ok, _, _} = Admin.update_target(actor, base)
   end
 
   describe "create forms render empty after a success (TS forms redirected)" do

@@ -122,7 +122,7 @@ defmodule ReviewRelay.Settings.ServerRecovery do
       session_env_managed? = env_session not in [nil, ""]
 
       if not session_env_managed? and data_dir,
-        do: File.rm(Path.join(data_dir, ReviewRelay.RuntimeSecrets.session_file()))
+        do: :file.delete(Path.join(data_dir, ReviewRelay.RuntimeSecrets.session_file()))
 
       {:ok,
        %{

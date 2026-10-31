@@ -3,6 +3,7 @@ defmodule ReviewRelay.RuntimeSecretsTest do
   use ExUnit.Case, async: true
 
   alias ReviewRelay.RuntimeSecrets
+  alias ReviewRelayWeb.ServerLive.Runtime
 
   @moduletag :tmp_dir
 
@@ -59,9 +60,9 @@ defmodule ReviewRelay.RuntimeSecretsTest do
   end
 
   test "server runtime form: a blank interval means the default (TS Number(value || 300))" do
-    assert ReviewRelayWeb.ServerLive.Runtime.parse("") == {:ok, 300}
-    assert ReviewRelayWeb.ServerLive.Runtime.parse(nil) == {:ok, 300}
-    assert ReviewRelayWeb.ServerLive.Runtime.parse("59") == :error
-    assert ReviewRelayWeb.ServerLive.Runtime.parse("123") == {:ok, 123}
+    assert Runtime.parse("") == {:ok, 300}
+    assert Runtime.parse(nil) == {:ok, 300}
+    assert Runtime.parse("59") == :error
+    assert Runtime.parse("123") == {:ok, 123}
   end
 end

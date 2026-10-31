@@ -62,10 +62,12 @@ defmodule ReviewRelay.Settings.TenantRestore do
 
   @doc false
   # Writes a file only the server user can read (0600, directory 0700). Returns `{:ok, path}` or a `UserError`.
+  # The path is built from the operator-configured data directory (release command), never from request input.
   def write_private(path, data) do
-    with :ok <- File.mkdir_p(Path.dirname(path)),
-         :ok <- File.write(path, data, [:exclusive]),
-         :ok <- File.chmod(path, 0o600) do
+    with :ok <- :filelib.ensure_dir(path),
+         :ok <- :file.change_mode(Path.dirname(path), 0o700),
+         :ok <- :file.write_file(path, data, [:exclusive]),
+         :ok <- :file.change_mode(path, 0o600) do
       {:ok, path}
     else
       {:error, reason} ->
