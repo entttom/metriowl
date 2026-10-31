@@ -29,6 +29,57 @@ defmodule Revadra.Notifications.NotificationPreference do
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    create :save_own do
+      description "Saves the own notification preferences (upsert per user)."
+
+      accept [
+        :user_id,
+        :web_enabled,
+        :email_enabled,
+        :push_enabled,
+        :telegram_enabled,
+        :email_digest_enabled,
+        :digest_hour,
+        :timezone,
+        :quiet_hours_enabled,
+        :quiet_start,
+        :quiet_end,
+        :critical_bypass_quiet_hours,
+        :new_review_enabled,
+        :new_review_max_rating,
+        :assignment_enabled,
+        :mention_enabled,
+        :publish_error_enabled,
+        :approval_required_enabled,
+        :sla_enabled
+      ]
+
+      upsert? true
+      upsert_identity :notification_preferences_user_unique
+
+      upsert_fields [
+        :web_enabled,
+        :email_enabled,
+        :push_enabled,
+        :telegram_enabled,
+        :email_digest_enabled,
+        :digest_hour,
+        :timezone,
+        :quiet_hours_enabled,
+        :quiet_start,
+        :quiet_end,
+        :critical_bypass_quiet_hours,
+        :new_review_enabled,
+        :new_review_max_rating,
+        :assignment_enabled,
+        :mention_enabled,
+        :publish_error_enabled,
+        :approval_required_enabled,
+        :sla_enabled,
+        :updated_at
+      ]
+    end
   end
 
   policies do
@@ -37,11 +88,12 @@ defmodule Revadra.Notifications.NotificationPreference do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      forbid_unless Revadra.Policies.Checks.TenantMember
+      authorize_if expr(user_id == ^actor(:user_id))
     end
 
-    policy action_type([:create, :update, :destroy]) do
-      authorize_if Revadra.Policies.Checks.TenantAdmin
+    policy action([:save_own]) do
+      authorize_if Revadra.Notifications.Checks.OwnRow
     end
   end
 

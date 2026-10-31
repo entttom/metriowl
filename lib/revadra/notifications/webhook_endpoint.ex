@@ -27,6 +27,38 @@ defmodule Revadra.Notifications.WebhookEndpoint do
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    create :save do
+      description "Creates a webhook endpoint (admin). URL and secret are encrypted; a blank secret is generated."
+      accept [:app_id, :name, :enabled]
+      argument :url, :string, sensitive?: true, constraints: [allow_empty?: true, trim?: false]
+      argument :events, {:array, :string}, default: []
+      argument :secret, :string, sensitive?: true, constraints: [allow_empty?: true, trim?: false]
+      change Revadra.Notifications.Changes.WebhookFields
+
+      change {Revadra.Notifications.Changes.EncryptSecret,
+              argument: :secret, attribute: :secret_encrypted, generate: &Revadra.Crypto.random_webhook_secret/0}
+
+      change {Revadra.Notifications.Changes.Audit, event: "webhook.created", entity_type: "webhook"}
+    end
+
+    update :edit do
+      description "Updates a webhook endpoint (admin). A blank secret keeps the stored one."
+      require_atomic? false
+      accept [:app_id, :name, :enabled]
+      argument :url, :string, sensitive?: true, constraints: [allow_empty?: true, trim?: false]
+      argument :events, {:array, :string}, default: []
+      argument :secret, :string, sensitive?: true, constraints: [allow_empty?: true, trim?: false]
+      change Revadra.Notifications.Changes.WebhookFields
+      change {Revadra.Notifications.Changes.EncryptSecret, argument: :secret, attribute: :secret_encrypted}
+      change {Revadra.Notifications.Changes.Audit, event: "webhook.updated", entity_type: "webhook"}
+    end
+
+    destroy :remove do
+      description "Deletes a webhook endpoint (admin)."
+      require_atomic? false
+      change {Revadra.Notifications.Changes.Audit, event: "webhook.deleted", entity_type: "webhook"}
+    end
   end
 
   policies do
@@ -35,10 +67,10 @@ defmodule Revadra.Notifications.WebhookEndpoint do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      authorize_if Revadra.Policies.Checks.TenantAdmin
     end
 
-    policy action_type([:create, :update, :destroy]) do
+    policy action([:save, :edit, :remove]) do
       authorize_if Revadra.Policies.Checks.TenantAdmin
     end
   end

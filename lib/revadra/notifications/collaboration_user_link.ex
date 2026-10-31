@@ -20,6 +20,18 @@ defmodule Revadra.Notifications.CollaborationUserLink do
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    create :link do
+      description "Links an external Slack/Teams user id to a user of the tenant (admin; upsert per channel)."
+      accept [:channel_id, :external_user_id, :user_id]
+      upsert? true
+      upsert_identity :collaboration_user_links_unique
+      upsert_fields [:user_id]
+    end
+
+    destroy :remove do
+      description "Removes a link (admin)."
+    end
   end
 
   policies do
@@ -28,10 +40,10 @@ defmodule Revadra.Notifications.CollaborationUserLink do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      authorize_if Revadra.Policies.Checks.TenantAdmin
     end
 
-    policy action_type([:create, :update, :destroy]) do
+    policy action([:link, :remove]) do
       authorize_if Revadra.Policies.Checks.TenantAdmin
     end
   end

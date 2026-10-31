@@ -19,6 +19,20 @@ defmodule Revadra.Notifications.TelegramTarget do
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    create :register do
+      description "Adds a Telegram target chat (admin)."
+      accept [:bot_id, :name, :chat_id, :allowed_user_ids, :is_default, :enabled]
+    end
+
+    update :edit do
+      description "Updates a Telegram target chat (admin)."
+      accept [:bot_id, :name, :chat_id, :allowed_user_ids, :is_default, :enabled]
+    end
+
+    destroy :remove do
+      description "Deletes a Telegram target (admin)."
+    end
   end
 
   policies do
@@ -27,10 +41,10 @@ defmodule Revadra.Notifications.TelegramTarget do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      authorize_if Revadra.Policies.Checks.TenantAdmin
     end
 
-    policy action_type([:create, :update, :destroy]) do
+    policy action([:register, :edit, :remove]) do
       authorize_if Revadra.Policies.Checks.TenantAdmin
     end
   end

@@ -33,6 +33,18 @@ defmodule Revadra.Notifications.ReviewEscalation do
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    create :open do
+      description "Opens an escalation (editors and admins)."
+      accept [:review_id, :kind, :note, :created_by_user_id]
+    end
+
+    update :resolve do
+      description "Resolves an escalation (editors and admins)."
+      accept [:resolved_by_user_id]
+      change set_attribute(:status, "resolved")
+      change set_attribute(:resolved_at, &DateTime.utc_now/0)
+    end
   end
 
   policies do
@@ -44,8 +56,8 @@ defmodule Revadra.Notifications.ReviewEscalation do
       authorize_if Revadra.Policies.Checks.TenantMember
     end
 
-    policy action_type([:create, :update, :destroy]) do
-      authorize_if Revadra.Policies.Checks.TenantAdmin
+    policy action([:open, :resolve]) do
+      authorize_if Revadra.Policies.Checks.TenantEditor
     end
   end
 

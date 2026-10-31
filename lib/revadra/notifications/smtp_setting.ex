@@ -17,6 +17,28 @@ defmodule Revadra.Notifications.SmtpSetting do
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    create :save do
+      description "Creates the SMTP settings row (admin)."
+
+      accept [
+        :id,
+        :enabled,
+        :host,
+        :port,
+        :secure,
+        :username,
+        :password_encrypted,
+        :from_name,
+        :from_email,
+        :base_url
+      ]
+    end
+
+    update :edit do
+      description "Updates the SMTP settings (admin)."
+      accept [:enabled, :host, :port, :secure, :username, :password_encrypted, :from_name, :from_email, :base_url]
+    end
   end
 
   policies do
@@ -25,10 +47,10 @@ defmodule Revadra.Notifications.SmtpSetting do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      authorize_if Revadra.Policies.Checks.TenantAdmin
     end
 
-    policy action_type([:create, :update, :destroy]) do
+    policy action([:save, :edit]) do
       authorize_if Revadra.Policies.Checks.TenantAdmin
     end
   end

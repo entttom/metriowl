@@ -47,6 +47,33 @@ defmodule Revadra.Notifications.ApprovalPolicy do
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    create :save do
+      description "Creates an approval rule (admin; normalized like saveApprovalPolicy)."
+      accept [:app_id, :name, :enabled, :label_slug, :route, :quality_status, :author_role, :require_admin]
+      argument :priority_order, :term
+      argument :min_rating, :term
+      argument :max_rating, :term
+      change Revadra.Notifications.Changes.ApprovalPolicyFields
+      change {Revadra.Notifications.Changes.Audit, event: "approval_policy.created", entity_type: "approval_policy"}
+    end
+
+    update :edit do
+      description "Updates an approval rule (admin)."
+      require_atomic? false
+      accept [:app_id, :name, :enabled, :label_slug, :route, :quality_status, :author_role, :require_admin]
+      argument :priority_order, :term
+      argument :min_rating, :term
+      argument :max_rating, :term
+      change Revadra.Notifications.Changes.ApprovalPolicyFields
+      change {Revadra.Notifications.Changes.Audit, event: "approval_policy.updated", entity_type: "approval_policy"}
+    end
+
+    destroy :remove do
+      description "Deletes an approval rule (admin)."
+      require_atomic? false
+      change {Revadra.Notifications.Changes.Audit, event: "approval_policy.deleted", entity_type: "approval_policy"}
+    end
   end
 
   policies do
@@ -55,10 +82,10 @@ defmodule Revadra.Notifications.ApprovalPolicy do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      authorize_if Revadra.Policies.Checks.TenantAdmin
     end
 
-    policy action_type([:create, :update, :destroy]) do
+    policy action([:save, :edit, :remove]) do
       authorize_if Revadra.Policies.Checks.TenantAdmin
     end
   end

@@ -13,6 +13,16 @@ defmodule Revadra.Notifications.WebPushSetting do
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    create :save do
+      description "Creates the Web Push settings row with new VAPID keys (admin)."
+      accept [:id, :enabled, :subject, :public_key, :private_key_encrypted]
+    end
+
+    update :edit do
+      description "Replaces the VAPID keys or toggles Web Push (admin)."
+      accept [:enabled, :subject, :public_key, :private_key_encrypted]
+    end
   end
 
   policies do
@@ -21,10 +31,10 @@ defmodule Revadra.Notifications.WebPushSetting do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      authorize_if Revadra.Policies.Checks.TenantAdmin
     end
 
-    policy action_type([:create, :update, :destroy]) do
+    policy action([:save, :edit]) do
       authorize_if Revadra.Policies.Checks.TenantAdmin
     end
   end

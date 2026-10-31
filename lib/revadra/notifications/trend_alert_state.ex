@@ -29,10 +29,6 @@ defmodule Revadra.Notifications.TrendAlertState do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
-    end
-
-    policy action_type([:create, :update, :destroy]) do
       authorize_if Revadra.Policies.Checks.TenantAdmin
     end
   end

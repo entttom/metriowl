@@ -1,11 +1,208 @@
 defmodule Revadra.Notifications.Inbox do
   @moduledoc """
-  In-app notifications (owner: Notifications).
-
-  Contract stub created by the foundation (phase 1). The owning area replaces the bodies; other areas only call
-  the documented functions.
+  In-app notifications (owner: Notifications; port of src/app/notifications/page.tsx and the
+  `/api/notifications/{read,retry-email,retry-delivery}` routes). Every function acts for the signed-in user and
+  only touches the user's own rows (Ash policies enforce it as well).
   """
 
-  @doc "Unread notifications of the actor (web channel enabled)."
+  require Ash.Query
+  alias Revadra.Notifications.{Core, Notification, Preferences}
+  alias Revadra.{Actor, Tenancy, UserError}
+
+  @limit 250
+
+  @doc "Unread notifications of the actor whose web channel is enabled (navigation badge)."
+  def unread_count(%Actor{kind: :user, tenant_id: tenant_id, user_id: user_id} = actor)
+      when is_binary(tenant_id) and is_binary(user_id) do
+    ctx = Preferences.load(tenant_id, user_id)
+
+    if ctx.prefs.web_enabled do
+      hidden = hidden_types(ctx)
+
+      Notification
+      |> Ash.Query.filter(user_id == ^user_id and is_nil(read_at) and type not in ^hidden)
+      |> Ash.count!(Tenancy.opts(actor))
+    else
+      0
+    end
+  end
+
   def unread_count(_actor), do: 0
+
+  # Types whose web delivery is off (event toggles are always on since the matrix replaced them).
+  defp hidden_types(ctx) do
+    Enum.reject(Preferences.types(), &Preferences.channel_enabled?(ctx, &1, "web"))
+  end
+
+  @doc """
+  The page data: `%{rows, visible_count, unread, web_enabled}`. `rows` are the newest 250 rows filtered by the web
+  channel (and by unread when `only_unread`).
+  """
+  def page(%Actor{tenant_id: tenant_id, user_id: user_id} = actor, only_unread \\ false) do
+    ctx = Preferences.load(tenant_id, user_id)
+
+    rows =
+      Notification
+      |> Ash.Query.filter(user_id == ^user_id)
+      |> Ash.Query.sort(created_at: :desc)
+      |> Ash.Query.limit(@limit)
+      |> Ash.read!(Tenancy.opts(actor))
+      |> Enum.filter(&Preferences.channel_enabled?(ctx, &1.type, "web"))
+
+    %{
+      rows: if(only_unread, do: Enum.filter(rows, &is_nil(&1.read_at)), else: rows),
+      visible_count: length(rows),
+      unread: unread_count(actor),
+      web_enabled: ctx.prefs.web_enabled
+    }
+  end
+
+  @doc "Marks one own notification (or all when `id` is nil/blank) as read. Returns `{:ok, message}`."
+  def mark_read(%Actor{} = actor, id) when id in [nil, ""] do
+    Notification
+    |> Ash.Query.filter(user_id == ^actor.user_id and is_nil(read_at))
+    |> Ash.bulk_update!(:mark_read, %{}, Tenancy.opts(actor, strategy: [:atomic, :stream], return_errors?: true))
+
+    {:ok,
+     UserError.new(
+       "Alle Benachrichtigungen wurden als gelesen markiert.",
+       "All notifications were marked as read."
+     )}
+  end
+
+  def mark_read(%Actor{} = actor, id) do
+    case own(actor, id) do
+      nil ->
+        not_found()
+
+      row ->
+        row |> Ash.Changeset.for_update(:mark_read, %{}) |> Ash.update!(Tenancy.opts(actor))
+
+        {:ok, UserError.new("Benachrichtigung wurde als gelesen markiert.", "The notification was marked as read.")}
+    end
+  end
+
+  @doc """
+  Retries a failed delivery (`channel` "email", "push" or "telegram"). Only from status `error`; push and
+  Telegram also require the channel to be enabled for the event and a subscription / linked Telegram id.
+  """
+  def retry(%Actor{} = actor, id, "email") do
+    case own(actor, id) do
+      nil ->
+        not_found()
+
+      %{email_status: "error"} = row ->
+        requeue(actor, row, "email")
+
+        {:ok,
+         UserError.new(
+           "Die E-Mail wurde erneut in die Versandwarteschlange gestellt.",
+           "The email was queued for delivery again."
+         )}
+
+      _ ->
+        {:error,
+         UserError.new(
+           "Für diese Benachrichtigung gibt es derzeit keinen fehlgeschlagenen E-Mail-Versand.",
+           "There is currently no failed email delivery for this notification."
+         )}
+    end
+  end
+
+  def retry(%Actor{} = actor, id, channel) when channel in ["push", "telegram"] do
+    with %{} = row <- own(actor, id) || :not_found,
+         true <-
+           Preferences.channel_enabled_for?(actor.tenant_id, actor.user_id, row.type, channel) || :channel_disabled do
+      retry_channel(actor, row, channel)
+    else
+      :not_found ->
+        not_found()
+
+      :channel_disabled ->
+        {:error,
+         UserError.new(
+           "Dieser Kanal ist für dieses Ereignis derzeit deaktiviert.",
+           "This channel is currently disabled for this event."
+         )}
+    end
+  end
+
+  def retry(_actor, _id, _channel),
+    do: {:error, UserError.new("Ungültiger Benachrichtigungskanal.", "Invalid notification channel.")}
+
+  defp retry_channel(actor, row, "push") do
+    cond do
+      row.push_status != "error" ->
+        {:error,
+         UserError.new(
+           "Für diese Benachrichtigung gibt es derzeit keinen fehlgeschlagenen Push-Versand.",
+           "There is currently no failed push delivery for this notification."
+         )}
+
+      not Core.has_push_subscription?(actor.tenant_id, actor.user_id) ->
+        {:error,
+         UserError.new(
+           "Für diesen Benutzer ist kein aktives Browser-Push-Abo vorhanden.",
+           "This user has no active browser push subscription."
+         )}
+
+      true ->
+        requeue(actor, row, "push")
+
+        {:ok,
+         UserError.new(
+           "Die Push-Benachrichtigung wurde erneut in die Versandwarteschlange gestellt.",
+           "The push notification was queued for delivery again."
+         )}
+    end
+  end
+
+  defp retry_channel(actor, row, "telegram") do
+    cond do
+      row.telegram_status != "error" ->
+        {:error,
+         UserError.new(
+           "Für diese Benachrichtigung gibt es derzeit keinen fehlgeschlagenen Telegram-Versand.",
+           "There is currently no failed Telegram delivery for this notification."
+         )}
+
+      telegram_id(actor) in [nil, ""] ->
+        {:error,
+         UserError.new(
+           "Für deinen Benutzer ist keine Telegram User-ID verknüpft.",
+           "No Telegram user ID is linked to your user."
+         )}
+
+      true ->
+        requeue(actor, row, "telegram")
+
+        {:ok,
+         UserError.new(
+           "Die Telegram-Benachrichtigung wurde erneut in die Versandwarteschlange gestellt.",
+           "The Telegram notification was queued for delivery again."
+         )}
+    end
+  end
+
+  defp telegram_id(%Actor{tenant_id: tenant_id, user_id: user_id}) do
+    case Revadra.Notifications.Data.user(tenant_id, user_id) do
+      %{telegram_user_id: id} -> id
+      _ -> nil
+    end
+  end
+
+  defp requeue(actor, row, channel) do
+    row |> Ash.Changeset.for_update(:requeue, %{channel: channel}) |> Ash.update!(Tenancy.opts(actor))
+  end
+
+  defp own(%Actor{} = actor, id) when is_binary(id) and id != "" do
+    Notification
+    |> Ash.Query.filter(id == ^id and user_id == ^actor.user_id)
+    |> Ash.read_one!(Tenancy.opts(actor))
+  end
+
+  defp own(_actor, _id), do: nil
+
+  defp not_found,
+    do: {:error, UserError.new("Die Benachrichtigung wurde nicht gefunden.", "The notification was not found.")}
 end

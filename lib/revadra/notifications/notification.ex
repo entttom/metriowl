@@ -34,6 +34,43 @@ defmodule Revadra.Notifications.Notification do
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    update :mark_read do
+      description "Marks an own notification as read."
+      accept []
+      change set_attribute(:read_at, &DateTime.utc_now/0)
+    end
+
+    update :requeue do
+      description "Puts a failed delivery of an own notification back into the queue (email, push or telegram)."
+      require_atomic? false
+      accept []
+      argument :channel, :string, allow_nil?: false
+
+      change fn changeset, _context ->
+        case Ash.Changeset.get_argument(changeset, :channel) do
+          "email" ->
+            Ash.Changeset.force_change_attributes(changeset, %{email_status: "pending", email_error: nil})
+
+          "push" ->
+            Ash.Changeset.force_change_attributes(changeset, %{
+              push_status: "pending",
+              push_error: nil,
+              push_sent_at: nil
+            })
+
+          "telegram" ->
+            Ash.Changeset.force_change_attributes(changeset, %{
+              telegram_status: "pending",
+              telegram_error: nil,
+              telegram_sent_at: nil
+            })
+
+          _ ->
+            Ash.Changeset.add_error(changeset, field: :channel, message: "is invalid")
+        end
+      end
+    end
   end
 
   policies do
@@ -42,11 +79,13 @@ defmodule Revadra.Notifications.Notification do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      forbid_unless Revadra.Policies.Checks.TenantMember
+      authorize_if expr(user_id == ^actor(:user_id))
+      authorize_if Revadra.Policies.Checks.TenantAdmin
     end
 
-    policy action_type([:create, :update, :destroy]) do
-      authorize_if Revadra.Policies.Checks.TenantAdmin
+    policy action([:mark_read, :requeue]) do
+      authorize_if Revadra.Notifications.Checks.OwnRow
     end
   end
 

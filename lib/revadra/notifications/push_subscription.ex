@@ -23,6 +23,18 @@ defmodule Revadra.Notifications.PushSubscription do
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    create :subscribe do
+      description "Stores the browser push subscription of the actor (upsert by endpoint: moves it to the actor)."
+      accept [:user_id, :endpoint, :p256dh, :auth, :user_agent]
+      upsert? true
+      upsert_identity :push_subscriptions_endpoint_unique
+      upsert_fields [:user_id, :p256dh, :auth, :user_agent, :updated_at]
+    end
+
+    destroy :unsubscribe do
+      description "Removes an own push subscription."
+    end
   end
 
   policies do
@@ -31,11 +43,13 @@ defmodule Revadra.Notifications.PushSubscription do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      forbid_unless Revadra.Policies.Checks.TenantMember
+      authorize_if expr(user_id == ^actor(:user_id))
+      authorize_if Revadra.Policies.Checks.TenantAdmin
     end
 
-    policy action_type([:create, :update, :destroy]) do
-      authorize_if Revadra.Policies.Checks.TenantAdmin
+    policy action([:subscribe, :unsubscribe]) do
+      authorize_if Revadra.Notifications.Checks.OwnRow
     end
   end
 

@@ -27,6 +27,27 @@ defmodule Revadra.Notifications.CollaborationChannel do
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    create :save do
+      description "Creates a Slack/Teams channel (admin). The webhook URL and signing secret are encrypted."
+      accept [:app_id, :kind, :name, :enabled]
+      argument :webhook, :string, sensitive?: true, constraints: [allow_empty?: true, trim?: false]
+      argument :signing_secret, :string, sensitive?: true, constraints: [allow_empty?: true, trim?: false]
+      change Revadra.Notifications.Changes.CollaborationChannelFields
+    end
+
+    update :edit do
+      description "Updates a Slack/Teams channel (admin). A blank signing secret keeps the stored one."
+      require_atomic? false
+      accept [:app_id, :kind, :name, :enabled]
+      argument :webhook, :string, sensitive?: true, constraints: [allow_empty?: true, trim?: false]
+      argument :signing_secret, :string, sensitive?: true, constraints: [allow_empty?: true, trim?: false]
+      change Revadra.Notifications.Changes.CollaborationChannelFields
+    end
+
+    destroy :remove do
+      description "Deletes a Slack/Teams channel (admin)."
+    end
   end
 
   policies do
@@ -35,10 +56,10 @@ defmodule Revadra.Notifications.CollaborationChannel do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      authorize_if Revadra.Policies.Checks.TenantAdmin
     end
 
-    policy action_type([:create, :update, :destroy]) do
+    policy action([:save, :edit, :remove]) do
       authorize_if Revadra.Policies.Checks.TenantAdmin
     end
   end
