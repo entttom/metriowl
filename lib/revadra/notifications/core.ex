@@ -6,7 +6,9 @@ defmodule Revadra.Notifications.Core do
   the documented functions.
   """
 
-  @doc "Notify one user (`type` e.g. \"assignment\", \"mention\", \"approval_required\", \"escalation\"). Options: `:review_id`, `:app_id`, `:title`, `:body`, `:rating`."
+  @doc ~S"""
+  Notify one user (`type` e.g. "assignment", "mention", "approval_required", "escalation"). Options: `:review_id`, `:app_id`, `:title`, `:body`, `:rating`.
+  """
   def notify_user(_tenant_id, _user_id, _type, _opts \\ []), do: :ok
 
   @doc "Notify users mentioned with @username in a review note."

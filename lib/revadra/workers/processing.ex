@@ -1,0 +1,45 @@
+defmodule Revadra.Workers.Processing do
+  @moduledoc """
+  Processing pass of one tenant (every 60 s and right after each store poll), in the order of `src/worker.ts`:
+  AI (enrichment, classification, backtranslation, draft explanations, style learning), product intelligence
+  (triage, incidents, feature requests, GitHub syncs, follow-ups, severity SLA, abuse, external feedback polls),
+  trend alerts, settings automation (support tickets, issue links, release gates, service status, external backup,
+  restore check), advanced/predictive intelligence and collaboration notifications.
+  """
+  use Oban.Worker,
+    queue: :processing,
+    max_attempts: 1,
+    unique: [keys: [:tenant_id], states: [:available, :scheduled, :executing, :retryable], period: :infinity]
+
+  alias Revadra.Workers.TenantJob
+
+  @impl Oban.Worker
+  def perform(%Oban.Job{args: %{"tenant_id" => tenant_id} = args}) do
+    TenantJob.with_enabled_tenant(tenant_id, fn tenant ->
+      run(tenant, TenantJob.clocks(args))
+      :ok
+    end)
+  end
+
+  @doc "Runs the processing pass (also used by the store poll job and the demo seed)."
+  def run(tenant, clocks) do
+    id = tenant.id
+    TenantJob.step(tenant, "ai processing", fn -> Revadra.AI.Processing.run_tenant(id, clocks) end)
+    TenantJob.step(tenant, "intelligence processing", fn -> Revadra.Intelligence.Processing.run_tenant(id, clocks) end)
+    TenantJob.step(tenant, "trend alerts", fn -> Revadra.Notifications.Delivery.run_trend_alerts(id) end)
+    TenantJob.step(tenant, "settings automation", fn -> Revadra.Settings.Processing.run_tenant(id, clocks) end)
+
+    if clocks[:telemetry],
+      do: TenantJob.step(tenant, "telemetry sync", fn -> Revadra.Public.Handoffs.sync_telemetry(id) end)
+
+    TenantJob.step(tenant, "insights processing", fn -> Revadra.Insights.Processing.run_tenant(id, clocks) end)
+
+    if clocks[:collaboration],
+      do:
+        TenantJob.step(tenant, "collaboration notifications", fn ->
+          Revadra.Notifications.Delivery.run_collaboration(id)
+        end)
+
+    :ok
+  end
+end

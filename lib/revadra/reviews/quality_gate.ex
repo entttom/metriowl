@@ -6,6 +6,8 @@ defmodule Revadra.Reviews.QualityGate do
   the documented functions.
   """
 
-  @doc "Runs the gate for a draft body. Returns `{:ok, %{id, status: \"pass\" | \"warning\" | \"block\", issues: [map]}}`."
+  @doc ~S"""
+  Runs the gate for a draft body. Returns `{:ok, %{id, status: "pass" | "warning" | "block", issues: [map]}}`.
+  """
   def run(_tenant_id, _review, _draft, _opts \\ []), do: {:ok, %{id: nil, status: "pass", issues: []}}
 end

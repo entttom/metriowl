@@ -9,7 +9,9 @@ defmodule Revadra.Auth.StepUp do
   @doc "True while the session (jti) has a valid 10-minute step-up window."
   def active?(_actor), do: false
 
-  @doc "Verifies `%{\"stepUpPassword\" => …, \"stepUpCode\" => …}` for the actor and opens the window. Returns `:ok` or `{:error, %Revadra.UserError{}}`."
+  @doc ~S"""
+  Verifies `%{"stepUpPassword" => …, "stepUpCode" => …}` for the actor and opens the window. Returns `:ok` or `{:error, %Revadra.UserError{}}`.
+  """
   def verify(_actor, _params, _client_ip),
     do: {:error, Revadra.UserError.new("Bestätigung erforderlich.", "Confirmation required.")}
 end

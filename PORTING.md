@@ -13,7 +13,7 @@ Status: ⬜ offen · 🟡 teilweise (z. B. Ash-Resource generiert, Aktionen/Poli
 | 0 | Inventar (6 Explore-Agenten) → `docs/inventory/*.md`, Matrix unten | ✅ |
 | 1 | Fundament: Projekt, Repo, Schema pro Mandant, alle 127 Ash-Resources + Migrationen + Trigger, Crypto, Passwörter (Argon2id), Session/Auth-Plugs, Policy-Grundgerüst, zentrales HTTP-Modul mit SSRF-Schutz, Layout/Navigation/CSS/PWA/Gettext, Oban-Konfiguration, Health-Endpunkt, Testhilfen | ✅ |
 | 2 | Fachbereiche parallel (Auth, Reviews, Notifications, AI, Intelligence, Insights, Settings, Public) | ⬜ |
-| 3 | Integration: Worker-Takte, Demo-Seed, Docker/Compose, README | ⬜ |
+| 3 | Integration: Worker-Takte (Scheduler + Oban-Worker ✅), Demo-Seed ✅, Docker/Compose ✅ (`/api/health` 200 verifiziert), Umbenennung → ReviewRelay, README | 🟡 |
 | 4 | Unabhängige Sicherheits- und Paritäts-Reviews, Fixes, Abschlussprüfung | ⬜ |
 
 ## Entscheidungen und Abweichungen
@@ -24,10 +24,14 @@ Status: ⬜ offen · 🟡 teilweise (z. B. Ash-Resource generiert, Aktionen/Poli
    * Kein `mix revadra.import_sqlite`. Demo- und Testdaten kommen aus `mix revadra.demo_seed` (Phase 3).
    * Keine Wiederherstellung von RRBK3/RRSRK3; Backups nur im neuen, eigenen Format.
    * Sessions, API-Tokens usw. werden neu ausgestellt.
-2. **Name Revadra** (Vorgabe des Nutzers): OTP-App `:revadra`, Module `Revadra`/`RevadraWeb`, Mix-Tasks `revadra.*`.
-   Umgebungsvariablen nur mit Präfix `REVADRA_` (kein Fallback auf `REVIEWRELAY_`, Vorgabe des Nutzers), dazu die
-   unpräfixierten `APP_ENCRYPTION_KEY`, `SESSION_SECRET`, `DATABASE_URL`, `ALLOW_*`, `EXTERNAL_HTTP_TIMEOUT_MS`, `PORT`.
-   Schlüsselableitung `HMAC-SHA256(APP_ENCRYPTION_KEY, "revadra:tenant:<id>")` bzw. `"revadra:control"`, Format `v2t.`/`v2c.`.
+2. **Name ReviewRelay** (Vorgabe des Nutzers am 2026-10-31, öffentliche Adresse `https://app.reviewrelay.org`).
+   Zwischenzeitlich hieß der Code „Revadra“. Die Umbenennung zurück erfolgt mechanisch direkt nach dem Merge von
+   Phase 2 (sonst Konflikte mit den parallelen Branches): `Revadra`/`RevadraWeb`/`:revadra` → `ReviewRelay`/
+   `ReviewRelayWeb`/`:reviewrelay`, Mix-Tasks `reviewrelay.*`, Cookies `reviewrelay_*`, Webhook-Header
+   `X-ReviewRelay-*`. Umgebungsvariablen nur mit Präfix `REVIEWRELAY_` (kein Fallback), dazu die unpräfixierten
+   `APP_ENCRYPTION_KEY`, `SESSION_SECRET`, `DATABASE_URL`, `ALLOW_*`, `EXTERNAL_HTTP_TIMEOUT_MS`, `PORT`.
+   Schlüsselableitung `HMAC-SHA256(APP_ENCRYPTION_KEY, "reviewrelay:tenant:<id>")` bzw. `"reviewrelay:control"`,
+   Format `v2t.`/`v2c.`.
 3. **Schema pro Mandant**: `tenant_<uuid mit _ statt ->` (Bindestriche sind in Schemanamen unhandlich). Health liefert
    `tenantIsolation: "schema"` statt `"physical"`.
 4. **Datentypen**: `*_at`/`*_until` → `utc_datetime_usec`, 0/1-Spalten → `boolean`, JSON-Spalten (`*_json`) bleiben

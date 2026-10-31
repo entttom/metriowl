@@ -1,0 +1,11 @@
+_build
+deps
+tmp
+cover
+.elixir_ls
+priv/static/assets
+priv/static/cache_manifest.json
+assets/node_modules
+docs
+test
+*.md
