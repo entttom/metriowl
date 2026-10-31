@@ -15,8 +15,8 @@ defmodule Revadra.Notifications.Delivery do
     ReviewAlerts,
     TelegramDelivery,
     TrendAlerts,
-    WebPush,
-    Webhooks
+    Webhooks,
+    WebPush
   }
 
   @doc """

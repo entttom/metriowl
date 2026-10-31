@@ -13,8 +13,8 @@ defmodule Revadra.Notifications.ApprovalPolicies do
 
   import Ecto.Query, only: [from: 2]
   require Ash.Query
-  alias Revadra.Notifications.{ApprovalPolicy, Data, InvalidInput}
   alias Revadra.{Actor, Tenancy}
+  alias Revadra.Notifications.{ApprovalPolicy, Data, InvalidInput}
 
   @doc """
   Returns `%{required: boolean, policy_id: String.t() | nil, reason: String.t() | nil}` for publishing a draft.

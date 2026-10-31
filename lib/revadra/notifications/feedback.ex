@@ -286,30 +286,28 @@ defmodule Revadra.Notifications.Feedback do
   end
 
   defp contextual(value, :appstore) do
-    cond do
-      any?(value, ["429", "rate limit", "too many requests"]) ->
-        %{
-          message:
-            l(
-              "App Store Connect begrenzt derzeit die Anzahl der Anfragen.",
-              "App Store Connect is currently rate-limiting requests."
-            ),
-          detail: l("Bitte einige Minuten warten und erneut versuchen.", "Please wait a few minutes and try again.")
-        }
-
-      true ->
-        %{
-          message:
-            l(
-              "App Store Connect konnte die Anfrage nicht verarbeiten.",
-              "App Store Connect could not process the request."
-            ),
-          detail:
-            l(
-              "Bitte Zugangsdaten, Berechtigungen und Serververbindung prüfen.",
-              "Please check credentials, permissions and the server connection."
-            )
-        }
+    if any?(value, ["429", "rate limit", "too many requests"]) do
+      %{
+        message:
+          l(
+            "App Store Connect begrenzt derzeit die Anzahl der Anfragen.",
+            "App Store Connect is currently rate-limiting requests."
+          ),
+        detail: l("Bitte einige Minuten warten und erneut versuchen.", "Please wait a few minutes and try again.")
+      }
+    else
+      %{
+        message:
+          l(
+            "App Store Connect konnte die Anfrage nicht verarbeiten.",
+            "App Store Connect could not process the request."
+          ),
+        detail:
+          l(
+            "Bitte Zugangsdaten, Berechtigungen und Serververbindung prüfen.",
+            "Please check credentials, permissions and the server connection."
+          )
+      }
     end
   end
 

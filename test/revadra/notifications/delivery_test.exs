@@ -2,6 +2,7 @@ defmodule Revadra.Notifications.DeliveryTest do
   use Revadra.DataCase, async: false
 
   import Revadra.Fixtures.Notifications
+  alias Revadra.Fixtures.NotificationsTelegram
   require Ash.Query
 
   alias Revadra.Notifications.{
@@ -232,9 +233,9 @@ defmodule Revadra.Notifications.DeliveryTest do
     end
 
     test "sends a DM with the default target's bot", %{tenant: tenant} do
-      bot = Revadra.Fixtures.NotificationsTelegram.bot_fixture(tenant)
-      Revadra.Fixtures.NotificationsTelegram.target_fixture(tenant, bot, %{is_default: true})
-      Revadra.Fixtures.NotificationsTelegram.stub_telegram()
+      bot = NotificationsTelegram.bot_fixture(tenant)
+      NotificationsTelegram.target_fixture(tenant, bot, %{is_default: true})
+      NotificationsTelegram.stub_telegram()
       user = user_fixture(tenant, %{telegram_user_id: "4242"})
       preferences_fixture(tenant, user, %{telegram_enabled: true})
       row = notification_fixture(tenant, user, %{title: "A & B", telegram_status: "pending"})

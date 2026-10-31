@@ -5,7 +5,7 @@ defmodule Revadra.Notifications.SecurityTest do
   import Revadra.Fixtures.Notifications
 
   alias Revadra.ExternalHTTP
-  alias Revadra.Notifications.{Mailer, PushSubscription, WebPush, Webhooks}
+  alias Revadra.Notifications.{Mailer, PushSubscription, Webhooks, WebPush}
 
   setup do
     Revadra.TestDNS.reset()

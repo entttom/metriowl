@@ -188,15 +188,17 @@ defmodule Revadra.Notifications.Mailer do
   defmodule SwooshClient do
     @moduledoc "Production SMTP client: Swoosh's SMTP adapter for sending, gen_smtp `open/1` for verification."
 
+    alias Swoosh.Adapters.SMTP
+
     def deliver(email, config) do
-      case Swoosh.Adapters.SMTP.deliver(email, config) do
+      case SMTP.deliver(email, config) do
         {:ok, _} -> :ok
         {:error, reason} -> {:error, reason}
       end
     end
 
     def verify(config) do
-      case :gen_smtp_client.open(Swoosh.Adapters.SMTP.gen_smtp_config(config)) do
+      case :gen_smtp_client.open(SMTP.gen_smtp_config(config)) do
         {:ok, socket} ->
           :gen_smtp_client.close(socket)
           :ok

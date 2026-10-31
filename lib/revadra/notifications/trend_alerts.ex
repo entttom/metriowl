@@ -7,12 +7,7 @@ defmodule Revadra.Notifications.TrendAlerts do
 
   require Ash.Query
 
-  alias Revadra.Notifications.{
-    Ext,
-    Core,
-    Data,
-    TrendAlertState
-  }
+  alias Revadra.Notifications.{Core, Data, Ext, TrendAlertState}
 
   @doc "Returns the number of notifications created."
   def process(tenant_id) do

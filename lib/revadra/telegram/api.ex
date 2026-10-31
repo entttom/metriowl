@@ -62,7 +62,7 @@ defmodule Revadra.Telegram.API do
     UserError.new(text, text)
   end
 
-  @doc "Identity of a token (`getMe`): `{:ok, %{\"id\" => …, \"username\" => …}}`."
+  @doc ~S|Identity of a token (`getMe`): `{:ok, %{"id" => …, "username" => …}}`.|
   def get_me(token) do
     case request(token, "getMe", %{}) do
       {:ok, %{} = result} -> {:ok, result}
@@ -113,7 +113,7 @@ defmodule Revadra.Telegram.API do
     end
   end
 
-  @doc "sendMessage (HTML, no link previews). Returns `{:ok, %{\"message_id\" => …, \"chat\" => …}}`."
+  @doc ~S|sendMessage (HTML, no link previews). Returns `{:ok, %{"message_id" => …, "chat" => …}}`.|
   def send_message(tenant_id, bot, chat_id, text, reply_markup \\ nil) do
     call(tenant_id, bot, "sendMessage", message_payload(%{chat_id: chat_id, text: text}, reply_markup))
   end

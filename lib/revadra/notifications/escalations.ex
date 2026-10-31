@@ -10,15 +10,8 @@ defmodule Revadra.Notifications.Escalations do
 
   import Ecto.Query, only: [from: 2]
 
-  alias Revadra.Notifications.{
-    Ext,
-    Core,
-    Data,
-    Mailer,
-    ReviewEscalation
-  }
-
   alias Revadra.{Actor, Tenancy, UserError}
+  alias Revadra.Notifications.{Core, Data, Ext, Mailer, ReviewEscalation}
 
   @doc """
   Creates an escalation. `review` is a review struct or id, `kind` "support" | "development", `note` text or nil.

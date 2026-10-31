@@ -6,8 +6,8 @@ defmodule Revadra.Notifications.Inbox do
   """
 
   require Ash.Query
-  alias Revadra.Notifications.{Core, Notification, Preferences}
   alias Revadra.{Actor, Tenancy, UserError}
+  alias Revadra.Notifications.{Core, Notification, Preferences}
 
   @limit 250
 

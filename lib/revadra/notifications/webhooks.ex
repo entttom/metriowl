@@ -14,8 +14,8 @@ defmodule Revadra.Notifications.Webhooks do
   import Ecto.Query, only: [from: 2]
   require Ash.Query
 
-  alias Revadra.Notifications.{Data, InvalidInput, WebhookDelivery, WebhookEndpoint}
   alias Revadra.{Actor, Tenancy}
+  alias Revadra.Notifications.{Data, InvalidInput, WebhookDelivery, WebhookEndpoint}
 
   @events ~w(review.created review.rating_changed incident.created known_issue.fixed feature_request.threshold_reached quality_gate.blocked)
   @max_attempts 5

@@ -16,17 +16,18 @@ defmodule Revadra.Notifications.Collaboration do
   require Ash.Query
   require Logger
 
+  alias Revadra.{Actor, Tenancy, UserError}
+
   alias Revadra.Notifications.{
-    Ext,
     CollaborationAction,
     CollaborationChannel,
     CollaborationUserLink,
     Data,
+    Ext,
     InvalidInput
   }
 
   alias Revadra.Reviews.ReviewDraft
-  alias Revadra.{Actor, Tenancy, UserError}
 
   @token_ttl_seconds 7 * 86_400
   @actions ~w(ai_draft assign escalate_support approve)
