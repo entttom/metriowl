@@ -5,3 +5,120 @@ msgstr ""
 "Language: de\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+## Public help page (src/app/help/[tenant]/[token]/page.tsx)
+msgid "Support request"
+msgstr "Support-Anfrage"
+
+msgid "Reference"
+msgstr "Referenz"
+
+msgid "Link no longer available"
+msgstr "Link nicht mehr verfügbar"
+
+msgid "This support request has expired or has already been closed."
+msgstr "Diese Support-Anfrage ist abgelaufen oder wurde bereits geschlossen."
+
+msgid "Send additional information"
+msgstr "Zusätzliche Informationen senden"
+
+msgid "You can send more details about your review here. Email address and technical details are optional."
+msgstr "Hier kannst du weitere Angaben zu deiner Bewertung übermitteln. E-Mail-Adresse und technische Details sind freiwillig."
+
+msgid "What exactly happens?"
+msgstr "Was genau passiert?"
+
+msgid "Briefly describe what you did and what happened next."
+msgstr "Beschreibe kurz, was du gemacht hast und was dann passiert ist."
+
+msgid "Email address"
+msgstr "E-Mail-Adresse"
+
+msgid "optional"
+msgstr "optional"
+
+msgid "Only if you would like us to reply."
+msgstr "Nur falls wir dir antworten sollen."
+
+msgid "Device / operating system"
+msgstr "Gerät / Betriebssystem"
+
+msgid "e.g. iPhone 15, iOS 18"
+msgstr "z. B. iPhone 15, iOS 18"
+
+msgid "App version"
+msgstr "App-Version"
+
+msgid "Screenshot or PDF"
+msgstr "Screenshot oder PDF"
+
+msgid "optional, max. 8 MB"
+msgstr "optional, max. 8 MB"
+
+msgid "Send information"
+msgstr "Informationen senden"
+
+msgid "Please do not enter passwords, payment details or other confidential credentials."
+msgstr "Bitte gib keine Passwörter, Zahlungsdaten oder andere vertraulichen Zugangsdaten ein."
+
+## Hand-off submission (src/app/api/public/handoff/[tenant]/[token]/route.ts)
+msgid "Thank you. Your information was submitted under %{code}."
+msgstr "Danke. Deine Informationen wurden unter %{code} übermittelt."
+
+msgid "The attachment is larger than 8 MB."
+msgstr "Der Anhang ist größer als 8 MB."
+
+msgid "This file type is not allowed."
+msgstr "Dieser Dateityp ist nicht erlaubt."
+
+msgid "Too many submissions in a short time. Please try again later."
+msgstr "Zu viele Übermittlungen in kurzer Zeit. Bitte später erneut versuchen."
+
+msgid "The information could not be saved."
+msgstr "Die Angaben konnten nicht gespeichert werden."
+
+## Evidence share page (src/app/share/evidence/[tenant]/[token]/route.ts)
+msgid "This share link is invalid, expired or revoked."
+msgstr "Dieser Freigabelink ist ungültig, abgelaufen oder widerrufen."
+
+msgid "Too many incorrect password attempts."
+msgstr "Zu viele falsche Passwortversuche."
+
+msgid "Please try again in %{seconds} seconds or later."
+msgstr "Bitte in frühestens %{seconds} Sekunden erneut versuchen."
+
+msgid "This evidence pack is password-protected."
+msgstr "Dieses Evidence Pack ist passwortgeschützt."
+
+msgid "The password is incorrect."
+msgstr "Das Passwort ist nicht korrekt."
+
+msgid "Password"
+msgstr "Passwort"
+
+msgid "Open"
+msgstr "Öffnen"
+
+msgid "Details"
+msgstr "Details"
+
+msgid "Representative reviews"
+msgstr "Repräsentative Reviews"
+
+msgid "Linked external feedback"
+msgstr "Verknüpftes externes Feedback"
+
+msgid "Full snapshot"
+msgstr "Vollständiger Snapshot"
+
+msgid "Valid until %{date}"
+msgstr "Gültig bis %{date}"
+
+msgid "Request too large."
+msgstr "Anfrage zu groß."
+
+msgid "Invalid or too large request."
+msgstr "Anfrage ungültig oder zu groß."
+
+msgid "Read-only Revadra evidence pack · Automated hypotheses and correlations are not established facts."
+msgstr "Schreibgeschütztes Revadra-Evidence-Pack · Automatisch erzeugte Hypothesen und Korrelationen sind keine gesicherten Fakten."

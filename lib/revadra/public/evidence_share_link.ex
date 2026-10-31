@@ -31,11 +31,9 @@ defmodule Revadra.Public.EvidenceShareLink do
       authorize_if always()
     end
 
-    policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
-    end
-
-    policy action_type([:create, :update, :destroy]) do
+    # Share links are created and revoked from the admin-only analyst/evidence page; resolving a public link runs
+    # as the system actor.
+    policy always() do
       authorize_if Revadra.Policies.Checks.TenantAdmin
     end
   end
