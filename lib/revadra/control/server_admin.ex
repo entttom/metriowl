@@ -20,6 +20,8 @@ defmodule Revadra.Control.ServerAdmin do
     update :update_security do
       description "Self-service password and two-factor changes of the signed-in server administrator."
       accept [:password_hash, :totp_secret_encrypted, :totp_enabled, :recovery_codes_json, :mfa_updated_at]
+      # The self-only policy is a filter check: evaluate it on the loaded record instead of inside the atomic UPDATE.
+      require_atomic? false
     end
 
     update :record_login do

@@ -39,11 +39,11 @@ defmodule Revadra.Auth.StepUp do
         false
 
       account ->
-        hash = window_hash(account, jti)
+        hash = window_hash(jti)
         now = DateTime.utc_now()
 
         Window
-        |> Ash.Query.filter(jti_hash == ^hash and elevated_until > ^now)
+        |> Ash.Query.filter(jti_hash == ^hash and account == ^account and elevated_until > ^now)
         |> Ash.exists?(@system)
     end
   rescue
@@ -198,10 +198,11 @@ defmodule Revadra.Auth.StepUp do
 
         Window
         |> Ash.Changeset.for_create(:create, %{
-          jti_hash: window_hash(account, jti),
+          jti_hash: window_hash(jti),
+          account: account,
           elevated_until: DateTime.add(now, @window_ms, :millisecond)
         })
-        |> Ash.create!(Keyword.merge(@system, upsert?: true, upsert_fields: [:elevated_until]))
+        |> Ash.create!(Keyword.merge(@system, upsert?: true, upsert_fields: [:account, :elevated_until]))
 
         :ok
     end
@@ -212,8 +213,8 @@ defmodule Revadra.Auth.StepUp do
       nil ->
         :ok
 
-      account ->
-        hash = window_hash(account, jti)
+      _account ->
+        hash = window_hash(jti)
 
         Window
         |> Ash.Query.filter(jti_hash == ^hash)
@@ -235,8 +236,8 @@ defmodule Revadra.Auth.StepUp do
   defp account(%Actor{kind: :server_admin, server_admin_id: a}) when is_binary(a), do: "server:#{a}"
   defp account(_), do: nil
 
-  # The account is part of the hashed key, so a window can only ever match the session it was opened for.
-  defp window_hash(account, jti), do: Revadra.Crypto.sha256_hex("revadra-step-up:#{account}\x1f#{jti}")
+  # Only the hashed jti is stored; the window is bound to the account it was opened for.
+  defp window_hash(jti), do: Revadra.Crypto.sha256_hex("revadra-step-up:" <> jti)
 
   # ------------------------------------------------------------------------------------------- rules
 

@@ -5,3 +5,918 @@ msgstr ""
 "Language: de\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Confirm sign-in"
+msgstr "Anmeldung bestätigen"
+
+msgid "Enter the code from your authenticator app or a recovery code."
+msgstr "Gib den Code aus deiner Authenticator-App oder einen Recovery-Code ein."
+
+msgid "Code"
+msgstr "Code"
+
+msgid "6-digit code from the app or one of your recovery codes."
+msgstr "6-stelliger Code aus der App oder einer deiner Recovery-Codes."
+
+msgid "Use a different sign-in"
+msgstr "Andere Anmeldung verwenden"
+
+msgid "API & webhooks"
+msgstr "API & Webhooks"
+
+msgid "New Revadra API token"
+msgstr "Neuer Revadra API-Token"
+
+msgid "New webhook secret"
+msgstr "Neues Webhook-Secret"
+
+msgid "Read reviews"
+msgstr "Reviews lesen"
+
+msgid "Read analytics"
+msgstr "Auswertungen lesen"
+
+msgid "Read incidents"
+msgstr "Vorfälle lesen"
+
+msgid "Write notes"
+msgstr "Notizen schreiben"
+
+msgid "Publish responses (admin tokens only)"
+msgstr "Antworten veröffentlichen (nur Admin-Tokens)"
+
+msgid "New review"
+msgstr "Neues Review"
+
+msgid "Rating changed"
+msgstr "Bewertung geändert"
+
+msgid "Incident created"
+msgstr "Neuer Vorfall"
+
+msgid "Known issue fixed"
+msgstr "Bekanntes Problem behoben"
+
+msgid "Feature request threshold reached"
+msgstr "Feature-Wunsch: Schwelle erreicht"
+
+msgid "Quality gate blocked"
+msgstr "Antwortprüfung blockiert"
+
+msgid "Editor"
+msgstr "Bearbeiter"
+
+msgid "Viewer"
+msgstr "Leser"
+
+msgid "Unknown app"
+msgstr "Unbekannte App"
+
+msgid "Active"
+msgstr "Aktiv"
+
+msgid "Disabled"
+msgstr "Deaktiviert"
+
+msgid "Connect automations: API tokens for queries, webhooks for events, channels for team chats."
+msgstr "Automatisierungen anbinden: API-Tokens für Abfragen, Webhooks für Ereignisse, Kanäle für Team-Chats."
+
+msgid "This value is shown in plain text only this once. Please copy it somewhere safe."
+msgstr "Dieser Wert wird nur jetzt im Klartext angezeigt. Bitte sicher kopieren."
+
+msgid "Done"
+msgstr "Fertig"
+
+msgid "Public API"
+msgstr "Öffentliche API"
+
+msgid "Personal API tokens for automations. A token never has more rights than its user."
+msgstr "Persönliche API-Tokens für Automatisierungen. Ein Token hat höchstens die Rechte seines Benutzers."
+
+msgid "1 active token"
+msgstr "1 aktiver Token"
+
+msgid "%{count} active tokens"
+msgstr "%{count} aktive Tokens"
+
+msgid "No tokens"
+msgstr "Keine Tokens"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "User"
+msgstr "Benutzer"
+
+msgid "Permissions"
+msgstr "Berechtigungen"
+
+msgid "Expires"
+msgstr "Gültig bis"
+
+msgid "Actions"
+msgstr "Aktionen"
+
+msgid "Expired"
+msgstr "Abgelaufen"
+
+msgid "No expiry"
+msgstr "Unbegrenzt"
+
+msgid "Last used"
+msgstr "Zuletzt verwendet"
+
+msgid "Revoke API token “%{name}”? Integrations using it will stop working."
+msgstr "API-Token „%{name}“ wirklich widerrufen? Integrationen mit diesem Token funktionieren danach nicht mehr."
+
+msgid "Revoke"
+msgstr "Widerrufen"
+
+msgid "Revoked"
+msgstr "Widerrufen"
+
+msgid "No API tokens yet"
+msgstr "Noch keine API-Tokens"
+
+msgid "With a token, scripts or n8n read reviews and analytics through the REST API."
+msgstr "Mit einem Token lesen Skripte oder n8n Reviews und Auswertungen über die REST-API."
+
+msgid "Create token"
+msgstr "Token erstellen"
+
+msgid "Please enter a name."
+msgstr "Bitte einen Namen eingeben."
+
+msgid "e.g. n8n export"
+msgstr "z. B. n8n-Export"
+
+msgid "The token acts with this user's rights."
+msgstr "Der Token handelt mit dessen Rechten."
+
+msgid "Valid until (end of day, UTC)"
+msgstr "Gültig bis (Tagesende, UTC)"
+
+msgid "optional"
+msgstr "optional"
+
+msgid "Blank = never expires."
+msgstr "Leer = unbegrenzt gültig."
+
+msgid "Create API token"
+msgstr "API-Token erstellen"
+
+msgid "The token is shown only once."
+msgstr "Der Token wird nur einmal angezeigt."
+
+msgid "Sends signed JSON events to external systems such as n8n, Zapier or your own services."
+msgstr "Sendet signierte JSON-Ereignisse an externe Systeme wie n8n, Zapier oder eigene Dienste."
+
+msgid "Error"
+msgstr "Fehler"
+
+msgid "1 webhook"
+msgstr "1 Webhook"
+
+msgid "%{count} webhooks"
+msgstr "%{count} Webhooks"
+
+msgid "Not configured"
+msgstr "Nicht eingerichtet"
+
+msgid "All apps"
+msgstr "Alle Apps"
+
+msgid "No events"
+msgstr "Keine Ereignisse"
+
+msgid "Last delivered"
+msgstr "Zuletzt zugestellt"
+
+msgid "Show last webhook error"
+msgstr "Letzten Webhook-Fehler anzeigen"
+
+msgid "Delete webhook “%{name}”?"
+msgstr "Webhook „%{name}“ wirklich löschen?"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "No webhooks yet"
+msgstr "Noch keine Webhooks"
+
+msgid "Webhooks report new reviews, incidents or blocked responses to other systems right away."
+msgstr "Webhooks melden neue Reviews, Vorfälle oder blockierte Antworten sofort an andere Systeme."
+
+msgid "Add webhook"
+msgstr "Webhook hinzufügen"
+
+msgid "Please enter a full https URL."
+msgstr "Bitte eine vollständige https-URL eingeben."
+
+msgid "Events"
+msgstr "Ereignisse"
+
+msgid "The signing secret is shown once after creation."
+msgstr "Das Signatur-Secret wird nach dem Anlegen einmalig angezeigt."
+
+msgid "Slack & Teams"
+msgstr "Slack & Teams"
+
+msgid "Team channels for review notifications and actions right in chat."
+msgstr "Team-Kanäle für Review-Benachrichtigungen und Aktionen direkt im Chat."
+
+msgid "1 channel"
+msgstr "1 Kanal"
+
+msgid "%{count} channels"
+msgstr "%{count} Kanäle"
+
+msgid "1 user mapping"
+msgstr "1 Benutzerzuordnung"
+
+msgid "%{count} user mappings"
+msgstr "%{count} Benutzerzuordnungen"
+
+msgid "External user ID"
+msgstr "Externe Benutzer-ID"
+
+msgid "External user ID (e.g. U012AB3CD)"
+msgstr "Externe Benutzer-ID (z. B. U012AB3CD)"
+
+msgid "Revadra user"
+msgstr "Revadra-Benutzer"
+
+msgid "Map user"
+msgstr "Benutzer zuordnen"
+
+msgid "Delete channel “%{name}”?"
+msgstr "Kanal „%{name}“ wirklich löschen?"
+
+msgid "No channels yet"
+msgstr "Noch keine Kanäle"
+
+msgid "A channel posts new reviews to Slack or Teams with buttons for AI draft, assign, support and approval."
+msgstr "Ein Kanal postet neue Reviews mit Schaltflächen für KI-Entwurf, Zuweisen, Support und Freigabe in Slack oder Teams."
+
+msgid "Review for the test message"
+msgstr "Review für den Testversand"
+
+msgid "Untitled"
+msgstr "Ohne Titel"
+
+msgid "Send test review"
+msgstr "Test-Review senden"
+
+msgid "Add channel"
+msgstr "Kanal hinzufügen"
+
+msgid "Service"
+msgstr "Dienst"
+
+msgid "Webhook URL"
+msgstr "Webhook-URL"
+
+msgid "Slack signing secret"
+msgstr "Slack Signing Secret"
+
+msgid "for buttons in Slack"
+msgstr "für Schaltflächen in Slack"
+
+msgid "Save channel"
+msgstr "Kanal speichern"
+
+msgid "Security"
+msgstr "Sicherheit"
+
+msgid "Server administration"
+msgstr "Server-Administration"
+
+msgid "Two-factor authentication, passkeys and recovery kit for the server administrator account."
+msgstr "Zwei-Faktor-Authentifizierung, Passkeys und Recovery-Kit für das Server-Administratorkonto."
+
+msgid "Server recovery kit"
+msgstr "Server-Recovery-Kit"
+
+msgid "Contains the control data and keys needed to restore the server, encrypted with your passphrase. Tenant data is not included."
+msgstr "Enthält die Steuerdaten und Schlüssel für eine Server-Wiederherstellung, verschlüsselt mit deiner Passphrase. Mandantendaten sind nicht enthalten."
+
+msgid "Store securely"
+msgstr "Sicher aufbewahren"
+
+msgid "Keep the recovery kit and passphrase separately. A full restore additionally needs the tenant backups."
+msgstr "Bewahre Recovery-Kit und Passphrase getrennt auf. Für eine vollständige Wiederherstellung brauchst du zusätzlich die Mandanten-Backups."
+
+msgid "Recovery passphrase"
+msgstr "Recovery-Passphrase"
+
+msgid "At least 16 characters. Needed for decryption – cannot be recovered."
+msgstr "Mindestens 16 Zeichen. Wird zum Entschlüsseln benötigt – nicht wiederherstellbar."
+
+msgid "At least %{count} characters."
+msgstr "Mindestens %{count} Zeichen."
+
+msgid "Confirm with password or 2FA code"
+msgstr "Bestätigen mit Passwort oder 2FA-Code"
+
+msgid "Current password"
+msgstr "Aktuelles Passwort"
+
+msgid "… or 2FA/recovery code"
+msgstr "… oder 2FA-/Recovery-Code"
+
+msgid "Downloads as an encrypted file."
+msgstr "Download als verschlüsselte Datei."
+
+msgid "Download recovery kit"
+msgstr "Recovery-Kit herunterladen"
+
+msgid "Sign in as server administrator"
+msgstr "Server-Administrator anmelden"
+
+msgid "This area is reserved for administration of the Revadra installation."
+msgstr "Dieser Bereich ist ausschließlich für die Administration der Revadra-Installation bestimmt."
+
+msgid "Email address"
+msgstr "E-Mail-Adresse"
+
+msgid "Password"
+msgstr "Passwort"
+
+msgid "Open server administration"
+msgstr "Server-Administration öffnen"
+
+msgid "or"
+msgstr "oder"
+
+msgid "Sign in with passkey"
+msgstr "Mit Passkey anmelden"
+
+msgid "Back to user sign-in"
+msgstr "Zur Benutzeranmeldung"
+
+msgid "Your account's password, signed-in devices, two-factor authentication and passkeys."
+msgstr "Passwort, angemeldete Geräte, Zwei-Faktor-Authentifizierung und Passkeys deines Kontos."
+
+msgid "Users & access"
+msgstr "Benutzer & Zugriffe"
+
+msgid "Manage everything, incl. users & integrations"
+msgstr "Alles verwalten, inkl. Benutzer & Integrationen"
+
+msgid "Access to all apps"
+msgstr "Zugriff auf alle Apps"
+
+msgid "Manage users, integrations and settings"
+msgstr "Benutzer, Integrationen und Einstellungen verwalten"
+
+msgid "Approve and publish responses"
+msgstr "Antworten freigeben und veröffentlichen"
+
+msgid "Work on and answer reviews"
+msgstr "Reviews bearbeiten und beantworten"
+
+msgid "Only assigned apps"
+msgstr "Nur freigegebene Apps"
+
+msgid "Write drafts, notes, labels"
+msgstr "Entwürfe schreiben, Notizen, Labels"
+
+msgid "Publish responses (may require admin approval)"
+msgstr "Antworten veröffentlichen (ggf. nach Admin-Freigabe)"
+
+msgid "Read-only"
+msgstr "Nur lesen"
+
+msgid "View reviews and analytics"
+msgstr "Reviews und Auswertungen ansehen"
+
+msgid "No changes or responses"
+msgstr "Keine Änderungen oder Antworten"
+
+msgid "No apps"
+msgstr "Keine Apps"
+
+msgid "1 app"
+msgstr "1 App"
+
+msgid "%{count} apps"
+msgstr "%{count} Apps"
+
+msgid "App access"
+msgstr "App-Zugriff"
+
+msgid "Admins always have access to all apps – nothing to select here."
+msgstr "Admins haben immer Zugriff auf alle Apps – hier ist nichts auszuwählen."
+
+msgid "Includes apps added later. Otherwise pick individual apps below."
+msgstr "Gilt auch für künftig hinzugefügte Apps. Sonst unten einzelne Apps auswählen."
+
+msgid "Individual apps"
+msgstr "Einzelne Apps"
+
+msgid "Individual apps (%{count})"
+msgstr "Einzelne Apps (%{count})"
+
+msgid "No apps synced yet."
+msgstr "Noch keine Apps synchronisiert."
+
+msgid "Control who uses Revadra, which role they have and which apps they can access."
+msgstr "Lege fest, wer Revadra nutzt, welche Rolle jemand hat und auf welche Apps er zugreifen darf."
+
+msgid "Add user"
+msgstr "Benutzer hinzufügen"
+
+msgid "What can each role do?"
+msgstr "Was dürfen die Rollen?"
+
+msgid "Every user has exactly one role. Editors and viewers only see the apps assigned to them."
+msgstr "Jeder Benutzer hat genau eine Rolle. Bearbeiter und Leser sehen nur die Apps, die ihnen zugewiesen sind."
+
+msgid "%{count} active admins"
+msgstr "%{count} aktive Admins"
+
+msgid "Users"
+msgstr "Benutzer"
+
+msgid "Expand a user to edit them."
+msgstr "Zum Bearbeiten einen Benutzer aufklappen."
+
+msgid "1 user"
+msgstr "1 Benutzer"
+
+msgid "%{count} users"
+msgstr "%{count} Benutzer"
+
+msgid "You"
+msgstr "Du"
+
+msgid "No email address"
+msgstr "Keine E-Mail-Adresse"
+
+msgid "Last sign-in"
+msgstr "Zuletzt angemeldet"
+
+msgid "Never signed in"
+msgstr "Noch nie angemeldet"
+
+msgid "Display name"
+msgstr "Anzeigename"
+
+msgid "Email address (sign-in)"
+msgstr "E-Mail-Adresse (Anmeldung)"
+
+msgid "Changes apply to sign-in immediately. Must be unique on this server."
+msgstr "Änderungen gelten sofort für die Anmeldung. Serverweit eindeutig."
+
+msgid "Please enter a valid email address."
+msgstr "Bitte eine gültige E-Mail-Adresse eingeben."
+
+msgid "Role"
+msgstr "Rolle"
+
+msgid "Set new password"
+msgstr "Neues Passwort setzen"
+
+msgid "Only fill in to reset the password. At least 10 characters."
+msgstr "Nur ausfüllen, um das Passwort zurückzusetzen. Mindestens 10 Zeichen."
+
+msgid "Account enabled"
+msgstr "Konto aktiv"
+
+msgid "The last active admin cannot be disabled or demoted."
+msgstr "Der letzte aktive Admin kann nicht deaktiviert oder herabgestuft werden."
+
+msgid "Disabled users can no longer sign in."
+msgstr "Deaktivierte Benutzer können sich nicht mehr anmelden."
+
+msgid "Only needed when changing the role, email address or password. Then valid for 10 minutes in this session."
+msgstr "Nur nötig, wenn du Rolle, E-Mail-Adresse oder Passwort änderst. Gilt danach 10 Minuten für diese Sitzung."
+
+msgid "Save changes"
+msgstr "Änderungen speichern"
+
+msgid "Telegram user ID"
+msgstr "Telegram User-ID"
+
+msgid "For personal Telegram notifications and bot actions. The bot shows the ID via /chatid."
+msgstr "Für persönliche Telegram-Benachrichtigungen und Aktionen im Bot. Der Bot zeigt die ID über /chatid an."
+
+msgid "Digits only."
+msgstr "Nur Ziffern."
+
+msgid "Save Telegram ID"
+msgstr "Telegram-ID speichern"
+
+msgid "Remove the Telegram link for “%{name}”?"
+msgstr "Telegram-Verknüpfung für „%{name}“ wirklich entfernen?"
+
+msgid "Remove Telegram link"
+msgstr "Telegram-Verknüpfung entfernen"
+
+msgid "No users yet"
+msgstr "Noch keine Benutzer"
+
+msgid "Create the first user below."
+msgstr "Lege unten den ersten Benutzer an."
+
+msgid "Revadra does not send invitation emails. Set an initial password and share it through a secure channel; the person then signs in with their email address."
+msgstr "Revadra verschickt keine Einladungs-E-Mails. Lege ein Startpasswort fest und teile es der Person über einen sicheren Kanal mit; sie meldet sich danach mit ihrer E-Mail-Adresse an."
+
+msgid "Jane Doe"
+msgstr "Erika Musterfrau"
+
+msgid "Can only be used once on this server."
+msgstr "Kann auf diesem Server nur einmal verwendet werden."
+
+msgid "Initial password"
+msgstr "Startpasswort"
+
+msgid "At least 10 characters."
+msgstr "Mindestens 10 Zeichen."
+
+msgid "Only needed when creating an admin. Then valid for 10 minutes in this session."
+msgstr "Nur nötig, wenn du einen Admin anlegst. Gilt danach 10 Minuten für diese Sitzung."
+
+msgid "The user can sign in immediately."
+msgstr "Der Benutzer kann sich sofort anmelden."
+
+msgid "Create user"
+msgstr "Benutzer anlegen"
+
+msgid "Activity log"
+msgstr "Aktivitätsprotokoll"
+
+msgid "Reviews"
+msgstr "Reviews"
+
+msgid "Analysis & feedback"
+msgstr "Analyse & Feedback"
+
+msgid "Accounts & sign-in"
+msgstr "Konten & Anmeldung"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "System"
+msgstr "System"
+
+msgid "The latest 500 recorded actions in this workspace."
+msgstr "Die letzten 500 protokollierten Aktionen in diesem Workspace."
+
+msgid "Filter by area"
+msgstr "Nach Bereich filtern"
+
+msgid "All"
+msgstr "Alle"
+
+msgid "Time"
+msgstr "Zeit"
+
+msgid "Action"
+msgstr "Aktion"
+
+msgid "Actor"
+msgstr "Ausgelöst von"
+
+msgid "Related item"
+msgstr "Bezug"
+
+msgid "No activity yet"
+msgstr "Noch keine Aktivitäten"
+
+msgid "Recorded actions will appear here automatically."
+msgstr "Protokollierte Aktionen erscheinen hier automatisch."
+
+msgid "Incomplete"
+msgstr "Unvollständig"
+
+msgid "Not active"
+msgstr "Nicht aktiv"
+
+msgid "Sign-in through an OpenID Connect provider such as Microsoft Entra ID, Google Workspace, Okta or Keycloak."
+msgstr "Anmeldung über einen OpenID-Connect-Anbieter wie Microsoft Entra ID, Google Workspace, Okta oder Keycloak."
+
+msgid "Connect provider"
+msgstr "Anbieter verbinden"
+
+msgid "Register the redirect URI with the provider, then copy the issuer, client ID and secret here."
+msgstr "Trage die Redirect-URI beim Anbieter ein und übernimm Issuer, Client ID und Secret."
+
+msgid "Redirect URI for the provider"
+msgstr "Redirect-URI für den Anbieter"
+
+msgid "Register this in the provider's app registration."
+msgstr "In der App-Registrierung beim Anbieter eintragen."
+
+msgid "Remove stored secret"
+msgstr "Gespeichertes Secret entfernen"
+
+msgid "Space-separated."
+msgstr "Leerzeichengetrennt."
+
+msgid "Who may sign in"
+msgstr "Wer sich anmelden darf"
+
+msgid "Limit SSO to your domains and decide how new people are created."
+msgstr "Begrenze SSO auf eure Domains und lege fest, wie neue Personen angelegt werden."
+
+msgid "Allowed email domains"
+msgstr "Erlaubte E-Mail-Domains"
+
+msgid "Comma-separated. Blank = any domain."
+msgstr "Kommagetrennt. Leer = alle Domains."
+
+msgid "Automatically create users on first sign-in"
+msgstr "Benutzer bei der ersten Anmeldung automatisch anlegen"
+
+msgid "Otherwise only users that already exist under Users & access can sign in."
+msgstr "Sonst können sich nur Benutzer anmelden, die unter Benutzer & Zugriffe bereits existieren."
+
+msgid "Role for new SSO users"
+msgstr "Rolle für neue SSO-Benutzer"
+
+msgid "Viewer is the safe default; roles can be changed per user afterwards."
+msgstr "Leser ist die sichere Voreinstellung; Rollen lassen sich danach je Benutzer ändern."
+
+msgid "Enable & save"
+msgstr "Aktivieren & speichern"
+
+msgid "SSO changes decide who can sign in – that's why a fresh confirmation is required."
+msgstr "Änderungen an SSO legen fest, wer sich anmelden kann – deshalb ist eine erneute Bestätigung nötig."
+
+msgid "Enable SSO sign-in"
+msgstr "SSO-Anmeldung aktivieren"
+
+msgid "Sign-in with email and password stays available as well."
+msgstr "Die Anmeldung mit E-Mail und Passwort bleibt zusätzlich möglich."
+
+msgid "Save SSO"
+msgstr "SSO speichern"
+
+msgid "Sign in"
+msgstr "Anmelden"
+
+msgid "Review workspace"
+msgstr "Review-Arbeitsbereich"
+
+msgid "Reviews, approvals and feedback in one place."
+msgstr "Reviews, Freigaben und Feedback an einem Ort."
+
+msgid "Prioritize incoming reviews, coordinate responses with your team and keep pending work visible."
+msgstr "Priorisiere eingehende Reviews, stimme Antworten im Team ab und behalte offene Arbeit im Blick."
+
+msgid "Revadra workflow"
+msgstr "Revadra Arbeitsablauf"
+
+msgid "Prioritize"
+msgstr "Priorisieren"
+
+msgid "Spot new reviews and SLA risks"
+msgstr "Neue Reviews und SLA-Risiken erkennen"
+
+msgid "Collaborate"
+msgstr "Abstimmen"
+
+msgid "Work on drafts and approvals together"
+msgstr "Entwürfe und Freigaben gemeinsam bearbeiten"
+
+msgid "Respond"
+msgstr "Antworten"
+
+msgid "Manage published responses transparently"
+msgstr "Veröffentlichungen nachvollziehbar verwalten"
+
+msgid "Sign in with your email address. Revadra finds your workspace automatically."
+msgstr "Melde dich mit deiner E-Mail-Adresse an. Revadra findet deinen Arbeitsbereich automatisch."
+
+msgid "Forgot your password? An administrator of your workspace can reset it."
+msgstr "Passwort vergessen? Ein Administrator deines Arbeitsbereichs kann es zurücksetzen."
+
+msgid "Sign in with single sign-on (SSO)"
+msgstr "Mit Single Sign-On (SSO) anmelden"
+
+msgid "For workspaces with an identity provider configured. You will be redirected to your provider."
+msgstr "Für Arbeitsbereiche mit eingerichtetem Identitätsanbieter. Du wirst zu deinem Anbieter weitergeleitet."
+
+msgid "Work email address"
+msgstr "Geschäftliche E-Mail-Adresse"
+
+msgid "Sign in with SSO"
+msgstr "Mit SSO anmelden"
+
+msgid "Back to server sign-in"
+msgstr "Zurück zur Server-Anmeldung"
+
+msgid "Change password"
+msgstr "Passwort ändern"
+
+msgid "After the change, all other sessions are signed out. This session stays signed in."
+msgstr "Nach der Änderung werden alle anderen Sitzungen abgemeldet. Diese Sitzung bleibt angemeldet."
+
+msgid "Please enter your current password."
+msgstr "Bitte dein aktuelles Passwort eingeben."
+
+msgid "New password"
+msgstr "Neues Passwort"
+
+msgid "Repeat new password"
+msgstr "Neues Passwort wiederholen"
+
+msgid "Sessions"
+msgstr "Sitzungen"
+
+msgid "End sign-ins on other devices, e.g. after losing a laptop or signing in on someone else's computer."
+msgstr "Beende Anmeldungen auf anderen Geräten, z. B. nach einem verlorenen Laptop oder einem Login auf einem fremden Rechner."
+
+msgid "Signing out takes effect immediately on the server; copied session cookies become invalid."
+msgstr "Eine Abmeldung wirkt sofort serverseitig; kopierte Sitzungs-Cookies werden ungültig."
+
+msgid "Really sign out on all devices, including this one?"
+msgstr "Wirklich auf allen Geräten abmelden, auch hier?"
+
+msgid "Sign out everywhere"
+msgstr "Überall abmelden"
+
+msgid "End all other sessions? This session stays signed in."
+msgstr "Alle anderen Sitzungen beenden? Diese Sitzung bleibt angemeldet."
+
+msgid "Sign out all other devices"
+msgstr "Alle anderen Geräte abmelden"
+
+msgid "Two-factor authentication"
+msgstr "Zwei-Faktor-Authentifizierung"
+
+msgid "Strongly recommended for the server administrator account."
+msgstr "Für das Server-Administratorkonto dringend empfohlen."
+
+msgid "Sign-in additionally asks for a code from an authenticator app."
+msgstr "Bei der Anmeldung wird zusätzlich ein Code aus einer Authenticator-App abgefragt."
+
+msgid "Enabled"
+msgstr "Aktiv"
+
+msgid "Setup in progress"
+msgstr "Einrichtung läuft"
+
+msgid "Not enabled"
+msgstr "Nicht aktiv"
+
+msgid "To confirm it's you."
+msgstr "Zur Bestätigung, dass du es bist."
+
+msgid "Please enter your password."
+msgstr "Bitte dein Passwort eingeben."
+
+msgid "Set up 2FA"
+msgstr "2FA einrichten"
+
+msgid "Connect your authenticator app"
+msgstr "Authenticator-App verbinden"
+
+msgid "Add a new account in your authenticator app with this key:"
+msgstr "Füge in deiner Authenticator-App ein neues Konto mit diesem Schlüssel hinzu:"
+
+msgid "Add a new account in your app (e.g. 1Password, Authy, Google Authenticator) and enter this key:"
+msgstr "Füge in deiner App (z. B. 1Password, Authy, Google Authenticator) ein neues Konto hinzu und gib diesen Schlüssel ein:"
+
+msgid "Show setup URI"
+msgstr "Einrichtungs-URI anzeigen"
+
+msgid "Store recovery codes safely"
+msgstr "Recovery-Codes sicher speichern"
+
+msgid "Each code works exactly once. They are only shown now."
+msgstr "Jeder Code funktioniert genau einmal. Sie werden nur jetzt angezeigt."
+
+msgid "Each code works exactly once if you lose access to the app. They are only shown now."
+msgstr "Jeder Code funktioniert genau einmal, falls du keinen Zugriff auf die App hast. Sie werden nur jetzt angezeigt."
+
+msgid "Confirm code"
+msgstr "Code bestätigen"
+
+msgid "6-digit code from the app"
+msgstr "6-stelliger Code aus der App"
+
+msgid "Please enter the 6-digit code."
+msgstr "Bitte den 6-stelligen Code eingeben."
+
+msgid "Activate"
+msgstr "Aktivieren"
+
+msgid "To disable, confirm with your password. Afterwards your password alone is enough to sign in."
+msgstr "Zum Deaktivieren bestätige mit deinem Passwort. Danach reicht wieder das Passwort zur Anmeldung."
+
+msgid "Really disable two-factor authentication?"
+msgstr "Zwei-Faktor-Authentifizierung wirklich deaktivieren?"
+
+msgid "Disable 2FA"
+msgstr "2FA deaktivieren"
+
+msgid "Really disable two-factor authentication for the server administrator?"
+msgstr "Zwei-Faktor-Authentifizierung für den Server-Administrator wirklich deaktivieren?"
+
+msgid "Sign in as server administrator with a passkey."
+msgstr "Melde dich als Server-Administrator mit einem Passkey an."
+
+msgid "Sign in with Touch ID, Face ID, Windows Hello or a security key."
+msgstr "Melde dich mit Touch ID, Face ID, Windows Hello oder einem Sicherheitsschlüssel an."
+
+msgid "1 passkey"
+msgstr "1 Passkey"
+
+msgid "%{count} passkeys"
+msgstr "%{count} Passkeys"
+
+msgid "Added"
+msgstr "Hinzugefügt"
+
+msgid "Never used"
+msgstr "Noch nie verwendet"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "Confirm with your password or a 2FA/recovery code."
+msgstr "Bestätige mit deinem Passwort oder einem 2FA-/Recovery-Code."
+
+msgid "Remove this server passkey?"
+msgstr "Diesen Server-Passkey wirklich entfernen?"
+
+msgid "Remove this passkey?"
+msgstr "Diesen Passkey wirklich entfernen?"
+
+msgid "Remove passkey"
+msgstr "Passkey entfernen"
+
+msgid "No passkey yet"
+msgstr "Noch kein Passkey"
+
+msgid "Add your first passkey below."
+msgstr "Füge unten deinen ersten Passkey hinzu."
+
+msgid "Add passkey"
+msgstr "Passkey hinzufügen"
+
+msgid "Server passkey"
+msgstr "Server-Passkey"
+
+msgid "Then valid for 10 minutes in this session."
+msgstr "Gilt danach 10 Minuten für diese Sitzung."
+
+msgid "Confirm with your password or 2FA code"
+msgstr "Bestätige mit deinem Passwort oder 2FA-Code"
+
+msgid "… or 2FA code"
+msgstr "… oder 2FA-Code"
+
+msgid "Please enter the server admin email address."
+msgstr "Bitte die E-Mail-Adresse des Server-Admins eingeben."
+
+msgid "Email address is required."
+msgstr "E-Mail-Adresse ist erforderlich."
+
+msgid "This browser does not support passkeys."
+msgstr "Dieser Browser unterstützt keine Passkeys."
+
+msgid "Passkey sign-in is unavailable right now."
+msgstr "Die Passkey-Anmeldung ist gerade nicht verfügbar."
+
+msgid "Passkey sign-in is unavailable."
+msgstr "Passkey-Anmeldung ist nicht verfügbar."
+
+msgid "Passkey sign-in failed."
+msgstr "Passkey-Anmeldung fehlgeschlagen."
+
+msgid "Sign-in was cancelled or timed out."
+msgstr "Anmeldung abgebrochen oder Zeit überschritten."
+
+msgid "Checking passkey …"
+msgstr "Passkey wird geprüft …"
+
+msgid "Continue with passkey"
+msgstr "Mit Passkey fortfahren"
+
+msgid "Please confirm with your password or a 2FA/recovery code."
+msgstr "Bitte zur Bestätigung dein Passwort oder einen 2FA-/Recovery-Code eingeben."
+
+msgid "Could not create passkey options."
+msgstr "Passkey-Optionen konnten nicht erstellt werden."
+
+msgid "The passkey could not be verified."
+msgstr "Passkey konnte nicht verifiziert werden."
+
+msgid "The request was cancelled or timed out."
+msgstr "Vorgang abgebrochen oder Zeit überschritten."
+
+msgid "Passkey added."
+msgstr "Passkey wurde hinzugefügt."
+
+msgid "Setting up passkey …"
+msgstr "Passkey wird eingerichtet …"
+
+msgid "e.g. MacBook Touch ID"
+msgstr "z. B. MacBook Touch ID"
+
+msgid "Passkey not added"
+msgstr "Passkey nicht hinzugefügt"

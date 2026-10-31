@@ -129,7 +129,7 @@ defmodule Revadra.Auth.Session do
   def verify(_), do: :error
 
   defp fresh?(%{"exp" => exp, "jti" => jti, "iat" => iat})
-       when is_integer(exp) and is_binary(jti) and byte_size(jti) <= 64 and is_integer(iat),
+       when is_integer(exp) and is_binary(jti) and jti != "" and byte_size(jti) <= 64 and is_integer(iat),
        do: exp > System.system_time(:second)
 
   defp fresh?(_), do: false

@@ -60,7 +60,7 @@ defmodule Revadra.Auth.Users do
       end
 
       result =
-        Revadra.Repo.transaction(fn ->
+        transaction(fn ->
           opts = Tenancy.opts(actor)
 
           User
@@ -156,7 +156,7 @@ defmodule Revadra.Auth.Users do
         |> then(&if(password_hash, do: Map.put(&1, :password_hash, password_hash), else: &1))
 
       result =
-        Revadra.Repo.transaction(fn ->
+        transaction(fn ->
           target |> Ash.Changeset.for_update(:update_account, attrs) |> Ash.update!(opts)
 
           UserAppAccess
@@ -360,6 +360,17 @@ defmodule Revadra.Auth.Users do
         "Die Datenbankoperation ist fehlgeschlagen.",
         "The database operation failed."
       )
+
+  # Runs the writes in one transaction; a raised error (e.g. a forbidden write) rolls back and becomes `{:error, _}`.
+  defp transaction(fun) do
+    Revadra.Repo.transaction(fn ->
+      try do
+        fun.()
+      rescue
+        error -> Revadra.Repo.rollback(error)
+      end
+    end)
+  end
 
   defp create_access!(opts, user_id, app_id) do
     UserAppAccess
