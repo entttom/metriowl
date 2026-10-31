@@ -46,10 +46,17 @@ defmodule Revadra.Intelligence.FeedbackItem do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      forbid_unless Revadra.Policies.Checks.TenantMember
+      authorize_if {Revadra.Intelligence.Checks.AppAccess, allow_nil: false}
     end
 
-    policy action_type([:create, :update, :destroy]) do
+    policy action_type([:create, :update]) do
+      authorize_if Revadra.Policies.Checks.TenantAdmin
+      forbid_unless Revadra.Policies.Checks.TenantEditor
+      authorize_if {Revadra.Intelligence.Checks.ChangesetApp, attribute: :app_id}
+    end
+
+    policy action_type([:destroy]) do
       authorize_if Revadra.Policies.Checks.TenantAdmin
     end
   end

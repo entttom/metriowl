@@ -524,69 +524,130 @@ hatten in der TS-App keine Tests; die Fälle in `budget_test.exs`/`privacy_test.
 
 <!-- section:Intelligence – nur der zuständige Bereich bearbeitet diesen Abschnitt -->
 
+Testdateien (Kürzel): **RT** `test/revadra/intelligence/regression_test.exs` (Port der Intelligence-Fälle aus
+`review-regression-test.ts`), **PI** `test/revadra/intelligence/product_intelligence_test.exs`, **AT**
+`test/revadra/intelligence/automation_test.exs`, **PT** `test/revadra/intelligence/policies_test.exs`, **IL**
+`test/revadra_web/intelligence/intelligence_live_test.exs`, **AL** `test/revadra_web/intelligence/automation_live_test.exs`,
+**FL** `test/revadra_web/intelligence/feedback_live_test.exs`, **LB** `test/revadra_web/intelligence/audit_labels_test.exs`.
+
 | Art | TS-Quelle | Elixir-Ziel | Status | Tests |
 |---|---|---|---|---|
-| lib | src/lib/abuse-detection.ts | Revadra.Intelligence.AbuseDetection | ⬜ |  |
-| table | abuse_signals | Revadra.Intelligence.AbuseSignal | 🟡 |  |
-| page | src/app/intelligence/advanced/page.tsx | redirect (TAB_TARGETS map) | ⬜ |  |
-| page | src/app/intelligence/automation/page.tsx | RevadraWeb.IntelligenceLive.Automation | ⬜ |  |
-| page | src/app/intelligence/incidents/[id]/page.tsx | RevadraWeb.IntelligenceLive.IncidentShow | ⬜ |  |
-| page | src/app/intelligence/page.tsx | RevadraWeb.IntelligenceLive.Index | ⬜ |  |
-| page | src/app/operations/page.tsx | redirect → /intelligence?tab=status | ⬜ |  |
-| page | src/app/platform/page.tsx | redirect → /settings | ⬜ |  |
-| page | src/app/feedback/page.tsx | RevadraWeb.FeedbackLive.Index | ⬜ |  |
-| route | src/app/api/intelligence/advanced/route.ts | events in IntelligenceLive.* / FeedbackLive | ⬜ |  |
-| route | src/app/api/intelligence/automation/route.ts | IntelligenceLive.Automation / FeedbackLive events | ⬜ |  |
-| route | src/app/api/intelligence/route.ts | IntelligenceLive.Index / IncidentShow events | ⬜ |  |
-| route | src/app/api/operations/route.ts | brand_* in AiSettings; backup/telemetry/status/issue → Server | ⬜ |  |
-| route | src/app/api/platform/route.ts | privacy_save/ai_price_save/style_decide in AiSettings; insights_run in Analytics; rest (Google, OIDC, tokens, webhooks, support, approvals) → Server/Auth/Notifications pages | ⬜ |  |
-| route | src/app/api/feedback/route.ts | FeedbackLive.Index events | ⬜ |  |
-| lib | src/lib/analytics.ts | Revadra.Intelligence.Analytics | ⬜ |  |
-| lib | src/lib/intel-i18n.ts | RevadraWeb.IntelI18n | ⬜ |  |
-| lib | src/lib/product-intelligence.ts | Revadra.Intelligence.ProductIntelligence | ⬜ |  |
-| lib | src/lib/severity-triage.ts | Revadra.Intelligence.SeveritySla | ⬜ |  |
-| lib | src/lib/text-stopwords.ts | Revadra.Intelligence.Stopwords | ⬜ |  |
-| lib | src/lib/voc-management.ts | Revadra.Intelligence.VocManagement | ⬜ |  |
-| lib | src/lib/feedback-automation.ts | (barrel) | ⬜ |  |
-| lib | src/lib/feedback-hub.ts | Revadra.Intelligence.FeedbackHub | ⬜ |  |
-| lib | src/lib/feedback/feature-requests.ts | Revadra.Intelligence.FeatureRequests | ⬜ |  |
-| lib | src/lib/feedback/followups.ts | Revadra.Intelligence.Followups | ⬜ |  |
-| lib | src/lib/feedback/rating-uplift.ts | Revadra.Intelligence.RatingUplift | ⬜ |  |
-| lib | src/lib/feedback/triage.ts | Revadra.Intelligence.Triage | ⬜ |  |
-| table | known_issues | Revadra.Intelligence.KnownIssue | 🟡 |  |
-| table | incidents | Revadra.Intelligence.Incident | 🟡 |  |
-| table | incident_reviews | Revadra.Intelligence.IncidentReview | 🟡 |  |
-| table | triage_rules | Revadra.Intelligence.TriageRule | 🟡 |  |
-| table | triage_rule_applications | Revadra.Intelligence.TriageRuleApplication | 🟡 |  |
-| table | review_triage_state | Revadra.Intelligence.ReviewTriageState | 🟡 |  |
-| table | feature_requests | Revadra.Intelligence.FeatureRequest | 🟡 |  |
-| table | feature_request_reviews | Revadra.Intelligence.FeatureRequestReview | 🟡 |  |
-| table | known_issue_reviews | Revadra.Intelligence.KnownIssueReview | 🟡 |  |
-| table | followup_campaigns | Revadra.Intelligence.FollowupCampaign | 🟡 |  |
-| table | followup_campaign_reviews | Revadra.Intelligence.FollowupCampaignReview | 🟡 |  |
-| table | release_watchlists | Revadra.Intelligence.ReleaseWatchlist | 🟡 |  |
-| table | outage_modes | Revadra.Intelligence.OutageMode | 🟡 |  |
-| table | competitor_apps | Revadra.Intelligence.CompetitorApp | 🟡 |  |
-| table | competitor_reviews | Revadra.Intelligence.CompetitorReview | 🟡 |  |
-| table | feature_roadmap_links | Revadra.Intelligence.FeatureRoadmapLink | 🟡 |  |
-| table | evidence_packs | Revadra.Intelligence.EvidencePack | 🟡 |  |
-| table | product_decisions | Revadra.Intelligence.ProductDecision | 🟡 |  |
-| table | known_issue_app_links | Revadra.Intelligence.KnownIssueAppLink | 🟡 |  |
-| table | feedback_sources | Revadra.Intelligence.FeedbackSource | 🟡 |  |
-| table | feedback_items | Revadra.Intelligence.FeedbackItem | 🟡 |  |
-| table | feedback_links | Revadra.Intelligence.FeedbackLink | 🟡 |  |
-| table | policy_guardrails | Revadra.Intelligence.PolicyGuardrail | 🟡 |  |
-| table | app_metadata_expectations | Revadra.Intelligence.AppMetadataExpectation | 🟡 |  |
-| component | src/components/intelligence/IncidentsTab.tsx | IntelligenceComponents.incidents_tab/1 | ⬜ |  |
-| component | src/components/intelligence/ReleasesTab.tsx | IntelligenceComponents.releases_tab/1 | ⬜ |  |
-| component | src/components/intelligence/SignalsTab.tsx | IntelligenceComponents.signals_tab/1 | ⬜ |  |
-| component | src/components/intelligence/StatusTab.tsx | IntelligenceComponents.status_tab/1 | ⬜ |  |
-| component | src/components/intelligence/shared.tsx | IntelligenceComponents.decision_form/1 | ⬜ |  |
-| component | src/components/insights/event-labels.ts | RevadraWeb.AuditLabels | ⬜ |  |
-| component | src/components/automation/DetectionSections.tsx | AutomationComponents.detection/1 | ⬜ |  |
-| component | src/components/automation/ApprovalRules.tsx | AutomationComponents.approval_rules/1 | ⬜ |  |
-| component | src/components/feedback/FeatureRequests.tsx | FeedbackComponents.feature_requests/1 | ⬜ |  |
-| component | src/components/feedback/FeedbackInbox.tsx | FeedbackComponents.inbox/1 | ⬜ |  |
+| lib | src/lib/abuse-detection.ts | Revadra.Intelligence.AbuseDetection | ✅ | RT (dismissed signal), IL |
+| table | abuse_signals | Revadra.Intelligence.AbuseSignal | ✅ | RT, IL |
+| page | src/app/intelligence/advanced/page.tsx | RevadraWeb.IntelligenceRedirectController.advanced (TAB_TARGETS, Referer) | ✅ | IL (legacy redirects) |
+| page | src/app/intelligence/automation/page.tsx | RevadraWeb.IntelligenceLive.Automation | ✅ | AL |
+| page | src/app/intelligence/incidents/[id]/page.tsx | RevadraWeb.IntelligenceLive.IncidentShow | ✅ | IL |
+| page | src/app/intelligence/page.tsx | RevadraWeb.IntelligenceLive.Index (+ IndexData, IntelligenceTabs) | ✅ | IL |
+| page | src/app/operations/page.tsx | IntelligenceRedirectController.operations (308 → /intelligence?tab=status) | ✅ | IL |
+| page | src/app/platform/page.tsx | IntelligenceRedirectController.platform (308 → /settings) | ✅ | IL |
+| page | src/app/insights/page.tsx | IntelligenceRedirectController.insights (308 → /analytics?tab=reports) – laut Auftrag in routes/intelligence.ex, die Insights-Zeile dazu entfällt | ✅ | IL |
+| page | src/app/feedback/page.tsx | RevadraWeb.FeedbackLive.Index | ✅ | FL |
+| route | src/app/api/intelligence/advanced/route.ts | RevadraWeb.IntelligenceLive.Actions (endpoint "advanced") | ✅ | IL, AL, FL |
+| route | src/app/api/intelligence/automation/route.ts | Actions (endpoint "automation") | ✅ | AL, FL |
+| route | src/app/api/intelligence/route.ts | Actions (endpoint "intelligence") | ✅ | IL |
+| route | src/app/api/operations/route.ts | Actions (endpoint "operations": abuse_run, abuse_state, gate_ack, gate_run, status_sync); brand_*/backup/telemetry/issue/status_save gehören AI/Settings | ✅ | IL |
+| route | src/app/api/platform/route.ts | Actions (endpoint "platform": approval_save/approval_delete über Revadra.Intelligence.ApprovalRules); übrige Aktionen gehören AI/Insights/Settings/Auth/Notifications | ✅ | AL |
+| route | src/app/api/feedback/route.ts | Actions (endpoint "feedback", Rollenprüfung wie TS) | ✅ | FL, PT |
+| lib | src/lib/analytics.ts | Revadra.Intelligence.Analytics (detect_trends/2, similar_reviews/4, page_data/4) | ✅ | AT |
+| lib | src/lib/intel-i18n.ts | RevadraWeb.IntelI18n (text/2, value/2) | ✅ | RT |
+| lib | src/lib/product-intelligence.ts | Revadra.Intelligence.ProductIntelligence (+ GitHub, Apps) | ✅ | PI, RT |
+| lib | src/lib/severity-triage.ts | Revadra.Intelligence.SeveritySla | ✅ | RT (Idempotenz) |
+| lib | src/lib/text-stopwords.ts | Revadra.Intelligence.Stopwords | ✅ | RT |
+| lib | src/lib/voc-management.ts | Revadra.Intelligence.VocManagement | ✅ | AT, IL, AL |
+| lib | src/lib/feedback-automation.ts | obsolet (Barrel) | ✅ | – |
+| lib | src/lib/feedback-hub.ts | Revadra.Intelligence.FeedbackHub | ✅ | RT (Fixture-Poll, GitHub-Cursor/Kommentarbudget), PT |
+| lib | src/lib/feedback/feature-requests.ts | Revadra.Intelligence.FeatureRequests | ✅ | AT |
+| lib | src/lib/feedback/followups.ts | Revadra.Intelligence.Followups | ✅ | AT |
+| lib | src/lib/feedback/rating-uplift.ts | Revadra.Intelligence.RatingUplift | ✅ | AT |
+| lib | src/lib/feedback/triage.ts | Revadra.Intelligence.Triage | ✅ | RT (kein Downgrade), AT |
+| lib | worker.ts (Intelligence-Schritte) | Revadra.Intelligence.Processing.run_tenant/2 | ✅ | AT |
+| lib | (Prompt-/Gate-Kontext) | Revadra.Intelligence.Context.for_app/2,3 | ✅ | AT |
+| table | known_issues | Revadra.Intelligence.KnownIssue | ✅ | PI, PT |
+| table | incidents | Revadra.Intelligence.Incident | ✅ | PI, PT |
+| table | incident_reviews | Revadra.Intelligence.IncidentReview | ✅ | PT |
+| table | triage_rules | Revadra.Intelligence.TriageRule | ✅ | AT, PT |
+| table | triage_rule_applications | Revadra.Intelligence.TriageRuleApplication | ✅ | AT |
+| table | review_triage_state | Revadra.Intelligence.ReviewTriageState | ✅ | RT, PT |
+| table | feature_requests | Revadra.Intelligence.FeatureRequest | ✅ | AT |
+| table | feature_request_reviews | Revadra.Intelligence.FeatureRequestReview | ✅ | AT |
+| table | known_issue_reviews | Revadra.Intelligence.KnownIssueReview | ✅ | AT |
+| table | followup_campaigns | Revadra.Intelligence.FollowupCampaign | ✅ | AT |
+| table | followup_campaign_reviews | Revadra.Intelligence.FollowupCampaignReview | ✅ | AT |
+| table | release_watchlists | Revadra.Intelligence.ReleaseWatchlist | ✅ | AL |
+| table | outage_modes | Revadra.Intelligence.OutageMode | ✅ | AT, AL |
+| table | competitor_apps | Revadra.Intelligence.CompetitorApp | ✅ | PT, IL |
+| table | competitor_reviews | Revadra.Intelligence.CompetitorReview | ✅ | PT |
+| table | feature_roadmap_links | Revadra.Intelligence.FeatureRoadmapLink | ✅ | AT |
+| table | evidence_packs | Revadra.Intelligence.EvidencePack | ✅ | IL |
+| table | product_decisions | Revadra.Intelligence.ProductDecision | ✅ | IL, FL |
+| table | known_issue_app_links | Revadra.Intelligence.KnownIssueAppLink | ✅ | AL |
+| table | feedback_sources | Revadra.Intelligence.FeedbackSource | ✅ | RT, PT, FL |
+| table | feedback_items | Revadra.Intelligence.FeedbackItem | ✅ | RT, PT, FL |
+| table | feedback_links | Revadra.Intelligence.FeedbackLink | ✅ | PT |
+| table | policy_guardrails | Revadra.Intelligence.PolicyGuardrail | ✅ | AT, AL |
+| table | app_metadata_expectations | Revadra.Intelligence.AppMetadataExpectation | ✅ | AL |
+| component | src/components/intelligence/IncidentsTab.tsx | RevadraWeb.IntelligenceTabs.incidents_tab/1 | ✅ | IL |
+| component | src/components/intelligence/ReleasesTab.tsx | IntelligenceTabs.releases_tab/1 (+ Revadra.Intelligence.ReleaseSignals.canary_scores/1) | ✅ | IL |
+| component | src/components/intelligence/SignalsTab.tsx | IntelligenceTabs.signals_tab/1 (+ ReleaseSignals.coverage_by_app/1) | ✅ | IL |
+| component | src/components/intelligence/StatusTab.tsx | IntelligenceTabs.status_tab/1 (+ Revadra.Intelligence.StatusSources) | ✅ | IL |
+| component | src/components/intelligence/shared.tsx | RevadraWeb.IntelligenceComponents (decision_form, evidence_pack_button, pill, delta, meter, heat_strip, section_head, ix_empty, disclosure) | ✅ | IL |
+| component | src/components/insights/event-labels.ts | RevadraWeb.AuditLabels (event_label/2, entity_label/2, event_category/1) | ✅ | LB |
+| component | src/components/automation/DetectionSections.tsx | RevadraWeb.AutomationComponents.detection/1 | ✅ | AL |
+| component | src/components/automation/ApprovalRules.tsx | AutomationComponents.approval_rules/1 | ✅ | AL |
+| component | src/components/automation/LegacyHashRedirect.tsx, insights/LegacyHashRedirect.tsx (Karte für /intelligence) | Hook `LegacyHashRedirect` in assets/js/hooks/intelligence.js | ✅ | – (JS) |
+| component | src/components/feedback/FeatureRequests.tsx | RevadraWeb.FeedbackComponents.feature_requests/1 | ✅ | FL |
+| component | src/components/feedback/FeedbackInbox.tsx | FeedbackComponents.inbox/1 | ✅ | FL |
+
+**Policies (alle Intelligence-Resources):** System-Actor darf alles; lesen nur Mitglieder des Mandanten (Schema-Vergleich)
+und nur Zeilen zugänglicher Apps (`Revadra.Intelligence.Checks.AppAccess`, auch über Beziehungen wie
+`incident.app_id`, `review.app_id`, `feedback_item.app_id`). App-lose Zeilen: Triage-Regeln sichtbar für alle,
+Feedback/Quellen/Evidenzpakete nur für Nutzer mit Zugriff auf alle Apps. Wettbewerber nur mit Zugriff auf alle Apps
+(`Checks.AllApps`). Schreiben: Admin; Ausnahmen wie im TS-Code: `review_triage_state` und `feedback_items` auch Bearbeiter
+für zugängliche Apps (`Checks.ChangesetApp`), `product_decisions`/`feedback_links` anlegen ab Bearbeiter.
+
+**Entscheidungen/Abweichungen des Bereichs:**
+
+* Aggregationen (Release-Health, Analytics, Trends, Abdeckung, Uplift, GitHub-Feedback-Sync) laufen als schemalose
+  Ecto-Queries im Mandantenschema (`Revadra.Intelligence.Util.all/2`), immer mit expliziter App-Liste aus dem Actor;
+  Entitätslisten und Schreibvorgänge über Ash mit dem Actor (Policies greifen). Link-Tabellen per `insert_all … on_conflict: :nothing`.
+* Formular-Aktionen sind LiveView-Events `phx-submit="intel"` mit verstecktem `endpoint` (frühere Route) und `action`
+  (letzter Wert gewinnt) in `RevadraWeb.IntelligenceLive.Actions`; LiveView-bedingte Feldnamen: `_id` statt `id`,
+  `endpoint_url` statt `endpoint` (Feedback-Quelle). Nach der Aktion Flash + Neuladen auf derselben Seite statt Redirect.
+* Fremde Contracts werden über `Revadra.Intelligence.Util.contract/1` (dynamische Modulreferenz) aufgerufen, damit die
+  Typinferenz von Elixir 1.20 die Stub-Rückgabewerte nicht festnagelt (sonst `--warnings-as-errors`-Fehler); Tests
+  ersetzen Contracts damit gezielt (`put_contract/2`, z. B. Fake-`Revadra.AI.Drafts` für Follow-ups).
+* GitHub: Token zuerst über `Revadra.Settings.Integrations.github_token/3`, Fallback auf den PAT der App
+  (`apps.github_token_encrypted`, wie `githubAuthTokenForRepo`). GitHub-Feedback-Quellen (fester Host api.github.com),
+  iTunes-RSS und GitHub-Issue-API über `vendor_request/3`; nutzereingegebene JSON-Endpunkte über `request/3`.
+  Upstream-Fehler nur als `upstream_error_detail` (kein Rohtext).
+* Produktname in UI-Texten und Prompt-Kontext „Revadra“ statt „ReviewRelay“ (GitHub-Titel `[Revadra Incident] …`).
+* Gettext: alle Seitentexte `dgettext("intelligence", …)`; `priv/gettext/de/LC_MESSAGES/intelligence.po` wurde aus den
+  de/en-Paaren der TS-Quellen erzeugt (517 Einträge). Gespeicherte deutsche Analyse-Texte → `RevadraWeb.IntelI18n`.
+* `releaseCanaryScores`/`reviewCoverageByApp`/`incidentTimeline` (nur Anzeige) sind lesend in diesem Bereich
+  nachgebaut (`ReleaseSignals`, `IncidentShow`); der Wissensgraph kommt über `Revadra.Insights.Analyst.graph/5`,
+  „Analysen aktualisieren“ ruft `Revadra.Insights.Processing.run_tenant(tid, %{advanced: true})` + Severity-SLA.
+* `analyticsForReviews` (in der TS-App ungenutzt) wurde nicht portiert; `reviewerJourney` im Evidenzpaket nutzt nur
+  den gespeicherten `review_insights.reviewer_key` (ohne Ersatzschlüssel).
+* Index-Nachweis in Postgres: `EXPLAIN` mit `enable_seqscan=off` für Kommentar-Backfill-Queue
+  (`feedback_items_comment_backfill_idx`) und aktive Incident-Suche (`incidents_active_key_unique`), RT.
+
+**Wünsche an das Fundament:**
+
+1. **Trigger-Fehler (Migration `*_tenant_triggers.exs`):** `rr_incident_github_closed_reopen_reviews` ruft
+   `make_interval(hours => CASE … a.sla_low_hours ELSE a.sla_normal_hours END)` mit `bigint` auf; Postgres hat dafür
+   keine Funktion → jedes Schließen eines verknüpften GitHub-Issues (Incident-Sync) bricht mit 42883 ab. Fix:
+   `make_interval(hours => (CASE … END)::int)`. Die Tests ersetzen die Funktion innerhalb der Testtransaktion (PI).
+2. **Settings-Contracts für den Store-Status-Tab:** `Revadra.Settings.ReleaseGates.evaluate(tenant_id)` und
+   `Revadra.Settings.ServiceStatus.sync(tenant_id)` (je `{:ok, %{evaluated, warnings, holds}}` bzw.
+   `{:ok, %{checked, active, failed}}`), damit „Neu bewerten“/„Jetzt prüfen“ die Zähler wie die TS-App melden.
+   Bis dahin ruft der Tab `Revadra.Settings.Processing.run_tenant(tid, %{release_gates: true})` bzw.
+   `%{service_status: true}`; „Zur Kenntnis nehmen“ schreibt `release_gates` direkt über die Resource
+   (`acknowledgeReleaseGate`-Semantik, `Revadra.Intelligence.StatusSources.acknowledge_gate/3`).
+3. **Credo:** `mix credo --strict` meldet in Fundament-Stubs `lib/revadra/notifications/core.ex:9`,
+   `lib/revadra/reviews/quality_gate.ex:9`, `lib/revadra/auth/step_up.ex:12` („More than 3 quotes … sigil“); im
+   Intelligence-Code gibt es keine Credo-Meldungen. `test/revadra/tenancy_test.exs:5` hat ein ungenutztes `require Ash.Query`.
+4. **Routen-Abgleich:** `/insights` steht (laut Auftrag) in `routes/intelligence.ex`; die Insights-Zeile
+   `src/app/insights/page.tsx` darf keine zweite Route anlegen.
 <!-- end:Intelligence -->
 
 ### Insights

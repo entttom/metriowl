@@ -13,10 +13,33 @@ defmodule RevadraWeb.Routes.Intelligence do
   """
 
   defmacro public_live, do: quote(do: nil)
-  defmacro tenant_live, do: quote(do: nil)
-  defmacro tenant_admin_live, do: quote(do: nil)
+
+  defmacro tenant_live do
+    quote do
+      live "/intelligence", RevadraWeb.IntelligenceLive.Index, :index
+      live "/intelligence/incidents/:id", RevadraWeb.IntelligenceLive.IncidentShow, :show
+      live "/feedback", RevadraWeb.FeedbackLive.Index, :index
+    end
+  end
+
+  defmacro tenant_admin_live do
+    quote do
+      live "/intelligence/automation", RevadraWeb.IntelligenceLive.Automation, :index
+    end
+  end
+
   defmacro server_live, do: quote(do: nil)
-  defmacro browser, do: quote(do: nil)
+
+  # Legacy pages that were merged elsewhere (permanent/temporary redirects keeping the query string).
+  defmacro browser do
+    quote do
+      get "/operations", RevadraWeb.IntelligenceRedirectController, :operations
+      get "/platform", RevadraWeb.IntelligenceRedirectController, :platform
+      get "/insights", RevadraWeb.IntelligenceRedirectController, :insights
+      get "/intelligence/advanced", RevadraWeb.IntelligenceRedirectController, :advanced
+    end
+  end
+
   defmacro session_api, do: quote(do: nil)
   defmacro machine_api, do: quote(do: nil)
 end
