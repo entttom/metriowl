@@ -1,0 +1,213 @@
+defmodule RevadraWeb.ConnectionsLive.Index do
+  @moduledoc """
+  App Store Connect connections `/connections` (`src/app/connections/page.tsx`): .p8 upload (≤ 64 KB) or pasted key,
+  test on save, sync apps, enable/disable, delete only when unused.
+  """
+  use RevadraWeb, :live_view
+
+  import RevadraWeb.ReviewComponents
+  import RevadraWeb.ReviewsLive.Helpers
+
+  alias Revadra.Reviews.Connections
+
+  @max_upload 64 * 1024
+  # Uploads are configured slightly above the 64 KB limit so an oversized file reaches the explicit error message.
+  @upload_limit @max_upload + 1024
+
+  @impl true
+  def mount(_params, _session, socket) do
+    {:ok,
+     socket
+     |> assign(page_title: "App Store Connect")
+     |> allow_upload(:key_file, accept: :any, max_entries: 1, max_file_size: @upload_limit)
+     |> load()}
+  end
+
+  defp load(socket) do
+    actor = actor(socket)
+    connections = Connections.list(actor) |> Enum.sort_by(& &1.created_at, {:desc, DateTime})
+
+    socket =
+      connections
+      |> Enum.with_index()
+      |> Enum.reduce(socket, fn {_c, index}, acc ->
+        name = upload_name(index)
+        if Map.has_key?(acc.assigns[:uploads] || %{}, name), do: acc, else: allow_upload(acc, name, accept: :any, max_entries: 1, max_file_size: @upload_limit)
+      end)
+
+    assign(socket,
+      connections: connections,
+      apps_by_connection: Connections.apps_by_connection(actor)
+    )
+  end
+
+  # Upload names are bounded by the number of connections (no atoms from user input).
+  defp upload_name(index) when index < 50, do: :"key_file_#{index}"
+  defp upload_name(_index), do: :key_file_overflow
+
+  @impl true
+  def handle_event("validate", _params, socket), do: {:noreply, socket}
+
+  def handle_event("create", params, socket) do
+    upload = consume_key(socket, :key_file)
+    {:noreply, socket |> result(Connections.create(actor(socket), params, upload)) |> load()}
+  end
+
+  def handle_event("update", %{"index" => index} = params, socket) do
+    upload = consume_key(socket, upload_name(parse_int(index)))
+    {:noreply, socket |> result(Connections.update(actor(socket), params, upload)) |> load()}
+  end
+
+  def handle_event("sync", %{"connection_id" => id}, socket) do
+    {:noreply, socket |> result(Connections.sync(actor(socket), id)) |> load()}
+  end
+
+  def handle_event("delete", %{"connection_id" => id}, socket) do
+    {:noreply, socket |> result(Connections.delete(actor(socket), id)) |> load()}
+  end
+
+  defp consume_key(socket, name) do
+    if Map.has_key?(socket.assigns.uploads, name) do
+      socket
+      |> consume_uploaded_entries(name, fn %{path: path}, entry ->
+        {:ok, %{name: entry.client_name, size: entry.client_size, content: File.read!(path)}}
+      end)
+      |> List.first()
+      |> case do
+        nil -> too_large(socket, name)
+        upload -> upload
+      end
+    end
+  end
+
+  # An entry rejected by the size limit is reported like the Node.js route ("unexpectedly large").
+  defp too_large(socket, name) do
+    case socket.assigns.uploads[name].entries do
+      [%{client_size: size, client_name: client_name} | _] -> %{name: client_name, size: size, content: ""}
+      _ -> nil
+    end
+  end
+
+  defp key_type_label("individual"), do: "Individual API Key"
+  defp key_type_label(_), do: "Team API Key"
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <Layouts.settings
+      flash={@flash}
+      current_actor={@current_actor}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+      title="App Store Connect"
+      description={tx("Verbinde App-Store-Connect-Accounts über einen API-Schlüssel. Revadra liest damit Reviews und veröffentlicht Antworten.", "Connect App Store Connect accounts with an API key. Revadra uses it to read reviews and publish responses.")}
+    >
+      <.adm_section flush title={tx("Verbindungen", "Connections")} description={tx("Nach dem Speichern „Apps synchronisieren“ ausführen, um die Apps des Accounts zu übernehmen.", "After saving, run “Sync apps” to import the account’s apps.")}>
+        <%= if @connections != [] do %>
+          <div class="admList">
+            <details :for={{connection, index} <- Enum.with_index(@connections)} class="admDisclosure" id={"connection-#{connection.id}"}>
+              <summary>
+                <span class="admRowMain">
+                  <span class="admRowTitle">
+                    {connection.name}
+                    <%= cond do %>
+                      <% !connection.enabled -> %><.status_pill>{tx("Deaktiviert", "Disabled")}</.status_pill>
+                      <% connection.last_error -> %><.status_pill tone="bad">{tx("Fehler", "Error")}</.status_pill>
+                      <% true -> %><.status_pill tone="good">{tx("Verbunden", "Connected")}</.status_pill>
+                    <% end %>
+                  </span>
+                  <span class="admRowMeta">{key_type_label(connection.key_type)} · Key ID <span class="admMono">{connection.key_id}</span> · {apps_label(length(Map.get(@apps_by_connection, connection.id, [])), @locale)}</span>
+                </span>
+                <span class="admSummaryEnd"><span class="fieldHint">{tx("Bearbeiten", "Edit")}</span><span class="admChevron" aria-hidden="true"></span></span>
+              </summary>
+              <div class="admDisclosureBody">
+                <details :if={connection.last_error} class="admTech"><summary>{tx("Letzten Fehler anzeigen", "Show last error")}</summary><pre>{connection.last_error}</pre></details>
+                <div class="admRowActions">
+                  <button class="button secondary" type="button" disabled={!connection.enabled} phx-click="sync" phx-value-connection_id={connection.id}>{tx("Apps synchronisieren", "Sync apps")}</button>
+                </div>
+                <form class="admForm admConnForm" phx-submit="update" phx-change="validate" id={"connection-form-#{connection.id}"}>
+                  <input type="hidden" name="connectionId" value={connection.id} />
+                  <input type="hidden" name="index" value={index} />
+                  <h3 class="admSubhead">{tx("Verbindung bearbeiten", "Edit connection")}</h3>
+                  <div class="admGrid2">
+                    <.field label={tx("Name", "Name")} error={tx("Bitte einen Namen eingeben.", "Please enter a name.")}><input name="name" required maxlength="100" value={connection.name} autocomplete="off" /></.field>
+                    <.field label={tx("Key-Typ", "Key type")}>
+                      <select name="keyType"><option value="team" selected={connection.key_type == "team"}>Team API Key</option><option value="individual" selected={connection.key_type == "individual"}>Individual API Key</option></select>
+                    </.field>
+                    <.field label="Key ID" error={tx("Bitte die Key ID eingeben.", "Please enter the Key ID.")}><input name="keyId" required value={connection.key_id} autocomplete="off" spellcheck="false" class="admMono" /></.field>
+                    <.field class="admIssuerField" label="Issuer ID" hint={tx("Nur für Team Keys erforderlich.", "Required for Team Keys only.")}><input name="issuerId" value={connection.issuer_id} autocomplete="off" spellcheck="false" class="admMono" /></.field>
+                  </div>
+                  <.secret_field locale={@locale} label={tx("Privater Schlüssel (.p8)", "Private key (.p8)")} name="privateKey" configured multiline placeholder="-----BEGIN PRIVATE KEY-----" hint={tx("Zum Ersetzen den neuen Schlüssel einfügen oder unten eine .p8-Datei hochladen.", "To replace it, paste the new key or upload a .p8 file below.")} />
+                  <.field :if={@uploads[upload_name(index)]} label={tx("Neue .p8-Datei hochladen", "Upload new .p8 file")} optional={tx("optional", "optional")}>
+                    <.live_file_input upload={@uploads[upload_name(index)]} />
+                  </.field>
+                  <.check_field name="enabled" label={tx("Aktiv", "Active")} description={tx("Deaktivierte Verbindungen werden nicht abgefragt; Antworten können nicht veröffentlicht werden.", "Disabled connections are not polled; responses cannot be published.")} checked={connection.enabled} />
+                  <div class="admRowActions">
+                    <button class="button" type="submit">{tx("Speichern", "Save")}</button>
+                    <span class="admHint">{tx("Geänderte Zugangsdaten werden beim Speichern getestet.", "Changed credentials are tested when saving.")}</span>
+                  </div>
+                </form>
+                <div class="admDangerRow admDangerInline">
+                  <div>
+                    <strong>{tx("Verbindung löschen", "Delete connection")}</strong>
+                    <p class="fieldHint">
+                      {if Map.get(@apps_by_connection, connection.id, []) != [],
+                        do: tx("Wird noch von %{apps} verwendet und kann deshalb nicht gelöscht werden. Deaktiviere die Verbindung stattdessen – Apps, Reviews und Antworten bleiben erhalten.", "Still used by %{apps}, so it cannot be deleted. Disable the connection instead – apps, reviews and responses are kept.", apps: apps_label(length(Map.get(@apps_by_connection, connection.id, [])), @locale)),
+                        else: tx("Entfernt die Verbindung und den gespeicherten Schlüssel endgültig.", "Permanently removes the connection and its stored key.")}
+                    </p>
+                  </div>
+                  <button
+                    :if={Map.get(@apps_by_connection, connection.id, []) == []}
+                    type="button"
+                    class="button danger"
+                    phx-click="delete"
+                    phx-value-connection_id={connection.id}
+                    data-confirm={tx("App-Store-Verbindung „%{name}“ endgültig löschen?", "Permanently delete the App Store connection “%{name}”?", name: connection.name)}
+                  >{tx("Löschen", "Delete")}</button>
+                </div>
+              </div>
+            </details>
+          </div>
+        <% else %>
+          <.empty_state title={tx("Noch keine Verbindung", "No connection yet")}>{tx("Füge unten deinen ersten App-Store-Connect-API-Schlüssel hinzu.", "Add your first App Store Connect API key below.")}</.empty_state>
+        <% end %>
+      </.adm_section>
+
+      <form class="admConnForm" phx-submit="create" phx-change="validate" id="connection-create-form">
+        <.adm_section title={tx("Verbindung hinzufügen", "Add connection")} description={tx("Der private Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt.", "The private key is stored encrypted and never shown again.")}>
+          <details class="helpDisclosure">
+            <summary>{tx("Wo finde ich die API-Zugangsdaten?", "Where do I find the API credentials?")}</summary>
+            <div class="helpDisclosureBody">
+              <ol>
+                <li>{tx("Öffne in App Store Connect „Benutzer und Zugriff“ → „Integrationen“.", "Open “Users and Access” → “Integrations” in App Store Connect.")}</li>
+                <li>{tx("Erstelle einen Team Key oder Individual API Key und lade die .p8-Datei herunter.", "Create a Team Key or Individual API Key and download the .p8 file.")}</li>
+                <li>{tx("Übertrage Key ID und – bei Team Keys – Issuer ID hierher.", "Enter the Key ID and, for Team Keys, the Issuer ID here.")}</li>
+              </ol>
+              <p>{tx("Apple stellt die .p8-Datei nur einmal zum Download bereit. Bewahre sie sicher auf.", "Apple only lets you download the .p8 file once. Keep it secure.")}</p>
+            </div>
+          </details>
+          <div class="admGrid2">
+            <.field label={tx("Name", "Name")} hint={tx("Nur zur Unterscheidung in Revadra.", "Only used to tell connections apart.")} error={tx("Bitte einen Namen eingeben.", "Please enter a name.")}><input name="name" required maxlength="100" placeholder={tx("z. B. Meine Firma", "e.g. My company")} autocomplete="off" /></.field>
+            <.field label={tx("Key-Typ", "Key type")}><select name="keyType"><option value="team" selected>Team API Key</option><option value="individual">Individual API Key</option></select></.field>
+            <.field label="Key ID" error={tx("Bitte die Key ID eingeben.", "Please enter the Key ID.")}><input name="keyId" required placeholder="2X9R4HXF34" autocomplete="off" spellcheck="false" class="admMono" /></.field>
+            <.field class="admIssuerField" label="Issuer ID" hint={tx("Nur für Team Keys erforderlich.", "Required for Team Keys only.")}><input name="issuerId" placeholder="a1b2c3d4-…" autocomplete="off" spellcheck="false" class="admMono" /></.field>
+          </div>
+          <fieldset class="admFieldset">
+            <legend>{tx("Privater Schlüssel (.p8)", "Private key (.p8)")}</legend>
+            <.field label={tx(".p8-Datei hochladen", "Upload .p8 file")}><.live_file_input upload={@uploads.key_file} /></.field>
+            <.field label={tx("… oder Inhalt einfügen", "… or paste the contents")} optional={tx("alternativ", "alternative")}><textarea name="privateKey" placeholder="-----BEGIN PRIVATE KEY-----" autocomplete="off" spellcheck="false" class="admMono"></textarea></.field>
+          </fieldset>
+          <:footer>
+            <span class="admFootNote">{tx("Die Verbindung wird beim Speichern getestet.", "The connection is tested when saving.")}</span>
+            <button class="button" type="submit">{tx("Speichern und testen", "Save and test")}</button>
+          </:footer>
+        </.adm_section>
+      </form>
+    </Layouts.settings>
+    """
+  end
+
+  defp apps_label(1, locale), do: RevadraWeb.I18n.tr(locale, "1 App", "1 app")
+  defp apps_label(count, locale), do: RevadraWeb.I18n.tr(locale, "#{count} Apps", "#{count} apps")
+end
