@@ -120,6 +120,12 @@ defmodule Revadra.AI.OpenAITest do
     assert [%{operation: "connection_test"}] = Ash.read!(AIUsage, Tenancy.system_opts(tenant.id))
     assert [%{entity_type: "openai"}] = audit_events(tenant, "debug.openai_test_completed")
 
+    assert {:ok,
+            %Revadra.AI.Feedback{message: %UserError{de: "OpenAI-Test erfolgreich."}, detail: %UserError{en: detail}}} =
+             OpenAI.test_connection_feedback(tenant.id, actor(tenant, admin))
+
+    assert detail == "Model: gpt-5.6-luna · Response: Danke für dein Feedback!"
+
     stub_openai("   ")
     assert {:error, %UserError{en: "OpenAI returned an empty response."}} = OpenAI.test_connection(tenant.id)
   end

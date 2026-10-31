@@ -359,32 +359,108 @@ Status: ⬜ offen · 🟡 teilweise (z. B. Ash-Resource generiert, Aktionen/Poli
 
 | Art | TS-Quelle | Elixir-Ziel | Status | Tests |
 |---|---|---|---|---|
-| page | src/app/openai/page.tsx | RevadraWeb.IntelligenceLive.AiSettings | ⬜ |  |
-| route | src/app/api/labels/create/route.ts | TemplatesLive.Index "label_create" | ⬜ |  |
-| route | src/app/api/labels/update/route.ts | TemplatesLive.Index "label_update" | ⬜ |  |
-| route | src/app/api/openai/save/route.ts | AiSettings "save_openai" (+OnboardingLive) | ⬜ |  |
-| lib | src/lib/ai-budget.ts | Revadra.AI.Budget | ⬜ |  |
-| lib | src/lib/ai-privacy.ts | Revadra.AI.Privacy | ⬜ |  |
-| lib | src/lib/ai-usage.ts | Revadra.AI.Usage | ⬜ |  |
-| lib | src/lib/brand-rules.ts | Revadra.Intelligence.BrandRules | ⬜ |  |
-| lib | src/lib/draft-explanations.ts | Revadra.Intelligence.DraftExplanations | ⬜ |  |
-| lib | src/lib/openai-models.ts | Revadra.AI.Models | ⬜ |  |
-| lib | src/lib/openai.ts | Revadra.AI.OpenAI + Revadra.AI.Drafts | ⬜ |  |
-| lib | src/lib/response-memory.ts | Revadra.AI.ResponseMemory | ⬜ |  |
-| lib | src/lib/review-enrichment.ts | Revadra.AI.Enrichment | ⬜ |  |
-| lib | src/lib/review-labels.ts | Revadra.Intelligence.Classification | ⬜ |  |
-| lib | src/lib/style-learning.ts | Revadra.Intelligence.StyleLearning | ⬜ |  |
-| lib | src/lib/voc-context.ts | Revadra.AI.VocContext | ⬜ |  |
-| table | openai_settings | Revadra.Intelligence.OpenaiSetting | 🟡 |  |
-| table | review_labels | Revadra.Intelligence.ReviewLabel | 🟡 |  |
-| table | response_style_suggestions | Revadra.Intelligence.ResponseStyleSuggestion | 🟡 |  |
-| table | ai_privacy_settings | Revadra.Intelligence.AiPrivacySetting | 🟡 |  |
-| table | ai_usage | Revadra.Intelligence.AiUsage | 🟡 |  |
-| table | ai_model_prices | Revadra.Intelligence.AiModelPrice | 🟡 |  |
-| table | review_translations | Revadra.Intelligence.ReviewTranslation | 🟡 |  |
-| table | brand_rules | Revadra.Intelligence.BrandRule | 🟡 |  |
-| table | ai_draft_explanations | Revadra.Intelligence.AiDraftExplanation | 🟡 |  |
-| table | review_classification_state | Revadra.Intelligence.ReviewClassificationState | 🟡 |  |
+| page | src/app/openai/page.tsx | RevadraWeb.AILive.Settings (`/openai`, live session `:tenant_admin`) | ✅ | test/revadra_web/ai/settings_live_test.exs |
+| route | src/app/api/labels/create/route.ts | `Revadra.AI.Labels.create/2` → Action `ReviewLabel :create` (TemplatesLive.Index "label_create" ruft sie auf) | ✅ | test/revadra/ai/labels_test.exs, test/revadra/ai/policies_test.exs |
+| route | src/app/api/labels/update/route.ts | `Revadra.AI.Labels.update/2` → Action `ReviewLabel :update` (TemplatesLive.Index "label_update") | ✅ | test/revadra/ai/labels_test.exs |
+| route | src/app/api/openai/save/route.ts | AILive.Settings "save_openai" → `Revadra.AI.Settings.save_openai/2` (auch für OnboardingLive) | ✅ | test/revadra/ai/processing_test.exs, test/revadra_web/ai/settings_live_test.exs |
+| route | src/app/api/platform/route.ts (privacy_save, ai_price_save, style_decide) | AILive.Settings "privacy_save" / "ai_price_save" / "style_decide" | ✅ | test/revadra_web/ai/settings_live_test.exs, test/revadra/ai/privacy_test.exs, test/revadra/ai/style_learning_test.exs |
+| route | src/app/api/operations/route.ts (brand_save, brand_delete) | AILive.Settings "brand_save" / "brand_delete" → `Revadra.AI.BrandRules` | ✅ | test/revadra/ai/brand_rules_test.exs, test/revadra_web/ai/settings_live_test.exs |
+| route | src/app/api/debug/openai/route.ts | `Revadra.AI.OpenAI.test_connection/2`, `test_connection_feedback/2`, `transcribe/3` (SettingsLive.Debug ruft sie auf) | ✅ | test/revadra/ai/openai_test.exs |
+| lib | src/lib/ai-budget.ts | Revadra.AI.Budget | ✅ | test/revadra/ai/budget_test.exs |
+| lib | src/lib/ai-privacy.ts | Revadra.AI.Privacy | ✅ | test/revadra/ai/privacy_test.exs |
+| lib | src/lib/ai-usage.ts | Revadra.AI.Usage | ✅ | test/revadra/ai/budget_test.exs, test/revadra/ai/policies_test.exs |
+| lib | src/lib/brand-rules.ts | Revadra.AI.BrandRules | ✅ | test/revadra/ai/brand_rules_test.exs |
+| lib | src/lib/draft-explanations.ts | Revadra.AI.DraftExplanations | ✅ | test/revadra/ai/brand_rules_test.exs, test/revadra/ai/drafts_test.exs |
+| lib | src/lib/openai-models.ts | Revadra.AI.Models | ✅ | test/revadra/ai/budget_test.exs, test/revadra_web/ai/settings_live_test.exs |
+| lib | src/lib/openai.ts | Revadra.AI.OpenAI + Revadra.AI.Drafts | ✅ | test/revadra/ai/openai_test.exs, test/revadra/ai/drafts_test.exs |
+| lib | src/lib/response-memory.ts | Revadra.AI.ResponseMemory | ✅ | test/revadra/ai/drafts_test.exs |
+| lib | src/lib/review-enrichment.ts | Revadra.AI.Enrichment | ✅ | test/revadra/ai/enrichment_test.exs |
+| lib | src/lib/review-labels.ts | Revadra.AI.Classification (+ Revadra.AI.Labels) | ✅ | test/revadra/ai/classification_test.exs |
+| lib | src/lib/style-learning.ts | Revadra.AI.StyleLearning | ✅ | test/revadra/ai/style_learning_test.exs |
+| lib | src/lib/voc-context.ts | Revadra.AI.VocContext | ✅ | test/revadra/ai/drafts_test.exs |
+| lib | src/worker.ts (AI-Schritte), extension-automation.ts (Draft-Erklärungen) | Revadra.AI.Processing.run_tenant/2 | ✅ | test/revadra/ai/processing_test.exs |
+| table | openai_settings | Revadra.AI.OpenaiSetting | ✅ | test/revadra/ai/policies_test.exs |
+| table | review_labels | Revadra.AI.ReviewLabel | ✅ | test/revadra/ai/labels_test.exs, test/revadra/ai/policies_test.exs |
+| table | response_style_suggestions | Revadra.AI.ResponseStyleSuggestion | ✅ | test/revadra/ai/style_learning_test.exs, test/revadra/ai/policies_test.exs |
+| table | ai_privacy_settings | Revadra.AI.AIPrivacySetting | ✅ | test/revadra/ai/privacy_test.exs, test/revadra/ai/policies_test.exs |
+| table | ai_usage | Revadra.AI.AIUsage | ✅ | test/revadra/ai/budget_test.exs, test/revadra/ai/policies_test.exs |
+| table | ai_model_prices | Revadra.AI.AIModelPrice | ✅ | test/revadra/ai/budget_test.exs, test/revadra/ai/policies_test.exs |
+| table | review_translations | Revadra.AI.ReviewTranslation | ✅ | test/revadra/ai/enrichment_test.exs, test/revadra/ai/policies_test.exs |
+| table | brand_rules | Revadra.AI.BrandRule | ✅ | test/revadra/ai/brand_rules_test.exs, test/revadra/ai/policies_test.exs |
+| table | ai_draft_explanations | Revadra.AI.AIDraftExplanation | ✅ | test/revadra/ai/brand_rules_test.exs, test/revadra/ai/policies_test.exs |
+| table | review_classification_state | Revadra.AI.ReviewClassificationState | ✅ | test/revadra/ai/classification_test.exs, test/revadra/ai/policies_test.exs |
+
+Portierte TS-Testfälle: review-regression-test.ts „backtranslation queue not starved by de/en drafts“ →
+`test/revadra/ai/enrichment_test.exs` („review-regression-test: backtranslation queue …“). Budget und Datenschutzfilter
+hatten in der TS-App keine Tests; die Fälle in `budget_test.exs`/`privacy_test.exs` sind aus der TS-Logik abgeleitet.
+
+**Öffentliche Schnittstellen des Bereichs (für andere Bereiche)**
+
+* `Revadra.AI.Drafts`: `generate/3` (`{:ok, %{body, model}}`, Optionen `:instruction`, `:previous_draft`, `:actor`),
+  `translate_review/3` (Operation `translation`, nicht gespeichert), `classify/2`, `store_draft_explanation/2`.
+* `Revadra.AI.OpenAI`: `respond/4` (`{:ok, %{text, model, usage}}`, `text` getrimmt, evtl. leer – Aufrufer prüfen),
+  `configured?/1`, `settings/1`, `default_model/1`, `default_system_prompt/0`, `test_connection/2`,
+  `test_connection_feedback/2` (Flash der Debug-Seite), `transcribe/3`. Aufrufer schwärzen Nutzertext vorher mit
+  `Revadra.AI.Privacy.redact_text/2` bzw. `redact_parts/2`.
+* `Revadra.AI.BrandRules.violations/3` → `[%{type, message (de), message_en, blocking}]` für das Quality Gate;
+  `BrandRules.context/2` für Prompts.
+* `Revadra.AI.Budget.status/1`, `Revadra.AI.Usage.cost_dashboard/1` (Admin-Actor; für den Team-Report von Insights).
+* `Revadra.AI.Enrichment.translate_review_to/3`, `backtranslate_draft/3`, `translations_for_review/2`;
+  `Revadra.AI.DraftExplanations.for_draft/2`; `Revadra.AI.ResponseMemory.similar_published_responses/4`;
+  `Revadra.AI.Classification.classify_and_store/4`, `reset/2`; `Revadra.AI.Labels.list/1`, `enabled/1`, `create/2`,
+  `update/2` (Rückgabe `{:ok, label, %Revadra.AI.Feedback{}}` / `{:error, %UserError{} | %Feedback{}}`;
+  `Revadra.AI.Feedback.flash/2` liefert den Flash-Wert `%{message, detail}`).
+* `Revadra.AI.Settings.save_openai/2` (auch für die Einrichtungsseite/Onboarding).
+* `Revadra.AI.Processing.run_tenant/2`: Anreicherung (8), Auto-Klassifizierung (10), Rückübersetzungen (5),
+  Erklärungs-Backfill (100) und bei `clocks[:style_learning]` Stil-Lernen (40).
+
+**Entscheidungen / Abweichungen**
+
+1. Module liegen unter `Revadra.AI.*` (nicht `Revadra.Intelligence.*` wie im Inventar), Seite `RevadraWeb.AILive.Settings`.
+2. Policies: Einstellungen, Preise, Nutzung, Datenschutz, Stilvorschläge und Klassifizierungsstatus lesen nur Admins
+   (`access_type :strict` → `Forbidden` statt leerer Liste); Labels lesen alle Mitglieder; Markenregeln,
+   Übersetzungen und Entwurfserklärungen sind nach zugänglicher App gefiltert (`Revadra.AI.Checks.AccessibleReview`
+   für Zeilen mit `review_id`). `ai_usage`, Übersetzungen, Erklärungen und Klassifizierungsstatus schreibt nur das System.
+3. Budget-Reservierung unter `Revadra.KeyLock.with_lock("ai-budget:<tenant>")` (pg_advisory_xact_lock) statt
+   SQLite `IMMEDIATE`; Fehlermeldungen des Budgets sind jetzt zweisprachig (`UserError`), TS hatte nur Deutsch.
+4. OpenAI-HTTP-Fehler werden wie `friendlyError(…, "openai")` auf zweisprachige `UserError` abgebildet (Meldung +
+   Hinweis in einem Text); Upstream-Texte werden nie angezeigt. Retry: 1× bei Transportfehlern, 408/409/429/5xx.
+5. Datenschutz-Regexe laufen im UTF-8-Modus ohne UCP – identisch zu JavaScript ohne `u`-Flag (`\w`, `\d`, `\b` nur ASCII)
+   und ohne zerbrochene Multibyte-Zeichen.
+6. `Processing.run_tenant/2` überspringt die OpenAI-Schritte, solange OpenAI nicht eingerichtet ist (TS versuchte es
+   jede Minute und markierte Auto-Klassifizierungen dauerhaft als Fehler). Erklärungs-Backfill und Stil-Lernen laufen immer.
+7. Zusätzliche Audit-Events für Admin-Aktionen ohne Audit in der TS-App: `operations.brand_rule_deleted`,
+   `ai.model_price_saved`. Markenregel-Validierungsfehler sind konkrete zweisprachige Meldungen statt
+   `INVALID_RULE_KIND`/`RULE_TEXT_REQUIRED`-Codes.
+8. KI-Nutzung von Entwürfen speichert die `user_id` des Actors (TS: immer NULL), damit „nach Benutzer“ im Kostenbericht
+   etwas zeigt.
+9. Kandidaten-Abfragen der Hintergrundschritte (Anti-Joins über Reviews/Entwürfe/Audit/Übersetzungen) sind
+   read-only Ecto-Abfragen im Mandantenschema (`Revadra.AI.Candidates`, nur IDs); alle Schreibzugriffe laufen über Ash.
+
+**Annahmen über andere Bereiche (bitte beim Zusammenführen beachten)**
+
+* `Revadra.Intelligence.Context.for_app/2` liefert `known_issues` als Maps mit `title, description, status, severity,
+  affected_versions, fixed_version, response_guidance, app_id` und `shared: true` für über `known_issue_app_links`
+  verknüpfte Issues (sortiert investigating → in_progress → fixed, dann `updated_at` absteigend), `outage` als
+  `%{title, guidance, sla_hours}` und `guardrails` mit den Spalten von `policy_guardrails`. Daraus baut
+  `Revadra.AI.VocContext` das Known-Issue-Register (eigene App) und die „Shared known issues“.
+* `Revadra.Reviews.Review` behält eine Update-Aktion `:update`, die `spam_state, spam_score, spam_reason,
+  detected_language` akzeptiert; `ReviewLabelAssignment :create` akzeptiert `review_id, label_id, source,
+  created_by_user_id`. Gelesen werden (System-Actor) `Review`, `App`, `ReviewDraft`, `ReleaseNote`, `KnownIssue(Review)`,
+  `AppMetadataExpectation`, `Insights.ReviewInsight`, `Insights.KnowledgeFact`, `Public.ReviewTelemetryCorrelation`,
+  `Public.TelemetrySignal`, `Settings.ServiceStatusIntegration/Event` über ihre primäre Read-Aktion.
+
+**Wünsche an das Fundament**
+
+1. `Revadra.UserError` um ein optionales Detail (`detail_de`/`detail_en`) erweitern, wie `UserError(text, detailText)`
+   der TS-App; bis dahin nutzt der Bereich `Revadra.AI.Feedback` (Meldung + Detail) und `Feedback.flash/2`.
+2. In `config/test.exs` `config :revadra, openai_retry_backoff_ms: 0` setzen (der Bereich liest den Wert mit Default
+   500 ms; die Tests setzen ihn derzeit selbst per `Application.put_env`).
+3. Optional: Index für Reservierungsabfragen auf `ai_usage` (`CREATE INDEX ai_usage_reservation_idx ON ai_usage
+   (created_at) WHERE operation LIKE '\_\_budget\_reservation\_\_:%'`), weil jede KI-Anfrage die Reservierungen summiert.
+4. `mix credo --strict` meldet drei vorbestehende Hinweise in Stub-Dateien anderer Bereiche
+   (`lib/revadra/notifications/core.ex:9`, `lib/revadra/reviews/quality_gate.ex:9`, `lib/revadra/auth/step_up.ex:12`,
+   „More than 3 quotes … sigil“); die Eigentümer ersetzen diese Dateien ohnehin.
 <!-- end:AI -->
 
 ### Intelligence

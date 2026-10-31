@@ -139,6 +139,24 @@ defmodule Revadra.AI.OpenAI do
   end
 
   @doc """
+  Debug-page action `openai_test` (`/api/debug/openai`): runs `test_connection/2` as the admin and returns the flash
+  of the TS route, `{:ok, %Revadra.AI.Feedback{}}` (success + model/response detail) or `{:error, %UserError{}}`.
+  """
+  def test_connection_feedback(tenant_id, %Revadra.Actor{} = actor) do
+    with {:ok, %{model: model, text: text}} <- test_connection(tenant_id, actor: actor) do
+      short = String.slice(text, 0, 240)
+
+      {:ok,
+       Revadra.AI.Feedback.with_detail(
+         "OpenAI-Test erfolgreich.",
+         "OpenAI test successful.",
+         "Modell: #{model} · Antwort: #{short}",
+         "Model: #{model} · Response: #{short}"
+       )}
+    end
+  end
+
+  @doc """
   Debug transcription (`transcribeDebugAudio`): `audio` is the uploaded binary; options `:filename`,
   `:content_type`. Refused while a monthly cost limit is active (audio is billed differently and must not bypass
   the hard limit). Returns `{:ok, %{text, model}}`.
