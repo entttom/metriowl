@@ -32,7 +32,10 @@ defmodule Revadra.SettingsFixtures do
     Revadra.Fixtures.create!(
       tenant,
       Revadra.Reviews.AppStoreConnection,
-      Map.merge(%{name: "ASC", key_type: "team", key_id: "KEY", private_key_encrypted: "x", enabled: true}, Map.new(attrs))
+      Map.merge(
+        %{name: "ASC", key_type: "team", key_id: "KEY", private_key_encrypted: "x", enabled: true},
+        Map.new(attrs)
+      )
     )
   end
 

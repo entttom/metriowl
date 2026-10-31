@@ -26,8 +26,11 @@ defmodule RevadraWeb.BackupController do
              {:ok, passphrase} <- passphrase(params, tr) do
           send_backup(conn, actor, passphrase, locale)
         else
-          :too_large -> conn |> put_status(413) |> json(%{error: "Request too large"})
-          {:error, status, body} -> conn |> put_resp_header("cache-control", "no-store") |> put_status(status) |> json(body)
+          :too_large ->
+            conn |> put_status(413) |> json(%{error: "Request too large"})
+
+          {:error, status, body} ->
+            conn |> put_resp_header("cache-control", "no-store") |> put_status(status) |> json(body)
         end
 
       _ ->
@@ -102,7 +105,11 @@ defmodule RevadraWeb.BackupController do
          }}
 
       true ->
-        case Revadra.Settings.Contracts.step_up_verify(actor, %{"stepUpPassword" => password, "stepUpCode" => code}, client_ip(conn)) do
+        case Revadra.Settings.Contracts.step_up_verify(
+               actor,
+               %{"stepUpPassword" => password, "stepUpCode" => code},
+               client_ip(conn)
+             ) do
           :ok ->
             :ok
 

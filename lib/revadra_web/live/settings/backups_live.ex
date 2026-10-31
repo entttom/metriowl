@@ -64,7 +64,10 @@ defmodule RevadraWeb.SettingsLive.Backups do
   def handle_event("backup_run", _params, socket) do
     case ExternalBackup.run_backup(socket.assigns.current_actor.tenant_id, true) do
       {:ok, %{bytes: bytes}} ->
-        {:noreply, socket |> Feedback.put_success({"Backup erstellt (#{bytes} Bytes).", "Backup created (#{bytes} bytes)."}) |> load()}
+        {:noreply,
+         socket
+         |> Feedback.put_success({"Backup erstellt (#{bytes} Bytes).", "Backup created (#{bytes} bytes)."})
+         |> load()}
 
       {:ok, _} ->
         {:noreply, socket |> Feedback.put_success({"Backup erstellt.", "Backup created."}) |> load()}
@@ -81,7 +84,9 @@ defmodule RevadraWeb.SettingsLive.Backups do
 
       {:ok, %{backup_name: name}} ->
         {:noreply,
-         socket |> Feedback.put_success({"Restore-Test erfolgreich: #{name}.", "Restore test successful: #{name}."}) |> load()}
+         socket
+         |> Feedback.put_success({"Restore-Test erfolgreich: #{name}.", "Restore test successful: #{name}."})
+         |> load()}
 
       {:error, error} ->
         {:noreply, socket |> Feedback.put_error(error) |> load()}
@@ -188,7 +193,8 @@ defmodule RevadraWeb.SettingsLive.Backups do
           <div :if={@backup} class="admDisclosureBody admNoBorder">
             <.fact_list items={[
               {dgettext("settings", "Last backup"), RevadraWeb.Format.date_time(@backup.last_backup_at, @locale)},
-              {dgettext("settings", "Last restore test"), RevadraWeb.Format.date_time(@backup.last_restore_test_at, @locale)}
+              {dgettext("settings", "Last restore test"),
+               RevadraWeb.Format.date_time(@backup.last_restore_test_at, @locale)}
             ]} />
             <details :if={@backup.last_error} class="admTech">
               <summary>{dgettext("settings", "Show last error")}</summary>
@@ -223,8 +229,17 @@ defmodule RevadraWeb.SettingsLive.Backups do
                     </option>
                   </select>
                 </.field>
-                <.field label={dgettext("settings", "Endpoint")} error={dgettext("settings", "Please enter a full https URL.")}>
-                  <input name="endpoint" type="url" value={@backup && @backup.endpoint} autocomplete="off" spellcheck="false" />
+                <.field
+                  label={dgettext("settings", "Endpoint")}
+                  error={dgettext("settings", "Please enter a full https URL.")}
+                >
+                  <input
+                    name="endpoint"
+                    type="url"
+                    value={@backup && @backup.endpoint}
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
                 </.field>
               </div>
               <div class="admGrid3 admS3Only">
@@ -235,7 +250,12 @@ defmodule RevadraWeb.SettingsLive.Backups do
                   <input name="region" value={@backup && @backup.region} autocomplete="off" spellcheck="false" />
                 </.field>
                 <.field label={dgettext("settings", "Prefix")}>
-                  <input name="prefix" value={(@backup && @backup.prefix) || "revadra"} autocomplete="off" spellcheck="false" />
+                  <input
+                    name="prefix"
+                    value={(@backup && @backup.prefix) || "revadra"}
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
                 </.field>
               </div>
               <div class="admGrid2 admWebdavOnly">
@@ -309,9 +329,13 @@ defmodule RevadraWeb.SettingsLive.Backups do
                 <tr :for={d <- @drills} id={"drill-#{d.id}"}>
                   <td data-label={dgettext("settings", "Time")}>{RevadraWeb.Format.date_time(d.checked_at, @locale)}</td>
                   <td data-label={dgettext("settings", "Status")}>
-                    <.status_pill tone={SettingsLabels.drill_tone(d.status)}>{SettingsLabels.drill_label(d.status)}</.status_pill>
+                    <.status_pill tone={SettingsLabels.drill_tone(d.status)}>
+                      {SettingsLabels.drill_label(d.status)}
+                    </.status_pill>
                   </td>
-                  <td data-label={dgettext("settings", "Schema")}>{if d.schema_version, do: "v#{d.schema_version}", else: "—"}</td>
+                  <td data-label={dgettext("settings", "Schema")}>
+                    {if d.schema_version, do: "v#{d.schema_version}", else: "—"}
+                  </td>
                   <td data-label={dgettext("settings", "Result")}>
                     <small>
                       {if d.status == "failed",

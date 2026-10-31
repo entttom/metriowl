@@ -158,7 +158,12 @@ defmodule Revadra.Settings.BackupsTest do
 
   describe "external backup (external-backup.ts)" do
     test "daily/weekly/monthly object names" do
-      assert ExternalBackup.retention_names(~U[2026-10-31 12:00:00Z]) == ["daily-5.rvbk", "weekly-1.rvbk", "monthly-9.rvbk"]
+      assert ExternalBackup.retention_names(~U[2026-10-31 12:00:00Z]) == [
+               "daily-5.rvbk",
+               "weekly-1.rvbk",
+               "monthly-9.rvbk"
+             ]
+
       assert ExternalBackup.retention_names(~U[2026-01-05 00:00:00Z]) |> hd() == "daily-0.rvbk"
     end
 
@@ -169,7 +174,11 @@ defmodule Revadra.Settings.BackupsTest do
       assert {:error, %Revadra.UserError{}} = ExternalBackup.save(a.id, actor, %{enabled: true, provider: "webdav"})
 
       assert {:error, %Revadra.UserError{}} =
-               ExternalBackup.save(a.id, actor, %{enabled: true, provider: "webdav", endpoint: "https://dav.example.com"})
+               ExternalBackup.save(a.id, actor, %{
+                 enabled: true,
+                 provider: "webdav",
+                 endpoint: "https://dav.example.com"
+               })
 
       assert {:error, %Revadra.UserError{}} =
                ExternalBackup.save(a.id, actor, %{enabled: true, provider: "webdav", endpoint: "http://127.0.0.1/dav"})
@@ -185,7 +194,13 @@ defmodule Revadra.Settings.BackupsTest do
           backup_passphrase: "backup-passphrase-123"
         })
 
-      {:ok, _} = ExternalBackup.save(a.id, actor, %{enabled: true, provider: "webdav", endpoint: "https://dav.example.com/remote"})
+      {:ok, _} =
+        ExternalBackup.save(a.id, actor, %{
+          enabled: true,
+          provider: "webdav",
+          endpoint: "https://dav.example.com/remote"
+        })
+
       settings = ExternalBackup.get(a.id)
       assert {:ok, "backup-passphrase-123"} = Revadra.Crypto.decrypt_secret(a.id, settings.backup_passphrase_encrypted)
       assert {:ok, "dav-user"} = Revadra.Crypto.decrypt_secret(a.id, settings.username_encrypted)
@@ -271,6 +286,71 @@ defmodule Revadra.Settings.BackupsTest do
       assert auth =~ "SignedHeaders=host;x-amz-content-sha256;x-amz-date"
       assert {"x-amz-content-sha256", "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"} in headers
       assert {"x-amz-date", "20130524T000000Z"} in headers
+    end
+  end
+
+  describe "tenant restore (tenancy-test: tenant restore)" do
+    alias Revadra.Settings.TenantRestore
+
+    defp user_exists?(tenant, username) do
+      require Ash.Query
+
+      Revadra.Accounts.User
+      |> Ash.Query.filter(username == ^username)
+      |> Ash.exists?(Revadra.Tenancy.system_opts(tenant.id))
+    end
+
+    test "round trip replaces the data and rebuilds the login directory; users without email are skipped" do
+      a = TestTenants.a()
+      user_fixture(a, %{username: "carol", email: "carol@restore.test"})
+      user_fixture(a, %{username: "noemail", email: nil})
+      {:ok, bundle} = TenantExport.encrypted_bundle(a.id, "restore-passphrase-123", iterations: 100_000)
+
+      require Ash.Query
+
+      Revadra.Accounts.User
+      |> Ash.Query.filter(username == "carol")
+      |> Ash.read_one!(Revadra.Tenancy.system_opts(a.id))
+      |> Ash.destroy!(Revadra.Tenancy.system_opts(a.id))
+
+      Revadra.LoginDirectory.remove(a.id, "irrelevant")
+      user_fixture(a, %{username: "after-backup", email: "after@restore.test"})
+
+      test_pid = self()
+
+      assert {:ok, %{tenant_id: tid, warnings: warnings}} =
+               TenantRestore.restore(bundle, "restore-passphrase-123", warn: &send(test_pid, {:warn, &1}))
+
+      assert tid == a.id
+      assert user_exists?(a, "carol")
+      refute user_exists?(a, "after-backup")
+      assert Enum.any?(warnings, &(&1 =~ "noemail"))
+      assert_received {:warn, _}
+      assert [%{tenant_id: ^tid}] = Revadra.LoginDirectory.candidates("carol@restore.test")
+      assert Revadra.LoginDirectory.candidates("after@restore.test") == []
+    end
+
+    test "aborts on a cross-tenant email conflict and leaves the live data untouched" do
+      a = TestTenants.a()
+      b = TestTenants.b()
+      dave = user_fixture(a, %{username: "dave", email: "dave@restore.test"})
+      {:ok, bundle} = TenantExport.encrypted_bundle(a.id, "restore-passphrase-123", iterations: 100_000)
+
+      Ash.destroy!(dave, Revadra.Tenancy.system_opts(a.id))
+      Revadra.LoginDirectory.remove(a.id, dave.id)
+      user_fixture(a, %{username: "after-backup", email: "after2@restore.test"})
+      user_fixture(b, %{username: "dave-b", email: "dave@restore.test"})
+
+      assert {:error, %Revadra.UserError{en: en}} = TenantRestore.restore(bundle, "restore-passphrase-123")
+      assert en =~ "another tenant"
+      assert user_exists?(a, "after-backup")
+      refute user_exists?(a, "dave")
+    end
+
+    test "wrong passphrase is rejected before anything changes" do
+      a = TestTenants.a()
+      {:ok, bundle} = TenantExport.encrypted_bundle(a.id, "restore-passphrase-123", iterations: 100_000)
+      assert {:error, %Revadra.UserError{}} = TenantRestore.restore(bundle, "wrong-backup-passphrase")
     end
   end
 end

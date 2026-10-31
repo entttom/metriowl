@@ -10,7 +10,7 @@ defmodule RevadraWeb.SettingsLive.Support do
 
   alias Revadra.Public.TelemetryIntegration
   alias Revadra.Reviews.App
-  alias Revadra.Settings.{IssueSync, ServiceStatus, SupportTickets}
+  alias Revadra.Settings.{Contracts, IssueSync, ServiceStatus, SupportTickets}
   alias RevadraWeb.{Feedback, SettingsLabels}
   alias RevadraWeb.SettingsLive.Helpers
 
@@ -54,7 +54,11 @@ defmodule RevadraWeb.SettingsLive.Support do
       enabled: Helpers.checked?(params, "enabled")
     }
 
-    respond(socket, SupportTickets.save(actor.tenant_id, actor, input), {"Support-Integration gespeichert.", "Support integration saved."})
+    respond(
+      socket,
+      SupportTickets.save(actor.tenant_id, actor, input),
+      {"Support-Integration gespeichert.", "Support integration saved."}
+    )
   end
 
   def handle_event("support_delete", %{"id" => id}, socket) do
@@ -87,7 +91,11 @@ defmodule RevadraWeb.SettingsLive.Support do
       enabled: Helpers.checked?(params, "enabled")
     }
 
-    respond(socket, IssueSync.save(actor.tenant_id, actor, input), {"Issue-Integration gespeichert.", "Issue integration saved."})
+    respond(
+      socket,
+      IssueSync.save(actor.tenant_id, actor, input),
+      {"Issue-Integration gespeichert.", "Issue integration saved."}
+    )
   end
 
   def handle_event("issue_sync", _params, socket) do
@@ -103,7 +111,7 @@ defmodule RevadraWeb.SettingsLive.Support do
   end
 
   def handle_event("telemetry_sync", _params, socket) do
-    case Revadra.Settings.Contracts.telemetry_sync(socket.assigns.current_actor.tenant_id) do
+    case Contracts.telemetry_sync(socket.assigns.current_actor.tenant_id) do
       {:ok, r} ->
         signals = r[:signals] || 0
         linked = r[:linked] || 0
@@ -136,7 +144,7 @@ defmodule RevadraWeb.SettingsLive.Support do
       enabled: Helpers.checked?(params, "enabled")
     }
 
-    case Revadra.Settings.Contracts.call(:telemetry_save, [actor.tenant_id, actor, input]) do
+    case Contracts.call(:telemetry_save, [actor.tenant_id, actor, input]) do
       {:ok, result} ->
         id = result[:id] || result["id"]
 
@@ -158,7 +166,7 @@ defmodule RevadraWeb.SettingsLive.Support do
          |> load()}
 
       {:error, :not_implemented} ->
-        {:noreply, Feedback.put_error(socket, Revadra.Settings.Contracts.not_available())}
+        {:noreply, Feedback.put_error(socket, Contracts.not_available())}
 
       {:error, error} ->
         {:noreply, Feedback.put_error(socket, error)}
@@ -177,7 +185,11 @@ defmodule RevadraWeb.SettingsLive.Support do
       enabled: Helpers.checked?(params, "enabled")
     }
 
-    respond(socket, ServiceStatus.save(actor.tenant_id, actor, input), {"Status-Integration gespeichert.", "Status integration saved."})
+    respond(
+      socket,
+      ServiceStatus.save(actor.tenant_id, actor, input),
+      {"Status-Integration gespeichert.", "Status integration saved."}
+    )
   end
 
   defp respond(socket, {:ok, _}, message), do: {:noreply, socket |> Feedback.put_success(message) |> load()}
@@ -223,7 +235,12 @@ defmodule RevadraWeb.SettingsLive.Support do
                 <span class="admRowMain">
                   <span class="admRowTitle">{s.name}<.active_pill enabled={s.enabled} /></span>
                   <span class="admRowMeta">
-                    {app_name(@app_names, s.app_id)} · {dngettext("settings", "1 ticket", "%{count} tickets", s.ticket_count)}
+                    {app_name(@app_names, s.app_id)} · {dngettext(
+                      "settings",
+                      "1 ticket",
+                      "%{count} tickets",
+                      s.ticket_count
+                    )}
                   </span>
                 </span>
                 <span class="admSummaryEnd">
@@ -265,7 +282,9 @@ defmodule RevadraWeb.SettingsLive.Support do
                     clear_label={dgettext("settings", "Remove stored token")}
                   />
                   <.check_field name="enabled" label={dgettext("settings", "Active")} checked={s.enabled} />
-                  <div class="admRowActions"><button class="button" type="submit">{dgettext("settings", "Save")}</button></div>
+                  <div class="admRowActions">
+                    <button class="button" type="submit">{dgettext("settings", "Save")}</button>
+                  </div>
                 </form>
                 <div class="admDangerRow admDangerInline">
                   <div>
@@ -287,7 +306,9 @@ defmodule RevadraWeb.SettingsLive.Support do
                     type="button"
                     phx-click="support_delete"
                     phx-value-id={s.id}
-                    data-confirm={dgettext("settings", "Permanently delete the support integration “%{name}”?", name: s.name)}
+                    data-confirm={
+                      dgettext("settings", "Permanently delete the support integration “%{name}”?", name: s.name)
+                    }
                   >
                     {dgettext("settings", "Delete")}
                   </button>
@@ -301,7 +322,10 @@ defmodule RevadraWeb.SettingsLive.Support do
           <.no_apps :if={@support == [] and @apps == []} />
           <details :if={@apps != []} class="admDisclosure admAdd" open={@support == []}>
             <summary>
-              <span class="admAddLabel">{dgettext("settings", "Add integration")}</span><span class="admChevron" aria-hidden="true"></span>
+              <span class="admAddLabel">{dgettext("settings", "Add integration")}</span><span
+                class="admChevron"
+                aria-hidden="true"
+              ></span>
             </summary>
             <form phx-submit="support_save" class="admDisclosureBody" id="support-new">
               <div class="admGrid2">
@@ -336,7 +360,11 @@ defmodule RevadraWeb.SettingsLive.Support do
                   />
                 </.field>
               </div>
-              <.field label="Bearer Token" optional={dgettext("settings", "optional")} hint={dgettext("settings", "Stored encrypted.")}>
+              <.field
+                label="Bearer Token"
+                optional={dgettext("settings", "optional")}
+                hint={dgettext("settings", "Stored encrypted.")}
+              >
                 <input name="token" type="password" autocomplete="new-password" spellcheck="false" />
               </.field>
               <.check_field name="enabled" label={dgettext("settings", "Active")} checked />
@@ -379,7 +407,10 @@ defmodule RevadraWeb.SettingsLive.Support do
           <.no_apps :if={@issues == [] and @apps == []} />
           <details :if={@apps != []} class="admDisclosure admAdd" open={@issues == []}>
             <summary>
-              <span class="admAddLabel">{dgettext("settings", "Add integration")}</span><span class="admChevron" aria-hidden="true"></span>
+              <span class="admAddLabel">{dgettext("settings", "Add integration")}</span><span
+                class="admChevron"
+                aria-hidden="true"
+              ></span>
             </summary>
             <form phx-submit="issue_save" class="admDisclosureBody" id="issue-new">
               <div class="admGrid3">
@@ -406,12 +437,17 @@ defmodule RevadraWeb.SettingsLive.Support do
                 <.field label={dgettext("settings", "Linear team ID")} optional="Linear">
                   <input name="teamId" autocomplete="off" spellcheck="false" />
                 </.field>
-                <.field label={dgettext("settings", "Token / authorization")} hint={dgettext("settings", "Stored encrypted.")}>
+                <.field
+                  label={dgettext("settings", "Token / authorization")}
+                  hint={dgettext("settings", "Stored encrypted.")}
+                >
                   <input type="password" name="token" required autocomplete="new-password" />
                 </.field>
               </div>
               <.check_field name="enabled" label={dgettext("settings", "Active")} checked />
-              <div class="admRowActions"><button class="button" type="submit">{dgettext("settings", "Save integration")}</button></div>
+              <div class="admRowActions">
+                <button class="button" type="submit">{dgettext("settings", "Save integration")}</button>
+              </div>
             </form>
           </details>
         </div>
@@ -446,11 +482,13 @@ defmodule RevadraWeb.SettingsLive.Support do
               <div class="admRowMain">
                 <span class="admRowTitle">
                   {x.name}
-                  <.status_pill tone={cond do
-                    x.last_error -> "bad"
-                    x.last_sync_at -> "good"
-                    true -> "neutral"
-                  end}>
+                  <.status_pill tone={
+                    cond do
+                      x.last_error -> "bad"
+                      x.last_sync_at -> "good"
+                      true -> "neutral"
+                    end
+                  }>
                     <%= cond do %>
                       <% x.last_error -> %>
                         {dgettext("settings", "Error")}
@@ -485,7 +523,10 @@ defmodule RevadraWeb.SettingsLive.Support do
           </div>
           <details :if={@apps != []} class="admDisclosure admAdd" open={@telemetry == []}>
             <summary>
-              <span class="admAddLabel">{dgettext("settings", "Add source")}</span><span class="admChevron" aria-hidden="true"></span>
+              <span class="admAddLabel">{dgettext("settings", "Add source")}</span><span
+                class="admChevron"
+                aria-hidden="true"
+              ></span>
             </summary>
             <form phx-submit="telemetry_save" class="admDisclosureBody" id="telemetry-new">
               <div class="admGrid3">
@@ -514,7 +555,9 @@ defmodule RevadraWeb.SettingsLive.Support do
                 </.field>
               </div>
               <.check_field name="enabled" label={dgettext("settings", "Active")} checked />
-              <div class="admRowActions"><button class="button" type="submit">{dgettext("settings", "Save integration")}</button></div>
+              <div class="admRowActions">
+                <button class="button" type="submit">{dgettext("settings", "Save integration")}</button>
+              </div>
             </form>
           </details>
         </div>
@@ -534,7 +577,10 @@ defmodule RevadraWeb.SettingsLive.Support do
       >
         <:status><.count_pill count={Enum.count(@status_sources, & &1.enabled)} /></:status>
         <div :if={@status_sources != []} class="admSectionToolbar">
-          <.link class="button secondary sm" navigate="/intelligence?tab=status">{dgettext("settings", "View current status")}</.link>
+          <.link class="button secondary sm" navigate="/intelligence?tab=status">{dgettext(
+            "settings",
+            "View current status"
+          )}</.link>
         </div>
         <div class="admSectionBody admFlush">
           <ul :if={@status_sources != []} class="admList">
@@ -550,11 +596,16 @@ defmodule RevadraWeb.SettingsLive.Support do
           </.empty_state>
           <details class="admDisclosure admAdd" open={@status_sources == []}>
             <summary>
-              <span class="admAddLabel">{dgettext("settings", "Add status source")}</span><span class="admChevron" aria-hidden="true"></span>
+              <span class="admAddLabel">{dgettext("settings", "Add status source")}</span><span
+                class="admChevron"
+                aria-hidden="true"
+              ></span>
             </summary>
             <form phx-submit="status_save" class="admDisclosureBody" id="status-new">
               <div class="admGrid3">
-                <.field label="App" optional={dgettext("settings", "optional")}><.app_select apps={@apps} required={false} /></.field>
+                <.field label="App" optional={dgettext("settings", "optional")}>
+                  <.app_select apps={@apps} required={false} />
+                </.field>
                 <.field label={dgettext("settings", "Provider")}>
                   <select name="provider">
                     <option value="statuspage">Statuspage.io</option>
@@ -566,7 +617,10 @@ defmodule RevadraWeb.SettingsLive.Support do
                 <.field label={dgettext("settings", "Name")} error={dgettext("settings", "Please enter a name.")}>
                   <input name="name" required autocomplete="off" />
                 </.field>
-                <.field label={dgettext("settings", "Status URL")} error={dgettext("settings", "Please enter a full https URL.")}>
+                <.field
+                  label={dgettext("settings", "Status URL")}
+                  error={dgettext("settings", "Please enter a full https URL.")}
+                >
                   <input name="url" type="url" required autocomplete="off" spellcheck="false" />
                 </.field>
                 <.field label={dgettext("settings", "Authorization")} optional={dgettext("settings", "optional")}>

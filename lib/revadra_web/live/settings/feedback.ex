@@ -36,13 +36,21 @@ defmodule RevadraWeb.Feedback do
   @doc "Puts an error flash with a `{de, en}` message and optional `{de, en}` detail."
   def put_error_text(socket_or_conn, {de, en}, detail \\ nil) do
     locale = locale_of(socket_or_conn)
-    put(socket_or_conn, :error, %{message: pick(locale, de, en), detail: detail && pick(locale, elem(detail, 0), elem(detail, 1))})
+
+    put(socket_or_conn, :error, %{
+      message: pick(locale, de, en),
+      detail: detail && pick(locale, elem(detail, 0), elem(detail, 1))
+    })
   end
 
   @doc "Puts a success flash with a `{de, en}` message and optional `{de, en}` detail."
   def put_success(socket_or_conn, {de, en}, detail \\ nil) do
     locale = locale_of(socket_or_conn)
-    put(socket_or_conn, :info, %{message: pick(locale, de, en), detail: detail && pick(locale, elem(detail, 0), elem(detail, 1))})
+
+    put(socket_or_conn, :info, %{
+      message: pick(locale, de, en),
+      detail: detail && pick(locale, elem(detail, 0), elem(detail, 1))
+    })
   end
 
   defp put(%Phoenix.LiveView.Socket{} = socket, kind, %{detail: nil, message: m}),
@@ -144,12 +152,20 @@ defmodule RevadraWeb.Feedback do
       any?(value, ["disk is full", "no space left", "enospc", "disk_full"]) ->
         %{
           message: l.("Auf dem Server ist nicht genügend Speicherplatz verfügbar.", "The server is out of disk space."),
-          detail: l.("Bitte freien Speicherplatz bzw. das Docker-Volume prüfen.", "Please check free disk space and the Docker volume.")
+          detail:
+            l.(
+              "Bitte freien Speicherplatz bzw. das Docker-Volume prüfen.",
+              "Please check free disk space and the Docker volume."
+            )
         }
 
       any?(value, ["eacces", "permission denied", "eperm"]) ->
         %{
-          message: l.("Der Server hat keine ausreichenden Dateiberechtigungen.", "The server lacks the required file permissions."),
+          message:
+            l.(
+              "Der Server hat keine ausreichenden Dateiberechtigungen.",
+              "The server lacks the required file permissions."
+            ),
           detail:
             l.(
               "Bitte Berechtigungen des persistenten /data-Volumes prüfen.",
@@ -159,7 +175,8 @@ defmodule RevadraWeb.Feedback do
 
       any?(value, ["fetch failed", "econnrefused", "enotfound", "etimedout", "timeout", "network", "nxdomain", "closed"]) ->
         %{
-          message: l.("Der externe Dienst ist derzeit nicht erreichbar.", "The external service is currently unreachable."),
+          message:
+            l.("Der externe Dienst ist derzeit nicht erreichbar.", "The external service is currently unreachable."),
           detail:
             l.(
               "Bitte Internetverbindung, DNS und Firewall des Revadra-Servers prüfen und die Aktion erneut versuchen.",
@@ -225,7 +242,10 @@ defmodule RevadraWeb.Feedback do
       true ->
         %{
           message:
-            l.("App Store Connect konnte die Anfrage nicht verarbeiten.", "App Store Connect could not process the request."),
+            l.(
+              "App Store Connect konnte die Anfrage nicht verarbeiten.",
+              "App Store Connect could not process the request."
+            ),
           detail:
             l.(
               "Bitte Zugangsdaten, Berechtigungen und Serververbindung prüfen.",
@@ -263,7 +283,8 @@ defmodule RevadraWeb.Feedback do
 
       any?(value, ["chat not found", "bot was kicked", "forbidden", "not enough rights"]) ->
         %{
-          message: l.("Telegram kann das konfigurierte Ziel nicht erreichen.", "Telegram cannot reach the configured target."),
+          message:
+            l.("Telegram kann das konfigurierte Ziel nicht erreichen.", "Telegram cannot reach the configured target."),
           detail:
             l.(
               "Bitte Chat-ID prüfen und sicherstellen, dass der Bot Mitglied des Chats ist und Nachrichten senden darf.",
@@ -335,7 +356,8 @@ defmodule RevadraWeb.Feedback do
 
       any?(value, ["model", "not found", "does not exist", "unsupported"]) ->
         %{
-          message: l.("Das konfigurierte OpenAI-Modell ist nicht verfügbar.", "The configured OpenAI model is not available."),
+          message:
+            l.("Das konfigurierte OpenAI-Modell ist nicht verfügbar.", "The configured OpenAI model is not available."),
           detail:
             l.(
               "Bitte den Modellnamen prüfen bzw. ein für den API-Key freigeschaltetes Modell auswählen.",
@@ -357,7 +379,14 @@ defmodule RevadraWeb.Feedback do
 
   defp by_context(:smtp, value, l) do
     cond do
-      any?(value, ["eauth", "535", "534", "authentication unsuccessful", "invalid login", "username and password not accepted"]) ->
+      any?(value, [
+        "eauth",
+        "535",
+        "534",
+        "authentication unsuccessful",
+        "invalid login",
+        "username and password not accepted"
+      ]) ->
         %{
           message: l.("Der SMTP-Server hat die Anmeldung abgelehnt.", "The SMTP server rejected the login."),
           detail:
@@ -397,7 +426,8 @@ defmodule RevadraWeb.Feedback do
 
       any?(value, ["smtp ist nicht aktiviert", "smtp ist unvollständig konfiguriert"]) ->
         %{
-          message: l.("E-Mail-Versand ist noch nicht vollständig eingerichtet.", "Email delivery is not fully set up yet."),
+          message:
+            l.("E-Mail-Versand ist noch nicht vollständig eingerichtet.", "Email delivery is not fully set up yet."),
           detail:
             l.(
               "Bitte unter Benachrichtigungen SMTP-Server, Port, Absender und gegebenenfalls Zugangsdaten speichern und SMTP aktivieren.",

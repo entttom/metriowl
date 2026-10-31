@@ -9,7 +9,7 @@ defmodule RevadraWeb.SettingsLive.Index do
   require Ash.Query
   alias Revadra.Accounts.{ApiToken, OidcSetting, User}
   alias Revadra.AI.OpenaiSetting
-  alias Revadra.Notifications.{SmtpSetting, TelegramBot, WebPushSetting, WebhookEndpoint}
+  alias Revadra.Notifications.{SmtpSetting, TelegramBot, WebhookEndpoint, WebPushSetting}
   alias Revadra.Reviews.{App, AppStoreConnection, GooglePlayConnection, ResponseTemplate}
   alias Revadra.Settings.{ExternalBackup, GithubApp, RestoreDrills, SupportIntegration}
   alias Revadra.Tenancy
@@ -66,36 +66,22 @@ defmodule RevadraWeb.SettingsLive.Index do
     off = %{tone: "neutral", label: dgettext("settings", "Not configured")}
 
     %{
-      "/apps" => %{tone: if(f.apps > 0, do: "info", else: "neutral"), label: dngettext("settings", "1 app", "%{count} apps", f.apps)},
+      "/apps" => %{
+        tone: if(f.apps > 0, do: "info", else: "neutral"),
+        label: dngettext("settings", "1 app", "%{count} apps", f.apps)
+      },
       "/users" => %{tone: "info", label: dngettext("settings", "1 user", "%{count} users", f.users)},
       "/templates" =>
-        if(f.templates > 0, do: %{tone: "info", label: dngettext("settings", "1 template", "%{count} templates", f.templates)}),
+        if(f.templates > 0,
+          do: %{tone: "info", label: dngettext("settings", "1 template", "%{count} templates", f.templates)}
+        ),
       "/connections" => if(f.connections > 0, do: connected, else: off),
       "/settings/google-play" => if(f.google > 0, do: connected, else: off),
       "/openai" => if(f.openai, do: connected, else: off),
-      "/settings/delivery" =>
-        cond do
-          f.smtp and f.push -> %{tone: "good", label: dgettext("settings", "Email & push active")}
-          f.smtp -> %{tone: "good", label: dgettext("settings", "Email active")}
-          f.push -> %{tone: "good", label: dgettext("settings", "Push active")}
-          true -> off
-        end,
+      "/settings/delivery" => delivery_status(f, off),
       "/telegram" => if(f.bots > 0, do: connected, else: off),
       "/github" => if(f.github, do: connected, else: off),
-      "/settings/api" =>
-        if f.tokens > 0 or f.webhooks > 0 do
-          label =
-            [
-              f.tokens > 0 && dngettext("settings", "1 token", "%{count} tokens", f.tokens),
-              f.webhooks > 0 && dngettext("settings", "1 webhook", "%{count} webhooks", f.webhooks)
-            ]
-            |> Enum.filter(& &1)
-            |> Enum.join(" · ")
-
-          %{tone: "good", label: label}
-        else
-          off
-        end,
+      "/settings/api" => api_status(f, off),
       "/settings/support" =>
         if(f.support > 0,
           do: %{tone: "good", label: dngettext("settings", "1 integration", "%{count} integrations", f.support)},
@@ -106,21 +92,50 @@ defmodule RevadraWeb.SettingsLive.Index do
           do: %{tone: "good", label: dgettext("settings", "Active")},
           else: %{tone: "neutral", label: dgettext("settings", "Not active")}
         ),
-      "/settings/backups" =>
-        cond do
-          f.backup && f.backup.enabled && f.backup.last_error -> %{tone: "bad", label: dgettext("settings", "Backup error")}
-          f.backup && f.backup.enabled -> %{tone: "good", label: dgettext("settings", "Backed up externally")}
-          f.last_drill && f.last_drill.status == "failed" -> %{tone: "bad", label: dgettext("settings", "Check failed")}
-          true -> %{tone: "warn", label: dgettext("settings", "Manual only")}
-        end,
+      "/settings/backups" => backup_status(f),
       "/onboarding" =>
         if(Revadra.Onboarding.visible?(f.summary),
-          do: %{tone: "warn", label: dgettext("settings", "%{done} of %{total}", done: f.summary.settled, total: f.summary.total)},
+          do: %{
+            tone: "warn",
+            label: dgettext("settings", "%{done} of %{total}", done: f.summary.settled, total: f.summary.total)
+          },
           else: %{tone: "good", label: dgettext("settings", "Complete")}
         ),
       "/debug" =>
         if(f.warnings > 0, do: %{tone: "warn", label: dngettext("settings", "1 issue", "%{count} issues", f.warnings)})
     }
+  end
+
+  defp delivery_status(f, off) do
+    cond do
+      f.smtp and f.push -> %{tone: "good", label: dgettext("settings", "Email & push active")}
+      f.smtp -> %{tone: "good", label: dgettext("settings", "Email active")}
+      f.push -> %{tone: "good", label: dgettext("settings", "Push active")}
+      true -> off
+    end
+  end
+
+  defp api_status(%{tokens: 0, webhooks: 0}, off), do: off
+
+  defp api_status(f, _off) do
+    label =
+      [
+        f.tokens > 0 && dngettext("settings", "1 token", "%{count} tokens", f.tokens),
+        f.webhooks > 0 && dngettext("settings", "1 webhook", "%{count} webhooks", f.webhooks)
+      ]
+      |> Enum.filter(& &1)
+      |> Enum.join(" · ")
+
+    %{tone: "good", label: label}
+  end
+
+  defp backup_status(f) do
+    cond do
+      f.backup && f.backup.enabled && f.backup.last_error -> %{tone: "bad", label: dgettext("settings", "Backup error")}
+      f.backup && f.backup.enabled -> %{tone: "good", label: dgettext("settings", "Backed up externally")}
+      f.last_drill && f.last_drill.status == "failed" -> %{tone: "bad", label: dgettext("settings", "Check failed")}
+      true -> %{tone: "warn", label: dgettext("settings", "Manual only")}
+    end
   end
 
   @impl true

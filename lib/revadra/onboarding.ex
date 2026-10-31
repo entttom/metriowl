@@ -10,7 +10,16 @@ defmodule Revadra.Onboarding do
   require Ash.Query
   alias Revadra.Accounts.{User, WebauthnCredential}
   alias Revadra.AI.{BrandRule, OpenaiSetting}
-  alias Revadra.Notifications.{NotificationPreference, PushSubscription, SmtpSetting, TelegramBot, TelegramTarget, WebPushSetting}
+
+  alias Revadra.Notifications.{
+    NotificationPreference,
+    PushSubscription,
+    SmtpSetting,
+    TelegramBot,
+    TelegramTarget,
+    WebPushSetting
+  }
+
   alias Revadra.Reviews.{App, AppStoreConnection, GooglePlayConnection, ResponseTemplate, Review}
   alias Revadra.Settings.OnboardingFlag
   alias Revadra.Tenancy
@@ -57,7 +66,9 @@ defmodule Revadra.Onboarding do
     enabled_apps = Enum.filter(apps, & &1.enabled)
 
     app_errors =
-      Enum.filter(enabled_apps, fn a -> a.last_error != nil or (a.google_play_enabled and a.google_last_error != nil) end)
+      Enum.filter(enabled_apps, fn a ->
+        a.last_error != nil or (a.google_play_enabled and a.google_last_error != nil)
+      end)
 
     last_polled =
       apps
@@ -101,8 +112,16 @@ defmodule Revadra.Onboarding do
   end
 
   defp style_configured?(app) do
-    [app.tone, app.addressing, app.support_email, app.support_url, app.known_issues, app.allowed_claims,
-     app.forbidden_claims, app.ai_prompt]
+    [
+      app.tone,
+      app.addressing,
+      app.support_email,
+      app.support_url,
+      app.known_issues,
+      app.allowed_claims,
+      app.forbidden_claims,
+      app.ai_prompt
+    ]
     |> Enum.map_join(&(&1 || ""))
     |> String.trim()
     |> Kernel.!=("")
@@ -186,7 +205,9 @@ defmodule Revadra.Onboarding do
     %{
       dismissed: MapSet.member?(flags, "dismissed"),
       skipped:
-        flags |> Enum.filter(&String.starts_with?(&1, "skipped:")) |> MapSet.new(&String.replace_prefix(&1, "skipped:", ""))
+        flags
+        |> Enum.filter(&String.starts_with?(&1, "skipped:"))
+        |> MapSet.new(&String.replace_prefix(&1, "skipped:", ""))
     }
   end
 
@@ -216,7 +237,9 @@ defmodule Revadra.Onboarding do
   @doc "Tenant-wide decisions (admins); audit-logged only when something actually changed."
   def skip_step(tenant_id, actor, step) do
     if step in @skippable do
-      if set_flag(tenant_id, nil, "skipped:" <> step, actor.user_id), do: audit(tenant_id, actor, "onboarding.step_skipped", step)
+      if set_flag(tenant_id, nil, "skipped:" <> step, actor.user_id),
+        do: audit(tenant_id, actor, "onboarding.step_skipped", step)
+
       :ok
     else
       {:error, :not_skippable}
@@ -229,7 +252,9 @@ defmodule Revadra.Onboarding do
   end
 
   def dismiss(tenant_id, actor) do
-    if set_flag(tenant_id, nil, "dismissed", actor.user_id), do: audit(tenant_id, actor, "onboarding.dismissed", "tenant")
+    if set_flag(tenant_id, nil, "dismissed", actor.user_id),
+      do: audit(tenant_id, actor, "onboarding.dismissed", "tenant")
+
     :ok
   end
 

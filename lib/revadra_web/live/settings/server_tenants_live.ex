@@ -26,7 +26,11 @@ defmodule RevadraWeb.ServerLive.Tenants do
 
     {:noreply,
      socket
-     |> assign(origin: String.trim_trailing(origin, "/"), welcome: params["welcome"] == "1", created_id: params["created"])
+     |> assign(
+       origin: String.trim_trailing(origin, "/"),
+       welcome: params["welcome"] == "1",
+       created_id: params["created"]
+     )
      |> load()}
   end
 
@@ -189,17 +193,32 @@ defmodule RevadraWeb.ServerLive.Tenants do
           }
         >
           <:actions :if={!@show_welcome}>
-            <.focus_link id="create-tenant-top" class="button" href="#new-tenant" focus_selector="#new-tenant input[name=name]">
+            <.focus_link
+              id="create-tenant-top"
+              class="button"
+              href="#new-tenant"
+              focus_selector="#new-tenant input[name=name]"
+            >
               {dgettext("settings", "Create tenant")}
             </.focus_link>
           </:actions>
         </.page_header>
 
-        <section :if={@handoff} class="card onbHandoff" id="created" aria-labelledby="handoff-title" phx-hook="HashFocus" data-selector="#handoff-title" data-always="1">
+        <section
+          :if={@handoff}
+          class="card onbHandoff"
+          id="created"
+          aria-labelledby="handoff-title"
+          phx-hook="HashFocus"
+          data-selector="#handoff-title"
+          data-always="1"
+        >
           <div class="onbHandoffHead">
             <span class="onbSuccessMark" aria-hidden="true"><.icon name="check" size={18} /></span>
             <div>
-              <h2 id="handoff-title" tabindex="-1">{dgettext("settings", "“%{name}” is ready", name: @handoff.tenant.name)}</h2>
+              <h2 id="handoff-title" tabindex="-1">
+                {dgettext("settings", "“%{name}” is ready", name: @handoff.tenant.name)}
+              </h2>
               <p>
                 {dgettext(
                   "settings",
@@ -258,10 +277,15 @@ defmodule RevadraWeb.ServerLive.Tenants do
               failed_label={dgettext("settings", "Copy failed – please select the text manually.")}
               class="button"
             />
-            <.focus_link id="create-another" class="button secondary" href="#new-tenant" focus_selector="#new-tenant input[name=name]">
+            <.focus_link
+              id="create-another"
+              class="button secondary"
+              href="#new-tenant"
+              focus_selector="#new-tenant input[name=name]"
+            >
               {dgettext("settings", "Create another tenant")}
             </.focus_link>
-            <.link class="button ghost onbPushRight" patch="/server/tenants">{dgettext("settings", "Done")}</.link>
+            <.link class="button ghost onbPushRight" patch="/server/tenants">{dpgettext("settings", "close", "Done")}</.link>
           </div>
         </section>
 
@@ -306,7 +330,10 @@ defmodule RevadraWeb.ServerLive.Tenants do
               {dgettext("settings", "Create the first tenant")}<.icon name="arrowRight" />
             </.focus_link>
             <.link :if={!@secured} class="button secondary" navigate="/server/security">
-              <.icon name="security" />{dgettext("settings", "Enable 2FA")}<span class="badge accent">{dgettext("settings", "Recommended")}</span>
+              <.icon name="security" />{dgettext("settings", "Enable 2FA")}<span class="badge accent">{dgettext(
+                "settings",
+                "Recommended"
+              )}</span>
             </.link>
           </div>
         </section>
@@ -320,11 +347,13 @@ defmodule RevadraWeb.ServerLive.Tenants do
               "Protect the server administrator account with two-factor authentication or a passkey."
             )}
           </p>
-          <.link class="button secondary sm" navigate="/server/security">{dgettext("settings", "Secure account")}</.link>
+          <.link class="button secondary sm" navigate="/server/security">{dpgettext("settings", "short", "Secure account")}</.link>
         </div>
 
         <.adm_section id="all-tenants" flush title={dgettext("settings", "All tenants")}>
-          <:status><.status_pill tone="info">{length(@tenants)}</.status_pill></:status>
+          <:status>
+            <.status_pill tone="info">{length(@tenants)}</.status_pill>
+          </:status>
           <ul :if={@tenants != []} class="admList">
             <li :for={tenant <- @tenants} class="admRow" id={"tenant-#{tenant.id}"}>
               <div class="admRowMain">
@@ -424,9 +453,19 @@ defmodule RevadraWeb.ServerLive.Tenants do
                 hint={dgettext("settings", "At least 12 characters.")}
                 error={dgettext("settings", "At least 12 characters.")}
               >
-                <input name="adminPassword" type="password" minlength="12" maxlength="1024" required autocomplete="new-password" />
+                <input
+                  name="adminPassword"
+                  type="password"
+                  minlength="12"
+                  maxlength="1024"
+                  required
+                  autocomplete="new-password"
+                />
               </.field>
-              <.field label={dgettext("settings", "Repeat password")} error={dgettext("settings", "At least 12 characters.")}>
+              <.field
+                label={dgettext("settings", "Repeat password")}
+                error={dgettext("settings", "At least 12 characters.")}
+              >
                 <input
                   name="adminPasswordConfirm"
                   type="password"

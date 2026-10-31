@@ -227,11 +227,18 @@ defmodule RevadraWeb.Settings.ServerPagesTest do
         {Revadra.Auth.StepUp, :verify} => {Revadra.SettingsFixtures.StepUpOk, :verify}
       })
 
-      wrong = post(conn, "/api/server/recovery/export", %{"password" => "nope", "recoveryPassphrase" => String.duplicate("p", 20)})
+      wrong =
+        post(conn, "/api/server/recovery/export", %{
+          "password" => "nope",
+          "recoveryPassphrase" => String.duplicate("p", 20)
+        })
+
       assert wrong.status == 400
       assert wrong.resp_body =~ "TOTP"
 
-      short = post(conn, "/api/server/recovery/export", %{"password" => "correct-password", "recoveryPassphrase" => "short"})
+      short =
+        post(conn, "/api/server/recovery/export", %{"password" => "correct-password", "recoveryPassphrase" => "short"})
+
       assert short.status == 400
 
       ok =

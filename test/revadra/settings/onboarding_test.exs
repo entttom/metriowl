@@ -72,7 +72,13 @@ defmodule Revadra.Settings.OnboardingTest do
     refute Onboarding.claim_redirect(tid, other.id, summary)
 
     # Optional steps detect real configuration.
-    Revadra.Fixtures.create!(t, Revadra.AI.OpenaiSetting, %{id: 1, api_key_encrypted: "enc", model: "gpt", system_prompt: "prompt"})
+    Revadra.Fixtures.create!(t, Revadra.AI.OpenaiSetting, %{
+      id: 1,
+      api_key_encrypted: "enc",
+      model: "gpt",
+      system_prompt: "prompt"
+    })
+
     editor = user_fixture(t, %{role: "editor"})
     Revadra.Fixtures.create!(t, Revadra.Notifications.NotificationPreference, %{user_id: admin.id})
     admin |> Ash.Changeset.for_update(:update, %{totp_enabled: true}) |> Ash.update!(opts(t))
@@ -137,7 +143,13 @@ defmodule Revadra.Settings.OnboardingTest do
     for ok <- ["/onboarding", "/onboarding#next"], do: assert(Onboarding.safe_return_to(ok, fallback) == ok)
 
     for bad <-
-          ["//evil.example", "https://evil.example/onboarding", "/onboarding/../admin", "/onboardingx", "/onboarding?x=1"] ++
+          [
+            "//evil.example",
+            "https://evil.example/onboarding",
+            "/onboarding/../admin",
+            "/onboardingx",
+            "/onboarding?x=1"
+          ] ++
             ["/onboarding#elsewhere", " /onboarding", "/", "", nil, 42] do
       assert Onboarding.safe_return_to(bad, fallback) == fallback
     end
@@ -161,7 +173,9 @@ defmodule Revadra.Settings.OnboardingTest do
     flag = Revadra.Settings.OnboardingFlag
 
     assert {:ok, _} =
-             flag |> Ash.Changeset.for_create(:create, %{user_id: editor.id, flag: "welcome_dismissed"}) |> Ash.create(as(a, editor))
+             flag
+             |> Ash.Changeset.for_create(:create, %{user_id: editor.id, flag: "welcome_dismissed"})
+             |> Ash.create(as(a, editor))
 
     assert {:error, %Ash.Error.Forbidden{}} =
              flag |> Ash.Changeset.for_create(:create, %{user_id: nil, flag: "dismissed"}) |> Ash.create(as(a, editor))

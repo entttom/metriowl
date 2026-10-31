@@ -30,7 +30,9 @@ defmodule RevadraWeb.ServerLive.Runtime do
 
         {:noreply,
          socket
-         |> Feedback.put_success({"Serverweite Laufzeit-Einstellungen wurden gespeichert.", "Server-wide runtime settings saved."})
+         |> Feedback.put_success(
+           {"Serverweite Laufzeit-Einstellungen wurden gespeichert.", "Server-wide runtime settings saved."}
+         )
          |> load()}
 
       :error ->
@@ -108,7 +110,9 @@ defmodule RevadraWeb.ServerLive.Runtime do
         <.adm_section
           id="secrets"
           title={dgettext("settings", "Automatic runtime secrets")}
-          description={dgettext("settings", "Revadra generates these server-wide keys itself. Their contents are never shown.")}
+          description={
+            dgettext("settings", "Revadra generates these server-wide keys itself. Their contents are never shown.")
+          }
         >
           <dl class="kv">
             <div style="display: contents">

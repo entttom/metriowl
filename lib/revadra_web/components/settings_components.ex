@@ -131,7 +131,7 @@ defmodule RevadraWeb.SettingsComponents do
         <span style={"width: #{@pct}%"}></span>
       </div>
       <.link class="button secondary sm" navigate="/onboarding">
-        {if @remaining == 1, do: dgettext("settings", "View last step"), else: dgettext("settings", "Continue")}
+        {if @remaining == 1, do: dgettext("settings", "View last step"), else: dpgettext("settings", "resume", "Continue")}
       </.link>
     </div>
     """
@@ -196,10 +196,12 @@ defmodule RevadraWeb.SettingsComponents do
           <div>
             <strong>{dgettext("settings", "Focus mode")}</strong>
             <p>
-              {dgettext("settings", "One review at a time, with shortcuts:")} <kbd>O</kbd> {dgettext("settings", "open")} · <kbd>C</kbd> {dgettext(
+              {dgettext("settings", "One review at a time, with shortcuts:")} <kbd>O</kbd> {dgettext("settings", "open")} ·
+              <kbd>C</kbd> {dgettext(
                 "settings",
                 "claim"
-              )} · <kbd>S</kbd> {dgettext("settings", "snooze")} · <kbd>N</kbd> {dgettext("settings", "no response needed")}.
+              )} · <kbd>S</kbd> {dgettext("settings", "snooze")} ·
+              <kbd>N</kbd> {dgettext("settings", "no response needed")}.
               <.link navigate="/reviews/inbox-zero">{dgettext("settings", "Start")}</.link>
             </p>
           </div>
@@ -339,7 +341,11 @@ defmodule RevadraWeb.SettingsComponents do
           />
         </label>
       </fieldset>
-      <button class={if @primary, do: "button", else: "button secondary"} type="submit" data-label={dgettext("settings", "Download backup")}>
+      <button
+        class={if @primary, do: "button", else: "button secondary"}
+        type="submit"
+        data-label={dgettext("settings", "Download backup")}
+      >
         {dgettext("settings", "Download backup")}
       </button>
       <div class="actionError" role="alert" data-error-box hidden></div>

@@ -13,7 +13,7 @@ defmodule Revadra.Settings.RestoreDrills do
 
   @day_ms 24 * 60 * 60 * 1000
 
-  @doc "Runs a drill now. Returns `%{id, status: \"passed\" | \"failed\", ...}`."
+  @doc ~s(Runs a drill now. Returns `%{id, status: "passed" | "failed", ...}`.)
   def run(tenant_id, label \\ "automatic") do
     opts = Tenancy.system_opts(tenant_id)
     label = String.slice(to_string(label), 0, 200)
@@ -28,7 +28,12 @@ defmodule Revadra.Settings.RestoreDrills do
         quick = "ok · #{tables} tables · #{rows} rows"
 
         drill
-        |> Ash.Changeset.for_update(:update, %{status: "passed", quick_check: quick, schema_version: migrations, error: nil})
+        |> Ash.Changeset.for_update(:update, %{
+          status: "passed",
+          quick_check: quick,
+          schema_version: migrations,
+          error: nil
+        })
         |> Ash.update!(opts)
 
         Revadra.Audit.log(tenant_id, "backup.restore_drill_passed",

@@ -178,7 +178,10 @@ defmodule Revadra.Settings.ServiceStatus do
     |> case do
       nil ->
         ServiceStatusEvent
-        |> Ash.Changeset.for_create(:create, Map.merge(attrs, %{integration_id: integration.id, external_id: external_id}))
+        |> Ash.Changeset.for_create(
+          :create,
+          Map.merge(attrs, %{integration_id: integration.id, external_id: external_id})
+        )
         |> Ash.create!(opts)
 
       existing ->
@@ -236,7 +239,11 @@ defmodule Revadra.Settings.ServiceStatus do
     do: match?({:ok, %App{}}, Ash.get(App, app_id, Tenancy.system_opts(tenant_id, not_found_error?: false)))
 
   defp id_of(candidates) do
-    candidates |> Enum.find(&(&1 not in [nil, ""])) |> Kernel.||(Ash.UUID.generate()) |> to_string() |> String.slice(0, 500)
+    candidates
+    |> Enum.find(&(&1 not in [nil, ""]))
+    |> Kernel.||(Ash.UUID.generate())
+    |> to_string()
+    |> String.slice(0, 500)
   end
 
   defp nonblank(nil), do: nil

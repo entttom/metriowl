@@ -189,10 +189,21 @@ defmodule Revadra.Settings.SupportTickets do
          }}
       end
     else
-      :not_found -> not_found_or_disabled()
-      %SupportIntegration{} -> not_found_or_disabled()
-      {:error, %UserError{}} = error -> error
-      _ -> {:error, UserError.new("Review gehört nicht zur konfigurierten App.", "The review does not belong to the configured app.")}
+      :not_found ->
+        not_found_or_disabled()
+
+      %SupportIntegration{} ->
+        not_found_or_disabled()
+
+      {:error, %UserError{}} = error ->
+        error
+
+      _ ->
+        {:error,
+         UserError.new(
+           "Review gehört nicht zur konfigurierten App.",
+           "The review does not belong to the configured app."
+         )}
     end
   end
 
@@ -260,7 +271,11 @@ defmodule Revadra.Settings.SupportTickets do
     }
 
     with {:ok, endpoint} <- Crypto.decrypt_secret(tenant_id, row.endpoint_encrypted) |> secret_result() do
-      ExternalHTTP.request(:post, endpoint, headers: auth_headers(tenant_id, row), json: payload, label: "Support-Endpoint")
+      ExternalHTTP.request(:post, endpoint,
+        headers: auth_headers(tenant_id, row),
+        json: payload,
+        label: "Support-Endpoint"
+      )
     end
   end
 
@@ -401,8 +416,7 @@ defmodule Revadra.Settings.SupportTickets do
 
   defp not_found,
     do:
-      {:error,
-       UserError.new("Die Support-Integration wurde nicht gefunden.", "The support integration was not found.")}
+      {:error, UserError.new("Die Support-Integration wurde nicht gefunden.", "The support integration was not found.")}
 
   defp not_found_or_disabled,
     do:

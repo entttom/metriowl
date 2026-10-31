@@ -11,6 +11,7 @@ defmodule RevadraWeb.OnboardingLive do
   alias Revadra.Reviews.{AppStoreConnection, GooglePlayConnection}
   alias Revadra.Settings.Contracts
   alias RevadraWeb.{Feedback, OnboardingCopy}
+  alias RevadraWeb.SettingsLive.Helpers
 
   @impl true
   def mount(_params, _session, socket) do
@@ -59,13 +60,17 @@ defmodule RevadraWeb.OnboardingLive do
             {:noreply,
              socket
              |> Feedback.put_success(
-               {"Schritt übersprungen. Du kannst ihn jederzeit wieder aufnehmen.", "Step skipped. You can pick it up again at any time."}
+               {"Schritt übersprungen. Du kannst ihn jederzeit wieder aufnehmen.",
+                "Step skipped. You can pick it up again at any time."}
              )
              |> after_action()}
 
           {:error, :not_skippable} ->
             {:noreply,
-             Feedback.put_error_text(socket, {"Pflichtschritte können nicht übersprungen werden.", "Required steps cannot be skipped."})}
+             Feedback.put_error_text(
+               socket,
+               {"Pflichtschritte können nicht übersprungen werden.", "Required steps cannot be skipped."}
+             )}
         end
     end
   end
@@ -99,7 +104,9 @@ defmodule RevadraWeb.OnboardingLive do
   def handle_event("restore", _params, socket) do
     actor = socket.assigns.current_actor
     :ok = Onboarding.restore(actor.tenant_id, actor)
-    {:noreply, socket |> Feedback.put_success({"Einrichtung wieder eingeblendet.", "Setup shown again."}) |> after_action(false)}
+
+    {:noreply,
+     socket |> Feedback.put_success({"Einrichtung wieder eingeblendet.", "Setup shown again."}) |> after_action(false)}
   end
 
   # ------------------------------------------------------------------------------------------------- inline steps
@@ -108,7 +115,9 @@ defmodule RevadraWeb.OnboardingLive do
 
   def handle_event("connection_create", params, socket) do
     key_file =
-      consume_uploaded_entries(socket, :private_key_file, fn %{path: path}, _entry -> {:ok, File.read!(path)} end)
+      consume_uploaded_entries(socket, :private_key_file, fn %{path: path}, _entry ->
+        {:ok, Helpers.read_upload(path)}
+      end)
       |> List.first()
 
     params = if key_file, do: Map.put(params, "privateKey", key_file), else: params
@@ -124,7 +133,9 @@ defmodule RevadraWeb.OnboardingLive do
   end
 
   def handle_event("android_app_create", params, socket), do: contract(socket, :android_app_create, params, :generic)
-  def handle_event("openai_save", params, socket), do: contract(socket, :openai_save, Map.put(params, "budgetWarningPercent", "80"), :openai)
+
+  def handle_event("openai_save", params, socket),
+    do: contract(socket, :openai_save, Map.put(params, "budgetWarningPercent", "80"), :openai)
 
   def handle_event("reviews_poll", _params, socket) do
     case Contracts.poll(socket.assigns.current_actor.tenant_id) do
@@ -168,9 +179,14 @@ defmodule RevadraWeb.OnboardingLive do
     base = dngettext("settings", "1 app", "%{count} apps", f.apps)
 
     cond do
-      f.app_store_apps > 0 and f.android_apps > 0 -> base <> " (#{f.app_store_apps} App Store, #{f.android_apps} Android)"
-      f.android_apps > 0 -> base <> " · Google Play"
-      true -> base <> " · App Store"
+      f.app_store_apps > 0 and f.android_apps > 0 ->
+        base <> " (#{f.app_store_apps} App Store, #{f.android_apps} Android)"
+
+      f.android_apps > 0 ->
+        base <> " · Google Play"
+
+      true ->
+        base <> " · App Store"
     end
   end
 
@@ -282,7 +298,9 @@ defmodule RevadraWeb.OnboardingLive do
             aria-valuemin="0"
             aria-valuemax={@summary.required_total}
             aria-valuenow={@summary.required_done}
-            aria-valuetext={dgettext("settings", "%{done} of %{total}", done: @summary.required_done, total: @summary.required_total)}
+            aria-valuetext={
+              dgettext("settings", "%{done} of %{total}", done: @summary.required_done, total: @summary.required_total)
+            }
           >
             <span style={"width: #{@pct}%"}></span>
           </div>
@@ -312,7 +330,11 @@ defmodule RevadraWeb.OnboardingLive do
           <h2 id="onb-done-title" tabindex="-1" data-onb-focus={if !@summary.next, do: ""}>
             {dgettext("settings", "Revadra is up and running.")}
           </h2>
-          <p>{dgettext("settings", "New reviews now arrive automatically – %{interval}. Where to go from here:", interval: @interval)}</p>
+          <p>
+            {dgettext("settings", "New reviews now arrive automatically – %{interval}. Where to go from here:",
+              interval: @interval
+            )}
+          </p>
           <ul class="onbSuggest">
             <li>
               <.link navigate="/reviews/inbox-zero">
@@ -381,8 +403,14 @@ defmodule RevadraWeb.OnboardingLive do
               </span>
               <div class="onbStepText">
                 <h3 id={"step-#{step.id}-title"} tabindex="-1" data-onb-focus={if step.status == "next", do: ""}>
-                  {@copy[step.id].title}<span class="srOnly"> – {OnboardingCopy.status_label(step)}{if step.kind == "required" and !step.done,
-                      do: dgettext("settings", ", required")}</span>
+                  {@copy[step.id].title}<span class="srOnly"> – {OnboardingCopy.status_label(step)}{if step.kind ==
+                                                                                                         "required" and
+                                                                                                         !step.done,
+                                                                                                       do:
+                                                                                                         dgettext(
+                                                                                                           "settings",
+                                                                                                           ", required"
+                                                                                                         )}</span>
                 </h3>
                 <p>{@copy[step.id].why}</p>
                 <p :if={step.done and done_fact(step.id, assigns) not in [nil, ""]} class="onbStepFact">
@@ -391,15 +419,22 @@ defmodule RevadraWeb.OnboardingLive do
                 <p :if={step.done and step.id == "reviews"} class="onbStepFact">
                   <.icon name="check" size={12} />{if @facts.reviews > 0,
                     do: dgettext("settings", "Reviews are being imported"),
-                    else: dgettext("settings", "Fetch succeeded – no new reviews yet")}<span :if={@facts.last_polled_at}> · {dgettext("settings", "last")} <time
-                      datetime={DateTime.to_iso8601(@facts.last_polled_at)}
-                      title={RevadraWeb.Format.date_time(@facts.last_polled_at, @locale)}
-                    >{RevadraWeb.Format.relative(@facts.last_polled_at, @locale)}</time></span>
+                    else: dgettext("settings", "Fetch succeeded – no new reviews yet")}<span :if={@facts.last_polled_at}> · {dgettext(
+                    "settings",
+                    "last"
+                  )}
+                  <time
+                    datetime={DateTime.to_iso8601(@facts.last_polled_at)}
+                    title={RevadraWeb.Format.date_time(@facts.last_polled_at, @locale)}
+                  >{RevadraWeb.Format.relative(@facts.last_polled_at, @locale)}</time></span>
                 </p>
               </div>
               <div class="onbStepSide">
                 <span class={["badge", badge_tone(step.status)]} aria-hidden="true">{OnboardingCopy.status_label(step)}</span>
-                <.link :if={step.done} class="onbManage" navigate={manage_href(step.id, assigns)}>{dgettext("settings", "Manage")}</.link>
+                <.link :if={step.done} class="onbManage" navigate={manage_href(step.id, assigns)}>{dgettext(
+                  "settings",
+                  "Manage"
+                )}</.link>
                 <button :if={step.skipped} class="button ghost sm" type="button" phx-click="resume" phx-value-step={step.id}>
                   {dgettext("settings", "Resume")}
                 </button>
@@ -689,7 +724,15 @@ defmodule RevadraWeb.OnboardingLive do
           hint={dgettext("settings", "Stored encrypted and never shown again.")}
           error={dgettext("settings", "Please paste the API key.")}
         >
-          <input name="apiKey" type="password" required minlength="20" placeholder="sk-…" autocomplete="new-password" spellcheck="false" />
+          <input
+            name="apiKey"
+            type="password"
+            required
+            minlength="20"
+            placeholder="sk-…"
+            autocomplete="new-password"
+            spellcheck="false"
+          />
         </.field>
         <.field label={dgettext("settings", "Model")}>
           <input
@@ -709,7 +752,15 @@ defmodule RevadraWeb.OnboardingLive do
         optional={dgettext("settings", "recommended")}
         hint={dgettext("settings", "When reached, Revadra pauses AI calls until the end of the month. Blank = no limit.")}
       >
-        <input name="monthlyBudgetUsd" type="number" inputmode="decimal" min="0.01" max="1000000" step="0.01" placeholder="20" />
+        <input
+          name="monthlyBudgetUsd"
+          type="number"
+          inputmode="decimal"
+          min="0.01"
+          max="1000000"
+          step="0.01"
+          placeholder="20"
+        />
       </.field>
       <div class="onbFormFoot">
         <button class="button" type="submit" phx-disable-with="…">{dgettext("settings", "Enable AI")}</button>
@@ -730,7 +781,9 @@ defmodule RevadraWeb.OnboardingLive do
           )}
         </p>
       </div>
-      <div class="onbActionButtons"><.link class="button" navigate="/users#new-user">{dgettext("settings", "Add user")}</.link></div>
+      <div class="onbActionButtons">
+        <.link class="button" navigate="/users#new-user">{dgettext("settings", "Add user")}</.link>
+      </div>
     </div>
     """
   end
@@ -763,7 +816,9 @@ defmodule RevadraWeb.OnboardingLive do
           )}
         </p>
       </div>
-      <div class="onbActionButtons"><.link class="button" navigate="/security">{dgettext("settings", "Secure account")}</.link></div>
+      <div class="onbActionButtons">
+        <.link class="button" navigate="/security">{dgettext("settings", "Secure account")}</.link>
+      </div>
     </div>
     """
   end

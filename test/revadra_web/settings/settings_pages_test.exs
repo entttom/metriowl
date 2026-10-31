@@ -4,6 +4,7 @@ defmodule RevadraWeb.Settings.SettingsPagesTest do
   use RevadraWeb.ConnCase, async: false
 
   import Revadra.SettingsFixtures
+  alias Revadra.Settings.GithubApp
 
   setup_all do
     warm_tenant_migrations!()
@@ -73,14 +74,24 @@ defmodule RevadraWeb.Settings.SettingsPagesTest do
 
       contracts(%{{Revadra.Auth.StepUp, :verify} => {Revadra.SettingsFixtures.StepUpOk, :verify}})
 
-      short = post(conn, "/api/backup/database", %{"stepUpPassword" => "correct-password", "backupPassphrase" => "short"})
+      short =
+        post(conn, "/api/backup/database", %{"stepUpPassword" => "correct-password", "backupPassphrase" => "short"})
+
       assert json_response(short, 400)["error"] =~ "16"
 
-      ok = post(conn, "/api/backup/database", %{"stepUpPassword" => "correct-password", "backupPassphrase" => "backup-passphrase-123"})
+      ok =
+        post(conn, "/api/backup/database", %{
+          "stepUpPassword" => "correct-password",
+          "backupPassphrase" => "backup-passphrase-123"
+        })
+
       assert ok.status == 200
       assert [disposition] = get_resp_header(ok, "content-disposition")
       assert disposition =~ ~r/revadra-backup-.*\.rvbk/
-      assert {:ok, %{header: %{"tenantId" => tid}}} = Revadra.Settings.TenantExport.open_bundle(ok.resp_body, "backup-passphrase-123")
+
+      assert {:ok, %{header: %{"tenantId" => tid}}} =
+               Revadra.Settings.TenantExport.open_bundle(ok.resp_body, "backup-passphrase-123")
+
       assert tid == a.id
       assert "backup.database_downloaded" in audit_events(a)
 
@@ -98,7 +109,12 @@ defmodule RevadraWeb.Settings.SettingsPagesTest do
 
       view
       |> element("#support-new")
-      |> render_submit(%{"appId" => app.id, "name" => "Desk", "endpoint" => "https://desk.example.com/api", "enabled" => "1"})
+      |> render_submit(%{
+        "appId" => app.id,
+        "name" => "Desk",
+        "endpoint" => "https://desk.example.com/api",
+        "enabled" => "1"
+      })
 
       [integration] = Revadra.Settings.SupportTickets.list(a.id)
       html = render(view)
@@ -129,7 +145,12 @@ defmodule RevadraWeb.Settings.SettingsPagesTest do
 
       view
       |> element("#status-new")
-      |> render_submit(%{"appId" => "", "provider" => "statuspage", "name" => "Vendor", "url" => "https://status.example.com"})
+      |> render_submit(%{
+        "appId" => "",
+        "provider" => "statuspage",
+        "name" => "Vendor",
+        "url" => "https://status.example.com"
+      })
 
       assert [_] = Revadra.Settings.ServiceStatus.list(a.id)
       html = view |> element("#telemetry-new") |> render_submit(%{"appId" => app.id, "name" => "Sentry"})
@@ -149,27 +170,32 @@ defmodule RevadraWeb.Settings.SettingsPagesTest do
       assert html =~ "Revadra-" <> String.slice(String.replace(a.id, "-", ""), 0, 8)
     end
 
-    test "callback rejects a forged state; valid state stores the app and redirects to the installation", %{conn: conn, tenant: a, admin: admin} do
+    test "callback rejects a forged state; valid state stores the app and redirects to the installation", %{
+      conn: conn,
+      tenant: a,
+      admin: admin
+    } do
       bad = get(conn, "/api/github-app/manifest/callback?code=abc&state=forged.state")
       assert redirected_to(bad, 303) == "/github"
-      assert Revadra.Settings.GithubApp.get_config(a.id) == nil
+      assert GithubApp.get_config(a.id) == nil
 
       pem = X509.PrivateKey.new_rsa(2048) |> X509.PrivateKey.to_pem()
+
       stub_json(fn conn ->
         assert conn.request_path == "/app-manifests/abc/conversions"
         {201, %{id: 7, client_id: "Iv1.x", slug: "revadra-abc", name: "Revadra-abc", pem: pem, owner: %{login: "octo"}}}
       end)
 
-      state = Revadra.Settings.GithubApp.create_state(a.id, admin.id)
+      state = GithubApp.create_state(a.id, admin.id)
       ok = get(conn, "/api/github-app/manifest/callback?code=abc&state=#{URI.encode_www_form(state)}")
       assert redirected_to(ok, 303) == "https://github.com/apps/revadra-abc/installations/new"
-      assert Revadra.Settings.GithubApp.get_config(a.id).owner_login == "octo"
+      assert GithubApp.get_config(a.id).owner_login == "octo"
 
       {:ok, view, html} = live(conn, "/github")
       assert html =~ "revadra-abc"
       refute html =~ "BEGIN"
       view |> element("button.danger") |> render_click()
-      assert Revadra.Settings.GithubApp.get_config(a.id) == nil
+      assert GithubApp.get_config(a.id) == nil
       assert "github_app.disconnected" in audit_events(a)
     end
   end

@@ -52,12 +52,12 @@ defmodule Revadra.Settings.ConfigStatus do
 
     secret_warnings =
       [
-        secrets.session_source == "file" and is_nil(secrets.session_path) &&
+        (secrets.session_source == "file" and is_nil(secrets.session_path)) &&
           %{
             title: t.("Session-Secret konnte nicht lokalisiert werden", "Session secret could not be located"),
             detail: t.("Bitte das persistente Datenverzeichnis prüfen.", "Check the persistent data directory.")
           },
-        secrets.encryption_source == "file" and is_nil(secrets.encryption_path) &&
+        (secrets.encryption_source == "file" and is_nil(secrets.encryption_path)) &&
           %{
             title: t.("Verschlüsselungs-Key konnte nicht lokalisiert werden", "Encryption key could not be located"),
             detail: t.("Bitte das persistente Datenverzeichnis prüfen.", "Check the persistent data directory.")
@@ -68,6 +68,8 @@ defmodule Revadra.Settings.ConfigStatus do
     preferences = Ash.read!(NotificationPreference, opts)
     smtp = SmtpSetting |> Ash.Query.limit(1) |> Ash.read_one!(opts)
     push = WebPushSetting |> Ash.Query.limit(1) |> Ash.read_one!(opts)
+    smtp_enabled = smtp != nil and smtp.enabled
+    push_enabled = push != nil and push.enabled
     email_users = Enum.count(preferences, & &1.email_enabled)
     push_users = Enum.count(preferences, & &1.push_enabled)
     telegram_prefs = Enum.filter(preferences, & &1.telegram_enabled)
@@ -78,7 +80,7 @@ defmodule Revadra.Settings.ConfigStatus do
 
     delivery =
       [
-        email_users > 0 and not (smtp && smtp.enabled) &&
+        (email_users > 0 and smtp_enabled != true) &&
           %{
             title: t.("E-Mail-Benachrichtigungen ohne aktives SMTP", "Email notifications enabled without SMTP"),
             detail:
@@ -87,7 +89,7 @@ defmodule Revadra.Settings.ConfigStatus do
                 "#{email_users} users enabled email notifications, but SMTP delivery is not enabled."
               )
           },
-        smtp && smtp.enabled && smtp.base_url in [nil, ""] &&
+        (smtp_enabled and smtp.base_url in [nil, ""]) &&
           %{
             title: t.("Revadra Basis-URL für E-Mails fehlt", "Revadra base URL is missing for email"),
             detail:
@@ -96,10 +98,13 @@ defmodule Revadra.Settings.ConfigStatus do
                 "SMTP is enabled, but without a base URL notification emails cannot include a direct link to the affected review."
               )
           },
-        push_users > 0 and not (push && push.enabled) &&
+        (push_users > 0 and push_enabled != true) &&
           %{
             title:
-              t.("Web Push bei Benutzern aktiv, serverseitig aber aus", "Users enabled Web Push but server-side push is disabled"),
+              t.(
+                "Web Push bei Benutzern aktiv, serverseitig aber aus",
+                "Users enabled Web Push but server-side push is disabled"
+              ),
             detail:
               t.(
                 "#{push_users} Benutzer haben Push aktiviert. Erzeuge bzw. aktiviere die VAPID-Konfiguration unter Benachrichtigungen.",

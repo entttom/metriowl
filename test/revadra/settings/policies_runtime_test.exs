@@ -3,6 +3,8 @@ defmodule Revadra.Settings.PoliciesRuntimeTest do
   use Revadra.DataCase, async: false
 
   import Revadra.SettingsFixtures
+  alias Revadra.RuntimeConfig
+  alias RevadraWeb.ServerLive.Runtime
 
   alias Revadra.Settings.{
     ExternalBackupSetting,
@@ -23,14 +25,14 @@ defmodule Revadra.Settings.PoliciesRuntimeTest do
   end
 
   test "runtime-test: poll interval defaults to 300, persists and updates idempotently (clamped 60..86400)" do
-    assert Revadra.RuntimeConfig.poll_interval_seconds() == 300
-    {:ok, _} = Revadra.RuntimeConfig.save_poll_interval(123)
-    assert Revadra.RuntimeConfig.poll_interval_seconds() == 123
-    {:ok, _} = Revadra.RuntimeConfig.save_poll_interval(456)
-    assert Revadra.RuntimeConfig.poll_interval_seconds() == 456
-    assert RevadraWeb.ServerLive.Runtime.parse("59") == :error
-    assert RevadraWeb.ServerLive.Runtime.parse("86401") == :error
-    assert RevadraWeb.ServerLive.Runtime.parse("90.4") == {:ok, 90}
+    assert RuntimeConfig.poll_interval_seconds() == 300
+    {:ok, _} = RuntimeConfig.save_poll_interval(123)
+    assert RuntimeConfig.poll_interval_seconds() == 123
+    {:ok, _} = RuntimeConfig.save_poll_interval(456)
+    assert RuntimeConfig.poll_interval_seconds() == 456
+    assert Runtime.parse("59") == :error
+    assert Runtime.parse("86401") == :error
+    assert Runtime.parse("90.4") == {:ok, 90}
   end
 
   test "runtime-test: secret sources are reported without values" do
@@ -46,9 +48,21 @@ defmodule Revadra.Settings.PoliciesRuntimeTest do
     app_b = app_fixture(b)
 
     Revadra.Fixtures.create!(b, SupportIntegration, %{app_id: app_b.id, name: "B desk", endpoint_encrypted: "x"})
-    Revadra.Fixtures.create!(b, IssueIntegration, %{app_id: app_b.id, provider: "jira", name: "B jira", token_encrypted: "x"})
+
+    Revadra.Fixtures.create!(b, IssueIntegration, %{
+      app_id: app_b.id,
+      provider: "jira",
+      name: "B jira",
+      token_encrypted: "x"
+    })
+
     Revadra.Fixtures.create!(b, ExternalBackupSetting, %{id: 1, enabled: false, provider: "webdav"})
-    Revadra.Fixtures.create!(b, ServiceStatusIntegration, %{name: "B status", provider: "generic", url: "https://s.example"})
+
+    Revadra.Fixtures.create!(b, ServiceStatusIntegration, %{
+      name: "B status",
+      provider: "generic",
+      url: "https://s.example"
+    })
 
     Revadra.Fixtures.create!(b, ReleaseGate, %{
       app_id: app_b.id,
@@ -105,5 +119,57 @@ defmodule Revadra.Settings.PoliciesRuntimeTest do
              SupportIntegration
              |> Ash.Changeset.for_create(:create, %{app_id: app1.id, name: "editor", endpoint_encrypted: "x"})
              |> Ash.create(Revadra.Tenancy.opts(editor_actor))
+  end
+
+  test "tenants table: server admins and the system read it, tenant users never" do
+    a = TestTenants.a()
+    assert forbidden_or_empty?(Ash.read(Revadra.Control.Tenant, actor: admin_actor(a)))
+    server = %Revadra.Actor{kind: :server_admin, server_admin_id: Ash.UUID.generate()}
+    assert {:ok, [_, _ | _]} = Ash.read(Revadra.Control.Tenant, actor: server)
+  end
+
+  test "configuration warnings (config-status.ts): email notifications without SMTP, Telegram without link" do
+    a = TestTenants.a()
+    user = user_fixture(a)
+
+    Revadra.Fixtures.create!(a, Revadra.Notifications.NotificationPreference, %{
+      user_id: user.id,
+      email_enabled: true,
+      telegram_enabled: true
+    })
+
+    titles = a.id |> Revadra.Settings.ConfigStatus.warnings("en") |> Enum.map(& &1.title)
+    assert "Email notifications enabled without SMTP" in titles
+    assert "Telegram direct messages enabled without user link" in titles
+    assert [_ | _] = Revadra.Settings.ConfigStatus.warnings(a.id, "de")
+  end
+
+  test "database status of a tenant: migrations applied, tables and triggers present" do
+    report = Revadra.Settings.DbStatus.report(TestTenants.a().id)
+    assert report.ok, inspect(report)
+    assert report.applied == report.expected
+    assert report.missing_tables == []
+  end
+
+  test "friendly errors (http-feedback.ts): user errors as is, raw errors classified, never echoed" do
+    alias RevadraWeb.Feedback
+    user_error = Revadra.UserError.new("Deutsch", "English")
+    assert %{message: "English", detail: nil} = Feedback.friendly_error(user_error, :generic, "en")
+    assert %{message: "Deutsch"} = Feedback.friendly_error(user_error, :generic, "de")
+
+    assert %{message: "The external service is currently unreachable."} =
+             Feedback.friendly_error(%RuntimeError{message: "econnrefused 10.0.0.1"}, :openai, "en")
+
+    assert %{message: "OpenAI rejected the API key."} =
+             Feedback.friendly_error("HTTP 401 invalid api key sk-secret", :openai, "en")
+
+    assert %{message: "Telegram rejected the bot token."} = Feedback.friendly_error("401 Unauthorized", :telegram, "en")
+
+    assert %{message: "The quality gate blocked publishing.", detail: "too short"} =
+             Feedback.friendly_error("QUALITY_GATE_BLOCKED:id:too short", :generic, "en")
+
+    generic = Feedback.friendly_error(%RuntimeError{message: "secret-token-xyz"}, :generic, "de")
+    refute generic.message =~ "secret-token-xyz"
+    refute generic.detail =~ "secret-token-xyz"
   end
 end

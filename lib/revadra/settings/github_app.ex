@@ -65,7 +65,12 @@ defmodule Revadra.Settings.GithubApp do
 
     TokenCache.clear(tenant_id)
 
-    Revadra.Audit.log(tenant_id, "github_app.disconnected", entity_type: "github_app", entity_id: "tenant", actor: actor)
+    Revadra.Audit.log(tenant_id, "github_app.disconnected",
+      entity_type: "github_app",
+      entity_id: "tenant",
+      actor: actor
+    )
+
     :ok
   end
 
@@ -244,7 +249,11 @@ defmodule Revadra.Settings.GithubApp do
         error
 
       _ ->
-        {:error, UserError.new("GitHub hat kein Installation-Token zurückgegeben.", "GitHub did not return an installation token.")}
+        {:error,
+         UserError.new(
+           "GitHub hat kein Installation-Token zurückgegeben.",
+           "GitHub did not return an installation token."
+         )}
     end
   end
 

@@ -12,6 +12,7 @@ defmodule RevadraWeb.SettingsLive.Debug do
   alias Revadra.Reviews.AppStoreConnection
   alias Revadra.Settings.{ConfigStatus, Contracts, DbStatus}
   alias RevadraWeb.Feedback
+  alias RevadraWeb.SettingsLive.Helpers
 
   @max_audio 25 * 1024 * 1024
 
@@ -61,7 +62,8 @@ defmodule RevadraWeb.SettingsLive.Debug do
 
     cond do
       target_id == "" ->
-        {:noreply, Feedback.put_error_text(socket, {"Bitte ein Telegram-Ziel auswählen.", "Please select a Telegram target."})}
+        {:noreply,
+         Feedback.put_error_text(socket, {"Bitte ein Telegram-Ziel auswählen.", "Please select a Telegram target."})}
 
       not Enum.any?(socket.assigns.targets, &(&1.id == target_id and &1.enabled)) ->
         {:noreply,
@@ -212,7 +214,9 @@ defmodule RevadraWeb.SettingsLive.Debug do
 
   def handle_event("insights_run", _params, socket) do
     _ = Contracts.insights_run(socket.assigns.current_actor.tenant_id)
-    {:noreply, Feedback.put_success(socket, {"Insights und Reports neu berechnet.", "Insights and reports recalculated."})}
+
+    {:noreply,
+     Feedback.put_success(socket, {"Insights und Reports neu berechnet.", "Insights and reports recalculated."})}
   end
 
   def handle_event("validate_audio", _params, socket), do: {:noreply, socket}
@@ -222,12 +226,15 @@ defmodule RevadraWeb.SettingsLive.Debug do
 
     results =
       consume_uploaded_entries(socket, :audio, fn %{path: path}, entry ->
-        {:ok, {File.read!(path), entry}}
+        {:ok, {Helpers.read_upload(path), entry}}
       end)
 
     case results do
       [{data, entry}] ->
-        case Contracts.call(:transcribe, [tenant_id, %{data: data, filename: entry.client_name, content_type: entry.client_type}]) do
+        case Contracts.call(:transcribe, [
+               tenant_id,
+               %{data: data, filename: entry.client_name, content_type: entry.client_type}
+             ]) do
           {:ok, %{text: text, model: model}} ->
             audit(socket, "debug.transcription_test_completed",
               entity_type: "openai",
@@ -237,7 +244,11 @@ defmodule RevadraWeb.SettingsLive.Debug do
             {:noreply, assign(socket, transcription: "#{model || "OpenAI"}: #{text}", transcription_error: nil)}
 
           {:error, :not_implemented} ->
-            {:noreply, assign(socket, transcription: nil, transcription_error: Revadra.UserError.message(Contracts.not_available()))}
+            {:noreply,
+             assign(socket,
+               transcription: nil,
+               transcription_error: Revadra.UserError.message(Contracts.not_available())
+             )}
 
           {:error, error} ->
             friendly = Feedback.friendly_error(error, :openai, socket.assigns.locale)
@@ -246,7 +257,8 @@ defmodule RevadraWeb.SettingsLive.Debug do
         end
 
       _ ->
-        {:noreply, assign(socket, transcription: nil, transcription_error: dgettext("settings", "Please select an audio file."))}
+        {:noreply,
+         assign(socket, transcription: nil, transcription_error: dgettext("settings", "Please select an audio file."))}
     end
   end
 
@@ -285,7 +297,9 @@ defmodule RevadraWeb.SettingsLive.Debug do
           <.status_pill :if={@warnings == []} tone="good">OK</.status_pill>
         </:status>
         <div :if={@warnings != []} class="admCheckGroup">
-          <div :for={w <- @warnings} class="notice warn"><strong>{w.title}</strong><p>{w.detail}</p></div>
+          <div :for={w <- @warnings} class="notice warn">
+            <strong>{w.title}</strong><p>{w.detail}</p>
+          </div>
         </div>
         <p :if={@warnings == []} class="fieldHint">{dgettext("settings", "No obvious configuration problems detected.")}</p>
         <.fact_list items={[
@@ -367,7 +381,12 @@ defmodule RevadraWeb.SettingsLive.Debug do
           <p :for={entry <- @uploads.audio.entries} :if={upload_errors(@uploads.audio, entry) != []} class="fieldError">
             {Enum.map_join(upload_errors(@uploads.audio, entry), " ", &upload_error/1)}
           </p>
-          <button class="button secondary" type="submit" disabled={!@openai} phx-disable-with={dgettext("settings", "Transcribing …")}>
+          <button
+            class="button secondary"
+            type="submit"
+            disabled={!@openai}
+            phx-disable-with={dgettext("settings", "Transcribing …")}
+          >
             {dgettext("settings", "Test transcription")}
           </button>
           <div :if={@transcription} class="notice good" role="status">
@@ -389,7 +408,9 @@ defmodule RevadraWeb.SettingsLive.Debug do
         >
           <.field :if={@connections != []} label={dgettext("settings", "Connection")}>
             <select name="connectionId" required>
-              <option value="" disabled selected={length(@connections) != 1}>{dgettext("settings", "Select connection")}</option>
+              <option value="" disabled selected={length(@connections) != 1}>
+                {dgettext("settings", "Select connection")}
+              </option>
               <option :for={c <- @connections} value={c.id} selected={length(@connections) == 1}>
                 {c.name} — {c.key_id}
               </option>
@@ -463,9 +484,7 @@ defmodule RevadraWeb.SettingsLive.Debug do
       <.adm_section
         id="maintenance"
         title={dgettext("settings", "Maintenance")}
-        description={
-          dgettext("settings", "Runs background jobs right away instead of waiting for the next scheduled run.")
-        }
+        description={dgettext("settings", "Runs background jobs right away instead of waiting for the next scheduled run.")}
       >
         <div class="admRowActions">
           <button class="button secondary" type="button" phx-click="release_sync" phx-disable-with="…">

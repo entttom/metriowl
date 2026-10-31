@@ -47,7 +47,9 @@ defmodule Revadra.Settings.IntegrationsTest do
           status_url_template: @endpoint <> "/{id}"
         })
 
-      {:ok, ^id} = SupportTickets.save(t.id, actor, %{id: id, app_id: app.id, name: "Desk renamed", endpoint: "", token: ""})
+      {:ok, ^id} =
+        SupportTickets.save(t.id, actor, %{id: id, app_id: app.id, name: "Desk renamed", endpoint: "", token: ""})
+
       row = Ash.get!(Revadra.Settings.SupportIntegration, id, opts(t))
       assert row.name == "Desk renamed"
       assert {:ok, @endpoint} = Revadra.Crypto.decrypt_secret(t.id, row.endpoint_encrypted)
@@ -101,12 +103,15 @@ defmodule Revadra.Settings.IntegrationsTest do
       t = TestTenants.a()
       actor = admin_actor(t)
       app = app_fixture(t)
-      assert {:error, %Revadra.UserError{}} = SupportTickets.save(t.id, actor, %{app_id: app.id, name: "", endpoint: @endpoint})
+
+      assert {:error, %Revadra.UserError{}} =
+               SupportTickets.save(t.id, actor, %{app_id: app.id, name: "", endpoint: @endpoint})
 
       assert {:error, %Revadra.UserError{}} =
                SupportTickets.save(t.id, actor, %{app_id: app.id, name: "X", endpoint: "https://127.0.0.1/x"})
 
-      assert {:error, %Revadra.UserError{}} = SupportTickets.save(t.id, actor, %{app_id: "nope", name: "X", endpoint: @endpoint})
+      assert {:error, %Revadra.UserError{}} =
+               SupportTickets.save(t.id, actor, %{app_id: "nope", name: "X", endpoint: @endpoint})
     end
 
     test "creating a ticket posts the review and stores only http(s) URLs; sync updates the state" do
@@ -141,7 +146,9 @@ defmodule Revadra.Settings.IntegrationsTest do
         end
       end)
 
-      assert {:ok, %{external_id: "T-9", url: nil, state: "open"}} = Integrations.create_support_ticket(t.id, actor, review, id)
+      assert {:ok, %{external_id: "T-9", url: nil, state: "open"}} =
+               Integrations.create_support_ticket(t.id, actor, review, id)
+
       [ticket] = SupportTickets.for_review(t.id, review.id)
       assert ticket.integration_name == "Desk"
 
@@ -262,11 +269,15 @@ defmodule Revadra.Settings.IntegrationsTest do
     test "statuspage incidents are upserted and missing ones auto-resolved" do
       t = TestTenants.a()
       actor = admin_actor(t)
-      {:ok, _} = ServiceStatus.save(t.id, actor, %{name: "Vendor", provider: "statuspage", url: "https://status.example.com"})
+
+      {:ok, _} =
+        ServiceStatus.save(t.id, actor, %{name: "Vendor", provider: "statuspage", url: "https://status.example.com"})
 
       stub_json(fn conn ->
         assert conn.request_path == "/api/v2/incidents/unresolved.json"
-        {200, %{incidents: [%{id: "inc-1", name: "API down", status: "investigating", shortlink: "https://stspg.io/1"}]}}
+
+        {200,
+         %{incidents: [%{id: "inc-1", name: "API down", status: "investigating", shortlink: "https://stspg.io/1"}]}}
       end)
 
       assert %{checked: 1, active: 1, failed: 0} = ServiceStatus.sync(t.id)
@@ -308,7 +319,16 @@ defmodule Revadra.Settings.IntegrationsTest do
       t = TestTenants.a()
       key = X509.PrivateKey.new_rsa(2048)
       pem = X509.PrivateKey.to_pem(key)
-      {:ok, _} = GithubApp.save_config(t.id, %{app_id: 42, client_id: "Iv1.abc", slug: "revadra-test", name: "Revadra", private_key_pem: pem})
+
+      {:ok, _} =
+        GithubApp.save_config(t.id, %{
+          app_id: 42,
+          client_id: "Iv1.abc",
+          slug: "revadra-test",
+          name: "Revadra",
+          private_key_pem: pem
+        })
+
       counter = :counters.new(1, [])
 
       stub_json(fn conn ->
@@ -326,14 +346,18 @@ defmodule Revadra.Settings.IntegrationsTest do
 
           String.ends_with?(conn.request_path, "/access_tokens") ->
             :counters.add(counter, 1, 1)
-            {201, %{token: "ghs_installation", expires_at: DateTime.utc_now() |> DateTime.add(3600) |> DateTime.to_iso8601()}}
+
+            {201,
+             %{token: "ghs_installation", expires_at: DateTime.utc_now() |> DateTime.add(3600) |> DateTime.to_iso8601()}}
         end
       end)
 
       assert {:ok, "ghs_installation"} = Integrations.github_token(t.id, "octo", "app")
       assert {:ok, "ghs_installation"} = GithubApp.installation_token(t.id, "octo/app")
       assert :counters.get(counter, 1) == 1
-      assert GithubApp.install_url(GithubApp.get_config(t.id)) == "https://github.com/apps/revadra-test/installations/new"
+
+      assert GithubApp.install_url(GithubApp.get_config(t.id)) ==
+               "https://github.com/apps/revadra-test/installations/new"
     end
 
     test "PAT fallback and not_configured" do
@@ -351,7 +375,10 @@ defmodule Revadra.Settings.IntegrationsTest do
 
       {:ok, first} = Processing.run_tenant(t.id, %{now: now})
       assert Map.has_key?(first, :support_tickets)
-      for step <- [:issues, :release_gates, :status, :backup, :restore_test, :restore_drill], do: assert(Map.has_key?(first, step))
+
+      for step <- [:issues, :release_gates, :status, :backup, :restore_test, :restore_drill],
+          do: assert(Map.has_key?(first, step))
+
       assert first.clocks.issues == now
 
       {:ok, second} = Processing.run_tenant(t.id, Map.put(first.clocks, :now, now + 60_000))

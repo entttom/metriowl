@@ -34,7 +34,12 @@ defmodule Revadra.Settings.IssueSync do
     app_only = provider == "github" and GithubApp.get_config(tenant_id) != nil
 
     with :ok <- check(provider in @providers, "Unbekannter Anbieter.", "Unknown provider."),
-         :ok <- check(app_exists?(tenant_id, app_id), "Die ausgewählte App existiert nicht mehr.", "The selected app no longer exists."),
+         :ok <-
+           check(
+             app_exists?(tenant_id, app_id),
+             "Die ausgewählte App existiert nicht mehr.",
+             "The selected app no longer exists."
+           ),
          :ok <- check(name != "", "Bitte einen Namen eingeben.", "Please enter a name."),
          :ok <- check_provider(provider, base_url, repo),
          :ok <-
@@ -162,13 +167,19 @@ defmodule Revadra.Settings.IssueSync do
         error
 
       :not_found ->
-        {:error, UserError.new("Issue-Integration nicht gefunden oder deaktiviert.", "Issue integration not found or disabled.")}
+        {:error,
+         UserError.new("Issue-Integration nicht gefunden oder deaktiviert.", "Issue integration not found or disabled.")}
 
       %IssueIntegration{} ->
-        {:error, UserError.new("Issue-Integration nicht gefunden oder deaktiviert.", "Issue integration not found or disabled.")}
+        {:error,
+         UserError.new("Issue-Integration nicht gefunden oder deaktiviert.", "Issue integration not found or disabled.")}
 
       _ ->
-        {:error, UserError.new("Review gehört nicht zur konfigurierten App.", "The review does not belong to the configured app.")}
+        {:error,
+         UserError.new(
+           "Review gehört nicht zur konfigurierten App.",
+           "The review does not belong to the configured app."
+         )}
     end
   end
 
@@ -203,7 +214,13 @@ defmodule Revadra.Settings.IssueSync do
              label: "GitHub API"
            ),
          {:ok, r} <- ok_json(response, "GitHub") do
-      {:ok, %{external_id: to_string(r["id"]), key: to_string(r["number"]), url: to_string(r["html_url"] || ""), state: to_string(r["state"] || "open")}}
+      {:ok,
+       %{
+         external_id: to_string(r["id"]),
+         key: to_string(r["number"]),
+         url: to_string(r["html_url"] || ""),
+         state: to_string(r["state"] || "open")
+       }}
     end
   end
 
@@ -229,7 +246,9 @@ defmodule Revadra.Settings.IssueSync do
            ),
          {:ok, r} <- ok_json(response, "Jira") do
       key = to_string(r["key"])
-      {:ok, %{external_id: to_string(r["id"]), key: key, url: "#{base}/browse/#{URI.encode_www_form(key)}", state: "open"}}
+
+      {:ok,
+       %{external_id: to_string(r["id"]), key: key, url: "#{base}/browse/#{URI.encode_www_form(key)}", state: "open"}}
     end
   end
 
@@ -240,7 +259,13 @@ defmodule Revadra.Settings.IssueSync do
              tenant_id,
              i,
              "mutation Create($input: IssueCreateInput!){issueCreate(input:$input){success issue{id identifier url state{name}}}}",
-             %{input: %{teamId: i.team_id, title: String.slice(title, 0, 255), description: String.slice(body, 0, 30_000)}}
+             %{
+               input: %{
+                 teamId: i.team_id,
+                 title: String.slice(title, 0, 255),
+                 description: String.slice(body, 0, 30_000)
+               }
+             }
            ),
          %{} = r <- get_in(data, ["issueCreate", "issue"]) || {:error, plain("Linear did not create issue")} do
       {:ok,
@@ -309,7 +334,9 @@ defmodule Revadra.Settings.IssueSync do
     with :ok <- present(i.repo, "GitHub repo missing"),
          {:ok, token} <- GithubApp.auth_token(tenant_id, i.repo, i.token_encrypted),
          {:ok, response} <-
-           ExternalHTTP.request(:get, "https://api.github.com/repos/#{i.repo}/issues/#{URI.encode_www_form(to_string(link.external_key))}",
+           ExternalHTTP.request(
+             :get,
+             "https://api.github.com/repos/#{i.repo}/issues/#{URI.encode_www_form(to_string(link.external_key))}",
              headers: github_headers(token),
              label: "GitHub API"
            ),

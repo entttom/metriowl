@@ -20,7 +20,12 @@ defmodule RevadraWeb.SettingsLive.Github do
   defp load(socket) do
     actor = socket.assigns.current_actor
     config = GithubApp.get_config(actor.tenant_id)
-    assign(socket, config: config, install_url: GithubApp.install_url(config), summary: Revadra.Onboarding.summary(actor.tenant_id, actor.user_id))
+
+    assign(socket,
+      config: config,
+      install_url: GithubApp.install_url(config),
+      summary: Revadra.Onboarding.summary(actor.tenant_id, actor.user_id)
+    )
   end
 
   @impl true
@@ -31,7 +36,8 @@ defmodule RevadraWeb.SettingsLive.Github do
       {:noreply,
        Feedback.put_error_text(
          socket,
-         {"Bitte ein Repository im Format owner/repository angeben.", "Please enter a repository in the format owner/repository."}
+         {"Bitte ein Repository im Format owner/repository angeben.",
+          "Please enter a repository in the format owner/repository."}
        )}
     else
       case GithubApp.verify_repo(socket.assigns.current_actor.tenant_id, repo) do
@@ -55,7 +61,9 @@ defmodule RevadraWeb.SettingsLive.Github do
 
     {:noreply,
      socket
-     |> Feedback.put_success({"GitHub-App-Zugangsdaten wurden aus Revadra entfernt.", "GitHub App credentials were removed from Revadra."})
+     |> Feedback.put_success(
+       {"GitHub-App-Zugangsdaten wurden aus Revadra entfernt.", "GitHub App credentials were removed from Revadra."}
+     )
      |> load()}
   end
 
@@ -70,7 +78,10 @@ defmodule RevadraWeb.SettingsLive.Github do
       theme={@theme}
       title="GitHub"
       description={
-        dgettext("settings", "Connect Revadra through a GitHub App to create issues from reviews – no personal tokens required.")
+        dgettext(
+          "settings",
+          "Connect Revadra through a GitHub App to create issues from reviews – no personal tokens required."
+        )
       }
     >
       <:actions>
@@ -122,7 +133,9 @@ defmodule RevadraWeb.SettingsLive.Github do
             </div>
             <div style="display: contents">
               <dt>{dgettext("settings", "Private key")}</dt>
-              <dd><.status_pill tone="good">{dgettext("settings", "Configured")}</.status_pill></dd>
+              <dd>
+                <.status_pill tone="good">{dgettext("settings", "Configured")}</.status_pill>
+              </dd>
             </div>
           </dl>
           <:footer>
@@ -132,7 +145,10 @@ defmodule RevadraWeb.SettingsLive.Github do
                 "The private key is never shown in the browser; Revadra uses short-lived installation tokens."
               )}
             </span>
-            <a :if={@install_url} class="button secondary" href={@install_url}>{dgettext("settings", "Manage repository access")}</a>
+            <a :if={@install_url} class="button secondary" href={@install_url}>{dgettext(
+              "settings",
+              "Manage repository access"
+            )}</a>
             <a
               class="button secondary"
               href={"https://github.com/settings/apps/#{URI.encode_www_form(@config.slug)}"}

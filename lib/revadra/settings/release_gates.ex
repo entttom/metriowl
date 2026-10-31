@@ -9,11 +9,12 @@ defmodule Revadra.Settings.ReleaseGates do
   """
 
   require Ash.Query
-  alias Revadra.{Tenancy, UserError}
   alias Revadra.Insights.ReleaseRiskScore
   alias Revadra.Public.TelemetrySignal
   alias Revadra.Reviews.{App, Review}
   alias Revadra.Settings.ReleaseGate
+  alias Revadra.Tenancy
+  alias Revadra.UserError
 
   @doc "State after a new evaluation, honouring an acknowledgement baseline (pure, unit-tested)."
   def state_after_acknowledgement(%{existing_state: "acknowledged"} = input) do
@@ -47,11 +48,13 @@ defmodule Revadra.Settings.ReleaseGates do
 
     Enum.reduce(groups, %{evaluated: 0, warnings: 0, holds: 0}, fn {{app_id, version}, rows}, acc ->
       {score, evidence, reasons} = score(tenant_id, app_id, version, rows, telemetry_since)
-      computed = cond do
-        score >= 75 -> "hold"
-        score >= 50 -> "warning"
-        true -> "clear"
-      end
+
+      computed =
+        cond do
+          score >= 75 -> "hold"
+          score >= 50 -> "warning"
+          true -> "clear"
+        end
 
       gate = Map.get(existing, {app_id, version})
 
@@ -76,7 +79,10 @@ defmodule Revadra.Settings.ReleaseGates do
         gate |> Ash.Changeset.for_update(:update, attrs) |> Ash.update!(opts)
       else
         ReleaseGate
-        |> Ash.Changeset.for_create(:create, Map.merge(attrs, %{app_id: app_id, app_version: version, first_seen_at: now}))
+        |> Ash.Changeset.for_create(
+          :create,
+          Map.merge(attrs, %{app_id: app_id, app_version: version, first_seen_at: now})
+        )
         |> Ash.create!(opts)
       end
 

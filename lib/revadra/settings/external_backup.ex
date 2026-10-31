@@ -126,7 +126,8 @@ defmodule Revadra.Settings.ExternalBackup do
       is_nil(settings) or not settings.enabled ->
         {:ok, %{skipped: true, reason: "disabled"}}
 
-      not force and settings.last_backup_at && DateTime.diff(now, settings.last_backup_at, :millisecond) < 23 * @hour_ms ->
+      (not force and settings.last_backup_at) &&
+          DateTime.diff(now, settings.last_backup_at, :millisecond) < 23 * @hour_ms ->
         {:ok, %{skipped: true, reason: "not_due"}}
 
       true ->
@@ -169,7 +170,9 @@ defmodule Revadra.Settings.ExternalBackup do
            :ok <- same_tenant(header, tenant_id),
            {:ok, _} <- restore_check(header, tables) do
         update(tenant_id, settings, %{last_restore_test_at: DateTime.utc_now(), last_error: nil})
-        {:ok, %{skipped: false, backup_name: settings.last_backup_name, created_at: header["createdAt"], format: "RVBK1"}}
+
+        {:ok,
+         %{skipped: false, backup_name: settings.last_backup_name, created_at: header["createdAt"], format: "RVBK1"}}
       else
         {:error, error} -> fail(tenant_id, settings, error)
       end
@@ -178,8 +181,11 @@ defmodule Revadra.Settings.ExternalBackup do
 
   defp restore_check(header, tables) do
     case RestoreDrills.verify_parsed(header, tables) do
-      {:ok, stats} -> {:ok, stats}
-      {:error, message} -> {:error, UserError.new("Restore-Test fehlgeschlagen: " <> message, "Restore test failed: " <> message)}
+      {:ok, stats} ->
+        {:ok, stats}
+
+      {:error, message} ->
+        {:error, UserError.new("Restore-Test fehlgeschlagen: " <> message, "Restore test failed: " <> message)}
     end
   end
 
@@ -329,7 +335,9 @@ defmodule Revadra.Settings.ExternalBackup do
          secret when is_binary(secret) <- Crypto.decrypt_secret_or_nil(tenant_id, s.secret_key_encrypted) do
       {:ok, sigv4(access, secret, s.region || "us-east-1", uri, method, body, now)}
     else
-      _ -> {:error, UserError.new("Bitte S3 Access Key und Secret Key angeben.", "Please enter the S3 access key and secret key.")}
+      _ ->
+        {:error,
+         UserError.new("Bitte S3 Access Key und Secret Key angeben.", "Please enter the S3 access key and secret key.")}
     end
   end
 
