@@ -230,7 +230,7 @@
     "global": false,
     "strategy": "context"
   },
-  "repo": "Elixir.Revadra.Repo",
+  "repo": "Elixir.ReviewRelay.Repo",
   "schema": null,
   "table": "webhook_deliveries",
   "temporal": null

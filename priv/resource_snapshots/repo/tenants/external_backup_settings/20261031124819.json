@@ -235,7 +235,7 @@
     "global": false,
     "strategy": "context"
   },
-  "repo": "Elixir.Revadra.Repo",
+  "repo": "Elixir.ReviewRelay.Repo",
   "schema": null,
   "table": "external_backup_settings",
   "temporal": null

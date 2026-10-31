@@ -1,8 +1,8 @@
-defmodule Revadra.InsightsFixtures do
+defmodule ReviewRelay.InsightsFixtures do
   @moduledoc "Test data of the Insights area: raw tenant rows (mirrors the SQL fixtures of review-regression-test.ts)."
 
-  alias Revadra.Insights.SQL
-  alias Revadra.Repo
+  alias ReviewRelay.Insights.SQL
+  alias ReviewRelay.Repo
 
   @doc "Runs a SQL statement inside the tenant schema."
   def sql!(tenant, statement, params \\ []) do
@@ -19,7 +19,7 @@ defmodule Revadra.InsightsFixtures do
 
   @doc "App row with a fixed id."
   def app!(tenant, id, name, attrs \\ %{}) do
-    Revadra.Fixtures.app_fixture(tenant, Map.merge(%{id: id, name: name}, attrs))
+    ReviewRelay.Fixtures.app_fixture(tenant, Map.merge(%{id: id, name: name}, attrs))
   end
 
   @doc "Review row; `at` (naive) sets apple_created_at/created_at/updated_at."
@@ -80,17 +80,17 @@ defmodule Revadra.InsightsFixtures do
 
   @doc "A viewer restricted to the given apps, with its actor."
   def restricted_actor(tenant, app_ids, role \\ "viewer") do
-    user = Revadra.Fixtures.user_fixture(tenant, role: role, access_all_apps: false)
+    user = ReviewRelay.Fixtures.user_fixture(tenant, role: role, access_all_apps: false)
 
     for app_id <- app_ids do
-      Revadra.Fixtures.create!(tenant, Revadra.Accounts.UserAppAccess, %{user_id: user.id, app_id: app_id})
+      ReviewRelay.Fixtures.create!(tenant, ReviewRelay.Accounts.UserAppAccess, %{user_id: user.id, app_id: app_id})
     end
 
-    {user, Revadra.Fixtures.actor(tenant, user)}
+    {user, ReviewRelay.Fixtures.actor(tenant, user)}
   end
 
   @doc "Admin actor of the tenant."
   def admin_actor(tenant) do
-    Revadra.Fixtures.actor(tenant, Revadra.TestTenants.admin(tenant))
+    ReviewRelay.Fixtures.actor(tenant, ReviewRelay.TestTenants.admin(tenant))
   end
 end

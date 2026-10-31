@@ -1,10 +1,10 @@
-defmodule Revadra.Fixtures do
+defmodule ReviewRelay.Fixtures do
   @moduledoc """
-  Test data helpers. All functions take the tenant (`%Revadra.Control.Tenant{}`) first and write as the system
+  Test data helpers. All functions take the tenant (`%ReviewRelay.Control.Tenant{}`) first and write as the system
   actor. Areas may add their own fixture modules under `test/support/fixtures/<area>.ex`.
   """
 
-  alias Revadra.Tenancy
+  alias ReviewRelay.Tenancy
 
   def unique, do: System.unique_integer([:positive])
 
@@ -23,7 +23,7 @@ defmodule Revadra.Fixtures do
           username: "user#{n}",
           display_name: "User #{n}",
           email: "user#{n}@example.test",
-          password_hash: Revadra.Auth.Passwords.hash(Revadra.TestTenants.password()),
+          password_hash: ReviewRelay.Auth.Passwords.hash(ReviewRelay.TestTenants.password()),
           role: "editor",
           access_all_apps: true,
           enabled: true
@@ -31,8 +31,8 @@ defmodule Revadra.Fixtures do
         Map.new(attrs)
       )
 
-    user = create!(tenant, Revadra.Accounts.User, attrs)
-    if user.email, do: {:ok, _} = Revadra.LoginDirectory.upsert(tenant.id, user.id, user.email, user.enabled)
+    user = create!(tenant, ReviewRelay.Accounts.User, attrs)
+    if user.email, do: {:ok, _} = ReviewRelay.LoginDirectory.upsert(tenant.id, user.id, user.email, user.enabled)
     user
   end
 
@@ -41,7 +41,7 @@ defmodule Revadra.Fixtures do
 
     create!(
       tenant,
-      Revadra.Reviews.App,
+      ReviewRelay.Reviews.App,
       Map.merge(%{name: "App #{n}", bundle_id: "com.example.app#{n}", enabled: true}, Map.new(attrs))
     )
   end
@@ -51,7 +51,7 @@ defmodule Revadra.Fixtures do
 
     create!(
       tenant,
-      Revadra.Reviews.Review,
+      ReviewRelay.Reviews.Review,
       Map.merge(
         %{
           app_id: app.id,
@@ -70,7 +70,7 @@ defmodule Revadra.Fixtures do
   end
 
   @doc "Actor for a tenant user."
-  def actor(tenant, user), do: Revadra.Auth.Access.actor_for_user(tenant, user)
+  def actor(tenant, user), do: ReviewRelay.Auth.Access.actor_for_user(tenant, user)
 
   @doc "Ash options for acting as a user in their tenant."
   def as(tenant, user), do: Tenancy.opts(actor(tenant, user))

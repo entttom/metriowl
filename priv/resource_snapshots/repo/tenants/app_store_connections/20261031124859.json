@@ -134,7 +134,7 @@
     "global": false,
     "strategy": "context"
   },
-  "repo": "Elixir.Revadra.Repo",
+  "repo": "Elixir.ReviewRelay.Repo",
   "schema": null,
   "table": "app_store_connections",
   "temporal": null

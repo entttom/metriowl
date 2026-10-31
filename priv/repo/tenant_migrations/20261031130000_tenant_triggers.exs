@@ -1,4 +1,4 @@
-defmodule Revadra.Repo.TenantMigrations.TenantTriggers do
+defmodule ReviewRelay.Repo.TenantMigrations.TenantTriggers do
   @moduledoc """
   Ports the SQLite triggers of the Node.js version (src/lib/db/triggers.ts) to PL/pgSQL.
 

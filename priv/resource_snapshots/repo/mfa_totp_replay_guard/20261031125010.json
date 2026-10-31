@@ -50,7 +50,7 @@
     "global": null,
     "strategy": null
   },
-  "repo": "Elixir.Revadra.Repo",
+  "repo": "Elixir.ReviewRelay.Repo",
   "schema": null,
   "table": "mfa_totp_replay_guard",
   "temporal": null

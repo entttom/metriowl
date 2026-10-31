@@ -137,7 +137,7 @@ const BackupButton = {
         stepUp.querySelectorAll("input").forEach((input) => { input.value = "" })
         const blob = await response.blob()
         const disposition = response.headers.get("content-disposition") || ""
-        const filename = disposition.match(/filename="([^"]+)"/)?.[1] || "revadra-backup.rvbk"
+        const filename = disposition.match(/filename="([^"]+)"/)?.[1] || "reviewrelay-backup.rvbk"
         const url = URL.createObjectURL(blob)
         const anchor = document.createElement("a")
         anchor.href = url

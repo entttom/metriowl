@@ -192,7 +192,7 @@
     "global": false,
     "strategy": "context"
   },
-  "repo": "Elixir.Revadra.Repo",
+  "repo": "Elixir.ReviewRelay.Repo",
   "schema": null,
   "table": "knowledge_nodes",
   "temporal": null

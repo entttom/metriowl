@@ -1,0 +1,257 @@
+defmodule ReviewRelay.Notifications.Core do
+  @moduledoc """
+  Creating notifications (owner: Notifications, port of `notifyUser` and the `notify*` helpers of
+  src/lib/notifications.ts).
+
+  A notification row is only written when the user is enabled, the event is enabled and at least one channel
+  wants it: web (master + matrix), email (address + master + matrix; `digest_pending` when the daily digest is
+  on), push (≥ 1 browser subscription + master + matrix), Telegram (linked Telegram id + master + matrix).
+  The web channel is not a column: inbox and badge filter by the web matrix on read.
+  """
+
+  require Ash.Query
+  alias ReviewRelay.Notifications.{Data, Notification, Preferences, PushSubscription}
+
+  @doc """
+  Notify one user (`type` e.g. \"assigned\", \"mention\", \"approval_required\", \"escalation\"; \"assignment\" is
+  accepted as an alias of \"assigned\"). Options: `:review_id`, `:app_id`, `:title`, `:body`, `:rating`.
+  Returns `:ok` (also when nothing was created).
+  """
+  def notify_user(tenant_id, user_id, type, opts \\ []) do
+    _ = create(tenant_id, user_id, type, opts)
+    :ok
+  end
+
+  @doc "Like `notify_user/4` but returns `{:ok, notification_id}` or `:skipped`."
+  def create(tenant_id, user_id, type, opts \\ []) do
+    type = normalize_type(type)
+
+    with %{enabled: true} = user <- Data.user(tenant_id, user_id),
+         ctx = Preferences.load(tenant_id, user.id),
+         true <- Preferences.event_enabled?(ctx.prefs, type, opts[:rating]) do
+      rating = opts[:rating]
+      web = Preferences.channel_enabled?(ctx, type, "web", rating)
+      email = present?(user.email) and Preferences.channel_enabled?(ctx, type, "email", rating)
+      push = has_push_subscription?(tenant_id, user.id) and Preferences.channel_enabled?(ctx, type, "push", rating)
+      telegram = present?(user.telegram_user_id) and Preferences.channel_enabled?(ctx, type, "telegram", rating)
+
+      if web or email or push or telegram do
+        notification =
+          Data.create!(tenant_id, Notification, %{
+            user_id: user.id,
+            type: type,
+            title: to_string(opts[:title] || ""),
+            body: to_string(opts[:body] || ""),
+            review_id: opts[:review_id],
+            app_id: opts[:app_id],
+            email_status: email_status(email, ctx.prefs),
+            push_status: if(push, do: "pending", else: "skipped"),
+            telegram_status: if(telegram, do: "pending", else: "skipped")
+          })
+
+        ReviewRelay.Notifications.Inbox.broadcast_changed(tenant_id, user.id)
+        {:ok, notification.id}
+      else
+        :skipped
+      end
+    else
+      _ -> :skipped
+    end
+  end
+
+  defp email_status(false, _prefs), do: "skipped"
+  defp email_status(true, %{email_digest_enabled: true}), do: "digest_pending"
+  defp email_status(true, _prefs), do: "pending"
+
+  defp normalize_type(type) when is_atom(type), do: type |> Atom.to_string() |> normalize_type()
+  defp normalize_type("assignment"), do: "assigned"
+  defp normalize_type(type), do: type
+
+  defp present?(value), do: is_binary(value) and value != ""
+
+  @doc "True when the user has at least one browser push subscription."
+  def has_push_subscription?(tenant_id, user_id) do
+    PushSubscription
+    |> Ash.Query.filter(user_id == ^user_id)
+    |> Ash.Query.limit(1)
+    |> Ash.read!(Data.opts(tenant_id))
+    |> Kernel.!=([])
+  end
+
+  # ------------------------------------------------------------------------------------------- notify helpers
+
+  @doc "New-review notification for every user who can access the app."
+  def notify_new_review(tenant_id, review, app) do
+    version = if present?(review.app_version), do: " · Version #{review.app_version}", else: ""
+    title = "#{review.rating}★ Review für #{app.name}#{version}"
+
+    body =
+      case [review.title, review.body] |> Enum.filter(&present?/1) |> Enum.join(" — ") do
+        "" -> "Neue App-Store-Bewertung ohne Text."
+        text -> text
+      end
+
+    for user <- Data.users_for_app(tenant_id, app.id) do
+      create(tenant_id, user.id, "new_review",
+        title: title,
+        body: body,
+        review_id: review.id,
+        app_id: app.id,
+        rating: review.rating
+      )
+    end
+  end
+
+  @doc "Notify the assignee of a review."
+  def notify_assignment(tenant_id, review, assignee_id, _actor \\ nil) do
+    with review when not is_nil(review) <- review_struct(tenant_id, review),
+         %{} = app <- Data.app(tenant_id, review.app_id) do
+      notify_user(tenant_id, assignee_id, "assigned",
+        title: "Review zugewiesen: #{app.name}",
+        body: "#{review.rating}★ · #{first_present([review.title, review.body]) || "Bewertung ohne Text"}",
+        review_id: review.id,
+        app_id: app.id,
+        rating: review.rating
+      )
+    end
+
+    :ok
+  end
+
+  @doc "Notify the author of an AI draft that it is ready (`draft.created_by_user_id`)."
+  def notify_draft_ready(tenant_id, review, draft) do
+    with review when not is_nil(review) <- review_struct(tenant_id, review),
+         %{} = app <- Data.app(tenant_id, review.app_id),
+         user_id when is_binary(user_id) <- Map.get(draft, :created_by_user_id) do
+      version = Map.get(draft, :version_number)
+      version_text = if is_integer(version) and version > 0, do: " · Entwurf Version #{version}", else: ""
+
+      notify_user(tenant_id, user_id, "draft_ready",
+        title: "KI-Entwurf fertig: #{app.name}",
+        body: "#{review.rating}★ Review#{version_text} ist bereit zur Prüfung.",
+        review_id: review.id,
+        app_id: app.id,
+        rating: review.rating
+      )
+    end
+
+    :ok
+  end
+
+  @doc "Notify users mentioned with @username in a note (not the author; only users with access to the app)."
+  def notify_mentions(tenant_id, review, note, author) do
+    _ = mention_ids(tenant_id, review, note, author)
+    :ok
+  end
+
+  @doc "Like `notify_mentions/4` but returns the created notification ids."
+  def mention_ids(tenant_id, review, note, author) do
+    body = note_body(note)
+    author_id = user_id_of(author)
+
+    usernames =
+      ~r/(^|\s)@([a-z0-9._-]{2,64})\b/i
+      |> Regex.scan(body)
+      |> MapSet.new(fn [_, _, name] -> String.downcase(name) end)
+
+    with false <- MapSet.size(usernames) == 0,
+         review when not is_nil(review) <- review_struct(tenant_id, review),
+         %{} = app <- Data.app(tenant_id, review.app_id) do
+      allowed = tenant_id |> Data.users_for_app(app.id) |> MapSet.new(& &1.id)
+
+      for user <- Data.users(tenant_id),
+          user.enabled,
+          user.id != author_id,
+          MapSet.member?(usernames, String.downcase(user.username)),
+          MapSet.member?(allowed, user.id),
+          {:ok, id} <-
+            [
+              create(tenant_id, user.id, "mention",
+                title: "Du wurdest erwähnt: #{app.name}",
+                body: body,
+                review_id: review.id,
+                app_id: app.id,
+                rating: review.rating
+              )
+            ],
+          do: id
+    else
+      _ -> []
+    end
+  end
+
+  @doc "Notify assignee and app admins that publishing failed."
+  def notify_publish_error(tenant_id, review, message) do
+    with review when not is_nil(review) <- review_struct(tenant_id, review),
+         %{} = app <- Data.app(tenant_id, review.app_id) do
+      assignee =
+        case Data.user(tenant_id, review.assigned_user_id) do
+          %{enabled: true} = user -> [user]
+          _ -> []
+        end
+
+      recipients = Enum.uniq_by(assignee ++ Data.admins_for_app(tenant_id, app.id), & &1.id)
+
+      for user <- recipients do
+        create(tenant_id, user.id, "publish_error",
+          title: "Veröffentlichung fehlgeschlagen: #{app.name}",
+          body: to_string(message),
+          review_id: review.id,
+          app_id: app.id,
+          rating: review.rating
+        )
+      end
+    end
+
+    :ok
+  end
+
+  @doc "Notify admins (with access to the app) that a draft awaits approval."
+  def notify_approval_required(tenant_id, review, _draft, requested_by) do
+    with review when not is_nil(review) <- review_struct(tenant_id, review),
+         %{} = app <- Data.app(tenant_id, review.app_id) do
+      name = display_name(tenant_id, requested_by)
+
+      for admin <- Data.admins_for_app(tenant_id, app.id) do
+        create(tenant_id, admin.id, "approval_required",
+          title: "Freigabe erforderlich: #{app.name}",
+          body: "#{name} hat einen Antwortentwurf für einen #{review.rating}★ Review zur Freigabe eingereicht.",
+          review_id: review.id,
+          app_id: app.id,
+          rating: review.rating
+        )
+      end
+    end
+
+    :ok
+  end
+
+  # ------------------------------------------------------------------------------------------- helpers
+
+  defp review_struct(tenant_id, review_id) when is_binary(review_id), do: Data.review(tenant_id, review_id)
+  defp review_struct(_tenant_id, %{id: _, app_id: _, rating: _} = review), do: review
+  defp review_struct(_tenant_id, _), do: nil
+
+  defp note_body(note) when is_binary(note), do: note
+  defp note_body(%{body: body}) when is_binary(body), do: body
+  defp note_body(_), do: ""
+
+  defp user_id_of(%ReviewRelay.Actor{user_id: id}), do: id
+  defp user_id_of(%{id: id}), do: id
+  defp user_id_of(id) when is_binary(id), do: id
+  defp user_id_of(_), do: nil
+
+  defp display_name(_tenant_id, %ReviewRelay.Actor{user: %{display_name: name}}), do: name
+  defp display_name(_tenant_id, %{display_name: name}) when is_binary(name), do: name
+
+  defp display_name(tenant_id, id) when is_binary(id) do
+    case Data.user(tenant_id, id) do
+      %{display_name: name} -> name
+      _ -> "Ein Benutzer"
+    end
+  end
+
+  defp display_name(_tenant_id, _), do: "Ein Benutzer"
+
+  defp first_present(values), do: Enum.find(values, &present?/1)
+end

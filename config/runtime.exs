@@ -2,10 +2,10 @@ import Config
 
 # Runtime configuration for all environments (also `mix release`).
 #
-# Product settings use the REVADRA_ prefix (meanings as in the Node.js version). New: DATABASE_URL.
+# Product settings use the REVIEWRELAY_ prefix (meanings as in the Node.js version). New: DATABASE_URL.
 
 app_env = fn name ->
-  case System.get_env("REVADRA_" <> name) do
+  case System.get_env("REVIEWRELAY_" <> name) do
     nil -> nil
     "" -> nil
     value -> value
@@ -13,16 +13,16 @@ app_env = fn name ->
 end
 
 if System.get_env("PHX_SERVER") do
-  config :revadra, RevadraWeb.Endpoint, server: true
+  config :reviewrelay, ReviewRelayWeb.Endpoint, server: true
 end
 
 port = String.to_integer(System.get_env("PORT") || "3100")
-config :revadra, RevadraWeb.Endpoint, http: [port: port]
+config :reviewrelay, ReviewRelayWeb.Endpoint, http: [port: port]
 
 if url = System.get_env("DATABASE_URL") do
   maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
 
-  config :revadra, Revadra.Repo,
+  config :reviewrelay, ReviewRelay.Repo,
     url: url,
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
     socket_options: maybe_ipv6
@@ -84,7 +84,7 @@ if config_env() != :test do
 
       _ ->
         read_or_create.(
-          ["revadra-session.secret"],
+          ["reviewrelay-session.secret"],
           fn -> Base.url_encode64(:crypto.strong_rand_bytes(48), padding: false) end,
           &(byte_size(&1) >= 24)
         )
@@ -99,7 +99,7 @@ if config_env() != :test do
 
       _ ->
         read_or_create.(
-          ["revadra-encryption.key"],
+          ["reviewrelay-encryption.key"],
           fn -> Base.encode16(:crypto.strong_rand_bytes(32), case: :lower) end,
           &Regex.match?(~r/^[a-fA-F0-9]{64}$/, &1)
         )
@@ -107,16 +107,16 @@ if config_env() != :test do
 
   secret_key_base =
     System.get_env("SECRET_KEY_BASE") ||
-      Base.encode16(:crypto.mac(:hmac, :sha512, session_secret, "revadra:phoenix-secret-key-base"),
+      Base.encode16(:crypto.mac(:hmac, :sha512, session_secret, "reviewrelay:phoenix-secret-key-base"),
         case: :lower
       )
 
-  config :revadra,
+  config :reviewrelay,
     data_dir: data_dir,
     session_secret: session_secret,
     encryption_key: Base.decode16!(encryption_key_hex, case: :mixed)
 
-  config :revadra, RevadraWeb.Endpoint, secret_key_base: secret_key_base
+  config :reviewrelay, ReviewRelayWeb.Endpoint, secret_key_base: secret_key_base
 
   config :ash,
     keyset_signing_secret: :crypto.mac(:hmac, :sha256, secret_key_base, "ash keyset signing")
@@ -132,7 +132,7 @@ if config_env() == :prod do
   base_url = app_env.("BASE_URL")
   uri = if base_url, do: URI.parse(base_url), else: %URI{host: System.get_env("PHX_HOST") || "localhost"}
 
-  config :revadra, RevadraWeb.Endpoint,
+  config :reviewrelay, ReviewRelayWeb.Endpoint,
     url: [host: uri.host, port: uri.port || 443, scheme: uri.scheme || "https"],
     http: [ip: {0, 0, 0, 0, 0, 0, 0, 0}, port: port]
 end

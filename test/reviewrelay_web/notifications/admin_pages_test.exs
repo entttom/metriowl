@@ -1,0 +1,183 @@
+defmodule ReviewRelayWeb.NotificationsAdminPagesTest do
+  # Ports of src/app/settings/delivery/page.tsx (+ smtp, test-email, web-push routes), src/app/telegram/page.tsx
+  # (+ telegram bot/target routes) and src/app/approvals/page.tsx.
+  use ReviewRelayWeb.ConnCase, async: false
+
+  import ReviewRelay.Fixtures.Notifications
+  import ReviewRelay.Fixtures.NotificationsTelegram
+  alias ReviewRelay.Notifications.{Data, PushSubscription, WebPush}
+
+  setup %{conn: conn} do
+    tenant = TestTenants.a()
+    admin = TestTenants.admin(tenant)
+    %{conn: log_in_user(conn, tenant, admin), tenant: tenant, admin: admin}
+  end
+
+  describe "delivery settings" do
+    test "editors are redirected away (admin-only page)", %{tenant: tenant} do
+      editor = user_fixture(tenant, %{role: "editor"})
+      conn = log_in_user(build_conn(), tenant, editor)
+      assert {:error, {:redirect, %{to: "/"}}} = live(conn, "/settings/delivery")
+      assert {:error, {:redirect, %{to: "/"}}} = live(conn, "/telegram")
+      assert {:error, {:redirect, %{to: "/"}}} = live(conn, "/approvals")
+    end
+
+    test "SMTP save: host SSRF guard, port guard and success", %{conn: conn, tenant: tenant} do
+      {:ok, view, html} = live(conn, "/settings/delivery")
+      assert html =~ "E-Mail-Versand (SMTP)"
+      assert html =~ "Nicht eingerichtet"
+
+      params = %{
+        "enabled" => "1",
+        "host" => "127.0.0.1",
+        "port" => "587",
+        "fromName" => "Team",
+        "fromEmail" => "noreply@example.com"
+      }
+
+      assert render_submit(view, "save_smtp", params) =~ "privates oder reserviertes Ziel"
+
+      assert render_submit(view, "save_smtp", %{params | "host" => "smtp.example.com", "port" => "26"}) =~
+               "nicht freigegeben"
+
+      assert {:error, {:live_redirect, %{to: "/settings/delivery"}}} =
+               render_submit(view, "save_smtp", %{params | "host" => "smtp.example.com"})
+
+      assert %{enabled: true, host: "smtp.example.com"} = ReviewRelay.Notifications.Mailer.settings(tenant.id)
+    end
+
+    test "test email goes through the configured SMTP client", %{conn: conn, tenant: tenant} do
+      fake_smtp()
+      smtp_fixture(tenant)
+      {:ok, view, _html} = live(conn, "/settings/delivery")
+
+      assert render_submit(view, "test_email", %{"to" => "ops@example.com"}) =~
+               "Test-E-Mail wurde an ops@example.com gesendet."
+
+      assert_received {:smtp, :deliver, _email, _config}
+    end
+
+    test "VAPID generate enables push; regenerating wipes subscriptions; toggle", %{conn: conn, tenant: tenant} do
+      {:ok, view, _html} = live(conn, "/settings/delivery")
+      assert render_submit(view, "toggle_push", %{"enabled" => "1"}) =~ "Web Push ist noch nicht eingerichtet."
+      assert render_submit(view, "generate_vapid", %{"subject" => ""}) =~ "Bitte einen VAPID-Kontakt angeben."
+
+      assert {:error, {:live_redirect, _}} =
+               render_submit(view, "generate_vapid", %{"subject" => "mailto:ops@example.com"})
+
+      assert %{enabled: true} = first = WebPush.settings(tenant.id)
+
+      user = user_fixture(tenant)
+
+      create!(tenant, PushSubscription, %{
+        user_id: user.id,
+        endpoint: "https://push.example.com/abc",
+        p256dh: String.duplicate("a", 87),
+        auth: String.duplicate("b", 22)
+      })
+
+      {:ok, view, html} = live(conn, "/settings/delivery")
+      assert html =~ "1 registrierter Browser"
+
+      assert {:error, {:live_redirect, _}} =
+               render_submit(view, "generate_vapid", %{"subject" => "https://example.com"})
+
+      refute WebPush.settings(tenant.id).public_key == first.public_key
+      assert Ash.read!(PushSubscription, ReviewRelay.Tenancy.system_opts(tenant.id)) == []
+
+      {:ok, view, _html} = live(conn, "/settings/delivery")
+      assert {:error, {:live_redirect, _}} = render_submit(view, "toggle_push", %{})
+      assert %{enabled: false} = WebPush.settings(tenant.id)
+    end
+  end
+
+  describe "telegram page" do
+    test "bot create with getMe, invalid token format and target create", %{conn: conn, tenant: tenant} do
+      stub_telegram()
+      {:ok, view, html} = live(conn, "/telegram")
+      assert html =~ "Noch kein Bot"
+
+      assert render_submit(view, "create_bot", %{"name" => "Bot", "token" => "nope"}) =~
+               "Der Telegram-Bot-Token hat kein gültiges Format."
+
+      {:ok, view, html} =
+        view |> render_submit("create_bot", %{"name" => "Bot", "token" => token()}) |> follow_redirect(conn)
+
+      assert html =~ "erfolgreich verbunden"
+      assert html =~ "@bot"
+      [bot] = ReviewRelay.Telegram.Admin.bots(actor(tenant, TestTenants.admin(tenant)))
+
+      assert {:error, {:live_redirect, _}} =
+               render_submit(view, "create_target", %{"botId" => bot.id, "name" => "Team", "chatId" => "-1001"})
+
+      {:ok, _view, html} = live(conn, "/telegram")
+      assert html =~ "-1001"
+      assert html =~ "Alle im Chat dürfen handeln"
+    end
+
+    test "deleting a bot with delivered reviews is refused", %{conn: conn, tenant: tenant} do
+      bot = bot_fixture(tenant)
+      target = target_fixture(tenant, bot)
+      review = review_fixture(tenant, app_fixture(tenant))
+
+      create!(tenant, ReviewRelay.Reviews.ReviewDelivery, %{
+        review_id: review.id,
+        target_id: target.id,
+        telegram_message_id: "1",
+        telegram_chat_id: target.chat_id
+      })
+
+      {:ok, view, html} = live(conn, "/telegram")
+      assert html =~ "Hat bereits 1 Review(s) zugestellt"
+      assert render_submit(view, "delete_bot", %{"botId" => bot.id}) =~ "kann nicht gelöscht werden"
+      assert Data.get(ReviewRelay.Notifications.TelegramBot, tenant.id, bot.id)
+    end
+  end
+
+  describe "approvals" do
+    setup %{tenant: tenant} do
+      fake_contracts()
+      app = app_fixture(tenant, %{name: "Approval App"})
+      review = review_fixture(tenant, app, %{status: "awaiting_approval", body: "Original text"})
+      editor = user_fixture(tenant, %{role: "editor", display_name: "Eddie Editor"})
+
+      draft =
+        create!(tenant, ReviewRelay.Reviews.ReviewDraft, %{
+          review_id: review.id,
+          body: "Proposed answer",
+          status: "awaiting_approval",
+          version_number: 2,
+          approval_requested_by_user_id: editor.id,
+          approval_requested_at: DateTime.utc_now()
+        })
+
+      %{review: review, draft: draft}
+    end
+
+    test "lists drafts awaiting approval next to the review", %{conn: conn} do
+      {:ok, _view, html} = live(conn, "/approvals")
+      assert html =~ "Approval App"
+      assert html =~ "Original text"
+      assert html =~ "Proposed answer"
+      assert html =~ "Eddie Editor"
+      assert html =~ "1 warten auf dich"
+    end
+
+    test "approve publishes exactly this draft through Reviews.Publishing", %{conn: conn, review: review, draft: draft} do
+      {:ok, view, _html} = live(conn, "/approvals")
+      html = render_click(view, "approve", %{"draft_id" => draft.id})
+      assert_received {:publish, %ReviewRelay.Actor{}, review_id, draft_id, [source: "web"]}
+      assert review_id == review.id
+      assert draft_id == draft.id
+      assert html =~ "veröffentlicht"
+    end
+
+    test "an empty queue shows the empty state" do
+      tenant = TestTenants.b()
+      conn = log_in_user(build_conn(), tenant, TestTenants.admin(tenant))
+      {:ok, _view, html} = live(conn, "/approvals")
+      assert html =~ "Keine offenen Freigaben"
+      refute html =~ "Approval App"
+    end
+  end
+end

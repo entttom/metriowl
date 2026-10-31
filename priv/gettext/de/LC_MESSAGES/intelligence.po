@@ -1,6 +1,6 @@
 ## German translations of the "intelligence" area. msgid = English text, msgstr = German text.
 ## Owned by the intelligence area; edit by hand (do not run a global gettext.extract --merge).
-## German texts are the de/en pairs of the Next.js sources (product name ReviewRelay -> Revadra).
+## German texts are the de/en pairs of the Next.js sources (product name ReviewRelay -> ReviewRelay).
 msgid ""
 msgstr ""
 "Language: de\n"
@@ -367,8 +367,8 @@ msgstr "Watchlist „%{topic}“ wirklich löschen?"
 msgid "No watchlist yet"
 msgstr "Noch keine Watchlist"
 
-msgid "Before a release, define which terms Revadra should watch, e.g. “login” after version 4.2."
-msgstr "Lege vor einem Release fest, auf welche Begriffe Revadra achten soll, z. B. „Login“ nach Version 4.2."
+msgid "Before a release, define which terms ReviewRelay should watch, e.g. “login” after version 4.2."
+msgstr "Lege vor einem Release fest, auf welche Begriffe ReviewRelay achten soll, z. B. „Login“ nach Version 4.2."
 
 msgid "Create watchlist"
 msgstr "Watchlist anlegen"
@@ -394,8 +394,8 @@ msgstr "Store-Versprechen & Erwartungen je App"
 msgid "%{count} of %{total} maintained"
 msgstr "%{count} von %{total} gepflegt"
 
-msgid "Revadra uses this to detect expectation gaps: reviews missing something the store promises or the app does not support."
-msgstr "Daraus erkennt Revadra Erwartungslücken: Reviews, die etwas vermissen, das der Store verspricht oder die App nicht kann."
+msgid "ReviewRelay uses this to detect expectation gaps: reviews missing something the store promises or the app does not support."
+msgstr "Daraus erkennt ReviewRelay Erwartungslücken: Reviews, die etwas vermissen, das der Store verspricht oder die App nicht kann."
 
 msgid "Store claims"
 msgstr "Versprechen im Store"
@@ -604,8 +604,8 @@ msgstr "Hinzufügen"
 msgid "Feedback sources"
 msgstr "Feedback-Quellen"
 
-msgid "GitHub Issues or JSON endpoints Revadra fetches feedback from on a schedule."
-msgstr "GitHub Issues oder JSON-Endpunkte, aus denen Revadra Feedback regelmäßig abholt."
+msgid "GitHub Issues or JSON endpoints ReviewRelay fetches feedback from on a schedule."
+msgstr "GitHub Issues oder JSON-Endpunkte, aus denen ReviewRelay Feedback regelmäßig abholt."
 
 msgid "%{count} failing"
 msgstr "%{count} mit Fehler"
@@ -1027,11 +1027,11 @@ msgstr "Analyst fragen"
 msgid "No apps available yet"
 msgstr "Noch keine Apps verfügbar"
 
-msgid "Once apps are connected and reviews imported, Revadra detects issue clusters and release signals here."
-msgstr "Sobald Apps verbunden und Reviews importiert sind, erkennt Revadra hier Problemcluster und Release-Signale."
+msgid "Once apps are connected and reviews imported, ReviewRelay detects issue clusters and release signals here."
+msgstr "Sobald Apps verbunden und Reviews importiert sind, erkennt ReviewRelay hier Problemcluster und Release-Signale."
 
-msgid "An administrator first needs to connect a store and share apps with you. Revadra then detects issue clusters and release signals here."
-msgstr "Ein Administrator muss zuerst einen Store verbinden und dir Apps freigeben. Danach erkennt Revadra hier Problemcluster und Release-Signale."
+msgid "An administrator first needs to connect a store and share apps with you. ReviewRelay then detects issue clusters and release signals here."
+msgstr "Ein Administrator muss zuerst einen Store verbinden und dir Apps freigeben. Danach erkennt ReviewRelay hier Problemcluster und Release-Signale."
 
 msgid "Open setup"
 msgstr "Einrichtung öffnen"
@@ -1507,8 +1507,8 @@ msgstr "Keine aktive Störung aus den konfigurierten Quellen bekannt."
 msgid "No status source connected"
 msgstr "Keine Statusquelle verbunden"
 
-msgid "With a status source (e.g. Statuspage.io, Apple or Google) Revadra detects outages and takes them into account in responses."
-msgstr "Mit einer Statusquelle (z. B. Statuspage.io, Apple oder Google) erkennt Revadra Störungen und berücksichtigt sie in Antworten."
+msgid "With a status source (e.g. Statuspage.io, Apple or Google) ReviewRelay detects outages and takes them into account in responses."
+msgstr "Mit einer Statusquelle (z. B. Statuspage.io, Apple oder Google) erkennt ReviewRelay Störungen und berücksichtigt sie in Antworten."
 
 msgid "Connect status source"
 msgstr "Statusquelle verbinden"
@@ -1516,8 +1516,8 @@ msgstr "Statusquelle verbinden"
 msgid "Rollout signals"
 msgstr "Rollout-Signale"
 
-msgid "Supports decisions for staged rollouts. Revadra does not change the store rollout itself."
-msgstr "Unterstützt Entscheidungen bei gestaffelten Rollouts. Revadra verändert den Store-Rollout nicht selbst."
+msgid "Supports decisions for staged rollouts. ReviewRelay does not change the store rollout itself."
+msgstr "Unterstützt Entscheidungen bei gestaffelten Rollouts. ReviewRelay verändert den Store-Rollout nicht selbst."
 
 msgid "%{count} need a decision"
 msgstr "%{count} brauchen eine Entscheidung"

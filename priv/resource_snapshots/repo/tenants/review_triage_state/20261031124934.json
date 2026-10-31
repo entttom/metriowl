@@ -212,7 +212,7 @@
     "global": false,
     "strategy": "context"
   },
-  "repo": "Elixir.Revadra.Repo",
+  "repo": "Elixir.ReviewRelay.Repo",
   "schema": null,
   "table": "review_triage_state",
   "temporal": null

@@ -1,5 +1,5 @@
 /* ==========================================================================
-   Revadra UI primitives — REFERENCE (read this before writing markup)
+   ReviewRelay UI primitives — REFERENCE (read this before writing markup)
    ==========================================================================
    Tokens live in styles/tokens.css. Never hard-code colors; use var(--…).
    Key tokens: surfaces --bg --panel --panel2 --panel3 --hover; lines --line

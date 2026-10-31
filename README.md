@@ -1,4 +1,4 @@
-# Revadra
+# ReviewRelay
 
 To start your Phoenix server:
 

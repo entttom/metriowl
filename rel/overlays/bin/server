@@ -2,5 +2,5 @@
 # Container entrypoint: migrate the public schema and every tenant schema, then start the app.
 set -eu
 cd -P -- "$(dirname -- "$0")"
-./revadra eval "Revadra.Release.migrate()"
-PHX_SERVER=true exec ./revadra start
+./reviewrelay eval "ReviewRelay.Release.migrate()"
+PHX_SERVER=true exec ./reviewrelay start

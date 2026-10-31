@@ -8,12 +8,12 @@
 import Config
 
 # Oban (open source). Queue limits mirror the semaphores of src/worker.ts (delivery 4, processing 3); one job per
-# tenant and loop (unique per tenant) keeps tenants fair. Revadra.Workers.Scheduler enqueues the per-tenant jobs
+# tenant and loop (unique per tenant) keeps tenants fair. ReviewRelay.Workers.Scheduler enqueues the per-tenant jobs
 # at the cadences of the Node.js worker (delivery 15 s, processing 60 s, store poll when due).
-config :revadra, Oban,
+config :reviewrelay, Oban,
   engine: Oban.Engines.Basic,
   notifier: Oban.Notifiers.Postgres,
-  repo: Revadra.Repo,
+  repo: ReviewRelay.Repo,
   queues: [delivery: 4, processing: 3, polling: 3, default: 5, maintenance: 2],
   plugins: [
     {Oban.Plugins.Pruner, max_age: 60 * 60 * 24},
@@ -68,31 +68,31 @@ config :spark,
     "Ash.Domain": [section_order: [:resources, :policies, :authorization, :domain, :execution]]
   ]
 
-config :revadra,
+config :reviewrelay,
   ash_domains: [
-    Revadra.Control,
-    Revadra.Accounts,
-    Revadra.Reviews,
-    Revadra.Notifications,
-    Revadra.AI,
-    Revadra.Intelligence,
-    Revadra.Insights,
-    Revadra.Settings,
-    Revadra.Public
+    ReviewRelay.Control,
+    ReviewRelay.Accounts,
+    ReviewRelay.Reviews,
+    ReviewRelay.Notifications,
+    ReviewRelay.AI,
+    ReviewRelay.Intelligence,
+    ReviewRelay.Insights,
+    ReviewRelay.Settings,
+    ReviewRelay.Public
   ],
-  namespace: Revadra,
-  ecto_repos: [Revadra.Repo],
+  namespace: ReviewRelay,
+  ecto_repos: [ReviewRelay.Repo],
   generators: [timestamp_type: :utc_datetime]
 
 # Configure the endpoint
-config :revadra, RevadraWeb.Endpoint,
+config :reviewrelay, ReviewRelayWeb.Endpoint,
   url: [host: "localhost"],
   adapter: Bandit.PhoenixAdapter,
   render_errors: [
-    formats: [html: RevadraWeb.ErrorHTML, json: RevadraWeb.ErrorJSON],
+    formats: [html: ReviewRelayWeb.ErrorHTML, json: ReviewRelayWeb.ErrorJSON],
     layout: false
   ],
-  pubsub_server: Revadra.PubSub,
+  pubsub_server: ReviewRelay.PubSub,
   live_view: [signing_salt: "D8r8ECoJ"]
 
 # Configure LiveView
@@ -107,18 +107,18 @@ config :phoenix_live_view,
 #
 # For production it's recommended to configure a different adapter
 # at the `config/runtime.exs`.
-config :revadra, Revadra.Mailer, adapter: Swoosh.Adapters.Local
+config :reviewrelay, ReviewRelay.Mailer, adapter: Swoosh.Adapters.Local
 
 # Configure esbuild (the version is required)
 config :esbuild,
   version: "0.25.4",
-  revadra: [
+  reviewrelay: [
     args:
       ~w(js/app.js --bundle --target=es2022 --outdir=../priv/static/assets/js --external:/fonts/* --external:/images/* --alias:@=.),
     cd: Path.expand("../assets", __DIR__),
     env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
   ],
-  revadra_css: [
+  reviewrelay_css: [
     args: ~w(css/app.css --bundle --outdir=../priv/static/assets/css --loader:.svg=dataurl),
     cd: Path.expand("../assets", __DIR__)
   ]
@@ -128,8 +128,8 @@ config :logger, :default_formatter,
   format: "$time $metadata[$level] $message\n",
   metadata: [:request_id]
 
-# German is the default UI language (cookie revadra_locale switches to English).
-config :revadra, RevadraWeb.Gettext, default_locale: "de", locales: ~w(de en)
+# German is the default UI language (cookie reviewrelay_locale switches to English).
+config :reviewrelay, ReviewRelayWeb.Gettext, default_locale: "de", locales: ~w(de en)
 
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason

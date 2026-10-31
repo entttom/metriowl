@@ -86,7 +86,7 @@
     "global": null,
     "strategy": null
   },
-  "repo": "Elixir.Revadra.Repo",
+  "repo": "Elixir.ReviewRelay.Repo",
   "schema": null,
   "table": "ip_throttles",
   "temporal": null

@@ -1,4 +1,4 @@
-defmodule Revadra.Repo.Migrations.TenantSchemaFunctions do
+defmodule ReviewRelay.Repo.Migrations.TenantSchemaFunctions do
   @moduledoc "Helper to drop a tenant schema without building SQL strings in Elixir."
   use Ecto.Migration
 

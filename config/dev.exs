@@ -5,11 +5,11 @@ config :ash,
   keyset_signing_secret: "JXEjTPl7zRy1XmG+wNPNDgYjMGpmphnxZEF+whbc09I"
 
 # Configure your database
-config :revadra, Revadra.Repo,
+config :reviewrelay, ReviewRelay.Repo,
   username: "postgres",
   password: "postgres",
   hostname: "localhost",
-  database: "revadra_dev",
+  database: "reviewrelay_dev",
   stacktrace: true,
   show_sensitive_data_on_connection_error: true,
   pool_size: 10
@@ -20,7 +20,7 @@ config :revadra, Revadra.Repo,
 # The watchers configuration can be used to run external
 # watchers to your application. For example, we can use it
 # to bundle .js and .css sources.
-config :revadra, RevadraWeb.Endpoint,
+config :reviewrelay, ReviewRelayWeb.Endpoint,
   # Binding to loopback ipv4 address prevents access from other machines.
   # Change to `ip: {0, 0, 0, 0}` to allow access from other machines.
   http: [ip: {127, 0, 0, 1}],
@@ -28,8 +28,8 @@ config :revadra, RevadraWeb.Endpoint,
   debug_errors: true,
   secret_key_base: "ObU4N7rXj0+1X6XFDtssDcKl3ccTbYfXLeH8GiVhoEL4YiZr//PHNS02T/hsuQqt",
   watchers: [
-    esbuild: {Esbuild, :install_and_run, [:revadra, ~w(--sourcemap=inline --watch)]},
-    esbuild_css: {Esbuild, :install_and_run, [:revadra_css, ~w(--watch)]}
+    esbuild: {Esbuild, :install_and_run, [:reviewrelay, ~w(--sourcemap=inline --watch)]},
+    esbuild_css: {Esbuild, :install_and_run, [:reviewrelay_css, ~w(--watch)]}
   ]
 
 # ## SSL Support
@@ -56,7 +56,7 @@ config :revadra, RevadraWeb.Endpoint,
 # different ports.
 
 # Enable dev routes for dashboard and mailbox
-config :revadra, dev_routes: true
+config :reviewrelay, dev_routes: true
 
 # Do not include metadata nor timestamps in development logs
 config :logger, :default_formatter, format: "[$level] $message\n"

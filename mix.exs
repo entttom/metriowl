@@ -1,9 +1,9 @@
-defmodule Revadra.MixProject do
+defmodule ReviewRelay.MixProject do
   use Mix.Project
 
   def project do
     [
-      app: :revadra,
+      app: :reviewrelay,
       version: "1.0.0",
       elixir: "~> 1.18",
       elixirc_paths: elixirc_paths(Mix.env()),
@@ -21,7 +21,7 @@ defmodule Revadra.MixProject do
   # Type `mix help compile.app` for more information.
   def application do
     [
-      mod: {Revadra.Application, []},
+      mod: {ReviewRelay.Application, []},
       extra_applications: [:logger, :runtime_tools]
     ]
   end
@@ -94,10 +94,10 @@ defmodule Revadra.MixProject do
       "ecto.reset": ["ecto.drop", "ecto.setup"],
       test: ["ash.setup --quiet", "test"],
       "assets.setup": ["esbuild.install --if-missing"],
-      "assets.build": ["compile", "esbuild revadra", "esbuild revadra_css"],
+      "assets.build": ["compile", "esbuild reviewrelay", "esbuild reviewrelay_css"],
       "assets.deploy": [
-        "esbuild revadra --minify",
-        "esbuild revadra_css --minify",
+        "esbuild reviewrelay --minify",
+        "esbuild reviewrelay_css --minify",
         "phx.digest"
       ],
       precommit: [

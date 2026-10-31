@@ -86,7 +86,7 @@
     },
     {
       "allow_nil?": false,
-      "default": "\"Revadra\"",
+      "default": "\"ReviewRelay\"",
       "generated?": false,
       "precision": null,
       "primary_key?": false,
@@ -155,7 +155,7 @@
     "global": false,
     "strategy": "context"
   },
-  "repo": "Elixir.Revadra.Repo",
+  "repo": "Elixir.ReviewRelay.Repo",
   "schema": null,
   "table": "smtp_settings",
   "temporal": null

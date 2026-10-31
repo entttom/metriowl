@@ -1,5 +1,5 @@
 ## German translations of the "reviews" area. msgid = English text, msgstr = German text.
-## Generated from the tx("de", "en") calls in lib/revadra_web/live/reviews and reviews_components.ex
+## Generated from the tx("de", "en") calls in lib/reviewrelay_web/live/reviews and reviews_components.ex
 ## (the German text stands next to the English msgid in the templates). Do not run a global gettext.extract --merge.
 msgid ""
 msgstr ""
@@ -325,8 +325,8 @@ msgstr "Auswahl aufheben"
 msgid "Complete response text"
 msgstr "Fertiger Antworttext"
 
-msgid "Connect App Store Connect accounts with an API key. Revadra uses it to read reviews and publish responses."
-msgstr "Verbinde App-Store-Connect-Accounts über einen API-Schlüssel. Revadra liest damit Reviews und veröffentlicht Antworten."
+msgid "Connect App Store Connect accounts with an API key. ReviewRelay uses it to read reviews and publish responses."
+msgstr "Verbinde App-Store-Connect-Accounts über einen API-Schlüssel. ReviewRelay liest damit Reviews und veröffentlicht Antworten."
 
 msgid "Connect App Store Connect or Google Play and import your apps – open reviews, deadlines and issues then appear here."
 msgstr "Verbinde App Store Connect oder Google Play und übernimm deine Apps – danach erscheinen hier offene Reviews, Fristen und Probleme."
@@ -887,7 +887,7 @@ msgid "Only the assignee or an admin can create a follow-up draft."
 msgstr "Nur der zugewiesene Bearbeiter oder ein Admin kann eine Rückfrage erstellen."
 
 msgid "Only used to tell connections apart."
-msgstr "Nur zur Unterscheidung in Revadra."
+msgstr "Nur zur Unterscheidung in ReviewRelay."
 
 msgid "Open"
 msgstr "Öffnen"
@@ -1114,8 +1114,8 @@ msgstr "Antworten von Bearbeitern landen erst unter Freigaben."
 msgid "Reusable response snippets and the categories used to sort reviews."
 msgstr "Wiederverwendbare Antwortbausteine und die Kategorien, mit denen Reviews sortiert werden."
 
-msgid "Revadra reports clusters of complaints about one topic or version here."
-msgstr "Revadra meldet hier gehäufte Beschwerden zu einem Thema oder einer Version."
+msgid "ReviewRelay reports clusters of complaints about one topic or version here."
+msgstr "ReviewRelay meldet hier gehäufte Beschwerden zu einem Thema oder einer Version."
 
 msgid "Review"
 msgstr "Review"
@@ -1537,8 +1537,8 @@ msgstr "Was heute ansteht: offene Reviews, Fristen und Auffälligkeiten deiner A
 msgid "What should the AI keep in mind?"
 msgstr "Was soll die KI beachten?"
 
-msgid "When disabled, Revadra does not fetch new reviews for this app."
-msgstr "Wenn deaktiviert, holt Revadra keine neuen Reviews für diese App."
+msgid "When disabled, ReviewRelay does not fetch new reviews for this app."
+msgstr "Wenn deaktiviert, holt ReviewRelay keine neuen Reviews für diese App."
 
 msgid "When should this label be used? Also used by the AI."
 msgstr "Wann soll dieses Label verwendet werden? Wird auch von der KI genutzt."
@@ -1552,8 +1552,8 @@ msgstr "Warum kann diese Antwort trotzdem veröffentlicht werden?"
 msgid "With read access you can view reviews but not make decisions."
 msgstr "Mit Leserechten kannst du Reviews ansehen, aber keine Entscheidungen treffen."
 
-msgid "Without a service account Revadra cannot fetch Google Play reviews. Add a connection below."
-msgstr "Ohne Service-Account kann Revadra keine Google-Play-Reviews abrufen. Lege unten eine Verbindung an."
+msgid "Without a service account ReviewRelay cannot fetch Google Play reviews. Add a connection below."
+msgstr "Ohne Service-Account kann ReviewRelay keine Google-Play-Reviews abrufen. Lege unten eine Verbindung an."
 
 msgid "Work in focus mode"
 msgstr "Im Fokusmodus bearbeiten"

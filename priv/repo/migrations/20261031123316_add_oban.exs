@@ -1,4 +1,4 @@
-defmodule Revadra.Repo.Migrations.AddOban do
+defmodule ReviewRelay.Repo.Migrations.AddOban do
   use Ecto.Migration
 
   def up, do: Oban.Migration.up()

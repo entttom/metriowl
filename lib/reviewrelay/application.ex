@@ -1,0 +1,38 @@
+defmodule ReviewRelay.Application do
+  # See https://elixir.hexdocs.pm/Application.html
+  # for more information on OTP Applications
+  @moduledoc false
+
+  use Application
+
+  @impl true
+  def start(_type, _args) do
+    children = [
+      ReviewRelayWeb.Telemetry,
+      ReviewRelay.Repo,
+      {Oban, Application.fetch_env!(:reviewrelay, Oban)},
+      {DNSCluster, query: Application.get_env(:reviewrelay, :dns_cluster_query) || :ignore},
+      {Phoenix.PubSub, name: ReviewRelay.PubSub},
+      {Registry, keys: :unique, name: ReviewRelay.Registry},
+      {DynamicSupervisor, name: ReviewRelay.Telegram.BotSupervisor, strategy: :one_for_one},
+      {Task.Supervisor, name: ReviewRelay.TaskSupervisor},
+      ReviewRelay.Settings.TokenCache,
+      ReviewRelay.Workers.Scheduler,
+      # Start to serve requests, typically the last entry
+      ReviewRelayWeb.Endpoint
+    ]
+
+    # See https://elixir.hexdocs.pm/Supervisor.html
+    # for other strategies and supported options
+    opts = [strategy: :one_for_one, name: ReviewRelay.Supervisor]
+    Supervisor.start_link(children, opts)
+  end
+
+  # Tell Phoenix to update the endpoint configuration
+  # whenever the application is updated.
+  @impl true
+  def config_change(changed, _new, removed) do
+    ReviewRelayWeb.Endpoint.config_change(changed, removed)
+    :ok
+  end
+end

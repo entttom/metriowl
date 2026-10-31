@@ -62,7 +62,7 @@
     "global": null,
     "strategy": null
   },
-  "repo": "Elixir.Revadra.Repo",
+  "repo": "Elixir.ReviewRelay.Repo",
   "schema": null,
   "table": "revoked_sessions",
   "temporal": null

@@ -1,8 +1,8 @@
-defmodule Revadra.Fixtures.Notifications do
+defmodule ReviewRelay.Fixtures.Notifications do
   @moduledoc "Test data and fakes of the Notifications area."
 
-  alias Revadra.Fixtures
-  alias Revadra.Notifications.{Notification, NotificationChannelPreference, NotificationPreference, SmtpSetting}
+  alias ReviewRelay.Fixtures
+  alias ReviewRelay.Notifications.{Notification, NotificationChannelPreference, NotificationPreference, SmtpSetting}
 
   @doc "Stores notification preferences for a user (system write)."
   def preferences_fixture(tenant, user, attrs \\ %{}) do
@@ -51,9 +51,9 @@ defmodule Revadra.Fixtures.Notifications do
 
   @doc "Installs the fake SMTP client for the current test (sends `{:smtp, op, payload, config}` to the test)."
   def fake_smtp(result \\ :ok) do
-    Application.put_env(:revadra, :smtp_client, Revadra.Fixtures.Notifications.FakeSMTP)
-    Application.put_env(:revadra, :fake_smtp, %{pid: self(), result: result})
-    ExUnit.Callbacks.on_exit(fn -> Application.delete_env(:revadra, :smtp_client) end)
+    Application.put_env(:reviewrelay, :smtp_client, ReviewRelay.Fixtures.Notifications.FakeSMTP)
+    Application.put_env(:reviewrelay, :fake_smtp, %{pid: self(), result: result})
+    ExUnit.Callbacks.on_exit(fn -> Application.delete_env(:reviewrelay, :smtp_client) end)
   end
 
   defmodule FakeSMTP do
@@ -63,7 +63,7 @@ defmodule Revadra.Fixtures.Notifications do
     def verify(config), do: reply(:verify, nil, config)
 
     defp reply(op, payload, config) do
-      %{pid: pid, result: result} = Application.fetch_env!(:revadra, :fake_smtp)
+      %{pid: pid, result: result} = Application.fetch_env!(:reviewrelay, :fake_smtp)
       send(pid, {:smtp, op, payload, config})
       result
     end

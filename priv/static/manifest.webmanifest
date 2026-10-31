@@ -1,6 +1,6 @@
 {
-  "name": "Revadra",
-  "short_name": "Revadra",
+  "name": "ReviewRelay",
+  "short_name": "ReviewRelay",
   "description": "Self-hosted App Store & Google Play review and product-feedback workspace",
   "lang": "en",
   "start_url": "/",

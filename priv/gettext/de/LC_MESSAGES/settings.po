@@ -102,8 +102,8 @@ msgstr "Alle Schritte · %{count} optional offen"
 msgid "All tenants"
 msgstr "Alle Mandanten"
 
-msgid "Always back up revadra-encryption.key (or keep a server recovery kit) together with the database. Without it, stored credentials cannot be decrypted after a restore."
-msgstr "Sichere revadra-encryption.key (oder ein Server-Recovery-Kit) immer zusammen mit der Datenbank. Ohne diesen Schlüssel lassen sich gespeicherte Zugangsdaten nach einer Wiederherstellung nicht entschlüsseln."
+msgid "Always back up reviewrelay-encryption.key (or keep a server recovery kit) together with the database. Without it, stored credentials cannot be decrypted after a restore."
+msgstr "Sichere reviewrelay-encryption.key (oder ein Server-Recovery-Kit) immer zusammen mit der Datenbank. Ohne diesen Schlüssel lassen sich gespeicherte Zugangsdaten nach einer Wiederherstellung nicht entschlüsseln."
 
 msgid "Analytics"
 msgstr "Auswertung"
@@ -162,8 +162,8 @@ msgstr "Zurück zur Einrichtung"
 msgid "Backed up externally"
 msgstr "Extern gesichert"
 
-msgid "Backs up Revadra encrypted to WebDAV or S3-compatible storage. Keep the backup passphrase outside Revadra."
-msgstr "Sichert Revadra verschlüsselt in WebDAV oder S3-kompatiblen Speicher. Bewahre die Backup-Passphrase außerhalb von Revadra auf."
+msgid "Backs up ReviewRelay encrypted to WebDAV or S3-compatible storage. Keep the backup passphrase outside ReviewRelay."
+msgstr "Sichert ReviewRelay verschlüsselt in WebDAV oder S3-kompatiblen Speicher. Bewahre die Backup-Passphrase außerhalb von ReviewRelay auf."
 
 msgid "Backup error"
 msgstr "Backup-Fehler"
@@ -234,8 +234,8 @@ msgstr "Konfiguriert"
 msgid "Confirm with your password or 2FA code"
 msgstr "Bestätige mit deinem Passwort oder 2FA-Code"
 
-msgid "Connect Revadra through a GitHub App to create issues from reviews – no personal tokens required."
-msgstr "Verbinde Revadra über eine GitHub App, um aus Reviews Issues zu erstellen – ganz ohne persönliche Tokens."
+msgid "Connect ReviewRelay through a GitHub App to create issues from reviews – no personal tokens required."
+msgstr "Verbinde ReviewRelay über eine GitHub App, um aus Reviews Issues zu erstellen – ganz ohne persönliche Tokens."
 
 msgid "Connect Sentry, Firebase Crashlytics or a compatible source. Matching technical signals are linked to reviews."
 msgstr "Verbinde Sentry, Firebase Crashlytics oder eine kompatible Quelle. Passende technische Signale werden Reviews zugeordnet."
@@ -270,7 +270,7 @@ msgstr "Weiter"
 msgid "Continue setup"
 msgstr "Einrichtung fortsetzen"
 
-msgid "Controls how often Revadra checks for new reviews."
+msgid "Controls how often ReviewRelay checks for new reviews."
 msgstr "Legt fest, wie häufig neue Bewertungen geprüft werden."
 
 msgid "Copied"
@@ -285,8 +285,8 @@ msgstr "Kopieren nicht möglich – bitte manuell markieren."
 msgid "Copy sign-in details (without password)"
 msgstr "Anmeldedaten kopieren (ohne Passwort)"
 
-msgid "Copy this secret now. Revadra stores only its hash."
-msgstr "Kopiere dieses Secret jetzt. Revadra speichert nur seinen Hash."
+msgid "Copy this secret now. ReviewRelay stores only its hash."
+msgstr "Kopiere dieses Secret jetzt. ReviewRelay speichert nur seinen Hash."
 
 msgid "Crash signals help link reviews to technical errors faster."
 msgstr "Crash-Signale helfen, Reviews zu technischen Fehlern schneller zuzuordnen."
@@ -393,8 +393,8 @@ msgstr "Ziel bearbeiten"
 msgid "Editor"
 msgstr "Bearbeiter"
 
-msgid "Editors respond to and publish reviews, viewers can only look. Revadra sends no invitation emails – you set an initial password and share it securely."
-msgstr "Bearbeiter beantworten und veröffentlichen Reviews, Leser sehen nur zu. Revadra verschickt keine Einladungs-E-Mails – du legst ein Startpasswort fest und teilst es sicher."
+msgid "Editors respond to and publish reviews, viewers can only look. ReviewRelay sends no invitation emails – you set an initial password and share it securely."
+msgstr "Bearbeiter beantworten und veröffentlichen Reviews, Leser sehen nur zu. ReviewRelay verschickt keine Einladungs-E-Mails – du legst ein Startpasswort fest und teilst es sicher."
 
 msgid "Email & push active"
 msgstr "E-Mail & Push aktiv"
@@ -697,7 +697,7 @@ msgid "Only 2–50 lowercase letters, digits or hyphens."
 msgstr "Nur 2–50 Kleinbuchstaben, Ziffern oder Bindestriche."
 
 msgid "Only used to tell connections apart."
-msgstr "Nur zur Unterscheidung in Revadra."
+msgstr "Nur zur Unterscheidung in ReviewRelay."
 
 msgid "Open"
 msgstr "Öffnen"
@@ -726,8 +726,8 @@ msgstr "Andere kompatible Quelle"
 msgid "Package name"
 msgstr "Package-Name"
 
-msgid "Pass these sign-in details on to the administrator. On first sign-in, Revadra guides them through the setup step by step."
-msgstr "Gib dem Administrator diese Anmeldedaten weiter. Beim ersten Login führt Revadra ihn Schritt für Schritt durch die Einrichtung."
+msgid "Pass these sign-in details on to the administrator. On first sign-in, ReviewRelay guides them through the setup step by step."
+msgstr "Gib dem Administrator diese Anmeldedaten weiter. Beim ersten Login führt ReviewRelay ihn Schritt für Schritt durch die Einrichtung."
 
 msgid "Passed"
 msgstr "Bestanden"
@@ -828,8 +828,8 @@ msgstr "Vorfälle lesen"
 msgid "Read reviews"
 msgstr "Reviews lesen"
 
-msgid "Really remove the GitHub App credentials from Revadra? Issue creation will stop working."
-msgstr "GitHub-App-Zugangsdaten wirklich aus Revadra entfernen? Issue-Erstellung funktioniert danach nicht mehr."
+msgid "Really remove the GitHub App credentials from ReviewRelay? Issue creation will stop working."
+msgstr "GitHub-App-Zugangsdaten wirklich aus ReviewRelay entfernen? Issue-Erstellung funktioniert danach nicht mehr."
 
 msgid "Recalculate analytics"
 msgstr "Auswertungen neu berechnen"
@@ -852,8 +852,8 @@ msgstr "Release Notes werden aus App Store Connect und Google Play gelesen; die 
 msgid "Remove connection"
 msgstr "Verbindung entfernen"
 
-msgid "Remove connection from Revadra"
-msgstr "Verbindung aus Revadra entfernen"
+msgid "Remove connection from ReviewRelay"
+msgstr "Verbindung aus ReviewRelay entfernen"
 
 msgid "Remove stored template"
 msgstr "Gespeicherte Vorlage entfernen"
@@ -885,26 +885,26 @@ msgstr "Ergebnis"
 msgid "Resume"
 msgstr "Wieder aufnehmen"
 
-msgid "Revadra creates a dedicated GitHub App for this workspace using GitHub's App Manifest. The private key is transferred automatically and stored encrypted."
-msgstr "Revadra erstellt über GitHubs App-Manifest eine eigene GitHub App für diesen Arbeitsbereich. Der private Schlüssel wird automatisch übernommen und verschlüsselt gespeichert."
+msgid "ReviewRelay creates a dedicated GitHub App for this workspace using GitHub's App Manifest. The private key is transferred automatically and stored encrypted."
+msgstr "ReviewRelay erstellt über GitHubs App-Manifest eine eigene GitHub App für diesen Arbeitsbereich. Der private Schlüssel wird automatisch übernommen und verschlüsselt gespeichert."
 
-msgid "Revadra generates these server-wide keys itself. Their contents are never shown."
-msgstr "Revadra erzeugt diese serverweiten Schlüssel selbst. Ihre Inhalte werden nie angezeigt."
+msgid "ReviewRelay generates these server-wide keys itself. Their contents are never shown."
+msgstr "ReviewRelay erzeugt diese serverweiten Schlüssel selbst. Ihre Inhalte werden nie angezeigt."
 
-msgid "Revadra guides you through the setup when you first sign in."
-msgstr "Beim ersten Login führt dich Revadra durch die Einrichtung."
+msgid "ReviewRelay guides you through the setup when you first sign in."
+msgstr "Beim ersten Login führt dich ReviewRelay durch die Einrichtung."
 
-msgid "Revadra is up and running."
-msgstr "Revadra läuft."
+msgid "ReviewRelay is up and running."
+msgstr "ReviewRelay läuft."
 
-msgid "Revadra reads reviews straight from App Store Connect or Google Play and publishes your responses there."
-msgstr "Revadra liest Reviews direkt aus App Store Connect oder Google Play und veröffentlicht dort deine Antworten."
+msgid "ReviewRelay reads reviews straight from App Store Connect or Google Play and publishes your responses there."
+msgstr "ReviewRelay liest Reviews direkt aus App Store Connect oder Google Play und veröffentlicht dort deine Antworten."
 
-msgid "Revadra sends a POST with the review data here."
-msgstr "Revadra sendet hierhin einen POST mit den Review-Daten."
+msgid "ReviewRelay sends a POST with the review data here."
+msgstr "ReviewRelay sendet hierhin einen POST mit den Review-Daten."
 
-msgid "Revadra – access to the “%{name}” workspace"
-msgstr "Revadra – Zugang zum Arbeitsbereich „%{name}“"
+msgid "ReviewRelay – access to the “%{name}” workspace"
+msgstr "ReviewRelay – Zugang zum Arbeitsbereich „%{name}“"
 
 msgid "Review poll"
 msgstr "Review-Abfrage"
@@ -1164,8 +1164,8 @@ msgstr "Vorlagen"
 msgid "Tenants"
 msgstr "Mandanten"
 
-msgid "Test a repository below to confirm that Revadra can access it."
-msgstr "Teste unten ein Repository, um zu prüfen, ob Revadra Zugriff darauf hat."
+msgid "Test a repository below to confirm that ReviewRelay can access it."
+msgstr "Teste unten ein Repository, um zu prüfen, ob ReviewRelay Zugriff darauf hat."
 
 msgid "Test connection"
 msgstr "Verbindung testen"
@@ -1191,8 +1191,8 @@ msgstr "Der Administrator wird beim ersten Login durch die Einrichtung geführt"
 msgid "The audio file is larger than 25 MB."
 msgstr "Die Audiodatei ist größer als 25 MB."
 
-msgid "The background worker checks for new reviews %{interval}. On the very first fetch Revadra records the current state – from then on every new review lands in the work queue."
-msgstr "Der Hintergrunddienst prüft %{interval} auf neue Reviews. Beim allerersten Abruf merkt sich Revadra den aktuellen Stand – ab dann landet jede neue Review in der Arbeitsliste."
+msgid "The background worker checks for new reviews %{interval}. On the very first fetch ReviewRelay records the current state – from then on every new review lands in the work queue."
+msgstr "Der Hintergrunddienst prüft %{interval} auf neue Reviews. Beim allerersten Abruf merkt sich ReviewRelay den aktuellen Stand – ab dann landet jede neue Review in der Arbeitsliste."
 
 msgid "The backup could not be created."
 msgstr "Die Sicherung konnte nicht erstellt werden."
@@ -1212,8 +1212,8 @@ msgstr "Die Verbindung %{names} konnte nicht getestet werden."
 msgid "The connection is tested with Apple right away."
 msgstr "Die Verbindung wird sofort bei Apple getestet."
 
-msgid "The essential setup is complete. The optional steps make Revadra even more useful – do them whenever it suits you."
-msgstr "Die Grundeinrichtung ist abgeschlossen. Die optionalen Schritte machen Revadra noch hilfreicher – erledige sie, wann es passt."
+msgid "The essential setup is complete. The optional steps make ReviewRelay even more useful – do them whenever it suits you."
+msgstr "Die Grundeinrichtung ist abgeschlossen. Die optionalen Schritte machen ReviewRelay noch hilfreicher – erledige sie, wann es passt."
 
 msgid "The last fetch failed."
 msgstr "Der letzte Abruf ist fehlgeschlagen."
@@ -1221,8 +1221,8 @@ msgstr "Der letzte Abruf ist fehlgeschlagen."
 msgid "The password you just set. For security reasons it is not shown again – share it separately through a secure channel."
 msgstr "Das Passwort, das du eben vergeben hast. Es wird aus Sicherheitsgründen nicht erneut angezeigt – übermittle es getrennt über einen sicheren Kanal."
 
-msgid "The private key is never shown in the browser; Revadra uses short-lived installation tokens."
-msgstr "Der private Schlüssel wird nie im Browser angezeigt; Revadra nutzt kurzlebige Installation-Tokens."
+msgid "The private key is never shown in the browser; ReviewRelay uses short-lived installation tokens."
+msgstr "Der private Schlüssel wird nie im Browser angezeigt; ReviewRelay nutzt kurzlebige Installation-Tokens."
 
 msgid "Then valid for 10 minutes in this session."
 msgstr "Gilt danach 10 Minuten für diese Sitzung."
@@ -1275,8 +1275,8 @@ msgstr "Als Nächstes"
 msgid "Upload a short audio file; the recognized text is shown right here."
 msgstr "Lade eine kurze Audiodatei hoch; der erkannte Text wird direkt hier angezeigt."
 
-msgid "Use in Revadra"
-msgstr "Verwendung in Revadra"
+msgid "Use in ReviewRelay"
+msgstr "Verwendung in ReviewRelay"
 
 msgid "Verifies that a backup can be restored and read successfully."
 msgstr "Prüft, ob ein Backup technisch wiederhergestellt und gelesen werden kann."
@@ -1302,14 +1302,14 @@ msgstr "WebDAV-Benutzername"
 msgid "Welcome"
 msgstr "Willkommen"
 
-msgid "Welcome to Revadra, %{name}"
-msgstr "Willkommen bei Revadra, %{name}"
+msgid "Welcome to ReviewRelay, %{name}"
+msgstr "Willkommen bei ReviewRelay, %{name}"
 
 msgid "Welcome to the team, %{name}"
 msgstr "Willkommen im Team, %{name}"
 
-msgid "When reached, Revadra pauses AI calls until the end of the month. Blank = no limit."
-msgstr "Bei Erreichen pausiert Revadra KI-Aufrufe bis Monatsende. Leer = kein Limit."
+msgid "When reached, ReviewRelay pauses AI calls until the end of the month. Blank = no limit."
+msgstr "Bei Erreichen pausiert ReviewRelay KI-Aufrufe bis Monatsende. Leer = kein Limit."
 
 msgid "With an OpenAI key you get response drafts, classification and translations at the click of a button."
 msgstr "Mit einem OpenAI-Schlüssel entstehen Antwortentwürfe, Klassifizierung und Übersetzungen auf Knopfdruck."
@@ -1320,8 +1320,8 @@ msgstr "Mit einer Integration legt das Team aus einem Review direkt ein Ticket a
 msgid "Without AI you keep writing responses yourself."
 msgstr "Ohne KI schreibst du Antworten weiterhin selbst."
 
-msgid "Without a status source Revadra only detects outages from the reviews themselves."
-msgstr "Ohne Statusquelle erkennt Revadra Ausfälle nur aus den Reviews selbst."
+msgid "Without a status source ReviewRelay only detects outages from the reviews themselves."
+msgstr "Ohne Statusquelle erkennt ReviewRelay Ausfälle nur aus den Reviews selbst."
 
 msgid "Without an external target, backups only exist when you download them manually above."
 msgstr "Ohne externes Ziel existieren Sicherungen nur, wenn du sie oben manuell herunterlädst."

@@ -1,8 +1,8 @@
-// Revadra / Revadra – LiveView client.
+// ReviewRelay / ReviewRelay – LiveView client.
 import "phoenix_html"
 import {Socket} from "phoenix"
 import {LiveSocket} from "phoenix_live_view"
-import {hooks as colocatedHooks} from "phoenix-colocated/revadra"
+import {hooks as colocatedHooks} from "phoenix-colocated/reviewrelay"
 import topbar from "../vendor/topbar"
 import core, {registerServiceWorker} from "./hooks/core"
 import auth from "./hooks/auth"

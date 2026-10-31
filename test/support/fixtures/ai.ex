@@ -1,10 +1,10 @@
-defmodule Revadra.Fixtures.AI do
+defmodule ReviewRelay.Fixtures.AI do
   @moduledoc "Test helpers of the AI area: OpenAI settings, prices, budget and a stubbed Responses API."
 
-  import Revadra.Fixtures, only: [create!: 3]
+  import ReviewRelay.Fixtures, only: [create!: 3]
 
-  alias Revadra.AI.{AIModelPrice, AIPrivacySetting, Budget, OpenaiSetting}
-  alias Revadra.Tenancy
+  alias ReviewRelay.AI.{AIModelPrice, AIPrivacySetting, Budget, OpenaiSetting}
+  alias ReviewRelay.Tenancy
 
   @api_key "sk-test-0123456789abcdefghij"
 
@@ -25,7 +25,7 @@ defmodule Revadra.Fixtures.AI do
   end
 
   defp encrypt(tenant_id, value) do
-    case Revadra.Crypto.encrypt_secret(tenant_id, value) do
+    case ReviewRelay.Crypto.encrypt_secret(tenant_id, value) do
       {:ok, encrypted} -> {:ok, encrypted}
       encrypted when is_binary(encrypted) -> {:ok, encrypted}
     end
@@ -58,7 +58,7 @@ defmodule Revadra.Fixtures.AI do
   def audit_events(tenant, event) do
     require Ash.Query
 
-    Revadra.Accounts.AuditLog
+    ReviewRelay.Accounts.AuditLog
     |> Ash.Query.filter(event == ^event)
     |> Ash.Query.sort(created_at: :asc)
     |> Ash.read!(Tenancy.system_opts(tenant.id))
@@ -76,7 +76,7 @@ defmodule Revadra.Fixtures.AI do
   def stub_openai(responder, usage \\ %{"input_tokens" => 100, "output_tokens" => 50, "total_tokens" => 150}) do
     test = self()
 
-    Req.Test.stub(Revadra.ExternalHTTP, fn conn ->
+    Req.Test.stub(ReviewRelay.ExternalHTTP, fn conn ->
       {:ok, raw, conn} = Plug.Conn.read_body(conn)
       body = if raw == "", do: %{}, else: Jason.decode!(raw)
 

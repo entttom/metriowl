@@ -1,4 +1,4 @@
-defmodule Revadra.Repo.TenantMigrations.FixIncidentReopenTrigger do
+defmodule ReviewRelay.Repo.TenantMigrations.FixIncidentReopenTrigger do
   @moduledoc "make_interval(hours => …) needs an integer; the SLA hour columns are bigint."
   use Ecto.Migration
 

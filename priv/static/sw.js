@@ -1,4 +1,4 @@
-const STATIC_CACHE = "revadra-static-v5";
+const STATIC_CACHE = "reviewrelay-static-v5";
 const STATIC_ASSETS = ["/offline.html", "/offline.js", "/icon.svg", "/icon-192.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -12,7 +12,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const names = await caches.keys();
-    await Promise.all(names.filter((name) => name.startsWith("revadra-static-") && name !== STATIC_CACHE).map((name) => caches.delete(name)));
+    await Promise.all(names.filter((name) => name.startsWith("reviewrelay-static-") && name !== STATIC_CACHE).map((name) => caches.delete(name)));
     await self.clients.claim();
   })());
 });
@@ -40,17 +40,17 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  let payload = { title: "Revadra", body: "Neue Benachrichtigung", url: "/notifications", tag: "revadra" };
+  let payload = { title: "ReviewRelay", body: "Neue Benachrichtigung", url: "/notifications", tag: "reviewrelay" };
   try {
     if (event.data) payload = { ...payload, ...event.data.json() };
   } catch {
     if (event.data) payload.body = event.data.text();
   }
-  event.waitUntil(self.registration.showNotification(payload.title || "Revadra", {
+  event.waitUntil(self.registration.showNotification(payload.title || "ReviewRelay", {
     body: payload.body || "",
     icon: "/icon-192.png",
     badge: "/icon-192.png",
-    tag: payload.tag || "revadra",
+    tag: payload.tag || "reviewrelay",
     data: { url: payload.url || "/notifications" },
   }));
 });

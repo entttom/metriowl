@@ -1,14 +1,14 @@
-defmodule Revadra.Fixtures.Auth do
+defmodule ReviewRelay.Fixtures.Auth do
   @moduledoc "Test helpers of the Auth area: server admins, sessions with jti, TOTP codes, OIDC provider stubs."
 
-  alias Revadra.Auth.{Access, Passwords, Session, TOTP}
+  alias ReviewRelay.Auth.{Access, Passwords, Session, TOTP}
 
-  @system [actor: Revadra.Actor.system()]
+  @system [actor: ReviewRelay.Actor.system()]
 
   def server_admin_fixture(attrs \\ %{}) do
     n = System.unique_integer([:positive])
 
-    Revadra.Control.ServerAdmin
+    ReviewRelay.Control.ServerAdmin
     |> Ash.Changeset.for_create(
       :create,
       Map.merge(
@@ -16,7 +16,7 @@ defmodule Revadra.Fixtures.Auth do
           username: "admin#{n}",
           display_name: "Server Admin #{n}",
           email: "server#{n}@example.test",
-          password_hash: Passwords.hash(Revadra.TestTenants.password()),
+          password_hash: Passwords.hash(ReviewRelay.TestTenants.password()),
           enabled: true
         },
         Map.new(attrs)
@@ -34,7 +34,7 @@ defmodule Revadra.Fixtures.Auth do
   def server_actor(admin) do
     session = Session.new_server_session(admin.id)
 
-    {%Revadra.Actor{kind: :server_admin, server_admin_id: admin.id, server_admin: admin, session_jti: session["jti"]},
+    {%ReviewRelay.Actor{kind: :server_admin, server_admin_id: admin.id, server_admin: admin, session_jti: session["jti"]},
      session}
   end
 
@@ -48,10 +48,10 @@ defmodule Revadra.Fixtures.Auth do
     {secret, codes}
   end
 
-  def reload_user(tenant, user), do: Ash.get!(Revadra.Accounts.User, user.id, Revadra.Tenancy.system_opts(tenant.id))
+  def reload_user(tenant, user), do: Ash.get!(ReviewRelay.Accounts.User, user.id, ReviewRelay.Tenancy.system_opts(tenant.id))
 end
 
-defmodule Revadra.Fixtures.SoftAuthenticator do
+defmodule ReviewRelay.Fixtures.SoftAuthenticator do
   @moduledoc """
   A software WebAuthn authenticator (ES256, attestation "none", user verified) to exercise registration and
   authentication end to end without a browser.

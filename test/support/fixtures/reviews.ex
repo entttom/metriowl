@@ -1,10 +1,10 @@
-defmodule Revadra.ReviewsFixtures do
+defmodule ReviewRelay.ReviewsFixtures do
   @moduledoc "Test data helpers of the Reviews area (labels, drafts, connections, access rows, raw lookups)."
 
   require Ash.Query
 
-  alias Revadra.Fixtures
-  alias Revadra.Tenancy
+  alias ReviewRelay.Fixtures
+  alias ReviewRelay.Tenancy
 
   def sys(tenant), do: Tenancy.system_opts(tenant.id)
 
@@ -13,7 +13,7 @@ defmodule Revadra.ReviewsFixtures do
     n = Fixtures.unique()
     attrs = Map.merge(%{name: "Label #{n}", slug: "label-#{n}"}, Map.new(attrs))
     {enabled, create_attrs} = Map.pop(attrs, :enabled, true)
-    label = Fixtures.create!(tenant, Revadra.AI.ReviewLabel, create_attrs)
+    label = Fixtures.create!(tenant, ReviewRelay.AI.ReviewLabel, create_attrs)
 
     if enabled,
       do: label,
@@ -23,7 +23,7 @@ defmodule Revadra.ReviewsFixtures do
   def draft_fixture(tenant, review, attrs \\ %{}) do
     Fixtures.create!(
       tenant,
-      Revadra.Reviews.ReviewDraft,
+      ReviewRelay.Reviews.ReviewDraft,
       Map.merge(
         %{review_id: review.id, body: "Danke für dein Feedback!", status: "draft", version_number: 1, source: "ai_web"},
         Map.new(attrs)
@@ -32,20 +32,20 @@ defmodule Revadra.ReviewsFixtures do
   end
 
   def grant_app(tenant, user, app) do
-    Fixtures.create!(tenant, Revadra.Accounts.UserAppAccess, %{user_id: user.id, app_id: app.id})
+    Fixtures.create!(tenant, ReviewRelay.Accounts.UserAppAccess, %{user_id: user.id, app_id: app.id})
   end
 
   def asc_connection_fixture(tenant, attrs \\ %{}) do
     Fixtures.create!(
       tenant,
-      Revadra.Reviews.AppStoreConnection,
+      ReviewRelay.Reviews.AppStoreConnection,
       Map.merge(
         %{
           name: "ASC",
           key_type: "team",
           issuer_id: "issuer",
           key_id: "KEY123",
-          private_key_encrypted: Revadra.Crypto.encrypt_secret(tenant.id, ec_private_key_pem()),
+          private_key_encrypted: ReviewRelay.Crypto.encrypt_secret(tenant.id, ec_private_key_pem()),
           enabled: true
         },
         Map.new(attrs)
@@ -62,11 +62,11 @@ defmodule Revadra.ReviewsFixtures do
 
     Fixtures.create!(
       tenant,
-      Revadra.Reviews.GooglePlayConnection,
+      ReviewRelay.Reviews.GooglePlayConnection,
       Map.merge(
         %{
           name: "GP",
-          service_account_encrypted: Revadra.Crypto.encrypt_secret(tenant.id, Jason.encode!(account)),
+          service_account_encrypted: ReviewRelay.Crypto.encrypt_secret(tenant.id, Jason.encode!(account)),
           enabled: true
         },
         Map.new(attrs)
@@ -85,7 +85,7 @@ defmodule Revadra.ReviewsFixtures do
   def reload(tenant, record), do: Ash.get!(record.__struct__, record.id, sys(tenant))
 
   def audit_exists?(tenant, event, entity_id, extra \\ []) do
-    Revadra.Accounts.AuditLog
+    ReviewRelay.Accounts.AuditLog
     |> Ash.Query.filter(event == ^event and entity_id == ^entity_id)
     |> then(fn q ->
       case extra[:user_id] do
@@ -99,10 +99,10 @@ defmodule Revadra.ReviewsFixtures do
   def all(tenant, resource), do: Ash.read!(resource, sys(tenant))
 end
 
-defmodule Revadra.ReviewsFakes do
+defmodule ReviewRelay.ReviewsFakes do
   @moduledoc """
   Stand-ins for contracts of other areas that are still stubs in the Reviews worktree. Tests install them with
-  `Revadra.ReviewsFakes.install/1` (they are resolved through `Revadra.Reviews.Deps`).
+  `ReviewRelay.ReviewsFakes.install/1` (they are resolved through `ReviewRelay.Reviews.Deps`).
   """
 
   defmodule Drafts do
@@ -170,8 +170,8 @@ defmodule Revadra.ReviewsFakes do
 
   def install(overrides \\ []) do
     defaults = [ai_drafts: Drafts, openai: OpenAI, notifications: Notifications, delivery: Delivery]
-    Application.put_env(:revadra, Revadra.Reviews.Deps, Keyword.merge(defaults, overrides))
-    ExUnit.Callbacks.on_exit(fn -> Application.delete_env(:revadra, Revadra.Reviews.Deps) end)
+    Application.put_env(:reviewrelay, ReviewRelay.Reviews.Deps, Keyword.merge(defaults, overrides))
+    ExUnit.Callbacks.on_exit(fn -> Application.delete_env(:reviewrelay, ReviewRelay.Reviews.Deps) end)
     :ok
   end
 end

@@ -1,4 +1,4 @@
-defmodule RevadraWeb.ConnCase do
+defmodule ReviewRelayWeb.ConnCase do
   @moduledoc """
   This module defines the test case to be used by
   tests that require setting up a connection.
@@ -11,33 +11,33 @@ defmodule RevadraWeb.ConnCase do
   we enable the SQL sandbox, so changes done to the database
   are reverted at the end of every test. If you are using
   PostgreSQL, you can even run database tests asynchronously
-  by setting `use RevadraWeb.ConnCase, async: true`, although
+  by setting `use ReviewRelayWeb.ConnCase, async: true`, although
   this option is not recommended for other databases.
   """
 
   use ExUnit.CaseTemplate
 
-  alias Revadra.Auth.Session
+  alias ReviewRelay.Auth.Session
 
   using do
     quote do
       # The default endpoint for testing
-      @endpoint RevadraWeb.Endpoint
+      @endpoint ReviewRelayWeb.Endpoint
 
-      use RevadraWeb, :verified_routes
+      use ReviewRelayWeb, :verified_routes
 
       # Import conveniences for testing with connections
       import Plug.Conn
       import Phoenix.ConnTest
       import Phoenix.LiveViewTest
-      import RevadraWeb.ConnCase
-      import Revadra.Fixtures
-      alias Revadra.TestTenants
+      import ReviewRelayWeb.ConnCase
+      import ReviewRelay.Fixtures
+      alias ReviewRelay.TestTenants
     end
   end
 
   setup tags do
-    Revadra.DataCase.setup_sandbox(tags)
+    ReviewRelay.DataCase.setup_sandbox(tags)
     {:ok, conn: Phoenix.ConnTest.build_conn()}
   end
 

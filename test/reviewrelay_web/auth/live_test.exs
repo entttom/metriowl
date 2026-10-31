@@ -1,0 +1,253 @@
+defmodule ReviewRelayWeb.Auth.LiveTest do
+  # Auth pages: login, security, users, API & webhooks, SSO, activity, server security.
+  use ReviewRelayWeb.ConnCase, async: false
+
+  import ReviewRelay.Fixtures.Auth
+
+  alias ReviewRelay.Auth.{ApiTokens, OIDC, StepUp}
+
+  setup do
+    server_admin = server_admin_fixture()
+    tenant = TestTenants.a()
+    admin = TestTenants.admin(tenant)
+    %{tenant: tenant, admin: admin, server_admin: server_admin}
+  end
+
+  describe "sign-in pages" do
+    test "login page renders the password, passkey and SSO forms", %{conn: conn} do
+      {:ok, _view, html} = live(conn, "/login")
+      assert html =~ ~s(action="/api/auth/login")
+      assert html =~ ~s(phx-hook="PasskeyLogin")
+      assert html =~ ~s(data-endpoint="/api/auth/passkey")
+      assert html =~ ~s(action="/api/auth/oidc/start")
+      assert html =~ "Anmelden"
+    end
+
+    test "signed-in visitors are sent to their start page", %{tenant: tenant, admin: admin, server_admin: server_admin} do
+      assert {:error, {:redirect, %{to: "/"}}} = live(log_in_user(build_conn(), tenant, admin), "/login")
+
+      assert {:error, {:redirect, %{to: "/server/tenants"}}} =
+               live(log_in_server_admin(build_conn(), server_admin), "/server/login")
+    end
+
+    test "the verify pages need a pending login", %{conn: conn} do
+      assert {:error, {:redirect, %{to: "/login"}}} = live(conn, "/login/verify")
+      assert {:error, {:redirect, %{to: "/server/login"}}} = live(conn, "/server/login/verify")
+    end
+
+    test "server login renders the server passkey form", %{conn: conn} do
+      {:ok, _view, html} = live(conn, "/server/login")
+      assert html =~ ~s(action="/api/auth/server/login")
+      assert html =~ ~s(data-endpoint="/api/auth/server-passkey")
+    end
+  end
+
+  describe "/security" do
+    test "shows password, sessions, TOTP and passkeys; removing a passkey needs the password", %{tenant: tenant} do
+      user = user_fixture(tenant)
+
+      passkey =
+        create!(tenant, ReviewRelay.Accounts.WebauthnCredential, %{
+          user_id: user.id,
+          credential_id: "cred-1",
+          public_key: "{}",
+          device_name: "Yubikey-Test"
+        })
+
+      {:ok, view, html} = live(log_in_user(build_conn(), tenant, user), "/security")
+      assert html =~ ~s(action="/api/security/password")
+      assert html =~ ~s(action="/api/security/sessions")
+      assert html =~ ~s(action="/api/security/totp")
+      assert html =~ "Yubikey-Test"
+
+      html =
+        view
+        |> element("#passkey-#{passkey.id} form")
+        |> render_submit(%{"passkeyId" => passkey.id, "password" => "wrong"})
+
+      assert html =~ "Zum Entfernen eines Passkeys ist dein Passwort"
+
+      html =
+        view
+        |> element("#passkey-#{passkey.id} form")
+        |> render_submit(%{"passkeyId" => passkey.id, "password" => TestTenants.password()})
+
+      assert html =~ "Passkey wurde entfernt."
+      refute html =~ "Yubikey-Test"
+    end
+
+    test "shows the pending TOTP enrollment once started", %{tenant: tenant} do
+      user = user_fixture(tenant)
+      {:ok, %{secret: secret}} = ReviewRelay.Auth.TOTP.begin({:tenant, tenant.id, user.id})
+      {:ok, _view, html} = live(log_in_user(build_conn(), tenant, user), "/security")
+      assert html =~ secret
+      assert html =~ "Einrichtung läuft"
+    end
+  end
+
+  describe "/users" do
+    test "editors are sent away", %{tenant: tenant} do
+      editor = user_fixture(tenant, %{role: "editor"})
+      assert {:error, {:redirect, %{to: "/"}}} = live(log_in_user(build_conn(), tenant, editor), "/users")
+    end
+
+    test "creates users; an admin needs the inline step-up", %{tenant: tenant, admin: admin} do
+      {:ok, view, _html} = live(log_in_user(build_conn(), tenant, admin), "/users")
+
+      base = %{
+        "displayName" => "Erika Muster",
+        "email" => "erika@example.test",
+        "password" => "initial-password-1",
+        "role" => "admin"
+      }
+
+      html = view |> form("#new-user", base) |> render_submit()
+      assert html =~ "Bitte bestätige diese Aktion mit deinem Passwort oder 2FA-Code."
+
+      html = view |> form("#new-user", base) |> render_submit(%{"stepUpPassword" => TestTenants.password()})
+      assert html =~ "Benutzer Erika Muster wurde angelegt."
+      assert html =~ "erika@example.test"
+    end
+
+    test "updates a user and links Telegram", %{tenant: tenant, admin: admin} do
+      user = user_fixture(tenant, %{role: "viewer", display_name: "Old Name"})
+      {:ok, view, _} = live(log_in_user(build_conn(), tenant, admin), "/users")
+
+      html =
+        view
+        |> form("#user-form-#{user.id}", %{"displayName" => "New Name", "email" => user.email, "role" => "viewer"})
+        |> render_submit()
+
+      assert html =~ "Benutzer New Name wurde aktualisiert."
+
+      html = view |> form("#telegram-form-#{user.id}", %{"telegramUserId" => "4711"}) |> render_submit()
+      assert html =~ "Telegram wurde mit New Name verknüpft."
+    end
+  end
+
+  describe "/settings/api" do
+    test "creating a token needs a step-up and shows the token once", %{tenant: tenant, admin: admin} do
+      {:ok, view, _} = live(log_in_user(build_conn(), tenant, admin), "/settings/api")
+      fields = %{"name" => "n8n", "userId" => admin.id, "scopes" => ["reviews:read"]}
+
+      html = view |> form("form[phx-submit=api_token_create]", fields) |> render_submit()
+      assert html =~ "Bitte bestätige diese Aktion"
+
+      html =
+        view
+        |> form("form[phx-submit=api_token_create]", fields)
+        |> render_submit(%{"stepUpPassword" => TestTenants.password()})
+
+      assert html =~ "Neuer ReviewRelay API-Token"
+      assert [%{token: token}] = ApiTokens.list(actor(tenant, admin))
+      assert html =~ token.token_prefix
+      assert html =~ ~r/rr_[A-Za-z0-9_-]{40,}/
+
+      html = view |> element("#token-#{token.id} form") |> render_submit()
+      assert html =~ "API-Token widerrufen."
+    end
+
+    test "webhooks are validated and their secret is shown once", %{tenant: tenant, admin: admin} do
+      {:ok, view, _} = live(log_in_user(build_conn(), tenant, admin), "/settings/api")
+
+      html =
+        view
+        |> form("form[phx-submit=webhook_save]", %{
+          "name" => "Hook",
+          "url" => "http://hooks.example.test/x",
+          "events" => ["review.created"]
+        })
+        |> render_submit()
+
+      assert html =~ "muss HTTPS verwenden"
+
+      html =
+        view
+        |> form("form[phx-submit=webhook_save]", %{
+          "name" => "Hook",
+          "url" => "https://hooks.example.test/x",
+          "events" => ["review.created"]
+        })
+        |> render_submit()
+
+      assert html =~ "Neues Webhook-Secret"
+      [hook] = ReviewRelay.Auth.Integrations.list_webhooks(actor(tenant, admin))
+      assert "v2t." <> _ = hook.url_encrypted
+    end
+
+    test "collaboration channels are validated and saved", %{tenant: tenant, admin: admin} do
+      {:ok, view, _} = live(log_in_user(build_conn(), tenant, admin), "/settings/api")
+
+      html =
+        view
+        |> form("form[phx-submit=collab_save]", %{
+          "name" => "Team",
+          "kind" => "slack",
+          "webhook" => "https://127.0.0.1/hook"
+        })
+        |> render_submit()
+
+      refute html =~ "Collaboration-Kanal gespeichert."
+
+      html =
+        view
+        |> form("form[phx-submit=collab_save]", %{
+          "name" => "Team",
+          "kind" => "slack",
+          "webhook" => "https://hooks.slack.example/x"
+        })
+        |> render_submit()
+
+      assert html =~ "Collaboration-Kanal gespeichert."
+    end
+  end
+
+  describe "/settings/sso" do
+    test "saving needs a step-up; the redirect URI is shown", %{tenant: tenant, admin: admin} do
+      {:ok, view, html} = live(log_in_user(build_conn(), tenant, admin), "/settings/sso")
+      assert html =~ "/api/auth/oidc/callback"
+      fields = %{"issuer" => "https://idp.example.test", "clientId" => "rr", "enabled" => "1"}
+
+      html = view |> form("#sso-form", fields) |> render_submit()
+      assert html =~ "Bitte bestätige diese Aktion"
+      refute OIDC.settings(tenant.id).enabled
+
+      html = view |> form("#sso-form", fields) |> render_submit(%{"stepUpPassword" => TestTenants.password()})
+      assert html =~ "OIDC/SSO-Einstellungen gespeichert."
+      assert OIDC.settings(tenant.id).enabled
+      assert StepUp.active?(%ReviewRelay.Actor{kind: :user}) == false
+    end
+  end
+
+  describe "/activity" do
+    test "lists audit entries with labels and filters by area", %{tenant: tenant, admin: admin} do
+      ReviewRelay.Audit.log(tenant.id, "user.login",
+        entity_type: "user",
+        entity_id: admin.id,
+        user_id: admin.id,
+        actor: "web:x"
+      )
+
+      ReviewRelay.Audit.log(tenant.id, "backup.created", actor: "system")
+      {:ok, view, html} = live(log_in_user(build_conn(), tenant, admin), "/activity")
+      assert html =~ "Anmeldung"
+      assert html =~ "Sicherung · Created"
+
+      html = render_patch(view, "/activity?category=account")
+      assert html =~ "Anmeldung"
+      refute html =~ "Sicherung · Created"
+    end
+  end
+
+  describe "/server/security" do
+    test "renders for server admins with the recovery-kit form", %{server_admin: server_admin} do
+      {:ok, _view, html} = live(log_in_server_admin(build_conn(), server_admin), "/server/security")
+      assert html =~ ~s(action="/api/server/recovery/export")
+      assert html =~ "data-base=\"/api/server/security/passkeys/register\""
+    end
+
+    test "tenant users cannot open it", %{tenant: tenant, admin: admin} do
+      assert {:error, {:redirect, _}} = live(log_in_user(build_conn(), tenant, admin), "/server/security")
+    end
+  end
+end

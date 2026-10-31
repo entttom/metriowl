@@ -2,7 +2,7 @@
 
 // Polling fallback of src/components/LiveActions.tsx: checks GET /api/live every 10 s while the tab is visible and
 // online. When the revision changes, the LiveView receives "live_revision_changed" (handle_event/3) and can reload
-// its data. LiveViews that subscribe to Revadra.Public.LiveRevision (PubSub) do not need this hook.
+// its data. LiveViews that subscribe to ReviewRelay.Public.LiveRevision (PubSub) do not need this hook.
 //
 //   <div id="live-revision" phx-hook="LiveRevision" hidden></div>
 const LiveRevision = {
@@ -28,14 +28,14 @@ const LiveRevision = {
     this.rebase = () => { this.revision = null }
     this.onVisible = () => { if (document.visibilityState === "visible") this.check() }
     this.timer = window.setInterval(this.check, 10000)
-    window.addEventListener("revadra:rebase-live", this.rebase)
+    window.addEventListener("reviewrelay:rebase-live", this.rebase)
     window.addEventListener("online", this.check)
     document.addEventListener("visibilitychange", this.onVisible)
     this.check()
   },
   destroyed() {
     window.clearInterval(this.timer)
-    window.removeEventListener("revadra:rebase-live", this.rebase)
+    window.removeEventListener("reviewrelay:rebase-live", this.rebase)
     window.removeEventListener("online", this.check)
     document.removeEventListener("visibilitychange", this.onVisible)
   }

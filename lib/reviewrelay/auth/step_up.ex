@@ -1,0 +1,310 @@
+defmodule ReviewRelay.Auth.StepUp do
+  @moduledoc """
+  Step-up (sudo mode) before critical actions (owner: Auth, port of `src/lib/security-step-up.ts`).
+
+  * Checks share the persistent login throttle of the account (`tenant:<tid>` + user id, `server` + admin id) and
+    the per-IP `step-up` bucket; status check → verification → record run under a per-account and per-IP advisory
+    lock, so a burst of parallel requests cannot all pass before the first failure is recorded.
+  * A successful inline confirmation (`stepUpPassword` / `stepUpCode`) elevates exactly the current session (its
+    jti) for 10 minutes (`security_step_up_windows`, keyed by a hash of account and jti). Logout and "sign out
+    everywhere" end the session and with it the window; a stolen cookie of another session is never elevated.
+  * Window actions (tenant admins): API token creation, OIDC settings, external backup settings, creating an admin,
+    and user updates that change role, sign-in email or password or re-enable an admin. Per-action checks (no
+    window): passkey registration/removal, TOTP setup/disable, password change and the server recovery kit.
+  """
+
+  require Ash.Query
+  alias ReviewRelay.Accounts.User
+  alias ReviewRelay.Actor
+  alias ReviewRelay.Auth.{IpThrottle, LoginThrottle, Passwords, ServerAdmins, TOTP}
+  alias ReviewRelay.Control.SecurityStepUpWindow, as: Window
+  alias ReviewRelay.{Tenancy, UserError}
+
+  @window_ms 10 * 60_000
+  @system [actor: Actor.system()]
+
+  @platform_actions ["api_token_create", "oidc_save"]
+  @operations_actions ["backup_save"]
+
+  def window_ms, do: @window_ms
+  def platform_actions, do: @platform_actions
+  def operations_actions, do: @operations_actions
+
+  # ------------------------------------------------------------------------------------------- contract
+
+  @doc "True while the session (jti) has a valid 10-minute step-up window."
+  def active?(%Actor{session_jti: jti} = actor) when is_binary(jti) and jti != "" do
+    case account(actor) do
+      nil ->
+        false
+
+      account ->
+        hash = window_hash(jti)
+        now = DateTime.utc_now()
+
+        Window
+        |> Ash.Query.filter(jti_hash == ^hash and account == ^account and elevated_until > ^now)
+        |> Ash.exists?(@system)
+    end
+  rescue
+    _ -> false
+  end
+
+  def active?(_actor), do: false
+
+  @doc """
+  Verifies `%{"stepUpPassword" => …, "stepUpCode" => …}` for the actor and opens the window. Returns `:ok` or
+  `{:error, %ReviewRelay.UserError{}}`.
+
+  Tenant users pass while their session is inside the window (`requireStepUpOrInline`). Server administrators are
+  checked per action (password or code, also accepted as `password` / `code`); no window is opened for them.
+  """
+  def verify(actor, params, client_ip \\ nil)
+
+  def verify(%Actor{kind: :user, tenant_id: tid, user_id: uid, session_jti: jti} = actor, params, client_ip)
+      when is_binary(tid) and is_binary(uid) and is_binary(jti) and jti != "" do
+    if active?(actor) do
+      :ok
+    else
+      password = to_string(param(params, "stepUpPassword") || "")
+      code = params |> param("stepUpCode") |> to_string() |> String.trim()
+
+      cond do
+        password == "" and code == "" ->
+          {:error, required_error()}
+
+        verify_tenant(tid, uid, %{password: password, code: code}, client_ip) == :ok ->
+          start_window(actor)
+          :ok
+
+        true ->
+          {:error, incorrect_error()}
+      end
+    end
+  end
+
+  def verify(%Actor{kind: :server_admin, server_admin_id: aid}, params, client_ip) when is_binary(aid) do
+    password = to_string(param(params, "stepUpPassword") || param(params, "password") || "")
+    code = (param(params, "stepUpCode") || param(params, "code") || "") |> to_string() |> String.trim()
+
+    cond do
+      password == "" and code == "" -> {:error, required_error()}
+      verify_server(aid, %{password: password, code: code}, client_ip) == :ok -> :ok
+      true -> {:error, incorrect_error()}
+    end
+  end
+
+  def verify(_actor, _params, _client_ip), do: {:error, required_error()}
+
+  # ------------------------------------------------------------------------------------------- checks
+
+  @doc "Password or 2FA code of a tenant user, throttled. `:ok` or `{:error, :reauth_required}`."
+  def verify_tenant(tenant_id, user_id, input, client_ip \\ nil) do
+    case load_user(tenant_id, user_id) do
+      nil ->
+        {:error, :reauth_required}
+
+      user ->
+        password = to_string(input[:password] || "")
+        code = input[:code] |> to_string() |> String.trim()
+
+        if String.length(password) > 1024 or String.length(code) > 128 do
+          {:error, :reauth_required}
+        else
+          throttled("tenant:#{tenant_id}", user_id, client_ip, fn ->
+            (password != "" and Passwords.verify(password, user.password_hash)) or
+              (user.totp_enabled and code != "" and TOTP.verify({:tenant, tenant_id, user_id}, code))
+          end)
+        end
+    end
+  end
+
+  @doc "Password or 2FA code of a server administrator, throttled."
+  def verify_server(admin_id, input, client_ip \\ nil) do
+    case ServerAdmins.get(admin_id) do
+      %{enabled: true} = admin ->
+        password = to_string(input[:password] || "")
+        code = input[:code] |> to_string() |> String.trim()
+
+        if String.length(password) > 1024 or String.length(code) > 128 do
+          {:error, :reauth_required}
+        else
+          throttled("server", admin_id, client_ip, fn ->
+            (password != "" and Passwords.verify(password, admin.password_hash)) or
+              (admin.totp_enabled and code != "" and TOTP.verify({:server, admin_id}, code))
+          end)
+        end
+
+      _ ->
+        {:error, :reauth_required}
+    end
+  end
+
+  @doc "Password-only re-authentication (2FA setup/disable, password change) with the same throttle."
+  def tenant_password_ok?(tenant_id, user_id, password, client_ip \\ nil) do
+    password = to_string(password || "")
+
+    with %{} = user <- load_user(tenant_id, user_id),
+         true <- password != "" and String.length(password) <= 1024 do
+      throttled("tenant:#{tenant_id}", user_id, client_ip, fn -> Passwords.verify(password, user.password_hash) end) ==
+        :ok
+    else
+      _ -> false
+    end
+  end
+
+  def server_password_ok?(admin_id, password, client_ip \\ nil) do
+    password = to_string(password || "")
+
+    with %{enabled: true} = admin <- ServerAdmins.get(admin_id),
+         true <- password != "" and String.length(password) <= 1024 do
+      throttled("server", admin_id, client_ip, fn -> Passwords.verify(password, admin.password_hash) end) == :ok
+    else
+      _ -> false
+    end
+  end
+
+  defp throttled(scope, account, client_ip, check) do
+    keys = ["login-throttle:#{scope}:#{account}"] ++ if(client_ip, do: ["ip-throttle:step-up:#{client_ip}"], else: [])
+
+    ReviewRelay.KeyLock.with_locks(keys, fn ->
+      cond do
+        LoginThrottle.status(scope, account).blocked or IpThrottle.status("step-up", client_ip).blocked ->
+          {:error, :reauth_required}
+
+        check.() ->
+          LoginThrottle.clear(scope, account)
+          :ok
+
+        true ->
+          LoginThrottle.record_failure(scope, account)
+          IpThrottle.record("step-up", client_ip)
+          {:error, :reauth_required}
+      end
+    end)
+  end
+
+  # ------------------------------------------------------------------------------------------- window
+
+  @doc "Opens (or extends) the 10-minute window of the actor's session."
+  def start_window(%Actor{session_jti: jti} = actor) when is_binary(jti) do
+    case account(actor) do
+      nil ->
+        :error
+
+      account ->
+        now = DateTime.utc_now()
+        if :rand.uniform() < 0.05, do: prune(now)
+
+        Window
+        |> Ash.Changeset.for_create(:create, %{
+          jti_hash: window_hash(jti),
+          account: account,
+          elevated_until: DateTime.add(now, @window_ms, :millisecond)
+        })
+        |> Ash.create!(Keyword.merge(@system, upsert?: true, upsert_fields: [:account, :elevated_until]))
+
+        :ok
+    end
+  end
+
+  def end_window(%Actor{session_jti: jti} = actor) when is_binary(jti) do
+    case account(actor) do
+      nil ->
+        :ok
+
+      _account ->
+        hash = window_hash(jti)
+
+        Window
+        |> Ash.Query.filter(jti_hash == ^hash)
+        |> Ash.bulk_destroy!(:destroy, %{}, Keyword.merge(@system, strategy: [:atomic, :stream], return_errors?: true))
+
+        :ok
+    end
+  end
+
+  def end_window(_), do: :ok
+
+  defp prune(now) do
+    Window
+    |> Ash.Query.filter(elevated_until < ^now)
+    |> Ash.bulk_destroy(:destroy, %{}, Keyword.merge(@system, strategy: [:atomic, :stream], return_errors?: false))
+  end
+
+  defp account(%Actor{kind: :user, tenant_id: t, user_id: u}) when is_binary(t) and is_binary(u), do: "tenant:#{t}:#{u}"
+  defp account(%Actor{kind: :server_admin, server_admin_id: a}) when is_binary(a), do: "server:#{a}"
+  defp account(_), do: nil
+
+  # Only the hashed jti is stored; the window is bound to the account it was opened for.
+  defp window_hash(jti), do: ReviewRelay.Crypto.sha256_hex("reviewrelay-step-up:" <> jti)
+
+  # ------------------------------------------------------------------------------------------- rules
+
+  @doc "Creating another admin is a privilege grant."
+  def user_create_needs_step_up?(role), do: role == "admin"
+
+  @doc """
+  Role, sign-in email, password reset and re-enabling an admin account (also on the admin's own account). Display
+  name, app access and disabling are not critical.
+  """
+  def user_update_needs_step_up?(target, next) do
+    target_email = (target[:email] || "") |> to_string() |> String.trim() |> String.downcase()
+
+    next.role != target.role or next.email != target_email or (next[:new_password] || "") != "" or
+      (next.enabled and not target.enabled and next.role == "admin")
+  end
+
+  # ------------------------------------------------------------------------------------------- texts
+
+  def required_error,
+    do:
+      UserError.new(
+        "Bitte bestätige diese Aktion mit deinem Passwort oder 2FA-Code.",
+        "Please confirm this action with your password or 2FA code."
+      )
+
+  def incorrect_error,
+    do: UserError.new("Passwort oder 2FA-Code ist nicht korrekt.", "The password or 2FA code is incorrect.")
+
+  @doc "Second line shown under a step-up error (`detailText` of the Node.js version)."
+  def detail(%UserError{} = error) do
+    cond do
+      error == required_error() ->
+        UserError.new(
+          "Kritische Änderungen (Rollen, E-Mail, Passwörter, Admins, API-Tokens, SSO, Backups) erfordern eine erneute Bestätigung; danach gilt sie 10 Minuten für diese Sitzung.",
+          "Critical changes (roles, email, passwords, admins, API tokens, SSO, backups) require re-confirmation; it then stays valid for 10 minutes in this session."
+        )
+
+      error == incorrect_error() ->
+        UserError.new(
+          "Nach mehreren Fehlversuchen wird die Bestätigung vorübergehend gesperrt.",
+          "After several failed attempts, confirmation is temporarily locked."
+        )
+
+      true ->
+        nil
+    end
+  end
+
+  def detail(_), do: nil
+
+  defp load_user(tenant_id, user_id) do
+    case Ash.get(User, user_id, Tenancy.system_opts(tenant_id, not_found_error?: false)) do
+      {:ok, %User{enabled: true} = user} -> user
+      _ -> nil
+    end
+  rescue
+    _ -> nil
+  end
+
+  @param_atoms %{
+    "stepUpPassword" => :stepUpPassword,
+    "stepUpCode" => :stepUpCode,
+    "password" => :password,
+    "code" => :code
+  }
+
+  defp param(params, key) when is_map(params), do: Map.get(params, key) || Map.get(params, @param_atoms[key])
+  defp param(_, _), do: nil
+end

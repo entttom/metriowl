@@ -66,8 +66,8 @@ msgstr "gesamt"
 msgid "AI calls are blocked"
 msgstr "KI-Aufrufe werden blockiert"
 
-msgid "No price is stored for the default model. While a cost limit is active, Revadra blocks calls without a price."
-msgstr "Für das Standardmodell ist kein Preis hinterlegt. Solange ein Kostenlimit aktiv ist, blockiert Revadra Aufrufe ohne Preis."
+msgid "No price is stored for the default model. While a cost limit is active, ReviewRelay blocks calls without a price."
+msgstr "Für das Standardmodell ist kein Preis hinterlegt. Solange ein Kostenlimit aktiv ist, blockiert ReviewRelay Aufrufe ohne Preis."
 
 msgid "Add one under “Model pricing”"
 msgstr "Preis unter „Modellpreise“ eintragen"
@@ -96,8 +96,8 @@ msgstr "Bitte ein Modell angeben."
 msgid "Monthly cost limit"
 msgstr "Monatliches Kostenlimit"
 
-msgid "When the limit is reached, Revadra pauses AI calls until the end of the month. Default prices for suggested models: %{date}."
-msgstr "Bei Erreichen des Limits pausiert Revadra KI-Aufrufe bis zum Monatsende. Preisvorgaben für vorgeschlagene Modelle: Stand %{date}."
+msgid "When the limit is reached, ReviewRelay pauses AI calls until the end of the month. Default prices for suggested models: %{date}."
+msgstr "Bei Erreichen des Limits pausiert ReviewRelay KI-Aufrufe bis zum Monatsende. Preisvorgaben für vorgeschlagene Modelle: Stand %{date}."
 
 msgid "No limit"
 msgstr "Kein Limit"
@@ -201,8 +201,8 @@ msgstr "Modell"
 msgid "No prices stored yet"
 msgstr "Noch keine Preise hinterlegt"
 
-msgid "Without a price Revadra cannot estimate costs."
-msgstr "Ohne Preis kann Revadra keine Kosten schätzen."
+msgid "Without a price ReviewRelay cannot estimate costs."
+msgstr "Ohne Preis kann ReviewRelay keine Kosten schätzen."
 
 msgid "Add or update price"
 msgstr "Preis hinzufügen oder ändern"
@@ -267,8 +267,8 @@ msgstr "Regel speichern"
 msgid "Learned response style"
 msgstr "Gelerntes Antwortverhalten"
 
-msgid "Revadra suggests style rules based on your edits. Only accepted suggestions are used in new AI drafts."
-msgstr "Revadra schlägt Stilregeln aus euren Korrekturen vor. Nur übernommene Vorschläge fließen in neue KI-Entwürfe ein."
+msgid "ReviewRelay suggests style rules based on your edits. Only accepted suggestions are used in new AI drafts."
+msgstr "ReviewRelay schlägt Stilregeln aus euren Korrekturen vor. Nur übernommene Vorschläge fließen in neue KI-Entwürfe ein."
 
 msgid "1 open suggestion"
 msgstr "1 offener Vorschlag"

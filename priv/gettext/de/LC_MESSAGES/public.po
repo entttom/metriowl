@@ -120,5 +120,5 @@ msgstr "Anfrage zu groß."
 msgid "Invalid or too large request."
 msgstr "Anfrage ungültig oder zu groß."
 
-msgid "Read-only Revadra evidence pack · Automated hypotheses and correlations are not established facts."
-msgstr "Schreibgeschütztes Revadra-Evidence-Pack · Automatisch erzeugte Hypothesen und Korrelationen sind keine gesicherten Fakten."
+msgid "Read-only ReviewRelay evidence pack · Automated hypotheses and correlations are not established facts."
+msgstr "Schreibgeschütztes ReviewRelay-Evidence-Pack · Automatisch erzeugte Hypothesen und Korrelationen sind keine gesicherten Fakten."

@@ -1,8 +1,8 @@
-defmodule Revadra.Fixtures.NotificationsTelegram do
+defmodule ReviewRelay.Fixtures.NotificationsTelegram do
   @moduledoc "Telegram bots/targets, a Bot API double and fakes of other areas' contract modules for Telegram tests."
 
-  alias Revadra.Fixtures
-  alias Revadra.Notifications.{TelegramBot, TelegramTarget}
+  alias ReviewRelay.Fixtures
+  alias ReviewRelay.Notifications.{TelegramBot, TelegramTarget}
 
   @token "123456:ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
@@ -18,9 +18,9 @@ defmodule Revadra.Fixtures.NotificationsTelegram do
       Map.merge(
         %{
           name: "Bot #{Fixtures.unique()}",
-          username: "revadra_test_bot",
-          token_encrypted: Revadra.Crypto.encrypt_secret(tenant.id, token),
-          webhook_secret_encrypted: Revadra.Crypto.encrypt_secret(tenant.id, "secret"),
+          username: "reviewrelay_test_bot",
+          token_encrypted: ReviewRelay.Crypto.encrypt_secret(tenant.id, token),
+          webhook_secret_encrypted: ReviewRelay.Crypto.encrypt_secret(tenant.id, "secret"),
           enabled: true
         },
         Map.delete(attrs, :token)
@@ -43,7 +43,7 @@ defmodule Revadra.Fixtures.NotificationsTelegram do
   def stub_telegram(pid \\ self(), responder \\ fn _method, _payload -> :default end) do
     counter = :counters.new(1, [])
 
-    Req.Test.stub(Revadra.ExternalHTTP, fn conn ->
+    Req.Test.stub(ReviewRelay.ExternalHTTP, fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
       method = conn.request_path |> String.split("/") |> List.last()
       payload = if body == "", do: %{}, else: Jason.decode!(body)
@@ -105,29 +105,29 @@ defmodule Revadra.Fixtures.NotificationsTelegram do
 
   @doc "Installs the fake contract modules (and clears them on exit). `config` keys: :gate, :stale, :publish."
   def fake_contracts(config \\ %{}) do
-    Application.put_env(:revadra, :telegram_test_fakes, Map.merge(%{pid: self(), gate: "pass", stale: nil}, config))
+    Application.put_env(:reviewrelay, :telegram_test_fakes, Map.merge(%{pid: self(), gate: "pass", stale: nil}, config))
 
     for {module, fake} <- [
-          {Revadra.AI.Drafts, __MODULE__.FakeDrafts},
-          {Revadra.Reviews.Publishing, __MODULE__.FakePublishing},
-          {Revadra.Reviews.QualityGate, __MODULE__.FakeQualityGate},
-          {Revadra.Reviews.Collaboration, __MODULE__.FakeCollaboration},
-          {Revadra.Reviews.Poller, __MODULE__.FakePoller},
-          {Revadra.AI.OpenAI, __MODULE__.FakeOpenAI}
+          {ReviewRelay.AI.Drafts, __MODULE__.FakeDrafts},
+          {ReviewRelay.Reviews.Publishing, __MODULE__.FakePublishing},
+          {ReviewRelay.Reviews.QualityGate, __MODULE__.FakeQualityGate},
+          {ReviewRelay.Reviews.Collaboration, __MODULE__.FakeCollaboration},
+          {ReviewRelay.Reviews.Poller, __MODULE__.FakePoller},
+          {ReviewRelay.AI.OpenAI, __MODULE__.FakeOpenAI}
         ],
-        do: Revadra.Notifications.Ext.put_override(module, fake)
+        do: ReviewRelay.Notifications.Ext.put_override(module, fake)
 
     ExUnit.Callbacks.on_exit(fn ->
-      Revadra.Notifications.Ext.clear_overrides()
-      Application.delete_env(:revadra, :telegram_test_fakes)
+      ReviewRelay.Notifications.Ext.clear_overrides()
+      Application.delete_env(:reviewrelay, :telegram_test_fakes)
     end)
   end
 
-  def fake_config, do: Application.fetch_env!(:revadra, :telegram_test_fakes)
+  def fake_config, do: Application.fetch_env!(:reviewrelay, :telegram_test_fakes)
 
   defmodule FakeDrafts do
     @moduledoc false
-    alias Revadra.Fixtures.NotificationsTelegram, as: Fakes
+    alias ReviewRelay.Fixtures.NotificationsTelegram, as: Fakes
 
     def generate(_tenant_id, review, opts) do
       send(Fakes.fake_config().pid, {:generate, review.id, opts})
@@ -140,7 +140,7 @@ defmodule Revadra.Fixtures.NotificationsTelegram do
 
   defmodule FakePublishing do
     @moduledoc false
-    alias Revadra.Fixtures.NotificationsTelegram, as: Fakes
+    alias ReviewRelay.Fixtures.NotificationsTelegram, as: Fakes
 
     def publish_draft(_tenant_id, actor, review_id, draft_id, opts) do
       send(Fakes.fake_config().pid, {:publish, actor, review_id, draft_id, opts})
@@ -155,7 +155,7 @@ defmodule Revadra.Fixtures.NotificationsTelegram do
 
   defmodule FakeQualityGate do
     @moduledoc false
-    alias Revadra.Fixtures.NotificationsTelegram, as: Fakes
+    alias ReviewRelay.Fixtures.NotificationsTelegram, as: Fakes
 
     def run(_tenant_id, _review, _draft, _opts),
       do:
@@ -169,7 +169,7 @@ defmodule Revadra.Fixtures.NotificationsTelegram do
 
   defmodule FakeCollaboration do
     @moduledoc false
-    alias Revadra.Fixtures.NotificationsTelegram, as: Fakes
+    alias ReviewRelay.Fixtures.NotificationsTelegram, as: Fakes
     def draft_stale_reason(_tenant_id, _review, _draft), do: Fakes.fake_config().stale
     def next_draft_version(_tenant_id, _review_id), do: 1
     def user_can_work_on_review?(_tenant_id, _user, _review), do: true
@@ -177,7 +177,7 @@ defmodule Revadra.Fixtures.NotificationsTelegram do
 
   defmodule FakePoller do
     @moduledoc false
-    alias Revadra.Fixtures.NotificationsTelegram, as: Fakes
+    alias ReviewRelay.Fixtures.NotificationsTelegram, as: Fakes
 
     def poll_tenant(tenant_id, _opts) do
       send(Fakes.fake_config().pid, {:poll_tenant, tenant_id})

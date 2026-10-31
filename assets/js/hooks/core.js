@@ -13,10 +13,10 @@ const Preferences = {
       if (!button) return
       const {pref, value} = button.dataset
       if (pref === "locale") {
-        setCookie("revadra_locale", value)
+        setCookie("reviewrelay_locale", value)
         window.location.reload()
       } else if (pref === "theme") {
-        setCookie("revadra_theme", value)
+        setCookie("reviewrelay_theme", value)
         document.documentElement.dataset.theme = value
         this.el.querySelectorAll("[data-pref=theme]").forEach((b) => b.setAttribute("aria-pressed", String(b === button)))
       }
@@ -24,8 +24,8 @@ const Preferences = {
     this.el.addEventListener("change", (event) => {
       const select = event.target.closest("select[data-pref]")
       if (!select) return
-      if (select.dataset.pref === "locale") { setCookie("revadra_locale", select.value); window.location.reload() }
-      if (select.dataset.pref === "theme") { setCookie("revadra_theme", select.value); document.documentElement.dataset.theme = select.value }
+      if (select.dataset.pref === "locale") { setCookie("reviewrelay_locale", select.value); window.location.reload() }
+      if (select.dataset.pref === "theme") { setCookie("reviewrelay_theme", select.value); document.documentElement.dataset.theme = select.value }
     })
   }
 }

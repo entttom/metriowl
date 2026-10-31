@@ -1,22 +1,22 @@
-defmodule Revadra.Fixtures.NotificationsWeb do
+defmodule ReviewRelay.Fixtures.NotificationsWeb do
   @moduledoc "Helpers for the Notifications page/controller tests: step-up fake and form params."
 
-  @doc "Routes `Revadra.Auth.StepUp.verify/3` to a fake that accepts `password` (cleared on exit)."
+  @doc "Routes `ReviewRelay.Auth.StepUp.verify/3` to a fake that accepts `password` (cleared on exit)."
   def fake_step_up(password \\ "correct-password") do
-    Application.put_env(:revadra, :notifications_web_step_up, password)
-    Revadra.Notifications.Ext.put_override(Revadra.Auth.StepUp, __MODULE__.FakeStepUp)
+    Application.put_env(:reviewrelay, :notifications_web_step_up, password)
+    ReviewRelay.Notifications.Ext.put_override(ReviewRelay.Auth.StepUp, __MODULE__.FakeStepUp)
 
     ExUnit.Callbacks.on_exit(fn ->
-      Revadra.Notifications.Ext.clear_overrides()
-      Application.delete_env(:revadra, :notifications_web_step_up)
+      ReviewRelay.Notifications.Ext.clear_overrides()
+      Application.delete_env(:reviewrelay, :notifications_web_step_up)
     end)
   end
 
   @doc "Valid personal-settings form params (all channels off except web, every matrix cell on)."
   def settings_params(user, overrides \\ %{}) do
     matrix =
-      for type <- Revadra.Notifications.Preferences.types(),
-          channel <- Revadra.Notifications.Preferences.channels(),
+      for type <- ReviewRelay.Notifications.Preferences.types(),
+          channel <- ReviewRelay.Notifications.Preferences.channels(),
           into: %{},
           do: {"matrix_#{type}_#{channel}", "1"}
 
@@ -39,9 +39,9 @@ defmodule Revadra.Fixtures.NotificationsWeb do
     def active?(_actor), do: false
 
     def verify(_actor, %{"stepUpPassword" => password}, _ip) do
-      if password == Application.get_env(:revadra, :notifications_web_step_up),
+      if password == Application.get_env(:reviewrelay, :notifications_web_step_up),
         do: :ok,
-        else: {:error, Revadra.UserError.new("Falsch.", "Wrong.")}
+        else: {:error, ReviewRelay.UserError.new("Falsch.", "Wrong.")}
     end
   end
 end

@@ -4,11 +4,11 @@
 // BulkPageToggle   – "select all on this page" checkbox of the work queue (ReviewBulkSelection.tsx)
 // BulkBar          – live selection count / clear button of the bulk bar
 // ComposerText     – response composer textarea: counter, "composer:load" (draft → editor), clear after save
-// OfflineComposer  – offline queue for manual drafts and notes (IndexedDB "revadra-offline", POST /api/offline/sync)
+// OfflineComposer  – offline queue for manual drafts and notes (IndexedDB "reviewrelay-offline", POST /api/offline/sync)
 // MentionTextarea  – @mention suggestions in internal notes (MentionTextarea.tsx)
 // InboxZeroKeys    – single-key shortcuts of the focus mode (InboxZeroKeys.tsx)
 
-const DB_NAME = "revadra-offline"
+const DB_NAME = "reviewrelay-offline"
 const DB_VERSION = 1
 const STORE = "operations"
 
@@ -68,7 +68,7 @@ function rowBoxes(formId) {
 }
 
 function syncBulk(formId) {
-  document.dispatchEvent(new CustomEvent("revadra:bulk-selection", {detail: {formId}}))
+  document.dispatchEvent(new CustomEvent("reviewrelay:bulk-selection", {detail: {formId}}))
 }
 
 const BulkPageToggle = {
@@ -86,13 +86,13 @@ const BulkPageToggle = {
     })
     this.onSelection = () => this.update()
     this.onChange = (event) => { if (event.target?.getAttribute?.("form") === formId) syncBulk(formId) }
-    document.addEventListener("revadra:bulk-selection", this.onSelection)
+    document.addEventListener("reviewrelay:bulk-selection", this.onSelection)
     document.addEventListener("change", this.onChange)
     this.update()
   },
   updated() { this.update() },
   destroyed() {
-    document.removeEventListener("revadra:bulk-selection", this.onSelection)
+    document.removeEventListener("reviewrelay:bulk-selection", this.onSelection)
     document.removeEventListener("change", this.onChange)
   },
 }
@@ -121,11 +121,11 @@ const BulkBar = {
     this.el.addEventListener("change", () => this.update())
     this.el.addEventListener("submit", () => this.el.querySelectorAll("details[open]").forEach((menu) => { menu.open = false }))
     this.onSelection = () => this.update()
-    document.addEventListener("revadra:bulk-selection", this.onSelection)
+    document.addEventListener("reviewrelay:bulk-selection", this.onSelection)
     this.update()
   },
   updated() { this.update() },
-  destroyed() { document.removeEventListener("revadra:bulk-selection", this.onSelection) },
+  destroyed() { document.removeEventListener("reviewrelay:bulk-selection", this.onSelection) },
 }
 
 const ComposerText = {
@@ -278,7 +278,7 @@ const OfflineComposer = {
         if (problems.length) {
           const conflict = problems.some((row) => row.status === "conflict")
           show(conflict
-            ? (de ? "Konflikt: Der Review wurde inzwischen geändert. Revadra überschreibt den neueren Serverstand nicht. Die lokale Kopie bleibt im Browser gespeichert." : "Conflict: the review changed in the meantime. Revadra will not overwrite the newer server state. The local copy stays stored in this browser.")
+            ? (de ? "Konflikt: Der Review wurde inzwischen geändert. ReviewRelay überschreibt den neueren Serverstand nicht. Die lokale Kopie bleibt im Browser gespeichert." : "Conflict: the review changed in the meantime. ReviewRelay will not overwrite the newer server state. The local copy stays stored in this browser.")
             : (de ? "Synchronisation derzeit nicht möglich. Die Änderung bleibt lokal gespeichert." : "Synchronization is currently unavailable. The change remains stored locally."))
         } else {
           show(de ? `${rows.length} lokale Änderung${rows.length === 1 ? "" : "en"} wartet auf Synchronisation.` : `${rows.length} local change${rows.length === 1 ? "" : "s"} waiting for synchronization.`)
@@ -319,7 +319,7 @@ const OfflineComposer = {
       await this.refresh()
       show(type === "note"
         ? (de ? "Notiz offline gespeichert. Sie wird bei der nächsten Verbindung synchronisiert; @Mentions werden erst dann versendet." : "Note saved offline. It will sync when connectivity returns; @mentions are sent only after synchronization.")
-        : (de ? "Offline gespeichert. Revadra synchronisiert den Entwurf automatisch, sobald wieder eine Verbindung besteht." : "Saved offline. Revadra will synchronize the draft automatically when connectivity returns."))
+        : (de ? "Offline gespeichert. ReviewRelay synchronisiert den Entwurf automatisch, sobald wieder eine Verbindung besteht." : "Saved offline. ReviewRelay will synchronize the draft automatically when connectivity returns."))
     }
 
     this.el.addEventListener("submit", this.onSubmit, true)
