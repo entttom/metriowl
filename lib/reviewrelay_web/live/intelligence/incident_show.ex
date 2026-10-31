@@ -323,8 +323,13 @@ defmodule ReviewRelayWeb.IntelligenceLive.IncidentShow do
               </span>
             </p>
           </div>
-          <div :if={@incident.github_issue_url} class="inline pageHeaderActions">
-            <a class="button secondary sm" href={@incident.github_issue_url} target="_blank" rel="noreferrer">
+          <div :if={ReviewRelayWeb.Format.external_href(@incident.github_issue_url)} class="inline pageHeaderActions">
+            <a
+              class="button secondary sm"
+              href={ReviewRelayWeb.Format.external_href(@incident.github_issue_url)}
+              target="_blank"
+              rel="noreferrer"
+            >
               GitHub #{@incident.github_issue_number}
             </a>
           </div>

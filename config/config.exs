@@ -134,6 +134,13 @@ config :reviewrelay, ReviewRelayWeb.Gettext, default_locale: "de", locales: ~w(d
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason
 
+# Security review finding 13: request parameters that can carry secrets are filtered from logs (substring match,
+# case-sensitive, so both spellings of the camelCase form fields are listed).
+config :phoenix, :filter_parameters, ~w(
+  password Password passphrase Passphrase secret Secret token Token code Code key Key
+  webhook Webhook serviceAccount credential Credential pem authorization
+)
+
 # Import environment specific config. This must remain at the bottom
 # of this file so it overrides the configuration defined above.
 import_config "#{config_env()}.exs"

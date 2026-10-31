@@ -16,6 +16,20 @@ defmodule ReviewRelay.Settings.Setup do
   end
 
   @doc """
+  Optional bootstrap token (security review finding 13): when `REVIEWRELAY_SETUP_TOKEN` is set, the first-run form
+  must carry the same value (`setupToken`), so nobody who merely reaches a fresh installation can claim it.
+  """
+  def token_required?, do: is_binary(ReviewRelay.Env.app_env("SETUP_TOKEN"))
+
+  @doc "True when no token is configured or the supplied one matches (constant time)."
+  def token_valid?(supplied) do
+    case ReviewRelay.Env.app_env("SETUP_TOKEN") do
+      nil -> true
+      expected -> ReviewRelay.Crypto.secure_compare(String.trim(expected), String.trim(to_string(supplied || "")))
+    end
+  end
+
+  @doc """
   Validates and creates the server admin. `params` (string keys as posted): `locale`, `displayName`, `email`,
   `password`, `passwordConfirm`, `pollIntervalSeconds`. Returns `{:ok, admin, locale}`,
   `{:error, :already_completed}` or `{:error, %UserError{}, locale}`.

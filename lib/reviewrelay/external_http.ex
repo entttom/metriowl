@@ -46,12 +46,33 @@ defmodule ReviewRelay.ExternalHTTP do
     {{172, 16, 0, 0}, 12},
     {{192, 0, 0, 0}, 24},
     {{192, 0, 2, 0}, 24},
+    # 6to4 relay anycast (security review finding 14)
+    {{192, 88, 99, 0}, 24},
     {{192, 168, 0, 0}, 16},
     {{198, 18, 0, 0}, 15},
     {{198, 51, 100, 0}, 24},
     {{203, 0, 113, 0}, 24},
     {{224, 0, 0, 0}, 4},
     {{240, 0, 0, 0}, 4}
+  ]
+
+  # IPv6 prefixes outside the IPv4-mapped/compatible ranges (which are checked as IPv4).
+  @v6_reserved [
+    # ::ffff:0:0/96 IPv4-translated (security review finding 14)
+    {{0, 0, 0, 0, 0xFFFF, 0, 0, 0}, 96},
+    # 100::/64 discard-only (finding 14)
+    {{0x0100, 0, 0, 0, 0, 0, 0, 0}, 64},
+    # 2001::/23 IETF protocol assignments incl. Teredo 2001::/32, benchmarking and ORCHID (finding 14)
+    {{0x2001, 0, 0, 0, 0, 0, 0, 0}, 23},
+    {{0x2001, 0x0DB8, 0, 0, 0, 0, 0, 0}, 32},
+    {{0x2002, 0, 0, 0, 0, 0, 0, 0}, 16},
+    # 3fff::/20 documentation (RFC 9637)
+    {{0x3FFF, 0, 0, 0, 0, 0, 0, 0}, 20},
+    {{0x0064, 0xFF9B, 0, 0, 0, 0, 0, 0}, 32},
+    {{0xFC00, 0, 0, 0, 0, 0, 0, 0}, 7},
+    {{0xFE80, 0, 0, 0, 0, 0, 0, 0}, 10},
+    {{0xFEC0, 0, 0, 0, 0, 0, 0, 0}, 10},
+    {{0xFF00, 0, 0, 0, 0, 0, 0, 0}, 8}
   ]
 
   @doc "True for private, loopback, link-local, multicast, documentation and other reserved addresses."
@@ -76,17 +97,15 @@ defmodule ReviewRelay.ExternalHTTP do
     cond do
       all_zero or loopback -> true
       mapped or compatible -> private_or_reserved?({w6 >>> 8, w6 &&& 255, w7 >>> 8, w7 &&& 255})
-      (w0 &&& 0xFE00) == 0xFC00 -> true
-      (w0 &&& 0xFFC0) == 0xFE80 or (w0 &&& 0xFFC0) == 0xFEC0 -> true
-      (w0 &&& 0xFF00) == 0xFF00 -> true
-      w0 == 0x2001 and w1 == 0x0DB8 -> true
-      w0 == 0x0064 and w1 == 0xFF9B -> true
-      w0 == 0x2002 -> true
-      true -> false
+      true -> Enum.any?(@v6_reserved, fn {network, bits} -> in_v6?(v6_int(words), v6_int(network), bits) end)
     end
   end
 
   defp v4_int({a, b, c, d}), do: (a <<< 24) + (b <<< 16) + (c <<< 8) + d
+
+  defp v6_int(words), do: words |> Tuple.to_list() |> Enum.reduce(0, &((&2 <<< 16) + &1))
+
+  defp in_v6?(value, network, bits), do: value >>> (128 - bits) == network >>> (128 - bits)
 
   defp in_v4?(value, network, bits) do
     mask = if bits == 0, do: 0, else: 0xFFFFFFFF <<< (32 - bits) &&& 0xFFFFFFFF

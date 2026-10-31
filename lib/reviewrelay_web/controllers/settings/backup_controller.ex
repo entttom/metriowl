@@ -15,7 +15,7 @@ defmodule ReviewRelayWeb.BackupController do
   use ReviewRelayWeb, :controller
 
   alias ReviewRelay.Actor
-  alias ReviewRelay.Settings.TenantExport
+  alias ReviewRelay.Settings.{Contracts, TenantExport}
 
   plug ReviewRelayWeb.Plugs.DemoGuard, :backup_export
 
@@ -90,8 +90,8 @@ defmodule ReviewRelayWeb.BackupController do
 
     cond do
       # Inside the window StepUp.verify/3 still re-checks the stored role (security review finding 1).
-      ReviewRelay.Settings.Contracts.step_up_active?(actor) ->
-        case ReviewRelay.Settings.Contracts.step_up_verify(actor, %{}, client_ip(conn)) do
+      Contracts.step_up_active?(actor) ->
+        case Contracts.step_up_verify(actor, %{}, client_ip(conn)) do
           :ok -> :ok
           {:error, error} -> {:error, 403, %{error: ReviewRelayWeb.I18n.error_message(error, locale(conn))}}
         end
@@ -113,7 +113,7 @@ defmodule ReviewRelayWeb.BackupController do
          }}
 
       true ->
-        case ReviewRelay.Settings.Contracts.step_up_verify(
+        case Contracts.step_up_verify(
                actor,
                %{"stepUpPassword" => password, "stepUpCode" => code},
                client_ip(conn)

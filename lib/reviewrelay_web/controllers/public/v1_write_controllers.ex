@@ -223,7 +223,13 @@ defmodule ReviewRelayWeb.API.V1.ResponsesController do
           detail: %{draftId: draft.id, versionNumber: version, error: String.slice(message, 0, 1000)}
         )
 
-        json_resp(conn, 502, %{error: "publish_failed", detail: message, draftId: draft.id, versionNumber: version})
+        # Security review finding 12: only user-safe texts reach the client; raw errors stay in the audit entry.
+        json_resp(conn, 502, %{
+          error: "publish_failed",
+          detail: public_error_message(error),
+          draftId: draft.id,
+          versionNumber: version
+        })
     end
   end
 
@@ -281,6 +287,9 @@ defmodule ReviewRelayWeb.API.V1.ResponsesController do
 
   # JavaScript truthiness, as in the Node.js route (`!input?.acknowledgeWarning`).
   defp truthy?(value), do: value not in [nil, false, 0, ""]
+
+  defp public_error_message(%ReviewRelay.UserError{} = error), do: ReviewRelay.UserError.localized(error, "en")
+  defp public_error_message(_error), do: "The response could not be published."
 
   defp error_message(%ReviewRelay.UserError{} = error), do: ReviewRelay.UserError.localized(error, "en")
   defp error_message(error) when is_binary(error), do: error

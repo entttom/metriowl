@@ -102,8 +102,17 @@ defmodule ReviewRelay.Public.MCP do
     args = if is_map(args), do: args, else: %{}
     {:ok, run(name, args, actor, API.accessible_apps(actor))}
   rescue
-    error in ToolError -> {:error, error.message}
-    error -> {:error, Exception.message(error) |> String.slice(0, 500)}
+    error in ToolError ->
+      {:error, error.message}
+
+    error in ReviewRelay.UserError ->
+      {:error, ReviewRelay.UserError.localized(error, "en")}
+
+    # Security review finding 12: unexpected errors are logged, the client only gets a generic message.
+    error ->
+      require Logger
+      Logger.error("[mcp] tool #{inspect(name)} failed: #{Exception.message(error) |> String.slice(0, 500)}")
+      {:error, "Internal error"}
   end
 
   defp run("reviews_search", args, actor, _apps) do

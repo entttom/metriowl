@@ -46,7 +46,7 @@ defmodule ReviewRelayWeb.Endpoint do
   plug ReviewRelayWeb.Plugs.MachineRateLimit
 
   plug Plug.Parsers,
-    parsers: [:urlencoded, :multipart, ReviewRelayWeb.Public.LenientJSON],
+    parsers: [:urlencoded, ReviewRelayWeb.LimitedMultipart, ReviewRelayWeb.Public.LenientJSON],
     pass: ["*/*"],
     length: 10_000_000,
     multipart: [length: 10_000_000],

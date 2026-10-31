@@ -29,6 +29,10 @@ services:
       DATABASE_URL: ecto://reviewrelay:${POSTGRES_PASSWORD:-reviewrelay}@postgres/reviewrelay
       REVIEWRELAY_BASE_URL: ${REVIEWRELAY_BASE_URL:-http://localhost:3100}
       REVIEWRELAY_TRUSTED_PROXY_HOPS: ${REVIEWRELAY_TRUSTED_PROXY_HOPS:-1}
+      # Peers allowed to set X-Forwarded-* (comma-separated CIDRs; empty = private and loopback ranges).
+      REVIEWRELAY_TRUSTED_PROXIES: ${REVIEWRELAY_TRUSTED_PROXIES:-}
+      # Optional: the first-run form at /setup then requires this token.
+      REVIEWRELAY_SETUP_TOKEN: ${REVIEWRELAY_SETUP_TOKEN:-}
       APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:-}
       SESSION_SECRET: ${SESSION_SECRET:-}
     ports:

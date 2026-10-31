@@ -159,9 +159,9 @@ defmodule ReviewRelayWeb.ReviewsLive.Tools do
               <div class="inline">
                 <span :if={item.support_email_sent_at} class="badge good">{tx("Support-Mail gesendet", "Support email sent")}</span>
                 <a
-                  :if={item.github_issue_url}
+                  :if={ReviewRelayWeb.Format.external_href(item.github_issue_url)}
                   class="button secondary"
-                  href={item.github_issue_url}
+                  href={ReviewRelayWeb.Format.external_href(item.github_issue_url)}
                   target="_blank"
                   rel="noreferrer"
                 >GitHub #{item.github_issue_number}</a>
@@ -287,7 +287,12 @@ defmodule ReviewRelayWeb.ReviewsLive.Tools do
                 </div>
                 <span class="badge">{UILabels.workflow_state_label(ticket.state, @locale)}</span>
               </div>
-              <a :if={ticket.external_url} href={ticket.external_url} target="_blank" rel="noreferrer">{tx(
+              <a
+                :if={ReviewRelayWeb.Format.external_href(ticket.external_url)}
+                href={ReviewRelayWeb.Format.external_href(ticket.external_url)}
+                target="_blank"
+                rel="noreferrer"
+              >{tx(
                 "Ticket öffnen",
                 "Open ticket"
               )}</a>

@@ -9,6 +9,10 @@ defmodule ReviewRelay.Notifications.Webhooks do
   * Delivery (`process_deliveries/2`): POST `{"event","occurredAt","data"}` with `X-ReviewRelay-Event`,
     `X-ReviewRelay-Signature: sha256=<hex HMAC-SHA256(secret, body)>` and `X-ReviewRelay-Delivery`. Non-2xx fails; after 5
     attempts the delivery is `dead`, otherwise it is retried after `min(6 h, 2^attempts min)`.
+  * Replay protection (security review finding 13, new compared to the Node.js version): every delivery also carries
+    `X-ReviewRelay-Timestamp: <unix seconds>` and `X-ReviewRelay-Timestamp-Signature: sha256=<hex HMAC-SHA256(secret,
+    "<timestamp>.<body>")>`. Receivers should verify the timestamped signature and reject timestamps older than a few
+    minutes (and remember `X-ReviewRelay-Delivery` ids); `X-ReviewRelay-Signature` stays for existing receivers.
   """
 
   import Ecto.Query, only: [from: 2]
@@ -313,6 +317,12 @@ defmodule ReviewRelay.Notifications.Webhooks do
   def signature(secret, body),
     do: "sha256=" <> (:crypto.mac(:hmac, :sha256, secret, body) |> Base.encode16(case: :lower))
 
+  @doc """
+  Replay-resistant signature (security review finding 13): HMAC-SHA256 over `"<timestamp>.<body>"`, sent as
+  `X-ReviewRelay-Timestamp-Signature` next to `X-ReviewRelay-Timestamp` (unix seconds).
+  """
+  def timestamp_signature(secret, timestamp, body), do: signature(secret, "#{timestamp}.#{body}")
+
   defp deliver(tenant_id, delivery, endpoint, acc) do
     case post(tenant_id, delivery, endpoint) do
       :ok ->
@@ -345,12 +355,15 @@ defmodule ReviewRelay.Notifications.Webhooks do
          {:ok, url} <- ReviewRelay.Crypto.decrypt_secret(tenant_id, endpoint.url_encrypted) do
       body = delivery.payload_json
       signature = signature(secret, body)
+      timestamp = Integer.to_string(System.system_time(:second))
 
       headers = [
         {"content-type", "application/json"},
         {"user-agent", "ReviewRelay-Webhooks/1"},
         {"x-reviewrelay-event", delivery.event},
         {"x-reviewrelay-signature", signature},
+        {"x-reviewrelay-timestamp", timestamp},
+        {"x-reviewrelay-timestamp-signature", timestamp_signature(secret, timestamp, body)},
         {"x-reviewrelay-delivery", delivery.id}
       ]
 

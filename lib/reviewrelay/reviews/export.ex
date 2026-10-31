@@ -29,7 +29,16 @@ defmodule ReviewRelay.Reviews.Export do
   ]
 
   def csv_cell(nil), do: ~s("")
-  def csv_cell(value), do: ~s(") <> String.replace(to_string(value), ~s("), ~s("")) <> ~s(")
+
+  def csv_cell(value) when is_number(value), do: ~s(") <> to_string(value) <> ~s(")
+
+  # Security review finding 12: review text is customer-controlled; a cell starting with = + - @ or a tab/CR would
+  # run as a formula in spreadsheet apps, so it gets a leading apostrophe (OWASP CSV injection guidance).
+  def csv_cell(value) do
+    text = to_string(value)
+    text = if Regex.match?(~r/\A[=+\-@\t\r]/, text), do: "'" <> text, else: text
+    ~s(") <> String.replace(text, ~s("), ~s("")) <> ~s(")
+  end
 
   def csv_header, do: "﻿" <> Enum.map_join(@headers, ",", &csv_cell/1) <> "\r\n"
 

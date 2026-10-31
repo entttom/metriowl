@@ -147,9 +147,9 @@ defmodule ReviewRelayWeb.IntelligenceTabs do
             <div class="ixRowSide">
               <.pill tone={issue_status_tone(issue.status)}>{issue_status_label(issue.status, @scope.locale)}</.pill>
               <a
-                :if={issue.github_issue_url}
+                :if={ReviewRelayWeb.Format.external_href(issue.github_issue_url)}
                 class="button ghost sm"
-                href={issue.github_issue_url}
+                href={ReviewRelayWeb.Format.external_href(issue.github_issue_url)}
                 target="_blank"
                 rel="noreferrer"
               >
@@ -394,9 +394,9 @@ defmodule ReviewRelayWeb.IntelligenceTabs do
         <div :if={@incident.known_issue_id || @incident.github_issue_url} class="ixChips">
           <a :if={@incident.known_issue_id} class="badge" href="#known-issues">{dgettext("intelligence", "Known issue")}</a>
           <a
-            :if={@incident.github_issue_url}
+            :if={ReviewRelayWeb.Format.external_href(@incident.github_issue_url)}
             class="badge"
-            href={@incident.github_issue_url}
+            href={ReviewRelayWeb.Format.external_href(@incident.github_issue_url)}
             target="_blank"
             rel="noreferrer"
           >
@@ -1426,7 +1426,12 @@ defmodule ReviewRelayWeb.IntelligenceTabs do
                   <span :if={e.started_at}>
                     {dgettext("intelligence", "since")} {Format.relative(e.started_at, @scope.locale)}
                   </span>
-                  <a :if={e.source_url} href={e.source_url} target="_blank" rel="noreferrer">
+                  <a
+                    :if={ReviewRelayWeb.Format.external_href(e.source_url)}
+                    href={ReviewRelayWeb.Format.external_href(e.source_url)}
+                    target="_blank"
+                    rel="noreferrer"
+                  >
                     {dgettext("intelligence", "Status page")}
                   </a>
                 </div>

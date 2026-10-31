@@ -13,12 +13,13 @@ defmodule ReviewRelayWeb.I18n do
   def error_message(%ReviewRelay.UserError{} = error, locale), do: ReviewRelay.UserError.localized(error, locale)
   def error_message(message, _locale) when is_binary(message), do: message
 
+  # Security review finding 12: internal error text (Ash, SQL, upstream bodies) is logged, never shown.
   def error_message(error, locale) do
-    tr(locale, "Die Aktion ist fehlgeschlagen.", "The action failed.") <> " " <> safe_detail(error)
+    require Logger
+
+    if is_exception(error),
+      do: Logger.warning("[web] action failed: #{Exception.message(error) |> String.slice(0, 500)}")
+
+    tr(locale, "Die Aktion ist fehlgeschlagen.", "The action failed.")
   end
-
-  defp safe_detail(%{__exception__: true} = e),
-    do: ReviewRelay.ExternalHTTP.sanitize_upstream_text(Exception.message(e), 200)
-
-  defp safe_detail(_), do: ""
 end

@@ -76,8 +76,7 @@ defmodule ReviewRelay.MixProject do
       {:hammer, "~> 7.5"},
       {:exqlite, "~> 0.43.0"},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
-      {:sobelow, "~> 0.18.1", only: [:dev, :test], runtime: false},
-      {:bypass, "~> 2.1", only: :test}
+      {:sobelow, "~> 0.18.1", only: [:dev, :test], runtime: false}
     ]
   end
 

@@ -516,7 +516,13 @@ defmodule ReviewRelayWeb.FeedbackComponents do
               </form>
             <% end %>
             <div :if={@can_edit and @meta["html_url"]} class="menuDivider"></div>
-            <a :if={@meta["html_url"]} class="menuItem" href={@meta["html_url"]} target="_blank" rel="noreferrer">
+            <a
+              :if={ReviewRelayWeb.Format.external_href(@meta["html_url"])}
+              class="menuItem"
+              href={ReviewRelayWeb.Format.external_href(@meta["html_url"])}
+              target="_blank"
+              rel="noreferrer"
+            >
               {dgettext("intelligence", "Open on GitHub")}
             </a>
           </div>
@@ -555,7 +561,12 @@ defmodule ReviewRelayWeb.FeedbackComponents do
               <div class="ixRowMeta">
                 <strong style="color: var(--text)">{c["author"] || dgettext("intelligence", "GitHub user")}</strong>
                 <span :if={c["created_at"]}>{Format.date_time(c["created_at"], @locale)}</span>
-                <a :if={c["html_url"]} href={c["html_url"]} target="_blank" rel="noreferrer">
+                <a
+                  :if={ReviewRelayWeb.Format.external_href(c["html_url"])}
+                  href={ReviewRelayWeb.Format.external_href(c["html_url"])}
+                  target="_blank"
+                  rel="noreferrer"
+                >
                   {dgettext("intelligence", "Open on GitHub")}
                 </a>
               </div>
@@ -836,7 +847,12 @@ defmodule ReviewRelayWeb.FeedbackComponents do
           <span>{dgettext("intelligence", "updated")} {Format.relative(@x.updated_at, @locale)}</span>
           <span :if={@x.milestone}>{dgettext("intelligence", "Milestone")} {@x.milestone}</span>
           <span :if={@x.target_version}>{dgettext("intelligence", "Target")} {@x.target_version}</span>
-          <a :if={@x.project_url} href={@x.project_url} target="_blank" rel="noreferrer">
+          <a
+            :if={ReviewRelayWeb.Format.external_href(@x.project_url)}
+            href={ReviewRelayWeb.Format.external_href(@x.project_url)}
+            target="_blank"
+            rel="noreferrer"
+          >
             {dgettext("intelligence", "Project")}
           </a>
         </div>
@@ -869,7 +885,13 @@ defmodule ReviewRelayWeb.FeedbackComponents do
         <.status_pill :if={@roadmap_set} tone={@roadmap_tone} dot={false}>
           {dgettext("intelligence", "Roadmap")}: {roadmap_label(@x.roadmap_status, @locale)}
         </.status_pill>
-        <a :if={@x.github_issue_url} class="button ghost sm" href={@x.github_issue_url} target="_blank" rel="noreferrer">
+        <a
+          :if={ReviewRelayWeb.Format.external_href(@x.github_issue_url)}
+          class="button ghost sm"
+          href={ReviewRelayWeb.Format.external_href(@x.github_issue_url)}
+          target="_blank"
+          rel="noreferrer"
+        >
           GitHub #{@x.github_issue_number}
         </a>
         <details :if={@is_admin} class="menu fbMenu">

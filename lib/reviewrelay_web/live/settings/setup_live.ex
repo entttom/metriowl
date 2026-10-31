@@ -14,7 +14,8 @@ defmodule ReviewRelayWeb.SetupLive do
       {:ok,
        assign(socket,
          page_title: dgettext("settings", "Set up server"),
-         poll_interval: ReviewRelay.RuntimeConfig.poll_interval_seconds()
+         poll_interval: ReviewRelay.RuntimeConfig.poll_interval_seconds(),
+         token_required: Setup.token_required?()
        )}
     else
       {:ok, redirect(socket, to: "/server/login")}
@@ -42,6 +43,13 @@ defmodule ReviewRelayWeb.SetupLive do
         </div>
 
         <.form for={%{}} action="/setup" method="post" class="stack setupForm" id="setup-form">
+          <label :if={@token_required}>
+            {dgettext("settings", "Setup token")}
+            <input name="setupToken" type="password" autocomplete="off" maxlength="512" required />
+            <small class="fieldHint">
+              {dgettext("settings", "The value of REVIEWRELAY_SETUP_TOKEN from the server configuration.")}
+            </small>
+          </label>
           <section class="formSection">
             <div class="formSectionHeader">
               <span class="stepNumber">1</span>

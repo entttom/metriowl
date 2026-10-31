@@ -226,7 +226,18 @@ defmodule ReviewRelay.Auth.TOTP do
     end
   end
 
-  defp consume_recovery_code(account, record, supplied) do
+  # Security review finding 13: check and removal run under a per-account lock on a freshly loaded row, so two
+  # parallel requests cannot both spend the same recovery code.
+  defp consume_recovery_code(account, _record, supplied) do
+    ReviewRelay.KeyLock.with_lock("mfa-recovery:" <> account_key(account), fn ->
+      case load(account) do
+        %{totp_enabled: true} = record -> consume_locked(account, record, supplied)
+        _ -> false
+      end
+    end) == true
+  end
+
+  defp consume_locked(account, record, supplied) do
     with json when is_binary(json) <- record.recovery_codes_json,
          {:ok, hashes} when is_list(hashes) <- Jason.decode(json),
          hash = hash_recovery_code(supplied),

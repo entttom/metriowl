@@ -150,7 +150,12 @@ defmodule ReviewRelayWeb.ReviewsLive.Operations do
                 </div>
                 <span class="badge">{UILabels.workflow_state_label(row.state, @locale)}</span>
               </div>
-              <a :if={row.external_url} href={row.external_url} target="_blank" rel="noreferrer">{tx(
+              <a
+                :if={ReviewRelayWeb.Format.external_href(row.external_url)}
+                href={ReviewRelayWeb.Format.external_href(row.external_url)}
+                target="_blank"
+                rel="noreferrer"
+              >{tx(
                 "Im Zielsystem öffnen",
                 "Open in target system"
               )}</a>
@@ -182,7 +187,11 @@ defmodule ReviewRelayWeb.ReviewsLive.Operations do
                                                                                              do:
                                                                                                " · #{row.telemetry_signal.affected_users} #{tx("betroffene Nutzer", "affected users")}"}</small>
               <%= if row.telemetry_signal.raw_url do %>
-                <br /><a href={row.telemetry_signal.raw_url} target="_blank" rel="noreferrer">{tx(
+                <br /><a
+                  href={ReviewRelayWeb.Format.external_href(row.telemetry_signal.raw_url)}
+                  target="_blank"
+                  rel="noreferrer"
+                >{tx(
                   "Telemetrie öffnen",
                   "Open telemetry"
                 )}</a>
@@ -209,7 +218,12 @@ defmodule ReviewRelayWeb.ReviewsLive.Operations do
                 <span class="badge warn">{UILabels.workflow_state_label(row.state, @locale)}</span>
               </div>
               <p :if={row.detail}>{row.detail}</p>
-              <a :if={row.source_url} href={row.source_url} target="_blank" rel="noreferrer">{tx(
+              <a
+                :if={ReviewRelayWeb.Format.external_href(row.source_url)}
+                href={ReviewRelayWeb.Format.external_href(row.source_url)}
+                target="_blank"
+                rel="noreferrer"
+              >{tx(
                 "Statusquelle öffnen",
                 "Open status source"
               )}</a>

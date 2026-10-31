@@ -11,6 +11,22 @@ defmodule ReviewRelayWeb.Format do
 
   def dash, do: @dash
 
+  @doc """
+  An external URL for an `href` (issue, ticket, project or source links from third-party data), or nil unless it is
+  an absolute http(s) URL with a host (security review finding 12: no `javascript:` or `data:` links).
+  """
+  def external_href(value) when is_binary(value) do
+    case URI.parse(String.trim(value)) do
+      %URI{scheme: scheme, host: host} when scheme in ["http", "https"] and is_binary(host) and host != "" ->
+        String.trim(value)
+
+      _ ->
+        nil
+    end
+  end
+
+  def external_href(_value), do: nil
+
   @doc "Parses DateTime, NaiveDateTime, Date, ISO strings and unix milliseconds."
   def to_datetime(nil), do: nil
   def to_datetime(""), do: nil

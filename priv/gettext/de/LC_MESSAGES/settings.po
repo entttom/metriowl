@@ -1471,3 +1471,9 @@ msgstr[1] "alle %{count} Minuten"
 
 msgid "Server changes are confirmed for every action."
 msgstr "Änderungen am Server werden bei jeder Aktion bestätigt."
+
+msgid "Setup token"
+msgstr "Einrichtungs-Token"
+
+msgid "The value of REVIEWRELAY_SETUP_TOKEN from the server configuration."
+msgstr "Der Wert von REVIEWRELAY_SETUP_TOKEN aus der Serverkonfiguration."
