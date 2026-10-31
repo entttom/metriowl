@@ -19,6 +19,24 @@ defmodule ReviewRelay.Settings.ExternalBackupSetting do
     end
   end
 
+  field_policies do
+    # Security review finding 10: secret columns only for the system actor and tenant admins.
+    field_policy [
+      :username_encrypted,
+      :password_encrypted,
+      :access_key_encrypted,
+      :secret_key_encrypted,
+      :backup_passphrase_encrypted
+    ] do
+      authorize_if ReviewRelay.Policies.Checks.SystemActor
+      authorize_if ReviewRelay.Policies.Checks.TenantAdmin
+    end
+
+    field_policy :* do
+      authorize_if always()
+    end
+  end
+
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
   end

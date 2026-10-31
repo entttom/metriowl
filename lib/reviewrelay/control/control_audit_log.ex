@@ -30,8 +30,14 @@ defmodule ReviewRelay.Control.ControlAuditLog do
       authorize_if always()
     end
 
-    policy always() do
+    policy action_type(:read) do
       authorize_if ReviewRelay.Policies.Checks.ServerAdmin
+    end
+
+    # Security review finding 10: the control audit log is append-only through `ReviewRelay.ControlAudit.log/2`
+    # (system actor); server administrators can read it but never write, change or delete entries.
+    policy action_type([:create, :update, :destroy]) do
+      forbid_if always()
     end
   end
 

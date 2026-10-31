@@ -31,7 +31,8 @@ defmodule ReviewRelay.Accounts.AuditLog do
     end
 
     policy action_type(:read) do
-      authorize_if ReviewRelay.Policies.Checks.TenantMember
+      # Security review finding 10: the audit log is admin-only.
+      authorize_if ReviewRelay.Policies.Checks.TenantAdmin
     end
 
     policy action_type([:create, :update, :destroy]) do

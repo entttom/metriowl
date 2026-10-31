@@ -24,6 +24,17 @@ defmodule ReviewRelay.Accounts.User do
     identity_index_names users_username_unique: "users_username_unique"
   end
 
+  field_policies do
+    # Security review finding 10: secret columns only for the system actor.
+    field_policy [:password_hash, :totp_secret_encrypted, :recovery_codes_json] do
+      authorize_if ReviewRelay.Policies.Checks.SystemActor
+    end
+
+    field_policy :* do
+      authorize_if always()
+    end
+  end
+
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
 

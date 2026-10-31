@@ -23,9 +23,17 @@ defmodule ReviewRelay.Intelligence.Util do
     if trimmed == "", do: nil, else: trimmed
   end
 
-  @doc "Ash options: the user actor for web calls, the system actor for background work."
+  @doc """
+  Ash options: the user actor for web calls, the system actor for background work (`nil`, a system actor or an
+  audit label string such as `"telegram:<id>"`, which internal callers pass for system work).
+  Any other actor (e.g. a server administrator) is refused instead of silently running as the system actor
+  (security review finding 10).
+  """
   def ash_opts(_tenant_id, %Actor{kind: kind} = actor) when kind in [:user, :api_token], do: Tenancy.opts(actor)
-  def ash_opts(tenant_id, _actor), do: Tenancy.system_opts(tenant_id)
+  def ash_opts(tenant_id, nil), do: Tenancy.system_opts(tenant_id)
+  def ash_opts(tenant_id, %Actor{kind: :system}), do: Tenancy.system_opts(tenant_id)
+  def ash_opts(tenant_id, label) when is_binary(label), do: Tenancy.system_opts(tenant_id)
+  def ash_opts(_tenant_id, _actor), do: raise(ArgumentError, "UNSUPPORTED_ACTOR")
 
   @doc "System options for a tenant."
   def system(tenant_id, extra \\ []), do: Tenancy.system_opts(tenant_id, extra)

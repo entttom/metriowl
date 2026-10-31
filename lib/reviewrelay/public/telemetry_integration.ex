@@ -25,6 +25,18 @@ defmodule ReviewRelay.Public.TelemetryIntegration do
     end
   end
 
+  field_policies do
+    # Security review finding 10: secret columns only for the system actor and tenant admins.
+    field_policy [:auth_encrypted, :ingest_secret_hash] do
+      authorize_if ReviewRelay.Policies.Checks.SystemActor
+      authorize_if ReviewRelay.Policies.Checks.TenantAdmin
+    end
+
+    field_policy :* do
+      authorize_if always()
+    end
+  end
+
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
   end

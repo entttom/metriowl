@@ -49,6 +49,11 @@ defmodule ReviewRelay.Intelligence.ProductDecision do
     policy action_type([:update, :destroy]) do
       authorize_if ReviewRelay.Policies.Checks.TenantAdmin
     end
+
+    # Security review finding 10: rows created by a user are attributed to that user only.
+    policy action_type(:create) do
+      authorize_if {ReviewRelay.Policies.Checks.OwnRowOnCreate, attribute: :user_id}
+    end
   end
 
   multitenancy do

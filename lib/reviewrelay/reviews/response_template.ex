@@ -38,6 +38,11 @@ defmodule ReviewRelay.Reviews.ResponseTemplate do
       authorize_if ReviewRelay.Policies.Checks.TenantMember
     end
 
+    # Security review finding 10: users with restricted app access only see rows of their apps (or global rows).
+    policy action_type(:read) do
+      authorize_if {ReviewRelay.Policies.Checks.AccessibleApp, attribute: :app_id, allow_nil: true}
+    end
+
     policy action_type([:create, :update, :destroy]) do
       authorize_if ReviewRelay.Policies.Checks.TenantAdmin
     end

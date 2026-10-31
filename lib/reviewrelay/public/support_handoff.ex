@@ -29,6 +29,18 @@ defmodule ReviewRelay.Public.SupportHandoff do
                          support_handoffs_public_token_hash_unique: "support_handoffs_public_token_hash_unique"
   end
 
+  field_policies do
+    # Security review finding 10: secret columns only for the system actor and tenant admins.
+    field_policy [:public_token_hash] do
+      authorize_if ReviewRelay.Policies.Checks.SystemActor
+      authorize_if ReviewRelay.Policies.Checks.TenantAdmin
+    end
+
+    field_policy :* do
+      authorize_if always()
+    end
+  end
+
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
   end
@@ -52,6 +64,11 @@ defmodule ReviewRelay.Public.SupportHandoff do
     # State changes (submitted/expired) come from the public submission and lazy expiry (system actor).
     policy action_type([:update, :destroy]) do
       forbid_if always()
+    end
+
+    # Security review finding 10: rows created by a user are attributed to that user only.
+    policy action_type(:create) do
+      authorize_if {ReviewRelay.Policies.Checks.OwnRowOnCreate, attribute: :created_by_user_id}
     end
   end
 

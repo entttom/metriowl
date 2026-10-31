@@ -36,6 +36,11 @@ defmodule ReviewRelay.Reviews.SavedReviewView do
       forbid_unless ReviewRelay.Policies.Checks.TenantMember
       authorize_if expr(user_id == ^actor(:user_id))
     end
+
+    # Security review finding 10: rows created by a user are attributed to that user only.
+    policy action_type(:create) do
+      authorize_if {ReviewRelay.Policies.Checks.OwnRowOnCreate, attribute: :user_id}
+    end
   end
 
   multitenancy do

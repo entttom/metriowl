@@ -21,6 +21,18 @@ defmodule ReviewRelay.Settings.ServiceStatusIntegration do
     end
   end
 
+  field_policies do
+    # Security review finding 10: secret columns only for the system actor and tenant admins.
+    field_policy [:auth_encrypted] do
+      authorize_if ReviewRelay.Policies.Checks.SystemActor
+      authorize_if ReviewRelay.Policies.Checks.TenantAdmin
+    end
+
+    field_policy :* do
+      authorize_if always()
+    end
+  end
+
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
   end
@@ -33,6 +45,11 @@ defmodule ReviewRelay.Settings.ServiceStatusIntegration do
 
     policy action_type(:read) do
       authorize_if ReviewRelay.Policies.Checks.TenantMember
+    end
+
+    # Security review finding 10: users with restricted app access only see rows of their apps (or global rows).
+    policy action_type(:read) do
+      authorize_if {ReviewRelay.Policies.Checks.AccessibleApp, attribute: :app_id, allow_nil: true}
     end
 
     policy action_type([:create, :update, :destroy]) do
