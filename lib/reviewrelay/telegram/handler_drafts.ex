@@ -302,23 +302,8 @@ defmodule ReviewRelay.Telegram.HandlerDrafts do
       ])
       |> Handler.ok!(:appstore)
 
-    state = result[:state] || "PENDING_PUBLISH"
-    Data.update!(ctx.tenant_id, Data.reload(ctx.tenant_id, draft), %{status: "submitted"})
-
-    case Data.review(ctx.tenant_id, draft.review_id) do
-      nil ->
-        :ok
-
-      review ->
-        Data.update!(ctx.tenant_id, review, %{
-          status: if(state == "PUBLISHED", do: "published", else: "pending_publish"),
-          snoozed_until: nil,
-          published_response_id: result[:response_id],
-          published_response_body: draft.body,
-          published_response_state: state,
-          error: nil
-        })
-    end
+    # Publishing already wrote the draft/review updates and the `review.submitted` audit event (TS shape).
+    state = result[:store_state] || "PENDING_PUBLISH"
 
     edit!(
       ctx,
@@ -334,13 +319,6 @@ defmodule ReviewRelay.Telegram.HandlerDrafts do
         do: t(de, "Veröffentlicht", "Published"),
         else: t(de, "An Apple gesendet", "Sent to Apple")
       )
-    )
-
-    ReviewRelay.Audit.log(ctx.tenant_id, "review.submitted",
-      entity_type: "review",
-      entity_id: draft.review_id,
-      actor: actor,
-      detail: %{appleResponseId: result[:response_id], appleState: state}
     )
   end
 

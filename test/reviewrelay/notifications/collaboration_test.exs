@@ -14,8 +14,11 @@ defmodule ReviewRelay.Notifications.CollaborationTest do
 
   defmodule OkPublishing do
     @moduledoc false
-    def publish_draft(_tenant_id, _actor, _review_id, _draft_id, _opts),
-      do: {:ok, %{state: "PUBLISHED", response_id: "resp-1"}}
+    # Result shape of `ReviewRelay.Reviews.Publishing.publish_draft/5`; writes nothing.
+    def publish_draft(_tenant_id, _actor, _review_id, _draft_id, opts) do
+      send(self(), {:ok_publishing, opts})
+      {:ok, %{state: "published", store_state: "PUBLISHED", response_id: "resp-1"}}
+    end
   end
 
   defmodule FreshDrafts do
@@ -100,14 +103,47 @@ defmodule ReviewRelay.Notifications.CollaborationTest do
     token = Collaboration.issue_token(tenant.id, channel.id, review.id, "approve")
 
     assert {:ok, _} = Collaboration.perform_token_action(tenant.id, token, "approve", admin)
+    assert_received {:ok_publishing, opts}
+    assert opts[:source] == "collaboration" and opts[:user_id] == admin.id
+    assert used?(tenant, token, "approve")
+    assert Ash.get!(ReviewDraft, draft.id, ReviewRelay.Tenancy.system_opts(tenant.id))
+  end
+
+  test "approve through the real Publishing path (mocked App Store): one update and one audit event", ctx do
+    %{tenant: tenant, channel: channel, admin: admin} = ctx
+    ReviewRelay.ReviewsFakes.install()
+    Ext.put_override(ReviewRelay.Reviews.Collaboration, FreshDrafts)
+    ReviewRelay.ReviewsFixtures.stub_apple_publish("PUBLISHED")
+    app = ReviewRelay.ReviewsFixtures.apple_app_fixture(tenant)
+
+    channel
+    |> Ash.Changeset.for_update(:update, %{app_id: app.id})
+    |> Ash.update!(ReviewRelay.Tenancy.system_opts(tenant.id))
+
+    review = review_fixture(tenant, app, %{rating: 1, status: "awaiting_approval", snoozed_until: DateTime.utc_now()})
+    draft = create!(tenant, ReviewDraft, %{review_id: review.id, body: "Danke!", status: "awaiting_approval"})
+    token = Collaboration.issue_token(tenant.id, channel.id, review.id, "approve")
+
+    assert {:ok, _} = Collaboration.perform_token_action(tenant.id, token, "approve", admin)
+    assert_received {:apple_publish, _}
     reloaded = Ash.get!(Review, review.id, ReviewRelay.Tenancy.system_opts(tenant.id))
     assert reloaded.status == "published"
-    assert reloaded.published_response_id == "resp-1"
+    assert reloaded.published_response_state == "PUBLISHED"
+    assert reloaded.published_response_id == "apple-resp-1"
+    assert reloaded.snoozed_until == nil
 
     assert %{status: "submitted", approved_by_user_id: approver} =
              Ash.get!(ReviewDraft, draft.id, ReviewRelay.Tenancy.system_opts(tenant.id))
 
     assert approver == admin.id
+
+    assert [audit] =
+             ReviewRelay.Accounts.AuditLog
+             |> Ash.Query.filter(event == "review.collaboration_published")
+             |> Ash.read!(ReviewRelay.Tenancy.system_opts(tenant.id))
+
+    assert audit.user_id == admin.id
+    assert Jason.decode!(audit.detail)["storeState"] == "PUBLISHED"
   end
 
   test "sendReviewToCollaboration posts a Teams card with action links and stores hashed tokens", ctx do

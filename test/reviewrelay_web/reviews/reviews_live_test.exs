@@ -119,8 +119,37 @@ defmodule ReviewRelayWeb.ReviewsLiveTest do
       {:ok, gate_view, html} = live(conn, path)
       assert html =~ "public_personal_email" or html =~ "E-Mail-Adresse"
       assert html =~ "Ausnahmefreigabe"
-      gate_view |> form("#override-form", %{overrideReason: "kurz"}) |> render_submit()
-      assert render(gate_view) =~ "mindestens 8 Zeichen"
+      # An error returns to the review (TS actionFeedback target), so a retry uses the current edit version.
+      {:ok, _review_view, html} =
+        gate_view |> form("#override-form", %{overrideReason: "kurz"}) |> render_submit() |> follow_redirect(conn)
+
+      assert html =~ "mindestens 8 Zeichen"
+    end
+
+    test "quality gate page: a stale edit version (409) returns to the review instead of keeping the stale form", %{
+      conn: conn,
+      tenant: tenant,
+      app: app
+    } do
+      review = review_fixture(tenant, app)
+      draft = draft_fixture(tenant, review, %{body: "Mail an privat@example.org"})
+      {:ok, view, _html} = live(conn, ~p"/reviews/#{review.id}")
+      view |> element("#draft-#{draft.id} form") |> render_submit()
+      {path, _flash} = assert_redirect(view)
+      {:ok, gate_view, _html} = live(conn, path)
+      review = ReviewRelay.ReviewsFixtures.reload(tenant, review)
+
+      {:ok, _} =
+        ReviewRelay.Reviews.Records.claim_version(tenant.id, review.id, review.edit_version, %{})
+
+      {:ok, view, html} =
+        gate_view
+        |> form("#override-form", %{overrideReason: "Adresse ist öffentlich"})
+        |> render_submit()
+        |> follow_redirect(conn, "/reviews/#{review.id}")
+
+      assert html =~ "inzwischen geändert"
+      assert render(view) =~ "Version"
     end
 
     test "AI drafts are created asynchronously", %{conn: conn, tenant: tenant, app: app} do

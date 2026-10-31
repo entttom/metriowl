@@ -29,9 +29,16 @@ defmodule ReviewRelay.Reviews.Publishing do
   @doc """
   Publishes `draft_id` of `review_id`. `actor` is the acting `%ReviewRelay.Actor{}` (nil for Telegram/Slack where
   `opts[:actor_label]` names the actor). Options: `:skip_quality_gate`, `:acknowledge_warning`, `:override_reason`
-  (admin override of a blocking gate), `:source` ("web" | "telegram" | "api" | "collaboration"), `:edit_version`.
-  Returns `{:ok, %{state: String.t(), response_id: String.t() | nil}}` (state "published", "pending_publish" or
-  "awaiting_approval") or `{:error, %ReviewRelay.UserError{} | :quality_gate_warning | :quality_gate_block}`.
+  (admin override of a blocking gate), `:source` ("web" | "telegram" | "api" | "collaboration"), `:edit_version`,
+  `:user_id` (audit user and draft approver for Slack/Teams, whose `actor` is nil), `:quality_gate_id` (API audit).
+
+  Returns `{:ok, %{state: review_status, store_state: store_state | nil, response_id: id | nil, approval: map}}`:
+  `state` is the review status ("published", "pending_publish" or "awaiting_approval"), `store_state` the store's
+  response state ("PUBLISHED", "PENDING_PUBLISH"; nil while awaiting approval), `approval` the approval decision in
+  the TS shape (see `approval_json/1`). The draft and review updates and the audit event of the source
+  (`review.web_published`, `review.api_published`, `review.submitted`, `review.collaboration_published`) are already
+  written; callers must not repeat them. Errors: `{:error, %ReviewRelay.UserError{} | :quality_gate_warning |
+  :quality_gate_block}`.
   """
   def publish_draft(tenant_id, actor, review_id, draft_id, opts \\ []) do
     case publish(tenant_id, actor, review_id, draft_id, opts) do
@@ -195,6 +202,24 @@ defmodule ReviewRelay.Reviews.Publishing do
     end
   end
 
+  @doc """
+  The approval decision of `ReviewRelay.Notifications.ApprovalPolicies.decide/4` (`required`, `policy_id`, `reason` =
+  name of the matching policy) in the shape of the TS `approvalDecision` (`requireAdmin`, `policyId`, `policyName`,
+  `source` "policy" | "app_default") for audit details and API responses.
+  """
+  def approval_json(decision) when is_map(decision) do
+    policy_id = decision[:policy_id]
+
+    %{
+      requireAdmin: decision[:required] == true,
+      policyId: policy_id,
+      policyName: if(policy_id, do: decision[:policy_name] || decision[:reason]),
+      source: if(policy_id, do: "policy", else: "app_default")
+    }
+  end
+
+  def approval_json(_decision), do: approval_json(%{})
+
   defp maybe_override(tenant_id, actor, %{status: "block"} = gate, false, reason, actor_label) when is_binary(reason) do
     case QualityGate.override(tenant_id, gate.id, actor && actor.user_id, reason, actor_label) do
       :ok -> :ok
@@ -240,8 +265,8 @@ defmodule ReviewRelay.Reviews.Publishing do
       detail: %{
         draftId: draft.id,
         versionNumber: draft.version_number,
-        qualityGate: gate && gate.status,
-        approval: approval
+        qualityGate: (gate && gate.status) || "pass",
+        approval: approval_json(approval)
       }
     )
 
@@ -261,7 +286,14 @@ defmodule ReviewRelay.Reviews.Publishing do
       {"Antwort Version #{draft.version_number} wurde zur Admin-Freigabe eingereicht.",
        "Response version #{draft.version_number} was submitted for admin approval."},
       detail: detail,
-      data: %{state: "awaiting_approval", response_id: nil, draft_id: draft.id, review_id: review.id}
+      data: %{
+        state: "awaiting_approval",
+        store_state: nil,
+        response_id: nil,
+        draft_id: draft.id,
+        review_id: review.id,
+        approval: approval_json(approval)
+      }
     )
   end
 
@@ -273,44 +305,47 @@ defmodule ReviewRelay.Reviews.Publishing do
         now = Records.now()
         state = get_in(response, ["attributes", "state"]) || "PENDING_PUBLISH"
         status = if state == "PUBLISHED", do: "published", else: "pending_publish"
-        admin? = actor != nil and actor.role == "admin"
+        approver = approver(actor, opts)
 
         Records.update!(tenant_id, draft, %{
           status: "submitted",
-          approved_by_user_id: if(admin?, do: actor.user_id, else: draft.approved_by_user_id),
-          approved_at: if(admin?, do: now, else: draft.approved_at)
+          approved_by_user_id: approver || draft.approved_by_user_id,
+          approved_at: if(approver, do: now, else: draft.approved_at)
         })
 
         current = Records.get_review(tenant_id, review.id)
 
-        Records.update_review!(tenant_id, current, %{
+        review_changes = %{
           status: status,
           published_response_id: response["id"],
           published_response_body: draft.body,
           published_response_state: state,
           error: nil,
           edit_version: max(current.edit_version, expected + 1)
-        })
+        }
+
+        # Telegram and Slack/Teams also clear a snooze (TS review-service.ts, collaboration.ts).
+        review_changes =
+          if source in ["telegram", "collaboration"],
+            do: Map.put(review_changes, :snoozed_until, nil),
+            else: review_changes
+
+        Records.update_review!(tenant_id, current, review_changes)
 
         gate_status = (gate && gate.status) || "skipped"
+        approval_map = approval_json(approval)
 
-        ReviewRelay.Audit.log(tenant_id, Map.get(@events, source, "review.web_published"),
-          entity_type: "review",
-          entity_id: review.id,
-          user_id: actor && actor.user_id,
-          actor: actor_label,
-          detail: %{
-            draftId: draft.id,
-            versionNumber: draft.version_number,
-            responseId: response["id"],
-            storeState: state,
-            source: review.source,
-            approval: approval,
-            qualityGate: gate_status,
-            qualityGateWarningAcknowledged: gate_status == "warning" and opts[:acknowledge_warning] == true,
-            qualityGateOverridden: gate_status == "block" and opts[:override_reason] not in [nil, ""]
-          }
-        )
+        audit_publish(tenant_id, source, %{
+          review: review,
+          draft: draft,
+          actor: actor,
+          actor_label: actor_label,
+          opts: opts,
+          response_id: response["id"],
+          state: state,
+          approval: approval_map,
+          gate_status: gate_status
+        })
 
         store = if review.source == "google_play", do: "Google Play", else: "Apple"
         rule_de = if approval[:reason], do: " · Freigaberegel: #{approval[:reason]}", else: ""
@@ -334,7 +369,8 @@ defmodule ReviewRelay.Reviews.Publishing do
             response_id: response["id"],
             store_state: state,
             draft_id: draft.id,
-            review_id: review.id
+            review_id: review.id,
+            approval: approval_map
           }
         )
 
@@ -344,6 +380,81 @@ defmodule ReviewRelay.Reviews.Publishing do
           status: 502
         )
     end
+  end
+
+  # Web: admins approve with the publish (TS web route); API and Slack/Teams record the acting user; Telegram never.
+  defp approver(actor, opts) do
+    cond do
+      opts[:source] == "telegram" -> nil
+      opts[:user_id] -> opts[:user_id]
+      opts[:source] == "api" and actor != nil -> actor.user_id
+      actor != nil and actor.role == "admin" -> actor.user_id
+      true -> nil
+    end
+  end
+
+  # One audit event per publish, with the detail shape of the TS route of each source.
+  defp audit_publish(tenant_id, "telegram", p) do
+    ReviewRelay.Audit.log(tenant_id, "review.submitted",
+      entity_type: "review",
+      entity_id: p.review.id,
+      actor: p.actor_label,
+      detail: %{appleResponseId: p.response_id, appleState: p.state}
+    )
+  end
+
+  defp audit_publish(tenant_id, "collaboration", p) do
+    ReviewRelay.Audit.log(tenant_id, "review.collaboration_published",
+      entity_type: "review",
+      entity_id: p.review.id,
+      user_id: p.opts[:user_id],
+      actor: p.actor_label,
+      detail: %{
+        draftId: p.draft.id,
+        versionNumber: p.draft.version_number,
+        responseId: p.response_id,
+        storeState: p.state
+      }
+    )
+  end
+
+  defp audit_publish(tenant_id, "api", p) do
+    ReviewRelay.Audit.log(tenant_id, "review.api_published",
+      entity_type: "review",
+      entity_id: p.review.id,
+      user_id: p.actor && p.actor.user_id,
+      actor: p.actor_label,
+      detail: %{
+        draftId: p.draft.id,
+        versionNumber: p.draft.version_number,
+        responseId: p.response_id,
+        state: p.state,
+        approval: p.approval,
+        qualityGateId: p.opts[:quality_gate_id]
+      }
+    )
+  end
+
+  defp audit_publish(tenant_id, source, p) do
+    gate_status = p.gate_status
+
+    ReviewRelay.Audit.log(tenant_id, Map.get(@events, source, "review.web_published"),
+      entity_type: "review",
+      entity_id: p.review.id,
+      user_id: (p.actor && p.actor.user_id) || p.opts[:user_id],
+      actor: p.actor_label,
+      detail: %{
+        draftId: p.draft.id,
+        versionNumber: p.draft.version_number,
+        responseId: p.response_id,
+        storeState: p.state,
+        source: p.review.source,
+        approval: p.approval,
+        qualityGate: gate_status,
+        qualityGateWarningAcknowledged: gate_status == "warning" and p.opts[:acknowledge_warning] == true,
+        qualityGateOverridden: gate_status == "block" and p.opts[:override_reason] not in [nil, ""]
+      }
+    )
   end
 
   @doc """

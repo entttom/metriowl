@@ -76,8 +76,10 @@ defmodule ReviewRelayWeb.ReviewsLive.QualityGate do
       {:ok, _} = ok ->
         {:noreply, socket |> feedback(ok) |> push_navigate(to: "/reviews/#{review.id}")}
 
+      # Like the TS route (actionFeedback to `/reviews/:id`): back to the review, so a retry starts from the current
+      # edit version instead of the stale one of this page.
       error ->
-        {:noreply, feedback(socket, error)}
+        {:noreply, socket |> feedback(error) |> push_navigate(to: "/reviews/#{review.id}")}
     end
   end
 

@@ -23,10 +23,12 @@ defmodule ReviewRelayWeb.Public.V1APITest do
     def run(_tenant_id, _review, _draft, _opts), do: {:ok, %{id: nil, status: "block", issues: [%{code: "claim"}]}}
   end
 
+  # Same result shape as `ReviewRelay.Reviews.Publishing.publish_draft/5` (`state` = review status,
+  # `store_state` = store response state); it writes nothing, so it only checks the controller's response mapping.
   defmodule PublishOK do
     def publish_draft(_tenant_id, _actor, _review_id, _draft_id, opts) do
       send(self(), {:published, opts})
-      {:ok, %{state: "PUBLISHED", response_id: "resp-1"}}
+      {:ok, %{state: "published", store_state: "PUBLISHED", response_id: "resp-1"}}
     end
   end
 
@@ -348,7 +350,8 @@ defmodule ReviewRelayWeb.Public.V1APITest do
                |> Ash.read!(ReviewRelay.Tenancy.system_opts(tenant.id))
     end
 
-    test "publishes: 201 with draft, approval and audit", %{tenant: tenant, admin_token: token, reviews: [review | _]} do
+    test "publish contract result: 201 maps store_state (not the review status) and the approval decision",
+         %{tenant: tenant, admin_token: token, reviews: [review | _]} do
       put_contracts(%{publishing: PublishOK, quality_gate: GatePass})
 
       conn =
@@ -359,7 +362,7 @@ defmodule ReviewRelayWeb.Public.V1APITest do
 
       assert %{
                "reviewId" => _,
-               "draftId" => draft_id,
+               "draftId" => _,
                "versionNumber" => 1,
                "responseId" => "resp-1",
                "state" => "PUBLISHED"
@@ -376,18 +379,60 @@ defmodule ReviewRelayWeb.Public.V1APITest do
 
       assert_received {:published, opts}
       assert opts[:skip_quality_gate] == true
+      assert opts[:source] == "api"
+    end
+
+    test "publishes through the real Publishing path (mocked App Store): store state, policy name, one audit",
+         %{tenant: tenant, admin_token: token, admin: admin} do
+      put_contracts(%{quality_gate: GatePass})
+      ReviewRelay.ReviewsFixtures.stub_apple_publish("PENDING_PUBLISH")
+      app = ReviewRelay.ReviewsFixtures.apple_app_fixture(tenant)
+      review = review_fixture(tenant, app, rating: 2, status: "new")
+
+      policy =
+        create!(tenant, ReviewRelay.Notifications.ApprovalPolicy, %{
+          name: "Low ratings",
+          max_rating: 3,
+          require_admin: false,
+          priority_order: 1
+        })
+
+      conn =
+        build_conn()
+        |> post_json(tenant, token, "/api/v1/reviews/#{review.id}/responses", %{body: "Thanks for the feedback"})
+
+      assert %{"data" => data} = json_response(conn, 201)
+      assert %{"draftId" => draft_id, "responseId" => "apple-resp-1", "state" => "PENDING_PUBLISH"} = data
+
+      assert data["approval"] == %{
+               "requireAdmin" => false,
+               "policyId" => policy.id,
+               "policyName" => "Low ratings",
+               "source" => "policy"
+             }
+
+      assert_received {:apple_publish, %{"data" => %{"attributes" => %{"responseBody" => "Thanks for the feedback"}}}}
 
       opts = ReviewRelay.Tenancy.system_opts(tenant.id)
       draft = Ash.get!(ReviewDraft, draft_id, opts)
       assert draft.source == "api"
       assert draft.human_instruction == "public-api"
       assert draft.status == "submitted"
+      assert draft.approved_by_user_id == admin.id
 
       updated = Ash.get!(ReviewRelay.Reviews.Review, review.id, opts)
-      assert updated.status == "published"
+      assert updated.status == "pending_publish"
+      assert updated.published_response_state == "PENDING_PUBLISH"
+      assert updated.published_response_id == "apple-resp-1"
       assert updated.published_response_body == "Thanks for the feedback"
 
-      assert AuditLog |> Ash.Query.filter(event == "review.api_published") |> Ash.read!(opts) |> length() == 1
+      assert [audit] = AuditLog |> Ash.Query.filter(event == "review.api_published") |> Ash.read!(opts)
+      detail = Jason.decode!(audit.detail)
+      assert Map.keys(detail) |> Enum.sort() == ~w(approval draftId qualityGateId responseId state versionNumber)
+      assert detail["state"] == "PENDING_PUBLISH"
+      assert detail["approval"]["policyName"] == "Low ratings"
+      assert audit.user_id == admin.id
+      assert AuditLog |> Ash.Query.filter(event == "review.web_published") |> Ash.read!(opts) == []
     end
 
     test "store failure answers 502 publish_failed", %{tenant: tenant, admin_token: token, reviews: [review | _]} do

@@ -157,12 +157,42 @@ defmodule ReviewRelay.Telegram.HandlerTest do
       assert_received {:publish, nil, review_id, draft_id, opts}
       assert {review_id, draft_id} == {review.id, draft.id}
       assert opts[:skip_quality_gate] and opts[:source] == "telegram"
+      assert_received {:telegram, "answerCallbackQuery", %{"text" => "Veröffentlicht"}}
+    end
+
+    test "publish through the real Publishing path (mocked App Store): one update, one review.submitted audit", %{
+      tenant: tenant,
+      bot: bot,
+      chat: chat
+    } do
+      ReviewRelay.Notifications.Ext.put_override(ReviewRelay.Reviews.Publishing, ReviewRelay.Reviews.Publishing)
+
+      stub_telegram(self(), fn
+        "customerReviewResponses", _ ->
+          {201, %{data: %{id: "apple-resp-1", attributes: %{state: "PENDING_PUBLISH"}}}}
+
+        _, _ ->
+          :default
+      end)
+
+      app = ReviewRelay.ReviewsFixtures.apple_app_fixture(tenant)
+      review = review_fixture(tenant, app, %{status: "draft_ready", snoozed_until: DateTime.utc_now()})
+      draft = draft_fixture(tenant, review)
+      Handler.process(tenant.id, bot, callback_update(chat, 900, "publish:#{draft.id}"))
+
+      assert_received {:telegram, "customerReviewResponses", _}
       assert Data.draft(tenant.id, draft.id).status == "submitted"
       published = Data.review(tenant.id, review.id)
-      assert published.status == "published"
-      assert published.published_response_id == "resp-1"
-      assert_received {:telegram, "answerCallbackQuery", %{"text" => "Veröffentlicht"}}
-      assert [_] = audits(tenant, "review.submitted")
+      assert published.status == "pending_publish"
+      assert published.published_response_state == "PENDING_PUBLISH"
+      assert published.published_response_id == "apple-resp-1"
+      assert published.snoozed_until == nil
+      assert_received {:telegram, "editMessageText", %{"text" => text}}
+      assert text =~ "(PENDING_PUBLISH)"
+      assert_received {:telegram, "answerCallbackQuery", %{"text" => "An Apple gesendet"}}
+      assert [audit] = audits(tenant, "review.submitted")
+      assert Jason.decode!(audit.detail) == %{"appleResponseId" => "apple-resp-1", "appleState" => "PENDING_PUBLISH"}
+      assert audit.actor == "telegram:900"
     end
 
     test "publish of a stale draft asks for a new draft and publishes nothing", %{

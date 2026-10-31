@@ -163,13 +163,45 @@ defmodule ReviewRelayWeb.NotificationsAdminPagesTest do
       assert html =~ "1 warten auf dich"
     end
 
-    test "approve publishes exactly this draft through Reviews.Publishing", %{conn: conn, review: review, draft: draft} do
+    test "approve publishes exactly this draft (with the shown edit version) and shows the feedback on the review",
+         %{conn: conn, review: review, draft: draft} do
       {:ok, view, _html} = live(conn, "/approvals")
-      html = render_click(view, "approve", %{"draft_id" => draft.id})
-      assert_received {:publish, %ReviewRelay.Actor{}, review_id, draft_id, [source: "web"]}
+
+      {:ok, _review_view, html} =
+        view |> render_click("approve", %{"draft_id" => draft.id}) |> follow_redirect(conn, "/reviews/#{review.id}")
+
+      assert_received {:publish, %ReviewRelay.Actor{}, review_id, draft_id, opts}
       assert review_id == review.id
       assert draft_id == draft.id
-      assert html =~ "veröffentlicht"
+      assert opts[:source] == "web"
+      assert opts[:edit_version] == review.edit_version
+      assert html =~ "Antwort Version 2 wurde veröffentlicht."
+    end
+
+    test "a quality gate warning or block opens the quality-gate page (TS actionNavigate)",
+         %{conn: conn, review: review, draft: draft} do
+      fake_contracts(%{publish_feedback: {:quality_gate, %{status: "warning"}}})
+      {:ok, view, _html} = live(conn, "/approvals")
+
+      assert {:error, {:live_redirect, %{to: to}}} = render_click(view, "approve", %{"draft_id" => draft.id})
+      assert to == "/reviews/#{review.id}/quality-gate?draftId=#{draft.id}"
+    end
+
+    test "a stale edit version (409) is reported on the review page", %{conn: conn, review: review, draft: draft} do
+      fake_contracts(%{
+        publish_feedback:
+          ReviewRelay.Reviews.Feedback.error(
+            {"Der Review wurde inzwischen geändert.", "The review has been changed in the meantime."},
+            status: 409
+          )
+      })
+
+      {:ok, view, _html} = live(conn, "/approvals")
+
+      {:ok, _review_view, html} =
+        view |> render_click("approve", %{"draft_id" => draft.id}) |> follow_redirect(conn, "/reviews/#{review.id}")
+
+      assert html =~ "inzwischen geändert"
     end
 
     test "an empty queue shows the empty state" do

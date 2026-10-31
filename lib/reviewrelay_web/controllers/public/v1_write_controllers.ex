@@ -154,58 +154,26 @@ defmodule ReviewRelayWeb.API.V1.ResponsesController do
 
     gate_id = gate_value(gate, :id)
     link_gate(tenant_id, gate_id, review.id, draft.id)
-    approval = approval_json(Contracts.approval_policies().decide(tenant_id, review, draft, "admin"))
+    approval =
+      ReviewRelay.Reviews.Publishing.approval_json(
+        Contracts.approval_policies().decide(tenant_id, review, draft, "admin")
+      )
 
+    # Publishing writes the draft/review updates and the `review.api_published` audit event itself (TS shape).
     case Contracts.publishing().publish_draft(tenant_id, actor, review.id, draft.id,
            skip_quality_gate: true,
            source: "api",
-           actor_label: label
+           actor_label: label,
+           quality_gate_id: gate_id
          ) do
       {:ok, result} ->
-        state = result[:state] || "PENDING_PUBLISH"
-        response_id = result[:response_id]
-        now = DateTime.utc_now()
-
-        draft
-        |> Ash.Changeset.for_update(:update, %{
-          status: "submitted",
-          approved_by_user_id: actor.user_id,
-          approved_at: now
-        })
-        |> Ash.update!(opts)
-
-        review
-        |> Ash.Changeset.for_update(:update, %{
-          status: if(state == "PUBLISHED", do: "published", else: "pending_publish"),
-          published_response_id: response_id,
-          published_response_body: body,
-          published_response_state: state,
-          error: nil
-        })
-        |> Ash.update!(opts)
-
-        ReviewRelay.Audit.log(tenant_id, "review.api_published",
-          entity_type: "review",
-          entity_id: review.id,
-          user_id: actor.user_id,
-          actor: label,
-          detail: %{
-            draftId: draft.id,
-            versionNumber: version,
-            responseId: response_id,
-            state: state,
-            approval: approval,
-            qualityGateId: gate_id
-          }
-        )
-
         json_resp(conn, 201, %{
           data: %{
             reviewId: review.id,
             draftId: draft.id,
             versionNumber: version,
-            responseId: response_id,
-            state: state,
+            responseId: result[:response_id],
+            state: result[:store_state] || "PENDING_PUBLISH",
             qualityGate: %{id: gate_id, status: gate_status},
             approval: approval
           }
@@ -264,17 +232,6 @@ defmodule ReviewRelayWeb.API.V1.ResponsesController do
     |> Ash.Query.filter(id == ^gate_id and review_id == ^review_id and is_nil(draft_id))
     |> Ash.read!(opts)
     |> Enum.each(&(&1 |> Ash.Changeset.for_update(:update, %{draft_id: draft_id}) |> Ash.update!(opts)))
-  end
-
-  defp approval_json(decision) when is_map(decision) do
-    policy_id = decision[:policy_id]
-
-    %{
-      requireAdmin: decision[:required] == true,
-      policyId: policy_id,
-      policyName: decision[:policy_name],
-      source: decision[:source] || if(policy_id, do: "policy", else: "app_default")
-    }
   end
 
   defp gate_value(gate, key) when is_map(gate), do: Map.get(gate, key, Map.get(gate, to_string(key)))
