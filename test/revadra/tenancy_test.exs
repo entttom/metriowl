@@ -2,7 +2,6 @@ defmodule Revadra.TenancyTest do
   # Port of the isolation checks in src/scripts/tenancy-test.ts.
   use Revadra.DataCase, async: false
 
-  require Ash.Query
   alias Revadra.Reviews.App
 
   test "every tenant has its own schema with all tables" do

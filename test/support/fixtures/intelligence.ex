@@ -7,12 +7,16 @@ defmodule Revadra.IntelligenceFixtures do
 
   def label_fixture(tenant, attrs \\ %{}) do
     n = unique()
+    attrs = Map.merge(%{name: "Label #{n}", slug: "label-#{n}", enabled: true}, Map.new(attrs))
+    {enabled, create_attrs} = Map.pop(attrs, :enabled)
+    label = create!(tenant, Revadra.AI.ReviewLabel, create_attrs)
 
-    create!(
-      tenant,
-      Revadra.AI.ReviewLabel,
-      Map.merge(%{name: "Label #{n}", slug: "label-#{n}", enabled: true}, Map.new(attrs))
-    )
+    if enabled == false,
+      do:
+        label
+        |> Ash.Changeset.for_update(:update, %{enabled: false})
+        |> Ash.update!(Revadra.Tenancy.system_opts(tenant.id)),
+      else: label
   end
 
   def assign_label(tenant, review, label) do
