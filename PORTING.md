@@ -114,77 +114,130 @@ Status: ⬜ offen · 🟡 teilweise (z. B. Ash-Resource generiert, Aktionen/Poli
 
 | Art | TS-Quelle | Elixir-Ziel | Status | Tests |
 |---|---|---|---|---|
-| page | src/app/activity/page.tsx | RevadraWeb.ActivityLive.Index | ⬜ |  |
-| page | src/app/login/page.tsx | RevadraWeb.AuthLive.Login | ⬜ |  |
-| page | src/app/login/verify/page.tsx | RevadraWeb.AuthLive.LoginVerify | ⬜ |  |
-| page | src/app/security/page.tsx | RevadraWeb.SecurityLive.Index | ⬜ |  |
-| page | src/app/server/login/page.tsx | RevadraWeb.ServerAuthLive.Login | ⬜ |  |
-| page | src/app/server/login/verify/page.tsx | RevadraWeb.ServerAuthLive.LoginVerify | ⬜ |  |
-| page | src/app/server/security/page.tsx | RevadraWeb.ServerLive.Security | ⬜ |  |
-| page | src/app/settings/api/page.tsx | RevadraWeb.SettingsLive.Api | ⬜ |  |
-| page | src/app/settings/sso/page.tsx | RevadraWeb.SettingsLive.Sso | ⬜ |  |
-| page | src/app/users/page.tsx | RevadraWeb.UsersLive.Index | ⬜ |  |
-| route | src/app/api/auth/login/route.ts | RevadraWeb.SessionController.create | ⬜ |  |
-| route | src/app/api/auth/login/verify/route.ts | SessionController.verify_mfa | ⬜ |  |
-| route | src/app/api/auth/logout/route.ts | SessionController.delete | ⬜ |  |
-| route | src/app/api/auth/oidc/callback/route.ts | RevadraWeb.OidcController.callback | ⬜ |  |
-| route | src/app/api/auth/oidc/start/route.ts | OidcController.start | ⬜ |  |
-| route | src/app/api/auth/passkey/options/route.ts | RevadraWeb.PasskeyController.login_options | ⬜ |  |
-| route | src/app/api/auth/passkey/verify/route.ts | PasskeyController.login_verify | ⬜ |  |
-| route | src/app/api/auth/server-passkey/options/route.ts | RevadraWeb.ServerPasskeyController.login_options | ⬜ |  |
-| route | src/app/api/auth/server-passkey/verify/route.ts | ServerPasskeyController.login_verify | ⬜ |  |
-| route | src/app/api/auth/server/login/route.ts | SessionController.create_server | ⬜ |  |
-| route | src/app/api/auth/server/login/verify/route.ts | SessionController.verify_server_mfa | ⬜ |  |
-| route | src/app/api/security/passkeys/delete/route.ts | SecurityLive.Index "delete_passkey" | ⬜ |  |
-| route | src/app/api/security/passkeys/register/options/route.ts | PasskeyController.register_options | ⬜ |  |
-| route | src/app/api/security/passkeys/register/verify/route.ts | PasskeyController.register_verify | ⬜ |  |
-| route | src/app/api/security/password/route.ts | SecurityLive.Index "change_password" | ⬜ |  |
-| route | src/app/api/security/sessions/route.ts | SecurityLive.Index "revoke_sessions" | ⬜ |  |
-| route | src/app/api/security/totp/route.ts | SecurityLive.Index totp_start/confirm/disable | ⬜ |  |
-| route | src/app/api/server/security/passkeys/delete/route.ts | ServerLive.Security "delete_passkey" | ⬜ |  |
-| route | src/app/api/server/security/passkeys/register/options/route.ts | ServerPasskeyController.register_options | ⬜ |  |
-| route | src/app/api/server/security/passkeys/register/verify/route.ts | ServerPasskeyController.register_verify | ⬜ |  |
-| route | src/app/api/users/create/route.ts | UsersLive.Index "create" | ⬜ |  |
-| route | src/app/api/users/telegram-link/route.ts | UsersLive.Index "telegram_link" | ⬜ |  |
-| route | src/app/api/users/update/route.ts | UsersLive.Index "update" | ⬜ |  |
-| lib | src/lib/access.ts | Revadra.Auth.Access + policy checks | ⬜ |  |
-| lib | src/lib/api-tokens.ts | Revadra.Auth.ApiTokens + RevadraWeb.Plugs.ApiAuth | ⬜ |  |
-| lib | src/lib/audit.ts | Revadra.Audit | ⬜ |  |
-| lib | src/lib/auth.ts | Revadra.Auth.Session + RevadraWeb.UserAuth | ⬜ |  |
-| lib | src/lib/ip-throttle-http.ts | RevadraWeb.ThrottleResponses | ⬜ |  |
-| lib | src/lib/login-throttle.ts | Revadra.Auth.LoginThrottle + IpThrottle | ⬜ |  |
-| lib | src/lib/oidc.ts | Revadra.Auth.OIDC | ⬜ |  |
-| lib | src/lib/passkeys.ts | Revadra.Auth.Passkeys (wax_) | ⬜ |  |
-| lib | src/lib/password-change.ts | Revadra.Auth.PasswordChange | ⬜ |  |
-| lib | src/lib/passwords.ts | Revadra.Auth.Passwords | ⬜ |  |
-| lib | src/lib/security-step-up.ts | Revadra.Auth.StepUp | ⬜ |  |
-| lib | src/lib/server-passkeys.ts | Revadra.Auth.ServerPasskeys | ⬜ |  |
-| lib | src/lib/session-revocation.ts | Revadra.Auth.SessionRevocation | ⬜ |  |
-| lib | src/lib/totp.ts | Revadra.Auth.TOTP (NimbleTOTP) | ⬜ |  |
-| table | users | Revadra.Accounts.User | 🟡 |  |
-| table | user_app_access | Revadra.Accounts.UserAppAccess | 🟡 |  |
-| table | audit_logs | Revadra.Accounts.AuditLog | 🟡 |  |
-| table | oidc_settings | Revadra.Accounts.OidcSetting | 🟡 |  |
-| table | oidc_states | Revadra.Accounts.OidcState | 🟡 |  |
-| table | api_tokens | Revadra.Accounts.ApiToken | 🟡 |  |
-| table | webauthn_credentials | Revadra.Accounts.WebauthnCredential | 🟡 |  |
-| table | webauthn_challenges | Revadra.Accounts.WebauthnChallenge | 🟡 |  |
-| table | oidc_identities | Revadra.Accounts.OidcIdentity | 🟡 |  |
-| table | server_admins | Revadra.Control.ServerAdmin | 🟡 |  |
-| table | login_directory | Revadra.Control.LoginDirectory | 🟡 |  |
-| table | control_audit_log | Revadra.Control.ControlAuditLog | 🟡 |  |
-| table | login_throttles | Revadra.Control.LoginThrottle | 🟡 |  |
-| table | server_webauthn_credentials | Revadra.Control.ServerWebauthnCredential | 🟡 |  |
-| table | server_webauthn_challenges | Revadra.Control.ServerWebauthnChallenge | 🟡 |  |
-| table | mfa_totp_replay_guard | Revadra.Control.MfaTotpReplayGuard | 🟡 |  |
-| table (lazy) | revoked_sessions | Revadra.Control.RevokedSession | 🟡 |  |
-| table (lazy) | account_session_epoch | Revadra.Control.AccountSessionEpoch | 🟡 |  |
-| table (lazy) | ip_throttles | Revadra.Control.IpThrottle | 🟡 |  |
-| table (lazy) | security_step_up_windows | Revadra.Control.StepUpWindow | 🟡 |  |
-| component | src/components/PasskeyLogin.tsx | hook PasskeyLogin | ⬜ |  |
-| component | src/components/ServerPasskeyLogin.tsx | same hook, data-endpoint | ⬜ |  |
-| component | src/components/PasskeyRegister.tsx | hook PasskeyRegister | ⬜ |  |
-| component | src/components/StepUpFields.tsx | SecurityComponents.step_up_fields/1 | ⬜ |  |
+| page | src/app/activity/page.tsx | RevadraWeb.ActivityLive.Index | ✅ | test/revadra_web/auth/live_test.exs, test/revadra/auth/access_audit_test.exs |
+| page | src/app/login/page.tsx | RevadraWeb.AuthLive.Login | ✅ | test/revadra_web/auth/live_test.exs, test/revadra_web/auth/session_controller_test.exs |
+| page | src/app/login/verify/page.tsx | RevadraWeb.AuthLive.LoginVerify | ✅ | test/revadra_web/auth/live_test.exs, test/revadra_web/auth/session_controller_test.exs |
+| page | src/app/security/page.tsx | RevadraWeb.SecurityLive.Index | ✅ | test/revadra_web/auth/live_test.exs, test/revadra_web/auth/security_controller_test.exs |
+| page | src/app/server/login/page.tsx | RevadraWeb.ServerAuthLive.Login | ✅ | test/revadra_web/auth/live_test.exs, test/revadra_web/auth/session_controller_test.exs |
+| page | src/app/server/login/verify/page.tsx | RevadraWeb.ServerAuthLive.LoginVerify | ✅ | test/revadra_web/auth/live_test.exs, test/revadra_web/auth/session_controller_test.exs |
+| page | src/app/server/security/page.tsx | RevadraWeb.ServerLive.Security (Recovery-Kit-Formular postet an `/api/server/recovery/export` des Settings-Bereichs) | ✅ | test/revadra_web/auth/live_test.exs, test/revadra_web/auth/security_controller_test.exs |
+| page | src/app/settings/api/page.tsx | RevadraWeb.SettingsLive.Api (+ Revadra.Auth.Integrations für Webhooks/Kanäle) | ✅ | test/revadra_web/auth/live_test.exs, test/revadra/auth/api_tokens_test.exs |
+| page | src/app/settings/sso/page.tsx | RevadraWeb.SettingsLive.Sso | ✅ | test/revadra_web/auth/live_test.exs, test/revadra/auth/oidc_test.exs |
+| page | src/app/users/page.tsx | RevadraWeb.UsersLive.Index | ✅ | test/revadra_web/auth/live_test.exs, test/revadra/auth/users_test.exs |
+| route | src/app/api/auth/login/route.ts | RevadraWeb.SessionController.create + Revadra.Auth.Login | ✅ | test/revadra_web/auth/session_controller_test.exs, test/revadra_web/auth/web_security_test.exs |
+| route | src/app/api/auth/login/verify/route.ts | SessionController.verify_mfa | ✅ | test/revadra_web/auth/session_controller_test.exs, test/revadra_web/auth/web_security_test.exs |
+| route | src/app/api/auth/logout/route.ts | SessionController.delete | ✅ | test/revadra_web/auth/session_controller_test.exs, test/revadra_web/auth/web_security_test.exs |
+| route | src/app/api/auth/oidc/callback/route.ts | RevadraWeb.OidcController.callback | ✅ | test/revadra_web/auth/web_security_test.exs, test/revadra/auth/oidc_test.exs |
+| route | src/app/api/auth/oidc/start/route.ts | OidcController.start | ✅ | test/revadra_web/auth/web_security_test.exs, test/revadra/auth/oidc_test.exs |
+| route | src/app/api/auth/passkey/options/route.ts | RevadraWeb.PasskeyController.login_options | ✅ | test/revadra_web/auth/passkey_controller_test.exs |
+| route | src/app/api/auth/passkey/verify/route.ts | PasskeyController.login_verify | ✅ | test/revadra_web/auth/passkey_controller_test.exs |
+| route | src/app/api/auth/server-passkey/options/route.ts | RevadraWeb.ServerPasskeyController.login_options | ✅ | test/revadra_web/auth/passkey_controller_test.exs |
+| route | src/app/api/auth/server-passkey/verify/route.ts | ServerPasskeyController.login_verify | ✅ | test/revadra_web/auth/passkey_controller_test.exs |
+| route | src/app/api/auth/server/login/route.ts | SessionController.create_server | ✅ | test/revadra_web/auth/session_controller_test.exs |
+| route | src/app/api/auth/server/login/verify/route.ts | SessionController.verify_server_mfa | ✅ | test/revadra_web/auth/session_controller_test.exs |
+| route | src/app/api/security/passkeys/delete/route.ts | SecurityLive.Index "delete_passkey" | ✅ | test/revadra_web/auth/live_test.exs |
+| route | src/app/api/security/passkeys/register/options/route.ts | PasskeyController.register_options | ✅ | test/revadra_web/auth/passkey_controller_test.exs |
+| route | src/app/api/security/passkeys/register/verify/route.ts | PasskeyController.register_verify | ✅ | test/revadra_web/auth/passkey_controller_test.exs |
+| route | src/app/api/security/password/route.ts | RevadraWeb.SecurityController.password (Controller: stellt das Session-Cookie neu aus) | ✅ | test/revadra_web/auth/security_controller_test.exs, test/revadra/auth/regression_test.exs |
+| route | src/app/api/security/sessions/route.ts | SecurityController.sessions (others/all, Epoch + PubSub) | ✅ | test/revadra_web/auth/security_controller_test.exs, test/revadra/auth/regression_test.exs |
+| route | src/app/api/security/totp/route.ts | SecurityController.totp (start/confirm/disable) | ✅ | test/revadra_web/auth/security_controller_test.exs, test/revadra/auth/totp_test.exs |
+| route | src/app/api/server/security/passkeys/delete/route.ts | ServerLive.Security "delete_passkey" | ✅ | test/revadra/auth/passkeys_test.exs, test/revadra_web/auth/live_test.exs |
+| route | src/app/api/server/security/passkeys/register/options/route.ts | ServerPasskeyController.register_options | ✅ | test/revadra_web/auth/passkey_controller_test.exs |
+| route | src/app/api/server/security/passkeys/register/verify/route.ts | ServerPasskeyController.register_verify | ✅ | test/revadra_web/auth/passkey_controller_test.exs |
+| route | src/app/api/users/create/route.ts | UsersLive.Index "create" → Revadra.Auth.Users.create/3 | ✅ | test/revadra/auth/users_test.exs, test/revadra_web/auth/live_test.exs |
+| route | src/app/api/users/telegram-link/route.ts | UsersLive.Index "telegram_link" → Users.telegram_link/2 | ✅ | test/revadra/auth/users_test.exs, test/revadra_web/auth/live_test.exs |
+| route | src/app/api/users/update/route.ts | UsersLive.Index "update" → Users.update/3 | ✅ | test/revadra/auth/users_test.exs, test/revadra_web/auth/live_test.exs |
+| lib | src/lib/access.ts | Revadra.Auth.Access + Policy-Checks | ✅ | test/revadra/auth/access_audit_test.exs, test/revadra/auth/policies_test.exs |
+| lib | src/lib/api-tokens.ts | Revadra.Auth.ApiTokens (`authenticate/2`, Header `X-Revadra-Tenant`); der Plug für /api/v1 + MCP gehört Public | ✅ | test/revadra/auth/api_tokens_test.exs |
+| lib | src/lib/audit.ts | Revadra.Audit (Fundament) + Revadra.Auth.EventLabels | ✅ | test/revadra/auth/access_audit_test.exs |
+| lib | src/lib/auth.ts | Revadra.Auth.Session + Revadra.Auth.Tokens + RevadraWeb.UserAuth + RevadraWeb.AuthCookies | ✅ | test/revadra/auth/regression_test.exs, test/revadra_web/auth/session_controller_test.exs, test/revadra_web/auth/web_security_test.exs |
+| lib | src/lib/ip-throttle-http.ts | RevadraWeb.ThrottleResponses | ✅ | test/revadra_web/auth/session_controller_test.exs, test/revadra_web/auth/passkey_controller_test.exs |
+| lib | src/lib/login-throttle.ts | Revadra.Auth.LoginThrottle + Revadra.Auth.IpThrottle | ✅ | test/revadra/auth/security_test.exs, test/revadra_web/auth/session_controller_test.exs |
+| lib | src/lib/oidc.ts | Revadra.Auth.OIDC | ✅ | test/revadra/auth/oidc_test.exs, test/revadra_web/auth/web_security_test.exs |
+| lib | src/lib/passkeys.ts | Revadra.Auth.Passkeys + Revadra.Auth.WebAuthn (wax_) | ✅ | test/revadra/auth/passkeys_test.exs, test/revadra_web/auth/passkey_controller_test.exs |
+| lib | src/lib/password-change.ts | Revadra.Auth.PasswordChange | ✅ | test/revadra/auth/regression_test.exs, test/revadra_web/auth/security_controller_test.exs |
+| lib | src/lib/passwords.ts | Revadra.Auth.Passwords (Argon2id, kein scrypt/Rehash) | ✅ | test/revadra/auth/regression_test.exs, test/revadra_web/auth/session_controller_test.exs |
+| lib | src/lib/security-step-up.ts | Revadra.Auth.StepUp (+ SecurityComponents.step_up_fields/1) | ✅ | test/revadra/auth/regression_test.exs, test/revadra/auth/users_test.exs, test/revadra_web/auth/live_test.exs |
+| lib | src/lib/server-passkeys.ts | Revadra.Auth.ServerPasskeys | ✅ | test/revadra/auth/passkeys_test.exs, test/revadra_web/auth/passkey_controller_test.exs |
+| lib | src/lib/session-revocation.ts | Revadra.Auth.Session (revoke/bump_epoch/revoked?) | ✅ | test/revadra/auth/regression_test.exs, test/revadra_web/auth/security_controller_test.exs |
+| lib | src/lib/totp.ts | Revadra.Auth.TOTP (NimbleTOTP) | ✅ | test/revadra/auth/totp_test.exs, test/revadra/auth/regression_test.exs |
+| table | users | Revadra.Accounts.User (Aktionen update_account/set_telegram/update_security/record_login) | ✅ | test/revadra/auth/policies_test.exs, test/revadra/auth/users_test.exs |
+| table | user_app_access | Revadra.Accounts.UserAppAccess | ✅ | test/revadra/auth/policies_test.exs, test/revadra/auth/access_audit_test.exs |
+| table | audit_logs | Revadra.Accounts.AuditLog (append-only) | ✅ | test/revadra/auth/policies_test.exs, test/revadra/auth/access_audit_test.exs |
+| table | oidc_settings | Revadra.Accounts.OidcSetting | ✅ | test/revadra/auth/policies_test.exs, test/revadra/auth/oidc_test.exs |
+| table | oidc_states | Revadra.Accounts.OidcState | ✅ | test/revadra/auth/oidc_test.exs |
+| table | api_tokens | Revadra.Accounts.ApiToken (revoke/touch) | ✅ | test/revadra/auth/policies_test.exs, test/revadra/auth/api_tokens_test.exs |
+| table | webauthn_credentials | Revadra.Accounts.WebauthnCredential | ✅ | test/revadra/auth/policies_test.exs, test/revadra/auth/tenancy_auth_test.exs, test/revadra/auth/passkeys_test.exs |
+| table | webauthn_challenges | Revadra.Accounts.WebauthnChallenge | ✅ | test/revadra/auth/passkeys_test.exs |
+| table | oidc_identities | Revadra.Accounts.OidcIdentity | ✅ | test/revadra/auth/oidc_test.exs |
+| table | server_admins | Revadra.Control.ServerAdmin (update_security/record_login) | ✅ | test/revadra/auth/policies_test.exs, test/revadra_web/auth/session_controller_test.exs |
+| table | login_directory | Revadra.Control.LoginDirectory (Fundament) | ✅ | test/revadra/auth/tenancy_auth_test.exs, test/revadra/auth/security_test.exs |
+| table | control_audit_log | Revadra.Control.ControlAuditLog (Fundament) | ✅ | test/revadra_web/auth/session_controller_test.exs |
+| table | login_throttles | Revadra.Control.LoginThrottle | ✅ | test/revadra/auth/security_test.exs, test/revadra/auth/policies_test.exs |
+| table | server_webauthn_credentials | Revadra.Control.ServerWebauthnCredential | ✅ | test/revadra/auth/policies_test.exs, test/revadra/auth/passkeys_test.exs |
+| table | server_webauthn_challenges | Revadra.Control.ServerWebauthnChallenge | ✅ | test/revadra/auth/passkeys_test.exs, test/revadra/auth/policies_test.exs |
+| table | mfa_totp_replay_guard | Revadra.Control.MfaTotpReplayGuard | ✅ | test/revadra/auth/totp_test.exs, test/revadra/auth/policies_test.exs |
+| table (lazy) | revoked_sessions | Revadra.Control.RevokedSession | ✅ | test/revadra/auth/regression_test.exs, test/revadra/auth/policies_test.exs |
+| table (lazy) | account_session_epoch | Revadra.Control.AccountSessionEpoch | ✅ | test/revadra/auth/regression_test.exs, test/revadra/auth/policies_test.exs |
+| table (lazy) | ip_throttles | Revadra.Control.IpThrottle | ✅ | test/revadra/auth/security_test.exs, test/revadra/auth/policies_test.exs |
+| table (lazy) | security_step_up_windows | Revadra.Control.SecurityStepUpWindow | ✅ | test/revadra/auth/regression_test.exs, test/revadra/auth/policies_test.exs |
+| component | src/components/PasskeyLogin.tsx | hook PasskeyLogin (`assets/js/hooks/auth.js`) + SecurityComponents.passkey_login/1 | ✅ | test/revadra_web/auth/live_test.exs, test/revadra_web/auth/passkey_controller_test.exs |
+| component | src/components/ServerPasskeyLogin.tsx | same hook, `data-endpoint=/api/auth/server-passkey` | ✅ | test/revadra_web/auth/live_test.exs, test/revadra_web/auth/passkey_controller_test.exs |
+| component | src/components/PasskeyRegister.tsx | hook PasskeyRegister + SecurityComponents.passkey_register/1 | ✅ | test/revadra_web/auth/live_test.exs, test/revadra_web/auth/passkey_controller_test.exs |
+| component | src/components/StepUpFields.tsx | SecurityComponents.step_up_fields/1 | ✅ | test/revadra_web/auth/live_test.exs, test/revadra/auth/users_test.exs |
+
+Testfälle aus den TS-Skripten (der Testname nennt den Fall): `security-test` (Throttle 9/10/clear, Client-IP,
+Per-IP-Limits, Step-up-IP-Bucket, Kontrolltabellen, zweisprachiger UserError) → `security_test.exs`;
+`web-security-test` (Login-CSRF, Seiten-CSP vs. API, `__Host-`-Cookies, Pending-Login bei Sessionstart verworfen,
+OIDC-State-Cookie-Pfad, Flash statt URL, OIDC-Fehler nicht gespiegelt, SSO-Start ununterscheidbar) →
+`web_security_test.exs`; `tenancy-test` (Login-Directory eindeutig, doppelte E-Mail abgelehnt, keine Klartext-E-Mails,
+Passkeys isoliert, nur v2t/v2c, WebAuthn-Tabellen pro Mandant) → `tenancy_auth_test.exs` (der Restore-Fall gehört dem
+Settings-Bereich); `review-regression-test` (MFA-Begin/Confirm vs. Session-Version, paralleler Step-up-Throttle,
+Passwortwechsel, jti-/Epoch-Revocation, Sudo-Fenster) → `regression_test.exs`.
+
+Entscheidungen des Auth-Bereichs:
+
+* **Pending-MFA-Login** liegt signiert (`Revadra.Auth.Tokens`, 10 min, an die Versionsprüfsumme gebunden) im
+  verschlüsselten Session-Cookie (`__Host-revadra_session` über HTTPS) statt in einem eigenen Cookie; der Sessionstart
+  verwirft ihn. Grund: die Verify-LiveViews sehen nur die Session. Das **OIDC-State-Cookie** bleibt ein eigenes Cookie
+  (`__Host-revadra_oidc_state`, Path=/ über HTTPS; `revadra_oidc_state`, Path=/api/auth/oidc über HTTP).
+* Passwort-, Sitzungs- und TOTP-Formulare posten wie in der TS-App an `/api/security/{password,sessions,totp}`
+  (`RevadraWeb.SecurityController`), weil sie das Session-Cookie neu ausstellen oder beenden; offene LiveViews des Kontos
+  bekommen `:sessions_revoked`. Passkey-Entfernen und alle Benutzer-, API- und SSO-Formulare sind LiveView-Events.
+* Neue API-Tokens und Webhook-Secrets werden einmalig auf der Seite angezeigt (statt auf einer eigenen HTML-Seite).
+* WebAuthn mit `wax_`: Optionen und Antworten im WebAuthn-JSON-Format (base64url), eigener Hook statt
+  `@simplewebauthn/browser`; Public Keys als JSON-COSE-Map gespeichert; ein Zähler-Rückschritt wird abgelehnt.
+  Umgebungsvariablen `REVADRA_WEBAUTHN_ORIGIN` / `REVADRA_WEBAUTHN_RP_ID`.
+* Step-up: das 10-Minuten-Fenster gilt nur für Mandanten-Sessions (`security_step_up_windows`: gehashte jti + Konto);
+  Server-Admins werden pro Aktion geprüft (`StepUp.verify/3` akzeptiert `stepUpPassword`/`stepUpCode` oder
+  `password`/`code`).
+* Der API-Token-Header heißt `X-Revadra-Tenant`. Der Passwort-Rehash beim Login entfällt (nur Argon2id).
+* `RevadraWeb.Plugs.Session` (in `session_config.ex`, gehört Auth) holt die Session jetzt sofort (`fetch_session`):
+  vorher scheiterte jede Anfrage über `:browser`/`:session_api` ohne vorhandene Test-Session an „session not fetched“
+  (`fetch_live_flash`/`fetch_flash`).
+* Nicht im Browser-Fenster geprüft (nur ExUnit/LiveViewTest): Darstellung/CSS der Seiten und der echte WebAuthn-Dialog
+  (der Ablauf ist mit einem Software-Authenticator Ende zu Ende getestet).
+
+#### Wünsche an das Fundament
+
+1. **Body-Limits vor dem Parsen**: `Plug.Parsers` im Endpoint liest bis 27 MB, bevor die Routen-Limits greifen. Die
+   Auth-Endpunkte prüfen Content-Length (16 KB Login/MFA/Passwort, 4 KB Sitzungen, 16/64 KB Passkeys); chunked Bodies
+   sind aber nur durch das globale Limit begrenzt. Bitte pfadabhängige Längen im `body_reader` (z. B. 64 KB für
+   `/api/auth/`, `/api/security/`, `/api/server/security/`) oder einen eigenen Parser-Plug pro Pipeline.
+2. **Revocation-Redirect für Server-Admins**: `RevadraWeb.LiveHooks` leitet bei `:sessions_revoked` immer nach `/login`;
+   für `kind: :server_admin` bitte nach `/server/login`.
+3. **Client-IP in LiveViews**: `connect_info` liefert nur `x-*`-Header und `peer_data`; ein über
+   `REVADRA_CLIENT_IP_HEADER` konfigurierter Header (z. B. `cf-connecting-ip`) fehlt dort. Bitte die beim HTTP-Request
+   ermittelte Client-IP in die Session legen (z. B. `"client_ip"` per Plug in `:browser`) oder den Header in
+   `connect_info` aufnehmen; der Step-up in LiveViews nutzt bis dahin X-Forwarded-For/peer.
+4. **Notifications-Vertrag** für den Knopf „Test-Review senden“ (TS `sendReviewToCollaboration`):
+   `Revadra.Notifications.Collaboration.send_review(tenant_id, review_id) :: {:ok, %{sent: n, failed: n}}` als
+   dokumentierte Stub-Funktion; `SettingsLive.Api` ruft sie, sobald es sie gibt (bis dahin Fehlermeldung).
+5. `Revadra.Actor.audit_label/1` schreibt `web:<email>`, die TS-Admin-Routen schrieben `web:<username>`; bitte
+   entscheiden, ob das angeglichen werden soll (die Aktivitätsseite löst `user_id` ohnehin auf).
+6. `mix credo --strict` meldet schon im Fundament-Stand zwei Fremddateien (`lib/revadra/notifications/core.ex:9`,
+   `lib/revadra/reviews/quality_gate.ex:9`, „More than 3 quotes“).
+
 <!-- end:Auth -->
 
 ### Reviews
