@@ -54,10 +54,15 @@ defmodule ReviewRelay.Public.API do
 
       data = Enum.map(rows, &review_json/1)
 
+      # The cursor keeps the full stored precision (createdAt is shown with milliseconds like TS; a millisecond
+      # cursor would skip rows whose timestamps differ only in the microseconds).
       next =
-        case List.last(data) do
-          %{createdAt: created_at, id: id} when length(data) == limit and is_binary(created_at) -> "#{created_at}|#{id}"
-          _ -> nil
+        case List.last(rows) do
+          %{id: id} = last when length(rows) == limit ->
+            "#{DateTime.to_iso8601(last.apple_created_at || last.created_at)}|#{id}"
+
+          _ ->
+            nil
         end
 
       %{data: data, nextBefore: next}
@@ -86,11 +91,28 @@ defmodule ReviewRelay.Public.API do
 
     case DateTime.from_iso8601(timestamp) do
       {:ok, dt, _} -> {:ok, {dt, id}}
-      _ -> :empty
+      # TS compared the cursor as text with the stored ISO strings; an unparsable value keeps that semantics
+      _ -> {:ok, {:text, timestamp, id}}
     end
   end
 
   defp cursor_filter(query, nil), do: query
+
+  defp cursor_filter(query, {:text, before, nil}) do
+    Ash.Query.filter(
+      query,
+      fragment(~s{to_char(COALESCE(?, ?), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')}, apple_created_at, created_at) < ^before
+    )
+  end
+
+  defp cursor_filter(query, {:text, before, before_id}) do
+    Ash.Query.filter(
+      query,
+      fragment(~s{to_char(COALESCE(?, ?), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')}, apple_created_at, created_at) < ^before or
+        (fragment(~s{to_char(COALESCE(?, ?), 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')}, apple_created_at, created_at) ==
+           ^before and id < ^before_id)
+    )
+  end
 
   defp cursor_filter(query, {before, nil}),
     do: Ash.Query.filter(query, fragment("COALESCE(?, ?)", apple_created_at, created_at) < ^before)
@@ -341,7 +363,9 @@ defmodule ReviewRelay.Public.API do
     end
   end
 
-  defp iso(nil), do: nil
-  defp iso(%DateTime{} = dt), do: DateTime.to_iso8601(dt)
-  defp iso(other), do: to_string(other)
+  @doc "ISO 8601 with milliseconds like the stored TS strings (`2026-01-01T00:00:00.000Z`); nil stays nil."
+  def iso(nil), do: nil
+  # TS stores ISO strings with milliseconds ("2026-01-01T00:00:00.000Z"); the API answers in the same shape.
+  def iso(%DateTime{microsecond: {us, _}} = dt), do: DateTime.to_iso8601(%{dt | microsecond: {div(us, 1000) * 1000, 3}})
+  def iso(other), do: to_string(other)
 end

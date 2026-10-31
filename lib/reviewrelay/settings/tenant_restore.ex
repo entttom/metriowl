@@ -16,7 +16,10 @@ defmodule ReviewRelay.Settings.TenantRestore do
 
   @doc """
   Restores `bundle` into `tenant_id` (default: the tenant id stored in the backup). Options: `:tenant_id`,
-  `:warn` (fun/1 for warnings). Returns `{:ok, %{tenant_id, counts, warnings}}` or `{:error, %UserError{}}`.
+  `:warn` (fun/1 for warnings), `:safety_dir` (before anything is replaced, the current tenant data is written there
+  as an encrypted `RVBK1` safety copy with the same passphrase, like the `.pre-restore-*` copy of
+  `tenant-backup-restore.ts`). Returns `{:ok, %{tenant_id, counts, warnings, safety_copy}}` or
+  `{:error, %UserError{}}`.
   """
   def restore(bundle, passphrase, opts \\ []) do
     warn = Keyword.get(opts, :warn, fn _ -> :ok end)
@@ -24,7 +27,8 @@ defmodule ReviewRelay.Settings.TenantRestore do
     with {:ok, %{header: header, tables: tables}} <- TenantExport.open_bundle(bundle, passphrase),
          tenant_id = opts[:tenant_id] || header["tenantId"],
          {:ok, _tenant} <- tenant(tenant_id),
-         :ok <- fingerprint(header) do
+         :ok <- fingerprint(header),
+         {:ok, safety_copy} <- safety_copy(tenant_id, passphrase, opts[:safety_dir]) do
       unless Tenancy.schema_exists?(tenant_id), do: Tenancy.create_schema!(tenant_id)
 
       ReviewRelay.Repo.transaction(
@@ -32,13 +36,46 @@ defmodule ReviewRelay.Settings.TenantRestore do
           with {:ok, counts} <- TenantExport.import_tables(tenant_id, tables, replace: true),
                {:ok, warnings} <- rebuild_login_directory(tenant_id) do
             Enum.each(warnings, warn)
-            %{tenant_id: tenant_id, counts: counts, warnings: warnings}
+            %{tenant_id: tenant_id, counts: counts, warnings: warnings, safety_copy: safety_copy}
           else
             {:error, error} -> ReviewRelay.Repo.rollback(error)
           end
         end,
         timeout: :infinity
       )
+    end
+  end
+
+  defp safety_copy(_tenant_id, _passphrase, nil), do: {:ok, nil}
+
+  defp safety_copy(tenant_id, passphrase, dir) do
+    if Tenancy.schema_exists?(tenant_id) do
+      with {:ok, bundle} <- TenantExport.encrypted_bundle(tenant_id, passphrase) do
+        stamp = DateTime.utc_now() |> DateTime.to_iso8601() |> String.replace(~r/[:.]/, "-")
+        path = Path.join(dir, "#{tenant_id}.pre-restore-#{stamp}.rvbk")
+        write_private(path, bundle)
+      end
+    else
+      {:ok, nil}
+    end
+  end
+
+  @doc false
+  # Writes a file only the server user can read (0600, directory 0700). Returns `{:ok, path}` or a `UserError`.
+  # The path is built from the operator-configured data directory (release command), never from request input.
+  def write_private(path, data) do
+    with :ok <- :filelib.ensure_dir(path),
+         :ok <- :file.change_mode(Path.dirname(path), 0o700),
+         :ok <- :file.write_file(path, data, [:exclusive]),
+         :ok <- :file.change_mode(path, 0o600) do
+      {:ok, path}
+    else
+      {:error, reason} ->
+        {:error,
+         UserError.new(
+           "Die Sicherheitskopie konnte nicht geschrieben werden (#{inspect(reason)}). Es wurde nichts geändert.",
+           "The safety copy could not be written (#{inspect(reason)}). Nothing was changed."
+         )}
     end
   end
 

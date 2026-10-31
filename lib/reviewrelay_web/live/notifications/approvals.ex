@@ -85,36 +85,26 @@ defmodule ReviewRelayWeb.ApprovalsLive.Index do
          |> load()}
 
       %{review: review} ->
-        case Ext.call(ReviewRelay.Reviews.Publishing, :publish_draft, [
-               actor.tenant_id,
-               actor,
-               review.id,
-               draft_id,
-               [source: "web"]
-             ]) do
-          {:ok, %{} = result} ->
-            message =
-              if result[:state] == "PUBLISHED",
-                do: I18n.tr(locale, "Antwort wurde veröffentlicht.", "The response was published."),
-                else: I18n.tr(locale, "Antwort wurde an den Store übergeben.", "The response was sent to the store.")
+        # Like the TS form (POST /api/reviews/web/publish with editVersion): the shown edit version guards against a
+        # stale approval (409), a gate warning/block opens the quality-gate page, and the feedback is shown on the
+        # review page (the TS route answers with the review as target).
+        result =
+          Ext.call(ReviewRelay.Reviews.Publishing, :publish, [
+            actor.tenant_id,
+            actor,
+            review.id,
+            draft_id,
+            [source: "web", edit_version: review.edit_version]
+          ])
 
-            {:noreply, socket |> put_flash(:info, message) |> load()}
+        back = "/reviews/#{review.id}"
 
-          {:error, %ReviewRelay.UserError{} = error} ->
-            {:noreply, socket |> put_flash(:error, I18n.error_message(error, locale)) |> load()}
+        case result do
+          {:quality_gate, _gate} ->
+            {:noreply, push_navigate(socket, to: "#{back}/quality-gate?draftId=#{URI.encode_www_form(draft_id)}")}
 
-          _ ->
-            {:noreply,
-             socket
-             |> put_flash(
-               :error,
-               I18n.tr(
-                 locale,
-                 "Die Antwort konnte nicht veröffentlicht werden.",
-                 "The response could not be published."
-               )
-             )
-             |> load()}
+          {status, %{text: _}} = feedback when status in [:ok, :error] ->
+            {:noreply, socket |> ReviewRelayWeb.ReviewsLive.Helpers.feedback(feedback) |> push_navigate(to: back)}
         end
     end
   end
@@ -229,7 +219,9 @@ defmodule ReviewRelayWeb.ApprovalsLive.Index do
               <span class="approvalPaneLabel">{t(assigns, "Vorgeschlagene Antwort", "Proposed response")}</span>
               <p class="reviewBody">{draft.body}</p>
               <ul :if={gate && gate.issues != []} class="muted" style="margin: 8px 0 0; padding-left: 18px">
-                <li :for={issue <- Enum.take(gate.issues, 3)}>{issue_message(issue)}</li>
+                <li :for={issue <- Enum.take(gate.issues, 3)}>
+                  {ReviewRelayWeb.IntelI18n.text(issue_message(issue), @locale)}
+                </li>
               </ul>
             </section>
           </div>

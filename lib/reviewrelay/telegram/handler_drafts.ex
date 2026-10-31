@@ -63,7 +63,14 @@ defmodule ReviewRelay.Telegram.HandlerDrafts do
       ctx.tenant_id,
       ReviewDraft,
       Map.merge(
-        %{id: draft_id, review_id: review.id, body: body, human_instruction: instruction, status: "draft"},
+        %{
+          id: draft_id,
+          review_id: review.id,
+          body: body,
+          human_instruction: instruction,
+          status: "draft",
+          created_by_user_id: linked_user_id(ctx)
+        },
         telegram_ids(sent)
       )
     )
@@ -74,11 +81,11 @@ defmodule ReviewRelay.Telegram.HandlerDrafts do
       error: nil
     })
 
-    ReviewRelay.Audit.log(ctx.tenant_id, "review.draft_created",
-      entity_type: "review",
-      entity_id: review.id,
-      actor: "telegram",
-      user_id: linked_user_id(ctx)
+    ReviewRelay.Audit.log(
+      ctx.tenant_id,
+      "review.draft_created",
+      [entity_type: "review", entity_id: review.id] ++
+        Authorization.audit_identity(ctx.tenant_id, ctx[:telegram_user_id])
     )
 
     draft_id
@@ -131,7 +138,14 @@ defmodule ReviewRelay.Telegram.HandlerDrafts do
       ctx.tenant_id,
       ReviewDraft,
       Map.merge(
-        %{id: draft_id, review_id: review_id, body: body, human_instruction: "manual", status: "draft"},
+        %{
+          id: draft_id,
+          review_id: review_id,
+          body: body,
+          human_instruction: "manual",
+          status: "draft",
+          created_by_user_id: linked_user_id(ctx)
+        },
         telegram_ids(sent)
       )
     )
@@ -141,11 +155,11 @@ defmodule ReviewRelay.Telegram.HandlerDrafts do
       review -> Data.update!(ctx.tenant_id, review, %{status: "draft_ready", snoozed_until: nil, error: nil})
     end
 
-    ReviewRelay.Audit.log(ctx.tenant_id, "review.manual_draft_created",
-      entity_type: "review",
-      entity_id: review_id,
-      actor: "telegram",
-      user_id: linked_user_id(ctx)
+    ReviewRelay.Audit.log(
+      ctx.tenant_id,
+      "review.manual_draft_created",
+      [entity_type: "review", entity_id: review_id] ++
+        Authorization.audit_identity(ctx.tenant_id, ctx[:telegram_user_id])
     )
   end
 
@@ -302,23 +316,8 @@ defmodule ReviewRelay.Telegram.HandlerDrafts do
       ])
       |> Handler.ok!(:appstore)
 
-    state = result[:state] || "PENDING_PUBLISH"
-    Data.update!(ctx.tenant_id, Data.reload(ctx.tenant_id, draft), %{status: "submitted"})
-
-    case Data.review(ctx.tenant_id, draft.review_id) do
-      nil ->
-        :ok
-
-      review ->
-        Data.update!(ctx.tenant_id, review, %{
-          status: if(state == "PUBLISHED", do: "published", else: "pending_publish"),
-          snoozed_until: nil,
-          published_response_id: result[:response_id],
-          published_response_body: draft.body,
-          published_response_state: state,
-          error: nil
-        })
-    end
+    # Publishing already wrote the draft/review updates and the `review.submitted` audit event (TS shape).
+    state = result[:store_state] || "PENDING_PUBLISH"
 
     edit!(
       ctx,
@@ -334,13 +333,6 @@ defmodule ReviewRelay.Telegram.HandlerDrafts do
         do: t(de, "Veröffentlicht", "Published"),
         else: t(de, "An Apple gesendet", "Sent to Apple")
       )
-    )
-
-    ReviewRelay.Audit.log(ctx.tenant_id, "review.submitted",
-      entity_type: "review",
-      entity_id: draft.review_id,
-      actor: actor,
-      detail: %{appleResponseId: result[:response_id], appleState: state}
     )
   end
 

@@ -111,7 +111,7 @@ defmodule ReviewRelayWeb.ActivityLive.Index do
         <span class="ixMuted">—</span>
       <% @review -> %>
         <.link navigate={"/reviews/#{@review.id}"} style="color: var(--accent)">
-          {@apps[@review.app_id] || "App"} · {@review.title || "#{@review.rating}★"}
+          {@apps[@review.app_id] || "App"} · {if @review.title in [nil, ""], do: "#{@review.rating}★", else: @review.title}
         </.link>
       <% @entry.entity_type == "incident" && @entry.entity_id -> %>
         <.link navigate={"/intelligence/incidents/#{@entry.entity_id}"} style="color: var(--accent)">{@label}</.link>

@@ -14,7 +14,7 @@ Status: ⬜ offen · 🟡 teilweise (z. B. Ash-Resource generiert, Aktionen/Poli
 | 1 | Fundament: Projekt, Repo, Schema pro Mandant, alle 127 Ash-Resources + Migrationen + Trigger, Crypto, Passwörter (Argon2id), Session/Auth-Plugs, Policy-Grundgerüst, zentrales HTTP-Modul mit SSRF-Schutz, Layout/Navigation/CSS/PWA/Gettext, Oban-Konfiguration, Health-Endpunkt, Testhilfen | ✅ |
 | 2 | Fachbereiche parallel (Auth, Reviews, Notifications, AI, Intelligence, Insights, Settings, Public), zusammengeführt und integriert (Abschnitt Integration) | ✅ |
 | 3 | Integration: Worker-Takte (Scheduler + Oban-Worker ✅), Demo-Seed + Demo-Modus ✅ (Abschnitt Demo), Docker/Compose ✅ (`/api/health` 200 verifiziert), Umbenennung → ReviewRelay, README | 🟡 |
-| 4 | Unabhängige Sicherheits- und Paritäts-Reviews, Fixes, Abschlussprüfung | ⬜ |
+| 4 | Unabhängige Sicherheits- und Paritäts-Reviews (`docs/reviews/`), Fixes (Paritäts-Fixes: Abschnitt Integration → „Phase 4“), Abschlussprüfung | 🟡 |
 
 ## Entscheidungen und Abweichungen
 
@@ -57,6 +57,30 @@ Status: ⬜ offen · 🟡 teilweise (z. B. Ash-Resource generiert, Aktionen/Poli
     (`REVIEWRELAY_TRUSTED_PROXIES`); Rate-Limits für die Maschinen-API; OIDC verknüpft keine bestehenden Admins/2FA-Konten
     und braucht erlaubte Domains; generische Meldung bei vergebener E-Mail; Webhooks zusätzlich mit
     `X-ReviewRelay-Timestamp` + `X-ReviewRelay-Timestamp-Signature`; optional `REVIEWRELAY_SETUP_TOKEN` für `/setup`.
+11. **Sprachnamen** (Review-Detail, „erkannte Sprache“): statt `Intl.DisplayNames` (alle CLDR-Sprachen) eine feste
+    Tabelle mit den ~45 Sprachen von App Store/Google Play (CLDR-Namen de/en); andere Codes erscheinen als Code. Keine
+    CLDR-Abhängigkeit (Phase-4-Review P3).
+12. **Tagesgrenzen in UTC** („heute erledigt“ in Inbox Zero, Tages-Buckets der Auswertungen): die TS-App rechnete mit der
+    Zeitzone des Node-Prozesses, und das Docker-Image läuft ohne `TZ`, also in UTC – das Verhalten ist im Betrieb gleich.
+    Kein `tz`-Paket; nutzerbezogene Zeitzonen (Ruhezeiten, Digest-Stunde) rechnet weiterhin
+    `ReviewRelay.Notifications.LocalTime` mit der IANA-Datenbank von PostgreSQL (Phase-4-Review P3).
+13. **Reihenfolge im Verarbeitungslauf**: die Schritte laufen pro Bereich gebündelt (`AI.Processing` → `Intelligence.run_base`
+    → Trend-Alerts → Settings-Automation → Insights → periodische Intelligence-Schritte → Collaboration) statt exakt in der
+    Reihenfolge von `processTenantWork`. Alle Abhängigkeiten bleiben erhalten (Klassifizierung vor Triage, Triage/Incidents/
+    Feature-Requests vor Trend-Alerts, Advanced Intelligence vor Severity-SLA, geplante Insights vor Wettbewerber-/Feedback-
+    Polls); die übrigen Schritte sind voneinander unabhängig (Phase-4-Review P3).
+14. **KI-Kategorisierung auf der Tools-Seite** übernimmt nur aktivierte Labels (wie `classifyAndStoreReview`); die TS-Route
+    `/api/reviews/labels/classify` nahm auch ein deaktiviertes Label, falls die KI dessen Slug trotzdem lieferte.
+15. **Mehrere Knoten**: nur der Oban-Leader (Peer-Wahl über PostgreSQL) plant Jobs und betreibt die Telegram-Poller
+    (`ReviewRelay.Workers.Scheduler`); andere Knoten stoppen übrig gebliebene Poller. Ein Knoten ist immer Leader.
+16. **Wiederherstellung im Betrieb** über Release-Befehle statt npm-Skripte: `bin/restore-server`, `bin/restore-tenant`,
+    `bin/db-check` (`ReviewRelay.Release`). Die Sicherheitskopie vor dem Überschreiben ist ein verschlüsselter Export im neuen
+    Format (`<Datenverzeichnis>/restore-safety/*.pre-restore-<Zeit>.rvsrk|.rvbk`, gleiche Passphrase) statt einer
+    SQLite-Dateikopie; die Mandanten-Wiederherstellung ist eine einzige Transaktion (Daten + Login-Verzeichnis), ein Fehler
+    im Login-Verzeichnis rollt alles zurück.
+17. **Zeitstempel der REST-API/MCP** mit Millisekunden wie die gespeicherten TS-Strings; der `nextBefore`-Cursor behält die
+    volle Mikrosekunden-Genauigkeit (sonst würden beim Blättern Zeilen übersprungen). Ein nicht parsebarer `before`-Wert
+    wird wie in TS als Text verglichen.
 
 ## Bereiche und Zuständigkeiten (Phase 2)
 
@@ -93,7 +117,7 @@ Status: ⬜ offen · 🟡 teilweise (z. B. Ash-Resource generiert, Aktionen/Poli
 | lib | src/lib/db.ts | obsolete | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
 | lib | src/lib/db/busy-retry.ts | obsolete | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
 | lib | src/lib/db/connection.ts | obsolete → ReviewRelay.Tenancy | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
-| lib | src/lib/db/integrity.ts | ReviewRelay.DBCheck | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
+| lib | src/lib/db/integrity.ts | ReviewRelay.Settings.DbStatus (Diagnose-Seite) + ReviewRelay.Settings.DbCheck (`bin/db-check`, Phase 4) | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
 | lib | src/lib/db/performance-indexes.ts | obsolete → tenant migration indexes | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
 | lib | src/lib/db/schema-v1.ts | obsolete → Ash resources + tenant migrations | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
 | lib | src/lib/db/seed.ts | ReviewRelay.Tenancy.Seeds | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
@@ -102,7 +126,7 @@ Status: ⬜ offen · 🟡 teilweise (z. B. Ash-Resource generiert, Aktionen/Poli
 | lib | src/lib/flash.ts | obsolete | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
 | lib | src/lib/format.ts | ReviewRelayWeb.Format | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
 | lib | src/lib/i18n.ts | Gettext + ReviewRelayWeb.Plugs.Locale | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
-| lib | src/lib/runtime-secrets.ts | ReviewRelay.RuntimeSecrets | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
+| lib | src/lib/runtime-secrets.ts | ReviewRelay.RuntimeSecrets (von `config/runtime.exs` aufgerufen, Phase 4) | ✅ | test/reviewrelay/runtime_secrets_test.exs |
 | lib | src/lib/schema.ts | obsolete | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
 | lib | src/lib/settings-nav.ts | ReviewRelayWeb.SettingsNav | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
 | lib | src/lib/tenant-context.ts | obsolete → Ash tenant + on_mount | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
@@ -831,7 +855,7 @@ Testdateien (Kurzform in der Tabelle): `RT` = `test/reviewrelay/insights/regress
 |---|---|---|---|---|
 | table | response_audits | ReviewRelay.Insights.ResponseAudit | ✅ | PO, PL |
 | page | src/app/analytics/page.tsx | ReviewRelayWeb.InsightsLive.Analytics (`/analytics`, Tabs overview/reports/team, Event `insights_run`) | ✅ | AL |
-| page | src/app/insights/page.tsx | ReviewRelayWeb.InsightsRedirectController (308 → `/analytics?…&tab=reports`, Query bleibt) | ✅ | AL |
+| page | src/app/insights/page.tsx | ReviewRelayWeb.IntelligenceRedirectController.insights (308 → `/analytics?…&tab=reports`, `tab=team`/`overview` und Query bleiben; Route in `routes/intelligence.ex`) | ✅ | test/reviewrelay_web/intelligence/intelligence_live_test.exs (legacy redirects) |
 | page | src/app/intelligence/analyst/page.tsx | ReviewRelayWeb.InsightsLive.Analyst (`/intelligence/analyst`) | ✅ | AY |
 | route | src/app/api/intelligence/analyst/route.ts | InsightsLive.Analyst-Events refresh, fact_save, fact_reject, policy_sim, sla_sim, share (share_create/share_revoke) über ReviewRelay.Insights.AnalystActions; collab_save/collab_link/collab_delete/collab_test über ReviewRelay.Insights.CollaborationChannels (Formulare auf `/settings/api`, `ReviewRelayWeb.SettingsLive.Api` → `ReviewRelay.Auth.Integrations`) | ✅ | AY, AN, CC, test/reviewrelay_web/auth/live_test.exs |
 | route | src/app/api/platform/route.ts (nur `insights_run`) | InsightsLive.Analytics "insights_run" (Admin, Flash, Patch auf `?tab=reports`) | ✅ | AL |
@@ -1018,7 +1042,7 @@ Support-Integration bearbeiten/leeren/Löschsperre, Onboarding komplett inkl. re
    `schema_migrations`, gelesen per Ecto mit `prefix:` in einer REPEATABLE-READ-Transaktion). Recovery-Payload
    `reviewrelay-server-recovery-v1` = Header (Master-Key hex + Fingerprint) + Blöcke der Control-Tabellen.
 2. **Datenbank-Download** ist jetzt verschlüsselt: das BackupButton-Formular hat ein Pflichtfeld „Backup-Passphrase“
-   (≥ 16 Zeichen); Dateiname `reviewrelay-backup-<Zeit>.rvbk`. Restore mit `mix reviewrelay.tenant_restore --file … --confirm-restore`
+   (≥ 16 Zeichen); Dateiname `reviewrelay-backup-<Zeit>.rvbk`. Restore mit `bin/restore-tenant <datei> --confirm-restore` (Release) bzw. `mix reviewrelay.tenant_restore --file … --confirm-restore`
    (Passphrase aus `REVIEWRELAY_BACKUP_PASSPHRASE`).
 3. **Restore-Drill** prüft statt SQLite `quick_check`: Export → RVBK1-Roundtrip → Import in ein temporäres Schema →
    Zeilenzahlen je Tabelle vergleichen → Schema löschen. `quick_check` = `ok · <Tabellen> tables · <Zeilen> rows`,
@@ -1176,8 +1200,8 @@ Tests: **SCH** `test/reviewrelay/workers/scheduler_test.exs` · **ND** `test/rev
 | worker | delivery: emails, push, telegram notifications | Delivery-Schritte `email`, `push`, `telegram` | ✅ | ND |
 | worker | delivery: processDailyDigests | Delivery-Schritt `digests` | ✅ | ND |
 | worker | delivery: processWebhookDeliveries(25) | Delivery-Schritt `webhooks` (zuletzt) | ✅ | ND |
-| worker | runProcessing | ReviewRelay.Workers.Processing.run/2 (60 s, Queue `processing`, Reihenfolge wie processTenantWork) | ✅ | SCH |
-| worker | pollAllReviews + pollAllGooglePlayReviews + mapReviewVersions | ReviewRelay.Workers.StorePoll → ReviewRelay.Reviews.Poller.poll_tenant/2 | ✅ | SCH, ST |
+| worker | runProcessing | ReviewRelay.Workers.Processing.run/2 (60 s, Queue `processing`; Reihenfolge pro Bereich gebündelt, Entscheidung 12; gemeinsame Unique-Spur mit StorePoll: nie zwei Läufe je Mandant) | ✅ | SCH |
+| worker | pollAllReviews + pollAllGooglePlayReviews + mapReviewVersions | ReviewRelay.Workers.StorePoll → ReviewRelay.Reviews.Poller.poll_tenant/2 (unique auf `tenant_id`+`lane` über beide Worker, wie `processingRunning`) | ✅ | SCH, ST |
 | worker | syncAllReleaseNotes | StorePoll mit Takt `release_notes` (6 h) → Poller.sync_release_notes/1 | ✅ | ST |
 | worker | processReviewEnrichment(8), processAutomaticReviewClassifications | ReviewRelay.AI.Processing.run_tenant/2 | ✅ | AP |
 | worker | applyTriageRules, detectProductIncidents, detectFeatureRequests, processTrendAlerts | Intelligence.Processing.run_base/1 + Notifications.Delivery.run_trend_alerts/1 | ✅ | IA, test/reviewrelay/notifications/workflow_test.exs |
@@ -1189,8 +1213,8 @@ Tests: **SCH** `test/reviewrelay/workers/scheduler_test.exs` · **ND** `test/rev
 | worker | runScheduledInsights + runV7Governance | Insights.Processing (Takt `hourly`) | ✅ | IPL |
 | worker | pollAllCompetitors + pollAllFeedbackSources | Intelligence.Processing.run_periodic/2 (Takt `hourly`) | ✅ | IA |
 | worker | processCollaborationNotifications(20) | Notifications.Delivery.run_collaboration/1 (Takt `collaboration`, 5 min) | ✅ | test/reviewrelay/notifications/collaboration_test.exs |
-| worker | runScheduledRestoreDrill | Settings.Processing (Takt `restore_check`) | ✅ | SI, test/reviewrelay/settings/backups_test.exs |
-| worker | ensureTelegramLoops | ReviewRelay.Telegram.Bots.reconcile/1 (alle 10 s, DynamicSupervisor `ReviewRelay.Telegram.BotSupervisor`) | ✅ | TP |
+| worker | runScheduledRestoreDrill | Settings.Processing (Takt `restore_check` stündlich für den Drill, `restore_test` alle 6 h für den externen Restore-Test) | ✅ | SI, test/reviewrelay/settings/backups_test.exs |
+| worker | ensureTelegramLoops | ReviewRelay.Telegram.Bots.reconcile/1 (alle 10 s, nur auf dem Oban-Leader, DynamicSupervisor `ReviewRelay.Telegram.BotSupervisor`; ein Lesefehler stoppt laufende Poller nicht) | ✅ | TP |
 | worker | runTelegramLoop | ReviewRelay.Telegram.Poller | ✅ | TP |
 | integration | Bereichsübergreifende Verträge | siehe „Integration“-Notizen in jedem Abschnitt | ✅ | INT, alle Bereichstests |
 
@@ -1208,6 +1232,25 @@ Tests: **SCH** `test/reviewrelay/workers/scheduler_test.exs` · **ND** `test/rev
 * Offene Entscheidungen des Fundaments: Auth 5 (Audit-Actor `web:<email>`), AI 1 (`UserError`-Detail) und 3 (Index),
   Insights 2 (`NULLS NOT DISTINCT`), Notifications 4 (Zeitzonendatenbank, optional); Phase 3 (Umbenennung, README) und
   Phase 4 stehen noch aus.
+
+**Phase 4 – Paritäts-Review (`docs/reviews/parity-review.md`), Fixes**
+
+| Befund | Umsetzung | Tests |
+|---|---|---|
+| P1-1 Publish-Ergebnis | `Publishing.publish_draft/5` liefert `state` (Review-Status), `store_state`, `approval` (TS-Form via `Publishing.approval_json/1`, `reason` → `policyName`); Store-Publish schreibt Draft/Review-Update und genau ein Audit-Ereignis je Quelle (TS-Detailform); REST, Telegram, Slack/Teams wiederholen nichts mehr; Test-Stubs mit echter Ergebnisform | `test/reviewrelay_web/public/v1_api_test.exs`, `test/reviewrelay/telegram/handler_test.exs`, `test/reviewrelay/notifications/collaboration_test.exs` (echter Publishing-Pfad, gemocktes App Store Connect) |
+| P1-2 Überlappung | StorePoll und Processing in einer Unique-Spur (`TenantJob.lane_args/2`); Scheduler rückt Takte/`poll_at` nur bei echtem Insert vor | `test/reviewrelay/workers/scheduler_test.exs` |
+| P1-3 Restore im Betrieb | `ReviewRelay.Release.restore_server/2`, `restore_tenant/2`, `check/0`, `cli/1`; `rel/overlays/bin/restore-server`, `restore-tenant`, `db-check`; `Settings.ServerRecovery.restore/3`, `Settings.DbCheck`; Entscheidung 15 | `test/reviewrelay/settings/release_restore_test.exs` |
+| P1-4 Settings-Takte | `from_scheduler/2` war schon behoben; Restore-Test eigener 6-h-Takt `restore_test` | `test/reviewrelay/settings/integrations_test.exs` |
+| P1-5 Offline-Composer | QueueNotice-Port im Hook `OfflineComposer`: lokale Kopie, „Ins Eingabefeld übernehmen“, „Lokale Kopie verwerfen“ | JS; im Browser geprüft (Demo-Modus, Konflikt-Operation in IndexedDB: Anzeige, Übernehmen, Verwerfen) |
+| P2 Inbox Zero | Viewer → „Keine Berechtigung.“ (auch claim) | `test/reviewrelay/reviews/work_queue_test.exs` |
+| P2 Freigaben | `Publishing.publish/5` mit angezeigter `edit_version`; Gate-Warnung/-Sperre → Quality-Gate-Seite; Feedback auf `/reviews/:id` | `test/reviewrelay_web/notifications/admin_pages_test.exs` |
+| P2 Quality-Gate-Seite | nach Fehlern zurück auf `/reviews/:id` (kein veralteter editVersion) | `test/reviewrelay_web/reviews/reviews_live_test.exs` |
+| P2 „Alle N Treffer“ | Hook `BulkBar` setzt `data-page-full` | JS; im Browser geprüft (50 von 91 gewählt → Option sichtbar) |
+| P2 Scheduler-Takte | siehe P1-2 | `scheduler_test.exs` |
+| P2 Telegram | Lesefehler stoppt laufende Poller nicht; Audit `telegram:<id>` + verknüpfter Benutzer, Entwurf mit `created_by_user_id` | `test/reviewrelay/telegram/poller_test.exs`, `handler_test.exs` |
+| P2 offene LiveViews / P2 chunked Bodies | Sicherheits-Agent | – |
+| P3 | Mandanten-Umschalter (Slug im Audit, kein Crash, leeres Formular); Formulare nach Erfolg leer (Eskalation, Vorlage/Label, Feedback/Quelle); Erwähnungs-Muster; Approval-Audit-Form; Gate-Meldungen über `IntelI18n`; Composer `required` + KI-Hinweis-Reset; Sprachnamen (E. 10); Tagesgrenzen UTC (E. 11); Label-Beschreibung `NULL`; Aktivitätslink ohne Titel; Status-Filter-Reihenfolge; Klassifizierung nur aktive Labels (E. 13); Telegram-Ziel-Meldungen + kein Crash; leeres Laufzeit-Intervall; `ReturnTo` löst Punkt-Segmente auf; `:machine_api` ohne 406; Offline-`expectedVersion` als Zahl-String; v1-Zeitstempel/Cursor (E. 16); Schrittfolge (E. 12); Leader-Knoten (E. 14); Demo-Seed-Test ohne Debug-Ausgabe (geprüft); `/insights`-Zeile korrigiert. OIDC-Domain-Cache beim Umschalten: Sicherheits-Agent | `test/reviewrelay_web/parity/p3_parity_test.exs`, `test/reviewrelay/runtime_secrets_test.exs` |
+| TS-Prüfungen ohne ExUnit | `db-test` → `test/reviewrelay/parity/db_schema_test.exs`; `runtime-test` → `runtime_secrets_test.exs` (`ReviewRelay.RuntimeSecrets` aus `runtime.exs` extrahiert); `security-test` :46/:52-58/:136-141 → `test/reviewrelay/parity/security_checks_test.exs`, :199-218 → `release_restore_test.exs`; `tenancy-test` :122-135 → `release_restore_test.exs`; `web-security-test` :33-44/:102 → `test/reviewrelay_web/parity/web_security_checks_test.exs`; `review-regression-test` :169-180/:317-327 → `test/reviewrelay_web/parity/tenant_access_checks_test.exs`, :438-443/:600-610 → `test/reviewrelay/parity/regression_checks_test.exs`; Worker-Takte/Überlappung → `scheduler_test.exs`. Chunked Bodies: Sicherheits-Agent | siehe Spalte links |
 <!-- end:Integration -->
 
 ## Demo

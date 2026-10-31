@@ -16,7 +16,7 @@ defmodule ReviewRelayWeb.ServerLive.Tenants do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, assign(socket, page_title: dgettext("settings", "Tenants"), origin: nil)}
+    {:ok, assign(socket, page_title: dgettext("settings", "Tenants"), origin: nil, form_key: 0)}
   end
 
   @impl true
@@ -109,7 +109,10 @@ defmodule ReviewRelayWeb.ServerLive.Tenants do
 
     case ReviewRelay.Tenants.create(attrs, server_admin_id: socket.assigns.current_server_admin.id) do
       {:ok, %{tenant: tenant}} ->
-        {:noreply, push_patch(socket, to: "/server/tenants?created=#{URI.encode_www_form(tenant.id)}")}
+        {:noreply,
+         socket
+         |> update(:form_key, &(&1 + 1))
+         |> push_patch(to: "/server/tenants?created=#{URI.encode_www_form(tenant.id)}")}
 
       {:error, %ReviewRelay.UserError{} = error} ->
         {:noreply, put_flash(socket, :error, with_detail(error, socket.assigns.locale))}
@@ -125,19 +128,24 @@ defmodule ReviewRelayWeb.ServerLive.Tenants do
     id = to_string(params["tenantId"] || params["id"] || "")
     enabled = enabled == "1"
 
-    case ReviewRelay.Tenants.get(id) do
-      {:ok, %{} = tenant} ->
-        {:ok, _} =
-          ReviewRelay.Tenants.set_enabled(tenant, enabled, server_admin_id: socket.assigns.current_server_admin.id)
+    with {:ok, %{} = tenant} <- ReviewRelay.Tenants.get(id),
+         {:ok, _} <-
+           ReviewRelay.Tenants.set_enabled(tenant, enabled, server_admin_id: socket.assigns.current_server_admin.id) do
+      message =
+        if enabled,
+          do: {"Mandant „#{tenant.name}“ wurde aktiviert.", "Tenant “#{tenant.name}” was enabled."},
+          else:
+            {"Mandant „#{tenant.name}“ wurde deaktiviert. Offene Datenbankverbindungen und ORM-Caches wurden geschlossen.",
+             "Tenant “#{tenant.name}” was disabled. Open database connections and ORM caches were closed."}
 
-        message =
-          if enabled,
-            do: {"Mandant „#{tenant.name}“ wurde aktiviert.", "Tenant “#{tenant.name}” was enabled."},
-            else:
-              {"Mandant „#{tenant.name}“ wurde deaktiviert. Offene Datenbankverbindungen und ORM-Caches wurden geschlossen.",
-               "Tenant “#{tenant.name}” was disabled. Open database connections and ORM caches were closed."}
-
-        {:noreply, socket |> Feedback.put_success(message) |> load()}
+      {:noreply, socket |> Feedback.put_success(message) |> load()}
+    else
+      {:error, _} ->
+        {:noreply,
+         Feedback.put_error_text(
+           socket,
+           {"Der Mandant konnte nicht geändert werden.", "The tenant could not be changed."}
+         )}
 
       _ ->
         {:noreply, Feedback.put_error_text(socket, {"Mandant wurde nicht gefunden.", "Tenant was not found."})}
@@ -417,93 +425,96 @@ defmodule ReviewRelayWeb.ServerLive.Tenants do
           </.empty_state>
         </.adm_section>
 
-        <form id="new-tenant" phx-submit="create">
-          <.adm_section
-            id="create-tenant"
-            title={dgettext("settings", "Create tenant")}
-            description={dgettext("settings", "Creates a new workspace together with its first administrator.")}
-          >
-            <div class="admGrid2">
-              <.field label={dgettext("settings", "Name")} error={dgettext("settings", "Please enter a name.")}>
-                <input name="name" maxlength="100" required placeholder="Acme Apps GmbH" autocomplete="organization" />
-              </.field>
-              <.field
-                label={dgettext("settings", "Slug")}
-                hint={
-                  dgettext("settings", "2–50 lowercase letters, digits or hyphens. Not allowed: %{reserved}.",
-                    reserved: @reserved
-                  )
-                }
-                error={dgettext("settings", "Only 2–50 lowercase letters, digits or hyphens.")}
-              >
-                <input
-                  name="slug"
-                  minlength="2"
-                  maxlength="50"
-                  pattern="[a-z0-9\-]{2,50}"
-                  required
-                  placeholder="acme"
-                  autocapitalize="none"
-                  autocomplete="off"
-                  spellcheck="false"
-                  class="admMono"
-                />
-              </.field>
-            </div>
-            <h3 class="admSubhead">{dgettext("settings", "First administrator")}</h3>
-            <div class="admGrid2">
-              <.field label={dgettext("settings", "Display name")} error={dgettext("settings", "Please enter a name.")}>
-                <input name="adminDisplayName" value="Administrator" maxlength="100" required autocomplete="off" />
-              </.field>
-              <.field
-                label={dgettext("settings", "Email address (sign-in)")}
-                hint={dgettext("settings", "Must be unique across the server.")}
-                error={dgettext("settings", "Please enter a valid email address.")}
-              >
-                <input name="adminEmail" type="email" maxlength="254" required autocomplete="off" />
-              </.field>
-              <.field
-                label={dgettext("settings", "Password")}
-                hint={dgettext("settings", "At least 12 characters.")}
-                error={dgettext("settings", "At least 12 characters.")}
-              >
-                <input
-                  name="adminPassword"
-                  type="password"
-                  minlength="12"
-                  maxlength="1024"
-                  required
-                  autocomplete="new-password"
-                />
-              </.field>
-              <.field
-                label={dgettext("settings", "Repeat password")}
-                error={dgettext("settings", "At least 12 characters.")}
-              >
-                <input
-                  name="adminPasswordConfirm"
-                  type="password"
-                  minlength="12"
-                  maxlength="1024"
-                  required
-                  autocomplete="new-password"
-                />
-              </.field>
-            </div>
-            <ReviewRelayWeb.SecurityComponents.step_up_fields
-              actor={@current_actor}
-              locale={@locale}
-              active={false}
-              hint={dgettext("settings", "Server changes are confirmed for every action.")}
-            />
-            <:footer>
-              <span class="admFootNote">
-                {dgettext("settings", "The administrator can sign in right away with email and password.")}
-              </span>
-              <button class="button" type="submit">{dgettext("settings", "Create tenant")}</button>
-            </:footer>
-          </.adm_section>
-        </form>
+        <%!-- a new key after each created tenant renders a fresh, empty form (the TS route redirected) --%>
+        <div id={"new-tenant-form-#{@form_key}"} style="display: contents">
+          <form id="new-tenant" phx-submit="create">
+            <.adm_section
+              id="create-tenant"
+              title={dgettext("settings", "Create tenant")}
+              description={dgettext("settings", "Creates a new workspace together with its first administrator.")}
+            >
+              <div class="admGrid2">
+                <.field label={dgettext("settings", "Name")} error={dgettext("settings", "Please enter a name.")}>
+                  <input name="name" maxlength="100" required placeholder="Acme Apps GmbH" autocomplete="organization" />
+                </.field>
+                <.field
+                  label={dgettext("settings", "Slug")}
+                  hint={
+                    dgettext("settings", "2–50 lowercase letters, digits or hyphens. Not allowed: %{reserved}.",
+                      reserved: @reserved
+                    )
+                  }
+                  error={dgettext("settings", "Only 2–50 lowercase letters, digits or hyphens.")}
+                >
+                  <input
+                    name="slug"
+                    minlength="2"
+                    maxlength="50"
+                    pattern="[a-z0-9\-]{2,50}"
+                    required
+                    placeholder="acme"
+                    autocapitalize="none"
+                    autocomplete="off"
+                    spellcheck="false"
+                    class="admMono"
+                  />
+                </.field>
+              </div>
+              <h3 class="admSubhead">{dgettext("settings", "First administrator")}</h3>
+              <div class="admGrid2">
+                <.field label={dgettext("settings", "Display name")} error={dgettext("settings", "Please enter a name.")}>
+                  <input name="adminDisplayName" value="Administrator" maxlength="100" required autocomplete="off" />
+                </.field>
+                <.field
+                  label={dgettext("settings", "Email address (sign-in)")}
+                  hint={dgettext("settings", "Must be unique across the server.")}
+                  error={dgettext("settings", "Please enter a valid email address.")}
+                >
+                  <input name="adminEmail" type="email" maxlength="254" required autocomplete="off" />
+                </.field>
+                <.field
+                  label={dgettext("settings", "Password")}
+                  hint={dgettext("settings", "At least 12 characters.")}
+                  error={dgettext("settings", "At least 12 characters.")}
+                >
+                  <input
+                    name="adminPassword"
+                    type="password"
+                    minlength="12"
+                    maxlength="1024"
+                    required
+                    autocomplete="new-password"
+                  />
+                </.field>
+                <.field
+                  label={dgettext("settings", "Repeat password")}
+                  error={dgettext("settings", "At least 12 characters.")}
+                >
+                  <input
+                    name="adminPasswordConfirm"
+                    type="password"
+                    minlength="12"
+                    maxlength="1024"
+                    required
+                    autocomplete="new-password"
+                  />
+                </.field>
+              </div>
+              <ReviewRelayWeb.SecurityComponents.step_up_fields
+                actor={@current_actor}
+                locale={@locale}
+                active={false}
+                hint={dgettext("settings", "Server changes are confirmed for every action.")}
+              />
+              <:footer>
+                <span class="admFootNote">
+                  {dgettext("settings", "The administrator can sign in right away with email and password.")}
+                </span>
+                <button class="button" type="submit">{dgettext("settings", "Create tenant")}</button>
+              </:footer>
+            </.adm_section>
+          </form>
+        </div>
       </div>
     </Layouts.server>
     """

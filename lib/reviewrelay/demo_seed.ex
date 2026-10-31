@@ -116,7 +116,7 @@ defmodule ReviewRelay.DemoSeed do
     clocks =
       ReviewRelay.Workers.Scheduler.clock_intervals()
       |> Map.new(fn {k, _} -> {k, true} end)
-      |> Map.drop([:external_backup, :restore_check, :telemetry, :collaboration])
+      |> Map.drop([:external_backup, :restore_check, :restore_test, :telemetry, :collaboration])
 
     ReviewRelay.Workers.Processing.run(tenant, Map.put(clocks, :hourly, false))
     ReviewRelay.Insights.Processing.run_tenant(tenant.id, %{hourly: true})

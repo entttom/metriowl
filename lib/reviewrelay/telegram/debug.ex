@@ -92,11 +92,11 @@ defmodule ReviewRelay.Telegram.Debug do
           )
       end
 
-      ReviewRelay.Audit.log(tenant_id, "debug.telegram_callback_received",
-        entity_type: "telegram_bot",
-        entity_id: bot.id,
-        actor: "telegram",
-        detail: %{chatId: chat_id, userId: user_id}
+      ReviewRelay.Audit.log(
+        tenant_id,
+        "debug.telegram_callback_received",
+        [entity_type: "telegram_bot", entity_id: bot.id, detail: %{chatId: chat_id, userId: user_id}] ++
+          ReviewRelay.Telegram.Authorization.audit_identity(tenant_id, user_id)
       )
     else
       ai_test(tenant_id, bot, callback, chat_id, user_id)
@@ -128,11 +128,14 @@ defmodule ReviewRelay.Telegram.Debug do
             )
         end
 
-        ReviewRelay.Audit.log(tenant_id, "debug.telegram_openai_test_completed",
-          entity_type: "telegram_bot",
-          entity_id: bot.id,
-          actor: "telegram",
-          detail: %{chatId: chat_id, model: model, userId: user_id}
+        ReviewRelay.Audit.log(
+          tenant_id,
+          "debug.telegram_openai_test_completed",
+          [
+            entity_type: "telegram_bot",
+            entity_id: bot.id,
+            detail: %{chatId: chat_id, model: model, userId: user_id}
+          ] ++ ReviewRelay.Telegram.Authorization.audit_identity(tenant_id, user_id)
         )
 
       other ->

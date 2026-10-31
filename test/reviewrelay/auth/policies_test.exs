@@ -4,7 +4,6 @@ defmodule ReviewRelay.Auth.PoliciesTest do
 
   import ReviewRelay.Fixtures.Auth
 
-  require Ash.Query
   alias ReviewRelay.Accounts.{ApiToken, AuditLog, OidcSetting, User, UserAppAccess, WebauthnCredential}
   alias ReviewRelay.Control
   alias ReviewRelay.Tenancy

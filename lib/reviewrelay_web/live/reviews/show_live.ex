@@ -270,6 +270,8 @@ defmodule ReviewRelayWeb.ReviewsLive.Show do
 
   @impl true
   def handle_async(:ai_draft, {:ok, result}, socket) do
+    # TS ReviewComposer: after a created AI draft the instruction and the notes checkbox are reset (the text stays)
+    socket = if match?({:ok, _}, result), do: push_event(socket, "composer:ai-done", %{}), else: socket
     {:noreply, socket |> assign(ai_busy: false) |> feedback(result) |> reload() |> tap(&broadcast/1)}
   end
 
@@ -401,7 +403,41 @@ defmodule ReviewRelayWeb.ReviewsLive.Show do
       "tr" => {"Türkisch", "Turkish"},
       "ru" => {"Russisch", "Russian"},
       "ja" => {"Japanisch", "Japanese"},
-      "zh" => {"Chinesisch", "Chinese"}
+      "zh" => {"Chinesisch", "Chinese"},
+      # further App Store / Google Play languages (CLDR names as returned by Intl.DisplayNames in the TS page);
+      # codes outside this list are shown as the code itself (PORTING decision 10)
+      "ar" => {"Arabisch", "Arabic"},
+      "bg" => {"Bulgarisch", "Bulgarian"},
+      "bn" => {"Bengalisch", "Bangla"},
+      "ca" => {"Katalanisch", "Catalan"},
+      "cs" => {"Tschechisch", "Czech"},
+      "da" => {"Dänisch", "Danish"},
+      "el" => {"Griechisch", "Greek"},
+      "et" => {"Estnisch", "Estonian"},
+      "fa" => {"Persisch", "Persian"},
+      "fi" => {"Finnisch", "Finnish"},
+      "fil" => {"Filipino", "Filipino"},
+      "he" => {"Hebräisch", "Hebrew"},
+      "hi" => {"Hindi", "Hindi"},
+      "hr" => {"Kroatisch", "Croatian"},
+      "hu" => {"Ungarisch", "Hungarian"},
+      "id" => {"Indonesisch", "Indonesian"},
+      "ko" => {"Koreanisch", "Korean"},
+      "lt" => {"Litauisch", "Lithuanian"},
+      "lv" => {"Lettisch", "Latvian"},
+      "ms" => {"Malaiisch", "Malay"},
+      "nb" => {"Norwegisch (Bokmål)", "Norwegian Bokmål"},
+      "no" => {"Norwegisch", "Norwegian"},
+      "ro" => {"Rumänisch", "Romanian"},
+      "sk" => {"Slowakisch", "Slovak"},
+      "sl" => {"Slowenisch", "Slovenian"},
+      "sr" => {"Serbisch", "Serbian"},
+      "sv" => {"Schwedisch", "Swedish"},
+      "ta" => {"Tamil", "Tamil"},
+      "th" => {"Thailändisch", "Thai"},
+      "uk" => {"Ukrainisch", "Ukrainian"},
+      "ur" => {"Urdu", "Urdu"},
+      "vi" => {"Vietnamesisch", "Vietnamese"}
     }
 
     case Map.get(names, base) do
@@ -614,6 +650,7 @@ defmodule ReviewRelayWeb.ReviewsLive.Show do
                     class="rcText"
                     name="body"
                     phx-hook="ComposerText"
+                    required
                     phx-update="ignore"
                     maxlength={@max_chars}
                     data-max={@max_chars}
@@ -715,7 +752,14 @@ defmodule ReviewRelayWeb.ReviewsLive.Show do
                         )}
                   </small>
                 </form>
-                <div class="notice" data-offline-notice hidden></div>
+                <div
+                  class="notice"
+                  id={"offline-notice-draft-#{@review.id}"}
+                  phx-update="ignore"
+                  data-offline-notice
+                  hidden
+                >
+                </div>
               </div>
             <% else %>
               <%= cond do %>
@@ -890,7 +934,8 @@ defmodule ReviewRelayWeb.ReviewsLive.Show do
               </label>
               <button class="button secondary" type="submit">{tx("Notiz speichern", "Save note")}</button>
             </form>
-            <div class="notice" data-offline-notice hidden></div>
+            <div class="notice" id={"offline-notice-note-#{@review.id}"} phx-update="ignore" data-offline-notice hidden>
+            </div>
           </div>
           <div class="stack" style="margin-top: 16px">
             <div :for={note <- @notes} class="noteCard">

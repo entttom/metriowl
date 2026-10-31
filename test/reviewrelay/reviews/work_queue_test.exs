@@ -78,6 +78,21 @@ defmodule ReviewRelay.Reviews.WorkQueueTest do
     end
   end
 
+  describe "inbox zero permission (TS /api/reviews/inbox-zero canEditReviews)" do
+    test "a viewer cannot claim or decide anything (403 Keine Berechtigung)", %{tenant: tenant} do
+      app = app_fixture(tenant)
+      viewer = user_fixture(tenant, %{role: "viewer"})
+      review = review_fixture(tenant, app)
+
+      for action <- ~w(claim no_reply ignore snooze unsnooze) do
+        assert {:error, %ReviewRelay.UserError{de: "Keine Berechtigung."}} =
+                 InboxZero.apply(tenant.id, actor(tenant, viewer), review.id, action)
+      end
+
+      assert is_nil(reload(tenant, review).assigned_user_id)
+    end
+  end
+
   describe "inbox/bulk assignment guard (review-regression-test.ts ~l.258)" do
     test "Inbox Zero / bulk decisions on a review assigned to another editor are denied", %{tenant: tenant} do
       app = app_fixture(tenant)

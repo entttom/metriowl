@@ -52,7 +52,11 @@ defmodule ReviewRelayWeb.ServerLive.Runtime do
 
   @doc false
   def parse(value) do
-    case Float.parse(to_string(value || "300")) do
+    # TS: Number(form.get("pollIntervalSeconds") || 300) – a blank field means the default.
+    value = value |> to_string() |> String.trim()
+    value = if value == "", do: "300", else: value
+
+    case Float.parse(value) do
       {n, ""} when n >= 60 and n <= 86_400 -> {:ok, round(n)}
       _ -> :error
     end

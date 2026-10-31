@@ -244,8 +244,10 @@ defmodule ReviewRelay.Reviews.WorkQueue do
       |> Ash.Query.distinct([:status])
       |> Ash.Query.select([:status])
       |> Ash.read!(opts(actor))
-      |> Enum.map(&Display.canonical_status(&1.status))
+      # TS: ORDER BY the stored status, then canonicalize (first occurrence wins)
+      |> Enum.map(& &1.status)
       |> Enum.sort()
+      |> Enum.map(&Display.canonical_status/1)
       |> Enum.uniq()
 
     %{

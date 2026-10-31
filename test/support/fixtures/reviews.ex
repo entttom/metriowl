@@ -74,6 +74,35 @@ defmodule ReviewRelay.ReviewsFixtures do
     )
   end
 
+  @doc "App Store app with an enabled App Store Connect connection (store calls are stubbed with `stub_apple_publish/2`)."
+  def apple_app_fixture(tenant, attrs \\ %{}) do
+    connection = asc_connection_fixture(tenant)
+
+    ReviewRelay.Fixtures.app_fixture(
+      tenant,
+      Map.merge(%{connection_id: connection.id, apple_id: "#{System.unique_integer([:positive])}"}, Map.new(attrs))
+    )
+  end
+
+  @doc """
+  Stubs App Store Connect `POST /v1/customerReviewResponses` (the real publish path): answers 201 with response id
+  `apple-resp-1` and the given store `state`, sends `{:apple_publish, body}` to `test_pid`. Other requests get 404.
+  """
+  def stub_apple_publish(state \\ "PUBLISHED", test_pid \\ self()) do
+    Req.Test.stub(ReviewRelay.ExternalHTTP, fn conn ->
+      if conn.method == "POST" and conn.request_path == "/v1/customerReviewResponses" do
+        {:ok, body, conn} = Plug.Conn.read_body(conn)
+        send(test_pid, {:apple_publish, Jason.decode!(body)})
+
+        conn
+        |> Plug.Conn.put_status(201)
+        |> Req.Test.json(%{data: %{id: "apple-resp-1", type: "customerReviewResponses", attributes: %{state: state}}})
+      else
+        Plug.Conn.send_resp(conn, 404, "")
+      end
+    end)
+  end
+
   def ec_private_key_pem do
     JOSE.JWK.generate_key({:ec, "P-256"}) |> JOSE.JWK.to_pem() |> elem(1)
   end

@@ -26,6 +26,12 @@ defmodule ReviewRelay.Workers.TenantJob do
       {:error, reason}
   end
 
+  @doc """
+  Args of a job in the per-tenant processing lane (`ReviewRelay.Workers.StorePoll`, `ReviewRelay.Workers.Processing`):
+  both workers are unique on `[:tenant_id, :lane]` across workers, so only one pass per tenant is queued or running.
+  """
+  def lane_args(tenant_id, clocks), do: %{tenant_id: tenant_id, lane: "processing", clocks: clocks}
+
   @doc "Clock map from job args (string keys) to atom keys."
   def clocks(args) do
     args

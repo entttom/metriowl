@@ -19,6 +19,17 @@ defmodule ReviewRelay.Telegram.Authorization do
   @doc "Linked user of a Telegram user id, or nil."
   def linked_user(tenant_id, telegram_user_id), do: Data.user_by_telegram_id(tenant_id, telegram_user_id)
 
+  @doc """
+  Audit identity of a Telegram update (TS `audit()` inside `runWithAuditContext({telegramUserId})`): actor
+  `telegram:<id>` and the linked user's id; plain `telegram` without a sender id.
+  """
+  def audit_identity(tenant_id, telegram_user_id) when telegram_user_id not in [nil, ""] do
+    user = linked_user(tenant_id, telegram_user_id)
+    [actor: "telegram:#{telegram_user_id}", user_id: user && user.id]
+  end
+
+  def audit_identity(_tenant_id, _telegram_user_id), do: [actor: "telegram", user_id: nil]
+
   def ensure_identity(tenant_id, telegram_user_id) do
     case linked_user(tenant_id, telegram_user_id) do
       nil ->

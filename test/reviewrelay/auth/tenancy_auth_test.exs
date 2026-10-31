@@ -2,7 +2,6 @@ defmodule ReviewRelay.Auth.TenancyAuthTest do
   # Port of the auth-related checks of src/scripts/tenancy-test.ts.
   use ReviewRelay.DataCase, async: false
 
-  require Ash.Query
   alias ReviewRelay.Accounts.WebauthnCredential
   alias ReviewRelay.{Crypto, LoginDirectory, Tenancy}
 

@@ -527,40 +527,10 @@ defmodule ReviewRelay.Notifications.Collaboration do
            nil,
            review.id,
            draft.id,
-           [actor_label: actor_label, source: "collaboration"]
+           [actor_label: actor_label, source: "collaboration", user_id: user.id]
          ]) do
-      {:ok, result} ->
-        store_state = result[:state] || "PENDING_PUBLISH"
-        now = Data.now()
-
-        Data.update!(tenant_id, Data.reload(tenant_id, draft), %{
-          status: "submitted",
-          approved_by_user_id: user.id,
-          approved_at: now
-        })
-
-        Data.update!(tenant_id, Data.reload(tenant_id, review), %{
-          status: if(store_state == "PUBLISHED", do: "published", else: "pending_publish"),
-          snoozed_until: nil,
-          published_response_id: result[:response_id],
-          published_response_body: draft.body,
-          published_response_state: store_state,
-          error: nil
-        })
-
-        ReviewRelay.Audit.log(tenant_id, "review.collaboration_published",
-          entity_type: "review",
-          entity_id: review.id,
-          user_id: user.id,
-          actor: actor_label,
-          detail: %{
-            draftId: draft.id,
-            versionNumber: draft.version_number,
-            responseId: result[:response_id],
-            storeState: store_state
-          }
-        )
-
+      # Publishing already wrote the draft/review updates and the `review.collaboration_published` audit event.
+      {:ok, _result} ->
         {:ok,
          "Antwort wurde über den normalen Quality-Gate-Publish-Pfad veröffentlicht bzw. zur Store-Veröffentlichung übergeben.",
          %{state | committed: true}}

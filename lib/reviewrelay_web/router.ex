@@ -45,7 +45,9 @@ defmodule ReviewRelayWeb.Router do
 
   # Machine endpoints (REST v1, MCP, telemetry ingest, Slack callbacks, health): token or signature auth only.
   pipeline :machine_api do
-    plug :accepts, ["json"]
+    # No content negotiation (the TS routes never answered 406): webhook senders, Slack and MCP clients send arbitrary
+    # Accept headers; the responses are JSON regardless.
+    plug :put_format, "json"
     plug ReviewRelayWeb.Plugs.SecurityHeaders, csp: :baseline
   end
 

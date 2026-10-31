@@ -30,9 +30,11 @@ defmodule ReviewRelay.RuntimeConfig do
   def clamp(value) when is_integer(value), do: value |> max(@min) |> min(@max)
   def clamp(_), do: 300
 
-  defp env_default do
-    case Integer.parse(System.get_env("POLL_INTERVAL_SECONDS") || "") do
-      {value, ""} -> clamp(value)
+  @doc false
+  # TS normalize(): POLL_INTERVAL_SECONDS counts only when it is a number ≥ 60 (blank, invalid or smaller → 300).
+  def env_default(value \\ System.get_env("POLL_INTERVAL_SECONDS")) do
+    case Float.parse(String.trim(value || "")) do
+      {seconds, ""} when seconds >= 60 -> clamp(round(seconds))
       _ -> 300
     end
   end

@@ -31,7 +31,7 @@ defmodule ReviewRelayWeb.Auth.SessionControllerTest do
     assert flash_error(missing) == "Bitte E-Mail-Adresse und Passwort eingeben."
   end
 
-  test "signs in with email and password, audits and continues at return_to", %{conn: conn, tenant: tenant, user: user} do
+  test "signs in with email and password, audits and continues at return_to", %{conn: _conn, tenant: tenant, user: user} do
     conn =
       build_conn()
       |> init_test_session(%{"return_to" => "/reviews?x=1"})
@@ -147,7 +147,7 @@ defmodule ReviewRelayWeb.Auth.SessionControllerTest do
     assert redirected_to(wrong, 303) == "/server/login"
   end
 
-  test "logout revokes the session server-side and clears the cookie", %{conn: conn, tenant: tenant, user: user} do
+  test "logout revokes the session server-side and clears the cookie", %{conn: _conn, tenant: tenant, user: user} do
     conn = log_in_user(build_conn(), tenant, user)
     session = get_session(conn, "rr_session")
     out = post(conn, "/api/auth/logout")

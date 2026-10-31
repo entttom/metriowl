@@ -152,7 +152,7 @@ defmodule ReviewRelay.Public.MCP do
     body = limited_string(args["body"], 10_000, "Note body")
     if body == "", do: fail!("Note body is empty")
     note = API.add_note!(actor, review, body, "mcp:#{actor.token_id}")
-    %{ok: true, id: note.id, createdAt: DateTime.to_iso8601(note.created_at)}
+    %{ok: true, id: note.id, createdAt: ReviewRelay.Public.API.iso(note.created_at)}
   end
 
   defp run(_name, _args, _actor, _apps), do: fail!("Unknown tool")

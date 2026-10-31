@@ -575,12 +575,15 @@ defmodule ReviewRelay.Reviews.Workspace do
     note
   end
 
-  @doc "Users mentioned with @username in a note body who may see the review's app (excluding the author)."
+  @doc """
+  Users mentioned with @username in a note body who may see the review's app (excluding the author). Same pattern as
+  `ReviewRelay.Notifications.Core.mention_ids/4` (TS `notifyMentions`), so the audited count matches the notifications.
+  """
   def mentioned_users(tenant_id, review, body, author_id) do
     names =
-      ~r/(?:^|[^\w@])@([A-Za-z0-9._-]{2,64})/u
+      ~r/(^|\s)@([a-z0-9._-]{2,64})\b/i
       |> Regex.scan(body)
-      |> Enum.map(fn [_, name] -> String.downcase(name) end)
+      |> Enum.map(fn [_, _, name] -> String.downcase(name) end)
       |> Enum.uniq()
 
     if names == [] do
@@ -735,9 +738,34 @@ defmodule ReviewRelay.Reviews.Workspace do
   defp offline_type(_actor, _type, _id, _review, _app, _body, _expected, t),
     do: {400, %{ok: false, error: t.("Unbekannter Offline-Operationstyp.", "Unknown offline operation type.")}}
 
+  # `Number(input.expectedVersion)` of the TS route followed by Number.isInteger: numeric strings ("5", " 5 ", "5.0"),
+  # integral floats, booleans and null count; everything else is invalid (nil here).
+  @doc false
+  def js_integer(value) when is_integer(value), do: value
+  def js_integer(value) when is_float(value) and trunc(value) == value, do: trunc(value)
+  def js_integer(nil), do: 0
+  def js_integer(true), do: 1
+  def js_integer(false), do: 0
+
+  def js_integer(value) when is_binary(value) do
+    case String.trim(value) do
+      "" ->
+        0
+
+      text ->
+        case Float.parse(text) do
+          {number, ""} when trunc(number) == number -> trunc(number)
+          _ -> nil
+        end
+    end
+  end
+
+  def js_integer(_value), do: nil
+
   defp offline_manual_draft(actor, operation_id, review, app, body, expected, t) do
     tenant_id = actor.tenant_id
     maximum = max_chars(app)
+    expected = js_integer(expected)
 
     cond do
       not Collaboration.user_can_work_on_review?(tenant_id, actor, review) ->

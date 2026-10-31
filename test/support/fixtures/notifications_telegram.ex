@@ -142,13 +142,29 @@ defmodule ReviewRelay.Fixtures.NotificationsTelegram do
     @moduledoc false
     alias ReviewRelay.Fixtures.NotificationsTelegram, as: Fakes
 
+    # Same result shape as `ReviewRelay.Reviews.Publishing.publish_draft/5`: `state` is the review status,
+    # `store_state` the store's response state.
     def publish_draft(_tenant_id, actor, review_id, draft_id, opts) do
       send(Fakes.fake_config().pid, {:publish, actor, review_id, draft_id, opts})
 
       Map.get(
         Fakes.fake_config(),
         :publish,
-        {:ok, %{state: "PUBLISHED", response_id: "resp-1"}}
+        {:ok, %{state: "published", store_state: "PUBLISHED", response_id: "resp-1"}}
+      )
+    end
+
+    # `ReviewRelay.Reviews.Publishing.publish/5` (feedback shape).
+    def publish(_tenant_id, actor, review_id, draft_id, opts) do
+      send(Fakes.fake_config().pid, {:publish, actor, review_id, draft_id, opts})
+
+      Map.get(
+        Fakes.fake_config(),
+        :publish_feedback,
+        ReviewRelay.Reviews.Feedback.ok(
+          {"Antwort Version 2 wurde veröffentlicht.", "Response version 2 was published."},
+          data: %{state: "published", store_state: "PUBLISHED", response_id: "resp-1"}
+        )
       )
     end
   end
