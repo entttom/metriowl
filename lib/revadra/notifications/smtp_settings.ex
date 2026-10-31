@@ -9,8 +9,8 @@ defmodule Revadra.Notifications.SmtpSettings do
   Results are `{:ok, message, detail}` / `{:error, message, detail}` with bilingual `%Revadra.UserError{}` texts.
   """
 
-  alias Revadra.Notifications.{Mailer, SmtpSetting}
   alias Revadra.{Actor, Tenancy, UserError}
+  alias Revadra.Notifications.{Mailer, SmtpSetting}
 
   @email ~r/^[^\s@]+@[^\s@]+\.[^\s@]+$/
   @default_ports [25, 465, 587, 2525]

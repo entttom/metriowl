@@ -22,7 +22,7 @@ defmodule RevadraWeb.SettingsLive.Telegram do
 
     names =
       Map.new(bots, fn bot ->
-        {bot.id, if(bot.username not in [nil, ""], do: "#{bot.name} (@#{bot.username})", else: bot.name)}
+        {bot.id, if(bot.username in [nil, ""], do: bot.name, else: "#{bot.name} (@#{bot.username})")}
       end)
 
     by_bot =

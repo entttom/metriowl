@@ -12,8 +12,8 @@ defmodule Revadra.Notifications.PersonalSettings do
   """
 
   require Ash.Query
-  alias Revadra.Notifications.{Data, Ext, LocalTime, Notification, NotificationPreference, Preferences, WebPush}
   alias Revadra.{Actor, Tenancy, UserError}
+  alias Revadra.Notifications.{Data, Ext, LocalTime, Notification, NotificationPreference, Preferences, WebPush}
 
   @email ~r/^[^\s@]+@[^\s@]+\.[^\s@]+$/
   @time ~r/^(?:[01]\d|2[0-3]):[0-5]\d$/

@@ -166,6 +166,7 @@ defmodule RevadraWeb.CollaborationController do
 
   defp no_store(conn) do
     conn
+    |> put_format("html")
     |> put_root_layout(false)
     |> put_layout(false)
     |> put_resp_header("cache-control", "no-store")

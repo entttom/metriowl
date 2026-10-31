@@ -7,7 +7,8 @@ defmodule RevadraWeb.NotificationsLive.Index do
   use RevadraWeb, :live_view
 
   import RevadraWeb.NotificationsComponents
-  alias Revadra.Notifications.Inbox
+  require Ash.Query
+  alias Revadra.Notifications.{Inbox, Notification}
   alias RevadraWeb.{Format, I18n}
 
   @impl true
@@ -26,12 +27,33 @@ defmodule RevadraWeb.NotificationsLive.Index do
   end
 
   @impl true
-  def handle_event("mark_read", params, socket) do
-    socket.assigns.current_actor |> Inbox.mark_read(params["id"]) |> feedback(socket)
+  def handle_event("mark_read", %{"id" => id}, socket) when is_binary(id) and id != "" do
+    socket.assigns.current_actor |> Inbox.mark_read(id) |> feedback(socket)
+  end
+
+  def handle_event("mark_read", _params, socket) do
+    mark_all_read(socket.assigns.current_actor)
+
+    feedback(
+      {:ok,
+       Revadra.UserError.new(
+         "Alle Benachrichtigungen wurden als gelesen markiert.",
+         "All notifications were marked as read."
+       )},
+      socket
+    )
   end
 
   def handle_event("retry", %{"id" => id, "channel" => channel}, socket) do
     socket.assigns.current_actor |> Inbox.retry(id, channel) |> feedback(socket)
+  end
+
+  # Row by row: the own-row policy is checked per record (a bulk update cannot pre-authorize it).
+  defp mark_all_read(%Revadra.Actor{user_id: user_id} = actor) do
+    Notification
+    |> Ash.Query.filter(user_id == ^user_id and is_nil(read_at))
+    |> Ash.read!(Revadra.Tenancy.opts(actor))
+    |> Enum.each(&(&1 |> Ash.Changeset.for_update(:mark_read, %{}) |> Ash.update!(Revadra.Tenancy.opts(actor))))
   end
 
   defp feedback({:ok, message}, socket),

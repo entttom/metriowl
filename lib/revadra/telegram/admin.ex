@@ -14,9 +14,9 @@ defmodule Revadra.Telegram.Admin do
   import Ecto.Query, only: [from: 2]
   require Ash.Query
 
+  alias Revadra.{Actor, Tenancy, UserError}
   alias Revadra.Notifications.{Feedback, TelegramBot, TelegramTarget}
   alias Revadra.Telegram.API
-  alias Revadra.{Actor, Tenancy, UserError}
 
   @token ~r/^\d+:[A-Za-z0-9_-]{20,}$/
 
