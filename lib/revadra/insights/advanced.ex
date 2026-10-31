@@ -370,7 +370,7 @@ defmodule Revadra.Insights.Advanced do
         if(expectation != [], do: 8, else: 0) + if(incident > 0, do: 18, else: 0) + if(outage, do: 20, else: 0)
 
     spam = review["spam_state"]
-    severity = if spam not in [nil, "", "clean", "unchecked"], do: min(severity, 20), else: severity
+    severity = if spam in [nil, "", "clean", "unchecked"], do: severity, else: min(severity, 20)
     severity = clamp(severity)
 
     resolution = do_resolution_score(review["id"])
@@ -715,32 +715,34 @@ defmodule Revadra.Insights.Advanced do
         |> Map.get(app["id"], [])
         |> Enum.sort_by(&SQL.ms(&1["first_seen"]), :desc)
         |> Enum.take(5)
-        |> Enum.flat_map(fn v ->
-          count = num(v["count"])
-
-          if count == 0 or count > 50 do
-            []
-          else
-            low_share = num(v["low"]) / count
-            score = clamp(js_round(low_share * 65 + (5 - num(v["avg_rating"])) * 10 + if(count <= 10, do: 10, else: 0)))
-
-            [
-              %{
-                app_id: app["id"],
-                app_name: app["name"],
-                version: v["version"],
-                count: count,
-                average_rating: num(v["avg_rating"]),
-                low_rating_share: low_share,
-                canary_score: score,
-                stage: canary_stage(count)
-              }
-            ]
-          end
-        end)
+        |> Enum.flat_map(&canary(app, &1))
       end)
       |> Enum.sort_by(& &1.canary_score, :desc)
     end)
+  end
+
+  defp canary(app, v) do
+    count = num(v["count"])
+
+    if count == 0 or count > 50 do
+      []
+    else
+      low_share = num(v["low"]) / count
+      score = clamp(js_round(low_share * 65 + (5 - num(v["avg_rating"])) * 10 + if(count <= 10, do: 10, else: 0)))
+
+      [
+        %{
+          app_id: app["id"],
+          app_name: app["name"],
+          version: v["version"],
+          count: count,
+          average_rating: num(v["avg_rating"]),
+          low_rating_share: low_share,
+          canary_score: score,
+          stage: canary_stage(count)
+        }
+      ]
+    end
   end
 
   defp canary_stage(count) when count <= 10, do: 10

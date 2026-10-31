@@ -321,29 +321,7 @@ defmodule Revadra.Insights.Governance do
 
       delivered =
         Enum.count(briefs, fn b ->
-          if delivered?("executive_brief.delivered", b["id"]) do
-            false
-          else
-            body = SQL.decode(b["body_json"], %{})
-            summary = body["summary"]
-            health = get_in(body, ["health", "score"])
-
-            text =
-              if is_list(summary) and summary != [],
-                do: Enum.join(summary, " · "),
-                else: "Product Health #{if is_nil(health), do: "—", else: health}/100"
-
-            Recipients.notify_app_users(tenant_id, b["app_id"], "trend_alert", "Daily Executive Brief", text)
-
-            Revadra.Audit.log(tenant_id, "executive_brief.delivered",
-              entity_type: "executive_brief",
-              entity_id: b["id"],
-              actor: "worker",
-              detail: %{appId: b["app_id"]}
-            )
-
-            true
-          end
+          if delivered?("executive_brief.delivered", b["id"]), do: false, else: deliver_brief(tenant_id, b)
         end)
 
       %{delivered: delivered}
@@ -384,6 +362,28 @@ defmodule Revadra.Insights.Governance do
 
       %{delivered: delivered}
     end)
+  end
+
+  defp deliver_brief(tenant_id, b) do
+    body = SQL.decode(b["body_json"], %{})
+    summary = body["summary"]
+    health = get_in(body, ["health", "score"])
+
+    text =
+      if is_list(summary) and summary != [],
+        do: Enum.join(summary, " · "),
+        else: "Product Health #{if is_nil(health), do: "—", else: health}/100"
+
+    Recipients.notify_app_users(tenant_id, b["app_id"], "trend_alert", "Daily Executive Brief", text)
+
+    Revadra.Audit.log(tenant_id, "executive_brief.delivered",
+      entity_type: "executive_brief",
+      entity_id: b["id"],
+      actor: "worker",
+      detail: %{appId: b["app_id"]}
+    )
+
+    true
   end
 
   defp delivered?(event, id) do

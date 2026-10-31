@@ -1,1 +1,11 @@
 /* Styles of the insights area (owned by that area). Prefer the shared classes from the design system. */
+
+/* One-time evidence share link on the analyst page (replaces the former standalone reveal page). */
+.ixShareLink {
+  display: block;
+  padding: 12px 16px;
+  border-radius: 8px;
+  background: var(--panel3);
+  word-break: break-all;
+  user-select: all;
+}
