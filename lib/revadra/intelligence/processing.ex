@@ -23,18 +23,35 @@ defmodule Revadra.Intelligence.Processing do
 
   @doc "Runs the intelligence steps for a tenant. `clocks` tells which periodic steps are due. Returns `{:ok, map}`."
   def run_tenant(tenant_id, clocks \\ %{}) do
+    {:ok, base} = run_base(tenant_id)
+    {:ok, periodic} = run_periodic(tenant_id, clocks)
+    {:ok, Map.merge(base, periodic)}
+  end
+
+  @doc """
+  The steps of every pass (triage → incidents → feature requests → GitHub syncs → follow-ups). The worker runs them
+  early in the pass, like `processTenantWork`.
+  """
+  def run_base(tenant_id) do
+    run_steps(tenant_id,
+      triage: fn -> Triage.apply_rules(tenant_id) end,
+      incidents: fn -> ProductIntelligence.detect_incidents(tenant_id) end,
+      feature_requests: fn -> FeatureRequests.detect(tenant_id) end,
+      github_sync: fn -> ProductIntelligence.sync_github_states(tenant_id) end,
+      feature_github_sync: fn -> FeatureRequests.sync_github_states(tenant_id) end,
+      followups: fn -> Followups.process(tenant_id, 5) end
+    )
+  end
+
+  @doc """
+  The clock-driven steps: severity SLA (`clocks[:advanced]`, after advanced intelligence), abuse detection
+  (`clocks[:abuse]`), competitor and feedback-source polls (`clocks[:hourly]`, after the scheduled insights).
+  """
+  def run_periodic(tenant_id, clocks) do
     clocks = Map.new(clocks)
 
     steps =
-      [
-        triage: fn -> Triage.apply_rules(tenant_id) end,
-        incidents: fn -> ProductIntelligence.detect_incidents(tenant_id) end,
-        feature_requests: fn -> FeatureRequests.detect(tenant_id) end,
-        github_sync: fn -> ProductIntelligence.sync_github_states(tenant_id) end,
-        feature_github_sync: fn -> FeatureRequests.sync_github_states(tenant_id) end,
-        followups: fn -> Followups.process(tenant_id, 5) end
-      ] ++
-        if(clocks[:advanced], do: [severity_sla: fn -> SeveritySla.apply(tenant_id) end], else: []) ++
+      if(clocks[:advanced], do: [severity_sla: fn -> SeveritySla.apply(tenant_id) end], else: []) ++
         if(clocks[:abuse], do: [abuse: fn -> AbuseDetection.detect(tenant_id) end], else: []) ++
         if(clocks[:hourly],
           do: [
@@ -44,8 +61,11 @@ defmodule Revadra.Intelligence.Processing do
           else: []
         )
 
-    {:ok, Map.new(steps, fn {name, step} -> {name, run_step(tenant_id, name, step)} end)}
+    run_steps(tenant_id, steps)
   end
+
+  defp run_steps(tenant_id, steps),
+    do: {:ok, Map.new(steps, fn {name, step} -> {name, run_step(tenant_id, name, step)} end)}
 
   defp run_step(tenant_id, name, step) do
     step.()

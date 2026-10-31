@@ -24,8 +24,10 @@ defmodule Revadra.Workers.Processing do
   @doc "Runs the processing pass (also used by the store poll job and the demo seed)."
   def run(tenant, clocks) do
     id = tenant.id
+    # Order of `processTenantWork` (src/worker.ts): AI enrichment/classification, intelligence detection, trend
+    # alerts, …, advanced intelligence → severity SLA, scheduled insights → competitor/feedback polls, collaboration.
     TenantJob.step(tenant, "ai processing", fn -> Revadra.AI.Processing.run_tenant(id, clocks) end)
-    TenantJob.step(tenant, "intelligence processing", fn -> Revadra.Intelligence.Processing.run_tenant(id, clocks) end)
+    TenantJob.step(tenant, "intelligence processing", fn -> Revadra.Intelligence.Processing.run_base(id) end)
     TenantJob.step(tenant, "trend alerts", fn -> Revadra.Notifications.Delivery.run_trend_alerts(id) end)
     TenantJob.step(tenant, "settings automation", fn -> Revadra.Settings.Processing.run_tenant(id, clocks) end)
 
@@ -33,6 +35,10 @@ defmodule Revadra.Workers.Processing do
       do: TenantJob.step(tenant, "telemetry sync", fn -> Revadra.Public.Handoffs.sync_telemetry(id) end)
 
     TenantJob.step(tenant, "insights processing", fn -> Revadra.Insights.Processing.run_tenant(id, clocks) end)
+
+    TenantJob.step(tenant, "intelligence periodic steps", fn ->
+      Revadra.Intelligence.Processing.run_periodic(id, clocks)
+    end)
 
     if clocks[:collaboration],
       do:
