@@ -4,6 +4,8 @@ defmodule RevadraWeb.Insights.AnalystLiveTest do
 
   import Revadra.InsightsFixtures
 
+  alias Revadra.Public.EvidenceSharing
+
   setup %{conn: conn} do
     tenant = TestTenants.a()
     app!(tenant, "al-a", "Alpha Analyst")
@@ -111,6 +113,12 @@ defmodule RevadraWeb.Insights.AnalystLiveTest do
       |> render_submit(%{"action" => "share_create"})
 
     assert html =~ "/share/evidence/tenant-a/rrshare_"
+
+    # The Public resolver accepts the link created here (Argon2id hash in password_hash).
+    [token] = Regex.run(~r/rrshare_[A-Za-z0-9_-]+/, html)
+    assert %{status: :password_required} = EvidenceSharing.resolve(tenant.id, token)
+    assert %{status: :password_invalid} = EvidenceSharing.resolve(tenant.id, token, "falsch", "1.2.3.4")
+    assert %{status: :ok} = EvidenceSharing.resolve(tenant.id, token, "geheim", "1.2.3.4")
 
     [link] = sql!(tenant, "SELECT * FROM evidence_share_links WHERE evidence_pack_id='al-pack'")
     assert String.starts_with?(link["password_hash"], "$argon2id$")
