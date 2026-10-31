@@ -77,6 +77,8 @@ defmodule ReviewRelay.Tenants do
           {:error, error} -> raise "login directory: #{inspect(error)}"
         end
 
+        tenant = tenant |> Ash.Changeset.for_update(:update, %{enabled: true}) |> Ash.update!(@system)
+
         ReviewRelay.ControlAudit.log("tenant.created",
           server_admin_id: opts[:server_admin_id],
           tenant_id: tenant.id,
@@ -184,7 +186,8 @@ defmodule ReviewRelay.Tenants do
 
   defp insert_tenant(name, slug) do
     Tenant
-    |> Ash.Changeset.for_create(:create, %{name: name, slug: slug, enabled: true})
+    # Created disabled: the scheduler only picks up the tenant once its schema, seeds and first admin exist.
+    |> Ash.Changeset.for_create(:create, %{name: name, slug: slug, enabled: false})
     |> Ash.create(@system)
     |> case do
       {:ok, tenant} ->

@@ -68,4 +68,35 @@ defmodule ReviewRelay.TenancyTest do
     assert ReviewRelay.Tenancy.prefix("639E65CD-3462-4f74-b0f3-8fdd78c6b614") ==
              "tenant_639e65cd_3462_4f74_b0f3_8fdd78c6b614"
   end
+
+  test "a new tenant only becomes enabled after its schema and first admin exist" do
+    parent = self()
+
+    :telemetry.attach(
+      "tenant-create-probe",
+      [:review_relay, :repo, :query],
+      fn _event, _measurements, %{query: query}, _ ->
+        if String.contains?(query, "CREATE SCHEMA") do
+          enabled = ReviewRelay.Repo.query!("SELECT enabled FROM tenants WHERE slug = 'race-probe'").rows
+          send(parent, {:enabled_while_provisioning, enabled})
+        end
+      end,
+      nil
+    )
+
+    on_exit(fn -> :telemetry.detach("tenant-create-probe") end)
+
+    {:ok, %{tenant: tenant}} =
+      ReviewRelay.Tenants.create(%{
+        name: "Race probe",
+        slug: "race-probe",
+        admin_email: "race@probe.test",
+        admin_password: "race-probe-password",
+        admin_password_confirm: "race-probe-password"
+      })
+
+    assert_received {:enabled_while_provisioning, [[false]]}
+    assert tenant.enabled
+    ReviewRelay.Tenancy.drop_schema!(tenant.id)
+  end
 end

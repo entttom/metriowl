@@ -53,23 +53,23 @@ defmodule ReviewRelayWeb.Telemetry do
       ),
 
       # Database Metrics
-      summary("reviewrelay.repo.query.total_time",
+      summary("review_relay.repo.query.total_time",
         unit: {:native, :millisecond},
         description: "The sum of the other measurements"
       ),
-      summary("reviewrelay.repo.query.decode_time",
+      summary("review_relay.repo.query.decode_time",
         unit: {:native, :millisecond},
         description: "The time spent decoding the data received from the database"
       ),
-      summary("reviewrelay.repo.query.query_time",
+      summary("review_relay.repo.query.query_time",
         unit: {:native, :millisecond},
         description: "The time spent executing the query"
       ),
-      summary("reviewrelay.repo.query.queue_time",
+      summary("review_relay.repo.query.queue_time",
         unit: {:native, :millisecond},
         description: "The time spent waiting for a database connection"
       ),
-      summary("reviewrelay.repo.query.idle_time",
+      summary("review_relay.repo.query.idle_time",
         unit: {:native, :millisecond},
         description: "The time the connection spent waiting before being checked out for the query"
       ),
