@@ -8,7 +8,6 @@ defmodule RevadraWeb.SettingsLive.Api do
 
   import RevadraWeb.SecurityComponents, only: [step_up_fields: 1]
 
-
   alias Revadra.Auth.{ApiTokens, Integrations, StepUp}
   alias Revadra.{Tenancy, UserError}
   alias RevadraWeb.AuthLive.Helpers
@@ -90,9 +89,15 @@ defmodule RevadraWeb.SettingsLive.Api do
 
   def handle_event("api_token_revoke", %{"tokenId" => id}, socket) do
     case ApiTokens.revoke(socket.assigns.current_actor, id) do
-      :ok -> {:noreply, socket |> Helpers.flash(:info, UserError.new("API-Token widerrufen.", "API token revoked.")) |> load()}
-      {:error, %UserError{} = error} -> {:noreply, Helpers.flash(socket, :error, error)}
-      _ -> {:noreply, Helpers.flash(socket, :error, failed())}
+      :ok ->
+        {:noreply,
+         socket |> Helpers.flash(:info, UserError.new("API-Token widerrufen.", "API token revoked.")) |> load()}
+
+      {:error, %UserError{} = error} ->
+        {:noreply, Helpers.flash(socket, :error, error)}
+
+      _ ->
+        {:noreply, Helpers.flash(socket, :error, failed())}
     end
   end
 
@@ -159,10 +164,23 @@ defmodule RevadraWeb.SettingsLive.Api do
   end
 
   def handle_event("collab_link", params, socket) do
-    case Integrations.link_user(socket.assigns.current_actor, params["channelId"], params["externalUserId"], params["userId"]) do
-      :ok -> {:noreply, socket |> Helpers.flash(:info, UserError.new("Externer Benutzer verknüpft.", "External user linked.")) |> load()}
-      {:error, %UserError{} = error} -> {:noreply, Helpers.flash(socket, :error, error)}
-      _ -> {:noreply, Helpers.flash(socket, :error, failed())}
+    case Integrations.link_user(
+           socket.assigns.current_actor,
+           params["channelId"],
+           params["externalUserId"],
+           params["userId"]
+         ) do
+      :ok ->
+        {:noreply,
+         socket
+         |> Helpers.flash(:info, UserError.new("Externer Benutzer verknüpft.", "External user linked."))
+         |> load()}
+
+      {:error, %UserError{} = error} ->
+        {:noreply, Helpers.flash(socket, :error, error)}
+
+      _ ->
+        {:noreply, Helpers.flash(socket, :error, failed())}
     end
   end
 
@@ -202,9 +220,12 @@ defmodule RevadraWeb.SettingsLive.Api do
   defp send_collaboration_test(tenant_id, review_id) do
     module = Revadra.Notifications.Collaboration
 
-    if Code.ensure_loaded?(module) and function_exported?(module, :send_review, 2),
-      do: apply(module, :send_review, [tenant_id, review_id]),
-      else: {:error, :not_implemented}
+    if Code.ensure_loaded?(module) and function_exported?(module, :send_review, 2) do
+      send_review = Function.capture(module, :send_review, 2)
+      send_review.(tenant_id, review_id)
+    else
+      {:error, :not_implemented}
+    end
   end
 
   defp step_up(actor, params, ip) do
@@ -335,7 +356,10 @@ defmodule RevadraWeb.SettingsLive.Api do
                       <small>{dgettext("auth", "No expiry")}</small>
                     <% end %>
                     <%= if row.token.last_used_at do %>
-                      <br /><small>{dgettext("auth", "Last used")} {RevadraWeb.Format.date_time(row.token.last_used_at, @locale)}</small>
+                      <br /><small>{dgettext("auth", "Last used")} {RevadraWeb.Format.date_time(
+                        row.token.last_used_at,
+                        @locale
+                      )}</small>
                     <% end %>
                   </td>
                   <td>
@@ -353,7 +377,9 @@ defmodule RevadraWeb.SettingsLive.Api do
                         {dgettext("auth", "Revoke")}
                       </button>
                     </form>
-                    <.status_pill :if={!(row.token.enabled && is_nil(row.token.revoked_at))}>{dgettext("auth", "Revoked")}</.status_pill>
+                    <.status_pill :if={!(row.token.enabled && is_nil(row.token.revoked_at))}>
+                      {dgettext("auth", "Revoked")}
+                    </.status_pill>
                   </td>
                 </tr>
               </tbody>
@@ -365,11 +391,19 @@ defmodule RevadraWeb.SettingsLive.Api do
             text={dgettext("auth", "With a token, scripts or n8n read reviews and analytics through the REST API.")}
           />
           <details class="admDisclosure admAdd" open={@tokens == []}>
-            <summary><span class="admAddLabel">{dgettext("auth", "Create token")}</span><span class="admChevron" aria-hidden="true"></span></summary>
+            <summary>
+              <span class="admAddLabel">{dgettext("auth", "Create token")}</span><span class="admChevron" aria-hidden="true"></span>
+            </summary>
             <form phx-submit="api_token_create" class="admDisclosureBody" id={"token-form-#{@nonce}"}>
               <div class="admGrid3">
                 <.field label={dgettext("auth", "Name")} error={dgettext("auth", "Please enter a name.")}>
-                  <input name="name" required maxlength="100" placeholder={dgettext("auth", "e.g. n8n export")} autocomplete="off" />
+                  <input
+                    name="name"
+                    required
+                    maxlength="100"
+                    placeholder={dgettext("auth", "e.g. n8n export")}
+                    autocomplete="off"
+                  />
                 </.field>
                 <.field label={dgettext("auth", "User")} hint={dgettext("auth", "The token acts with this user's rights.")}>
                   <select name="userId" required>
@@ -398,7 +432,10 @@ defmodule RevadraWeb.SettingsLive.Api do
               </fieldset>
               <.step_up_fields actor={@current_actor} locale={@locale} active={@step_up_active} />
               <div class="admRowActions">
-                <button class="button" type="submit">{dgettext("auth", "Create API token")}</button><span class="admHint">{dgettext("auth", "The token is shown only once.")}</span>
+                <button class="button" type="submit">{dgettext("auth", "Create API token")}</button><span class="admHint">{dgettext(
+                  "auth",
+                  "The token is shown only once."
+                )}</span>
               </div>
             </form>
           </details>
@@ -428,17 +465,21 @@ defmodule RevadraWeb.SettingsLive.Api do
             <li :for={hook <- @webhooks} class="admRow" id={"webhook-#{hook.id}"}>
               <div class="admRowMain">
                 <span class="admRowTitle">
-                  {hook.name}<.status_pill :if={hook.last_error not in [nil, ""]} tone="bad">{dgettext("auth", "Error")}</.status_pill><.active_pill
+                  {hook.name}
+                  <.status_pill :if={hook.last_error not in [nil, ""]} tone="bad">{dgettext("auth", "Error")}</.status_pill><.active_pill
                     :if={hook.last_error in [nil, ""]}
                     enabled={hook.enabled}
                   />
                 </span>
                 <span class="admRowMeta">
-                  {if hook.app_id, do: app_name(@apps, hook.app_id), else: dgettext("auth", "All apps")} · {case list_json(hook.events_json) do
+                  {if hook.app_id, do: app_name(@apps, hook.app_id), else: dgettext("auth", "All apps")} · {case list_json(
+                                                                                                                   hook.events_json
+                                                                                                                 ) do
                     [] -> dgettext("auth", "No events")
                     events -> Enum.map_join(events, ", ", &event_label/1)
                   end}{if hook.last_delivery_at,
-                    do: " · #{dgettext("auth", "Last delivered")} #{RevadraWeb.Format.date_time(hook.last_delivery_at, @locale)}"}
+                    do:
+                      " · #{dgettext("auth", "Last delivered")} #{RevadraWeb.Format.date_time(hook.last_delivery_at, @locale)}"}
                 </span>
                 <details :if={hook.last_error not in [nil, ""]} class="admTech">
                   <summary>{dgettext("auth", "Show last webhook error")}</summary>
@@ -447,7 +488,11 @@ defmodule RevadraWeb.SettingsLive.Api do
               </div>
               <form class="admRowActions" phx-submit="webhook_delete">
                 <input type="hidden" name="webhookId" value={hook.id} />
-                <button type="submit" class="button danger" data-confirm={dgettext("auth", "Delete webhook “%{name}”?", name: hook.name)}>
+                <button
+                  type="submit"
+                  class="button danger"
+                  data-confirm={dgettext("auth", "Delete webhook “%{name}”?", name: hook.name)}
+                >
                   {dgettext("auth", "Delete")}
                 </button>
               </form>
@@ -461,7 +506,9 @@ defmodule RevadraWeb.SettingsLive.Api do
             }
           />
           <details class="admDisclosure admAdd" open={@webhooks == []}>
-            <summary><span class="admAddLabel">{dgettext("auth", "Add webhook")}</span><span class="admChevron" aria-hidden="true"></span></summary>
+            <summary>
+              <span class="admAddLabel">{dgettext("auth", "Add webhook")}</span><span class="admChevron" aria-hidden="true"></span>
+            </summary>
             <form phx-submit="webhook_save" class="admDisclosureBody" id={"webhook-form-#{@nonce}"}>
               <div class="admGrid3">
                 <.field label={dgettext("auth", "Name")} error={dgettext("auth", "Please enter a name.")}>
@@ -474,7 +521,14 @@ defmodule RevadraWeb.SettingsLive.Api do
                   </select>
                 </.field>
                 <.field label="URL" error={dgettext("auth", "Please enter a full https URL.")}>
-                  <input name="url" type="url" required placeholder="https://n8n.example/webhook/…" autocomplete="off" spellcheck="false" />
+                  <input
+                    name="url"
+                    type="url"
+                    required
+                    placeholder="https://n8n.example/webhook/…"
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
                 </.field>
               </div>
               <fieldset class="admFieldset">
@@ -491,7 +545,10 @@ defmodule RevadraWeb.SettingsLive.Api do
               </fieldset>
               <.check_field name="enabled" label={dgettext("auth", "Active")} checked />
               <div class="admRowActions">
-                <button class="button" type="submit">{dgettext("auth", "Add webhook")}</button><span class="admHint">{dgettext("auth", "The signing secret is shown once after creation.")}</span>
+                <button class="button" type="submit">{dgettext("auth", "Add webhook")}</button><span class="admHint">{dgettext(
+                  "auth",
+                  "The signing secret is shown once after creation."
+                )}</span>
               </div>
             </form>
           </details>
@@ -519,7 +576,8 @@ defmodule RevadraWeb.SettingsLive.Api do
               <div class="admRowMain">
                 <span class="admRowTitle">{row.channel.name}<.active_pill enabled={row.channel.enabled} /></span>
                 <span class="admRowMeta">
-                  {if row.channel.kind == "teams", do: "Teams", else: "Slack"} · {row.app_name || dgettext("auth", "All apps")} · {if row.user_links == 1,
+                  {if row.channel.kind == "teams", do: "Teams", else: "Slack"} · {row.app_name ||
+                    dgettext("auth", "All apps")} · {if row.user_links == 1,
                     do: dgettext("auth", "1 user mapping"),
                     else: dgettext("auth", "%{count} user mappings", count: row.user_links)}
                 </span>
@@ -570,7 +628,9 @@ defmodule RevadraWeb.SettingsLive.Api do
             <button class="button secondary" type="submit">{dgettext("auth", "Send test review")}</button>
           </form>
           <details class="admDisclosure admAdd" open={@channels == []}>
-            <summary><span class="admAddLabel">{dgettext("auth", "Add channel")}</span><span class="admChevron" aria-hidden="true"></span></summary>
+            <summary>
+              <span class="admAddLabel">{dgettext("auth", "Add channel")}</span><span class="admChevron" aria-hidden="true"></span>
+            </summary>
             <form phx-submit="collab_save" class="admDisclosureBody" id={"channel-form-#{@nonce}"}>
               <div class="admGrid3">
                 <.field label={dgettext("auth", "Name")} error={dgettext("auth", "Please enter a name.")}>
@@ -596,7 +656,9 @@ defmodule RevadraWeb.SettingsLive.Api do
                 </.field>
               </div>
               <.check_field name="enabled" label={dgettext("auth", "Active")} checked />
-              <div class="admRowActions"><button class="button" type="submit">{dgettext("auth", "Save channel")}</button></div>
+              <div class="admRowActions">
+                <button class="button" type="submit">{dgettext("auth", "Save channel")}</button>
+              </div>
             </form>
           </details>
         </div>

@@ -60,7 +60,11 @@ defmodule RevadraWeb.Auth.LiveTest do
       assert html =~ ~s(action="/api/security/totp")
       assert html =~ "Yubikey-Test"
 
-      html = view |> element("#passkey-#{passkey.id} form") |> render_submit(%{"passkeyId" => passkey.id, "password" => "wrong"})
+      html =
+        view
+        |> element("#passkey-#{passkey.id} form")
+        |> render_submit(%{"passkeyId" => passkey.id, "password" => "wrong"})
+
       assert html =~ "Zum Entfernen eines Passkeys ist dein Passwort"
 
       html =
@@ -148,14 +152,22 @@ defmodule RevadraWeb.Auth.LiveTest do
 
       html =
         view
-        |> form("form[phx-submit=webhook_save]", %{"name" => "Hook", "url" => "http://hooks.example.test/x", "events" => ["review.created"]})
+        |> form("form[phx-submit=webhook_save]", %{
+          "name" => "Hook",
+          "url" => "http://hooks.example.test/x",
+          "events" => ["review.created"]
+        })
         |> render_submit()
 
       assert html =~ "muss HTTPS verwenden"
 
       html =
         view
-        |> form("form[phx-submit=webhook_save]", %{"name" => "Hook", "url" => "https://hooks.example.test/x", "events" => ["review.created"]})
+        |> form("form[phx-submit=webhook_save]", %{
+          "name" => "Hook",
+          "url" => "https://hooks.example.test/x",
+          "events" => ["review.created"]
+        })
         |> render_submit()
 
       assert html =~ "Neues Webhook-Secret"
@@ -168,14 +180,22 @@ defmodule RevadraWeb.Auth.LiveTest do
 
       html =
         view
-        |> form("form[phx-submit=collab_save]", %{"name" => "Team", "kind" => "slack", "webhook" => "https://127.0.0.1/hook"})
+        |> form("form[phx-submit=collab_save]", %{
+          "name" => "Team",
+          "kind" => "slack",
+          "webhook" => "https://127.0.0.1/hook"
+        })
         |> render_submit()
 
       refute html =~ "Collaboration-Kanal gespeichert."
 
       html =
         view
-        |> form("form[phx-submit=collab_save]", %{"name" => "Team", "kind" => "slack", "webhook" => "https://hooks.slack.example/x"})
+        |> form("form[phx-submit=collab_save]", %{
+          "name" => "Team",
+          "kind" => "slack",
+          "webhook" => "https://hooks.slack.example/x"
+        })
         |> render_submit()
 
       assert html =~ "Collaboration-Kanal gespeichert."
@@ -201,7 +221,13 @@ defmodule RevadraWeb.Auth.LiveTest do
 
   describe "/activity" do
     test "lists audit entries with labels and filters by area", %{tenant: tenant, admin: admin} do
-      Revadra.Audit.log(tenant.id, "user.login", entity_type: "user", entity_id: admin.id, user_id: admin.id, actor: "web:x")
+      Revadra.Audit.log(tenant.id, "user.login",
+        entity_type: "user",
+        entity_id: admin.id,
+        user_id: admin.id,
+        actor: "web:x"
+      )
+
       Revadra.Audit.log(tenant.id, "backup.created", actor: "system")
       {:ok, view, html} = live(log_in_user(build_conn(), tenant, admin), "/activity")
       assert html =~ "Anmeldung"

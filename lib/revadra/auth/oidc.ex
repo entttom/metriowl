@@ -30,8 +30,17 @@ defmodule Revadra.Auth.OIDC do
   @doc "OIDC settings of a tenant (defaults when the row is missing)."
   def settings(tenant_id) do
     case Ash.get(OidcSetting, 1, Tenancy.system_opts(tenant_id, not_found_error?: false)) do
-      {:ok, %OidcSetting{} = row} -> row
-      _ -> %OidcSetting{id: 1, enabled: false, scopes: "openid profile email", auto_provision: false, default_role: "viewer"}
+      {:ok, %OidcSetting{} = row} ->
+        row
+
+      _ ->
+        %OidcSetting{
+          id: 1,
+          enabled: false,
+          scopes: "openid profile email",
+          auto_provision: false,
+          default_role: "viewer"
+        }
     end
   end
 
@@ -261,7 +270,9 @@ defmodule Revadra.Auth.OIDC do
 
   defp take_state(opts, state) do
     row = Ash.get(OidcState, state, Keyword.put(opts, :not_found_error?, false))
-    expired = UserError.new("OIDC-Anmeldung ist abgelaufen oder ungültig.", "The OIDC sign-in has expired or is invalid.")
+
+    expired =
+      UserError.new("OIDC-Anmeldung ist abgelaufen oder ungültig.", "The OIDC sign-in has expired or is invalid.")
 
     case row do
       {:ok, %OidcState{} = stored} ->
@@ -285,7 +296,7 @@ defmodule Revadra.Auth.OIDC do
         client_id: config.client_id,
         code_verifier: stored.code_verifier
       ] ++
-        case config.client_secret_encrypted && Crypto.decrypt_secret_or_nil(tenant_id, config.client_secret_encrypted) do
+        case Crypto.decrypt_secret_or_nil(tenant_id, config.client_secret_encrypted) do
           secret when is_binary(secret) -> [client_secret: secret]
           _ -> []
         end
@@ -384,9 +395,7 @@ defmodule Revadra.Auth.OIDC do
 
   defp verify_signature(token, keys, alg, kid) do
     keys
-    |> Enum.filter(&is_map/1)
-    |> Enum.filter(fn key -> is_nil(kid) or key["kid"] == kid end)
-    |> Enum.reject(fn key -> key["use"] not in [nil, "sig"] end)
+    |> Enum.filter(fn key -> is_map(key) and (is_nil(kid) or key["kid"] == kid) and key["use"] in [nil, "sig"] end)
     |> Enum.find_value({:error, :id_token_invalid}, fn key ->
       try do
         case JOSE.JWT.verify_strict(JOSE.JWK.from_map(key), [alg], token) do
@@ -599,7 +608,8 @@ defmodule Revadra.Auth.OIDC do
          {:ok, %{} = doc} <- json(response, "OIDC Discovery"),
          :ok <- discovery_complete(doc),
          :ok <- discovery_issuer(doc, issuer),
-         {:ok, _} <- ExternalHTTP.validate_external_http_url(doc["authorization_endpoint"], "OIDC Authorization Endpoint"),
+         {:ok, _} <-
+           ExternalHTTP.validate_external_http_url(doc["authorization_endpoint"], "OIDC Authorization Endpoint"),
          {:ok, _} <- ExternalHTTP.validate_external_http_url(doc["token_endpoint"], "OIDC Token Endpoint"),
          {:ok, _} <- ExternalHTTP.validate_external_http_url(doc["jwks_uri"], "OIDC JWKS Endpoint") do
       {:ok, doc}
@@ -636,8 +646,7 @@ defmodule Revadra.Auth.OIDC do
   defp discovery_issuer(_, _), do: :ok
 
   defp incomplete_error,
-    do:
-      UserError.new("Das OIDC-Discovery-Dokument ist unvollständig.", "The OIDC discovery document is incomplete.")
+    do: UserError.new("Das OIDC-Discovery-Dokument ist unvollständig.", "The OIDC discovery document is incomplete.")
 
   defp not_configured_error,
     do:
@@ -648,9 +657,14 @@ defmodule Revadra.Auth.OIDC do
 
   defp json(response, label) do
     case ExternalHTTP.json(response, label) do
-      {:ok, %{} = map} -> {:ok, map}
-      {:ok, _} -> {:error, UserError.new("#{label} enthält kein gültiges JSON.", "#{label} does not contain valid JSON.")}
-      error -> error
+      {:ok, %{} = map} ->
+        {:ok, map}
+
+      {:ok, _} ->
+        {:error, UserError.new("#{label} enthält kein gültiges JSON.", "#{label} does not contain valid JSON.")}
+
+      error ->
+        error
     end
   end
 

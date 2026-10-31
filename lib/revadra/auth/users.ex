@@ -15,8 +15,8 @@ defmodule Revadra.Auth.Users do
 
   require Ash.Query
   alias Revadra.Accounts.{User, UserAppAccess}
-  alias Revadra.Auth.{Access, Passwords, StepUp}
   alias Revadra.{Actor, LoginDirectory, Tenancy, UserError}
+  alias Revadra.Auth.{Access, Passwords, StepUp}
 
   @email ~r/^[^\s@]+@[^\s@]+\.[^\s@]+$/
 
@@ -28,7 +28,9 @@ defmodule Revadra.Auth.Users do
   def access_map(%Actor{} = actor) do
     UserAppAccess
     |> Ash.read!(Tenancy.opts(actor))
-    |> Enum.reduce(%{}, fn row, acc -> Map.update(acc, row.user_id, MapSet.new([row.app_id]), &MapSet.put(&1, row.app_id)) end)
+    |> Enum.reduce(%{}, fn row, acc ->
+      Map.update(acc, row.user_id, MapSet.new([row.app_id]), &MapSet.put(&1, row.app_id))
+    end)
   end
 
   # ------------------------------------------------------------------------------------------- create
@@ -226,7 +228,8 @@ defmodule Revadra.Auth.Users do
 
     with {:ok, %User{} = target} <- Ash.get(User, user_id, Keyword.put(opts, :not_found_error?, false)),
          :ok <- validate_telegram(tenant_id, telegram, user_id),
-         {:ok, _} <- target |> Ash.Changeset.for_update(:set_telegram, %{telegram_user_id: telegram}) |> Ash.update(opts) do
+         {:ok, _} <-
+           target |> Ash.Changeset.for_update(:set_telegram, %{telegram_user_id: telegram}) |> Ash.update(opts) do
       Revadra.Audit.log(tenant_id, "user.telegram_link_updated",
         entity_type: "user",
         entity_id: user_id,
@@ -261,7 +264,9 @@ defmodule Revadra.Auth.Users do
 
   defp validate_email(email) do
     if email == "" or String.length(email) > 254 or not Regex.match?(@email, email),
-      do: {:error, UserError.new("Bitte eine gültige E-Mail-Adresse eingeben.", "Please enter a valid email address."), nil},
+      do:
+        {:error, UserError.new("Bitte eine gültige E-Mail-Adresse eingeben.", "Please enter a valid email address."),
+         nil},
       else: :ok
   end
 

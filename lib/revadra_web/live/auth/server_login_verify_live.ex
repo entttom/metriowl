@@ -45,7 +45,10 @@ defmodule RevadraWeb.ServerAuthLive.LoginVerify do
                 aria-describedby="mfa-hint"
                 required
                 autofocus
-              /><small class="fieldHint" id="mfa-hint">{dgettext("auth", "6-digit code from the app or one of your recovery codes.")}</small>
+              /><small class="fieldHint" id="mfa-hint">{dgettext(
+                "auth",
+                "6-digit code from the app or one of your recovery codes."
+              )}</small>
             </label>
             <button type="submit" class="button fullWidth">{dgettext("auth", "Confirm sign-in")}</button>
           </form>

@@ -45,25 +45,23 @@ defmodule RevadraWeb.SessionController do
     ip_state = Revadra.Auth.IpThrottle.status("mfa", ip)
     code = params["mfaCode"] |> to_string() |> String.trim()
 
-    cond do
-      ip_state.blocked ->
-        ThrottleResponses.ip_blocked_redirect(conn, "/login/verify", ip_state.retry_after_seconds)
-
-      true ->
-        case Tokens.pending_login(AuthCookies.pending_login(conn)) do
-          {:tenant, tenant_id, user_id} ->
-            if code == "" or String.length(code) > 128 do
-              AuthFeedback.error(conn, "/login/verify", Login.invalid_code_error())
-            else
-              case Login.tenant_mfa(tenant_id, user_id, code, ip) do
-                {:session, user} -> conn |> UserAuth.log_in_tenant_user(tenant_id, user.id) |> redirect_after_login("/")
-                {:error, reason} -> mfa_error(conn, "/login/verify", "/login", reason)
-              end
+    if ip_state.blocked do
+      ThrottleResponses.ip_blocked_redirect(conn, "/login/verify", ip_state.retry_after_seconds)
+    else
+      case Tokens.pending_login(AuthCookies.pending_login(conn)) do
+        {:tenant, tenant_id, user_id} ->
+          if code == "" or String.length(code) > 128 do
+            AuthFeedback.error(conn, "/login/verify", Login.invalid_code_error())
+          else
+            case Login.tenant_mfa(tenant_id, user_id, code, ip) do
+              {:session, user} -> conn |> UserAuth.log_in_tenant_user(tenant_id, user.id) |> redirect_after_login("/")
+              {:error, reason} -> mfa_error(conn, "/login/verify", "/login", reason)
             end
+          end
 
-          _ ->
-            conn |> AuthCookies.clear_pending_login() |> AuthFeedback.error("/login", Login.expired_error())
-        end
+        _ ->
+          conn |> AuthCookies.clear_pending_login() |> AuthFeedback.error("/login", Login.expired_error())
+      end
     end
   rescue
     error ->
@@ -97,31 +95,29 @@ defmodule RevadraWeb.SessionController do
     ip_state = Revadra.Auth.IpThrottle.status("mfa", ip)
     code = params["mfaCode"] |> to_string() |> String.trim()
 
-    cond do
-      ip_state.blocked ->
-        ThrottleResponses.ip_blocked_redirect(conn, "/server/login/verify", ip_state.retry_after_seconds)
+    if ip_state.blocked do
+      ThrottleResponses.ip_blocked_redirect(conn, "/server/login/verify", ip_state.retry_after_seconds)
+    else
+      case Tokens.pending_login(AuthCookies.pending_login(conn)) do
+        {:server, admin_id} ->
+          if code == "" or String.length(code) > 128 do
+            AuthFeedback.error(conn, "/server/login/verify", Login.invalid_code_error())
+          else
+            case Login.server_mfa(admin_id, code, ip) do
+              {:session, admin} ->
+                conn
+                |> UserAuth.log_in_server_admin(admin.id)
+                |> drop_return_to()
+                |> AuthFeedback.see_other("/server/tenants")
 
-      true ->
-        case Tokens.pending_login(AuthCookies.pending_login(conn)) do
-          {:server, admin_id} ->
-            if code == "" or String.length(code) > 128 do
-              AuthFeedback.error(conn, "/server/login/verify", Login.invalid_code_error())
-            else
-              case Login.server_mfa(admin_id, code, ip) do
-                {:session, admin} ->
-                  conn
-                  |> UserAuth.log_in_server_admin(admin.id)
-                  |> drop_return_to()
-                  |> AuthFeedback.see_other("/server/tenants")
-
-                {:error, reason} ->
-                  mfa_error(conn, "/server/login/verify", "/server/login", reason)
-              end
+              {:error, reason} ->
+                mfa_error(conn, "/server/login/verify", "/server/login", reason)
             end
+          end
 
-          _ ->
-            conn |> AuthCookies.clear_pending_login() |> AuthFeedback.error("/server/login", Login.expired_error())
-        end
+        _ ->
+          conn |> AuthCookies.clear_pending_login() |> AuthFeedback.error("/server/login", Login.expired_error())
+      end
     end
   rescue
     error ->

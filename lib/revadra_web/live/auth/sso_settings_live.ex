@@ -64,7 +64,9 @@ defmodule RevadraWeb.SettingsLive.Sso do
              default_role: params["defaultRole"]
            }) do
       {:noreply,
-       socket |> Helpers.flash(:info, UserError.new("OIDC/SSO-Einstellungen gespeichert.", "OIDC/SSO settings saved.")) |> load()}
+       socket
+       |> Helpers.flash(:info, UserError.new("OIDC/SSO-Einstellungen gespeichert.", "OIDC/SSO settings saved."))
+       |> load()}
     else
       {:error, error, detail} ->
         {:noreply, socket |> Helpers.flash(:error, error, detail) |> load()}
@@ -131,7 +133,10 @@ defmodule RevadraWeb.SettingsLive.Sso do
           id="sso-provider"
           title={dgettext("auth", "Connect provider")}
           description={
-            dgettext("auth", "Register the redirect URI with the provider, then copy the issuer, client ID and secret here.")
+            dgettext(
+              "auth",
+              "Register the redirect URI with the provider, then copy the issuer, client ID and secret here."
+            )
           }
         >
           <:status><.status oidc={@oidc} /></:status>
@@ -196,9 +201,7 @@ defmodule RevadraWeb.SettingsLive.Sso do
           <.check_field
             name="autoProvision"
             label={dgettext("auth", "Automatically create users on first sign-in")}
-            description={
-              dgettext("auth", "Otherwise only users that already exist under Users & access can sign in.")
-            }
+            description={dgettext("auth", "Otherwise only users that already exist under Users & access can sign in.")}
             checked={@oidc.auto_provision}
           />
           <.field
@@ -206,7 +209,11 @@ defmodule RevadraWeb.SettingsLive.Sso do
             hint={dgettext("auth", "Viewer is the safe default; roles can be changed per user afterwards.")}
           >
             <select name="defaultRole">
-              <option :for={role <- ["viewer", "editor", "admin"]} value={role} selected={(@oidc.default_role || "viewer") == role}>
+              <option
+                :for={role <- ["viewer", "editor", "admin"]}
+                value={role}
+                selected={(@oidc.default_role || "viewer") == role}
+              >
                 {role_label(role)}
               </option>
             </select>

@@ -141,7 +141,8 @@ defmodule Revadra.Auth.WebAuthn do
           _ -> nil
         end
 
-      {:ok, %{credential_id: b64(id), public_key: encode_cose(key), counter: auth_data.sign_count, transports: transports}}
+      {:ok,
+       %{credential_id: b64(id), public_key: encode_cose(key), counter: auth_data.sign_count, transports: transports}}
     else
       {:error, error} -> {:error, error}
       _ -> {:error, :registration_not_verified}
@@ -200,17 +201,19 @@ defmodule Revadra.Auth.WebAuthn do
   end
 
   def decode_cose(json) do
-    with {:ok, map} when is_map(map) <- Jason.decode(json || "") do
-      Enum.reduce_while(map, {:ok, %{}}, fn {k, v}, {:ok, acc} ->
-        with {key, ""} <- Integer.parse(k),
-             {:ok, value} <- cose_value(v) do
-          {:cont, {:ok, Map.put(acc, key, value)}}
-        else
-          _ -> {:halt, {:error, :invalid_public_key}}
-        end
-      end)
-    else
-      _ -> {:error, :invalid_public_key}
+    case Jason.decode(json || "") do
+      {:ok, map} when is_map(map) ->
+        Enum.reduce_while(map, {:ok, %{}}, fn {k, v}, {:ok, acc} ->
+          with {key, ""} <- Integer.parse(k),
+               {:ok, value} <- cose_value(v) do
+            {:cont, {:ok, Map.put(acc, key, value)}}
+          else
+            _ -> {:halt, {:error, :invalid_public_key}}
+          end
+        end)
+
+      _ ->
+        {:error, :invalid_public_key}
     end
   end
 

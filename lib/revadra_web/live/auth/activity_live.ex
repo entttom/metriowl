@@ -121,7 +121,11 @@ defmodule RevadraWeb.ActivityLive.Index do
         <span>{@label} · {@apps[@entry.entity_id]}</span>
       <% true -> %>
         <span>
-          {@label}<small :if={@entry.entity_id} class="ixMuted" title={@entry.entity_id}> · {String.slice(@entry.entity_id, 0, 8)}</small>
+          {@label}<small :if={@entry.entity_id} class="ixMuted" title={@entry.entity_id}> · {String.slice(
+            @entry.entity_id,
+            0,
+            8
+          )}</small>
         </span>
     <% end %>
     """

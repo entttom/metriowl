@@ -108,8 +108,7 @@ defmodule Revadra.Auth.ApiTokens do
          )}
 
       expires_at && DateTime.compare(expires_at, DateTime.utc_now()) != :gt ->
-        {:error,
-         UserError.new("Das Ablaufdatum muss in der Zukunft liegen.", "The expiry date must be in the future.")}
+        {:error, UserError.new("Das Ablaufdatum muss in der Zukunft liegen.", "The expiry date must be in the future.")}
 
       true ->
         raw = "rr_" <> Crypto.random_token(32)

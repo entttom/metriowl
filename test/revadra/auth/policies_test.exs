@@ -40,7 +40,8 @@ defmodule Revadra.Auth.PoliciesTest do
     assert {:error, %Ash.Error.Forbidden{}} =
              other |> Ash.Changeset.for_update(:update_account, %{role: "admin"}) |> Ash.update(as_editor)
 
-    assert {:ok, _} = other |> Ash.Changeset.for_update(:update_account, %{display_name: "X"}) |> Ash.update(as(a, admin_a))
+    assert {:ok, _} =
+             other |> Ash.Changeset.for_update(:update_account, %{display_name: "X"}) |> Ash.update(as(a, admin_a))
 
     assert {:error, %Ash.Error.Forbidden{}} =
              other |> Ash.Changeset.for_update(:update_security, %{totp_enabled: true}) |> Ash.update(as_editor)
@@ -49,7 +50,9 @@ defmodule Revadra.Auth.PoliciesTest do
              editor |> Ash.Changeset.for_update(:update_security, %{totp_enabled: false}) |> Ash.update(as_editor)
 
     assert {:error, %Ash.Error.Forbidden{}} =
-             editor |> Ash.Changeset.for_update(:record_login, %{last_login_at: DateTime.utc_now()}) |> Ash.update(as_editor)
+             editor
+             |> Ash.Changeset.for_update(:record_login, %{last_login_at: DateTime.utc_now()})
+             |> Ash.update(as_editor)
   end
 
   test "audit logs are append-only through Revadra.Audit", %{a: a, admin_a: admin_a} do
@@ -72,6 +75,7 @@ defmodule Revadra.Auth.PoliciesTest do
     create!(a, WebauthnCredential, %{user_id: u1.id, credential_id: "c1", public_key: "k"})
     create!(a, WebauthnCredential, %{user_id: u2.id, credential_id: "c2", public_key: "k"})
     assert {:ok, [%{credential_id: "c1"}]} = Ash.read(WebauthnCredential, as(a, u1))
+
     assert {:ok, [%{credential_id: "c1"}, %{credential_id: "c2"}] = _} =
              WebauthnCredential |> Ash.Query.sort(:credential_id) |> Ash.read(Tenancy.system_opts(a.id))
 

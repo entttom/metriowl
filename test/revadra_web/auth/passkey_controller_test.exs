@@ -77,7 +77,9 @@ defmodule RevadraWeb.Auth.PasskeyControllerTest do
   test "login verify signs in with the passkey; tenant and user come only from the signed handle",
        %{tenant: tenant, user: user} do
     auth = register_passkey(tenant, user)
-    options = json_post(build_conn(), "/api/auth/passkey/options", %{email: "passkey@example.test"}) |> json_response(200)
+
+    options =
+      json_post(build_conn(), "/api/auth/passkey/options", %{email: "passkey@example.test"}) |> json_response(200)
 
     conn =
       json_post(build_conn(), "/api/auth/passkey/verify", %{
@@ -95,7 +97,10 @@ defmodule RevadraWeb.Auth.PasskeyControllerTest do
     assert Enum.any?(events, &(&1.event == "user.passkey_login" and &1.actor == "passkey:#{user.username}"))
 
     decoy = json_post(build_conn(), "/api/auth/passkey/options", %{email: "nobody@example.test"}) |> json_response(200)
-    fake = json_post(build_conn(), "/api/auth/passkey/verify", %{challengeId: decoy["challengeId"], response: %{"id" => "x"}})
+
+    fake =
+      json_post(build_conn(), "/api/auth/passkey/verify", %{challengeId: decoy["challengeId"], response: %{"id" => "x"}})
+
     assert %{"error" => _} = json_response(fake, 400)
   end
 
@@ -104,13 +109,18 @@ defmodule RevadraWeb.Auth.PasskeyControllerTest do
     auth = register_passkey(tenant, user)
 
     for _ <- 1..10 do
-      options = json_post(build_conn(), "/api/auth/passkey/options", %{email: "passkey@example.test"}) |> json_response(200)
+      options =
+        json_post(build_conn(), "/api/auth/passkey/options", %{email: "passkey@example.test"}) |> json_response(200)
+
       bad = Soft.assertion(auth, options["options"], "https://evil.example.test")
       json_post(build_conn(), "/api/auth/passkey/verify", %{challengeId: options["challengeId"], response: bad})
     end
 
     assert Revadra.Auth.LoginThrottle.status("tenant:#{tenant.id}", user.id).blocked
-    options = json_post(build_conn(), "/api/auth/passkey/options", %{email: "passkey@example.test"}) |> json_response(200)
+
+    options =
+      json_post(build_conn(), "/api/auth/passkey/options", %{email: "passkey@example.test"}) |> json_response(200)
+
     [%{"id" => id}] = options["options"]["allowCredentials"]
     refute id == Soft.credential_id(auth), "blocked account got real options"
   end
@@ -118,7 +128,10 @@ defmodule RevadraWeb.Auth.PasskeyControllerTest do
   test "server passkeys: register with step-up, sign in, decoys for unknown admins", %{server_admin: admin} do
     auth = Soft.new()
     conn = log_in_server_admin(build_conn(), admin)
-    options = json_post(conn, "/api/server/security/passkeys/register/options", %{password: TestTenants.password()}) |> json_response(200)
+
+    options =
+      json_post(conn, "/api/server/security/passkeys/register/options", %{password: TestTenants.password()})
+      |> json_response(200)
 
     verified =
       json_post(conn, "/api/server/security/passkeys/register/verify", %{
@@ -128,7 +141,9 @@ defmodule RevadraWeb.Auth.PasskeyControllerTest do
 
     assert %{"verified" => true} = json_response(verified, 200)
 
-    login = json_post(build_conn(), "/api/auth/server-passkey/options", %{email: to_string(admin.email)}) |> json_response(200)
+    login =
+      json_post(build_conn(), "/api/auth/server-passkey/options", %{email: to_string(admin.email)})
+      |> json_response(200)
 
     done =
       json_post(build_conn(), "/api/auth/server-passkey/verify", %{
@@ -139,7 +154,9 @@ defmodule RevadraWeb.Auth.PasskeyControllerTest do
     assert %{"verified" => true, "redirect" => "/server/tenants"} = json_response(done, 200)
     assert %{"scope" => "server"} = get_session(done, "rr_session")
 
-    unknown = json_post(build_conn(), "/api/auth/server-passkey/options", %{email: "ghost@example.test"}) |> json_response(200)
+    unknown =
+      json_post(build_conn(), "/api/auth/server-passkey/options", %{email: "ghost@example.test"}) |> json_response(200)
+
     assert [%{"transports" => ["internal", "hybrid"]}] = unknown["options"]["allowCredentials"]
 
     tenant_user = log_in_user(build_conn(), TestTenants.a(), TestTenants.admin(TestTenants.a()))

@@ -4,7 +4,7 @@ defmodule Revadra.Auth.RegressionTest do
 
   import Revadra.Fixtures.Auth
 
-  alias Revadra.Auth.{LoginThrottle, Passwords, PasswordChange, Session, StepUp, TOTP}
+  alias Revadra.Auth.{LoginThrottle, PasswordChange, Passwords, Session, StepUp, TOTP}
   alias Revadra.Control.{RevokedSession, SecurityStepUpWindow}
 
   @system [actor: Revadra.Actor.system()]

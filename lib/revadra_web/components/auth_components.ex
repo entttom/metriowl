@@ -27,8 +27,18 @@ defmodule RevadraWeb.AuthComponents do
           <input type="password" name="currentPassword" autocomplete="current-password" maxlength="1024" required />
         </.field>
         <div class="admGrid2">
-          <.field label={dgettext("auth", "New password")} error={dgettext("auth", "At least %{count} characters.", count: @min)}>
-            <input type="password" name="newPassword" autocomplete="new-password" minlength={@min} maxlength="1024" required />
+          <.field
+            label={dgettext("auth", "New password")}
+            error={dgettext("auth", "At least %{count} characters.", count: @min)}
+          >
+            <input
+              type="password"
+              name="newPassword"
+              autocomplete="new-password"
+              minlength={@min}
+              maxlength="1024"
+              required
+            />
           </.field>
           <.field
             label={dgettext("auth", "Repeat new password")}
@@ -160,7 +170,10 @@ defmodule RevadraWeb.AuthComponents do
           <strong>{dgettext("auth", "Confirm code")}</strong>
           <form action="/api/security/totp" method="post" class="admInlineForm">
             <input type="hidden" name="action" value="confirm" />
-            <.field label={dgettext("auth", "6-digit code from the app")} error={dgettext("auth", "Please enter the 6-digit code.")}>
+            <.field
+              label={dgettext("auth", "6-digit code from the app")}
+              error={dgettext("auth", "Please enter the 6-digit code.")}
+            >
               <input
                 name="code"
                 inputmode="numeric"
@@ -186,7 +199,11 @@ defmodule RevadraWeb.AuthComponents do
           <.field label={dgettext("auth", "Current password")} error={dgettext("auth", "Please enter your password.")}>
             <input type="password" name="password" autocomplete="current-password" required />
           </.field>
-          <button type="submit" class="button danger" data-confirm={dgettext("auth", "Really disable two-factor authentication?")}>
+          <button
+            type="submit"
+            class="button danger"
+            data-confirm={dgettext("auth", "Really disable two-factor authentication?")}
+          >
             {dgettext("auth", "Disable 2FA")}
           </button>
         </div>

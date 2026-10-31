@@ -23,7 +23,13 @@ defmodule Revadra.Auth.OIDCTest do
       OIDC.save_settings(
         actor(tenant, admin),
         Map.merge(
-          %{enabled: true, issuer: @issuer <> "/", client_id: "revadra", client_secret: "s3cret", auto_provision: false},
+          %{
+            enabled: true,
+            issuer: @issuer <> "/",
+            client_id: "revadra",
+            client_secret: "s3cret",
+            auto_provision: false
+          },
           attrs
         )
       )
@@ -136,7 +142,9 @@ defmodule Revadra.Auth.OIDCTest do
     configure(a)
     {_url, query} = begin(a)
     stub(id_token(jwk, %{"nonce" => query["nonce"], "email_verified" => "true"}), jwks)
-    assert {:error, %{en: "Linking an OIDC account for the first time requires" <> _}} = OIDC.complete(a, query["state"], "c")
+
+    assert {:error, %{en: "Linking an OIDC account for the first time requires" <> _}} =
+             OIDC.complete(a, query["state"], "c")
 
     {_url, query} = begin(a)
     stub(id_token(jwk, %{"nonce" => query["nonce"]}), jwks)
@@ -164,12 +172,31 @@ defmodule Revadra.Auth.OIDCTest do
     assert "v2t." <> _ = stored.client_secret_encrypted
     assert stored.issuer == @issuer
 
-    {:ok, _} = OIDC.save_settings(actor(a, admin), %{enabled: true, issuer: @issuer, client_id: "revadra", auto_provision: true, allowed_domains: "corp.example"})
+    {:ok, _} =
+      OIDC.save_settings(actor(a, admin), %{
+        enabled: true,
+        issuer: @issuer,
+        client_id: "revadra",
+        auto_provision: true,
+        allowed_domains: "corp.example"
+      })
+
     assert OIDC.settings(a.id).client_secret_encrypted == stored.client_secret_encrypted
-    {:ok, _} = OIDC.save_settings(actor(a, admin), %{enabled: true, issuer: @issuer, client_id: "revadra", client_secret: ""})
+
+    {:ok, _} =
+      OIDC.save_settings(actor(a, admin), %{enabled: true, issuer: @issuer, client_id: "revadra", client_secret: ""})
+
     assert is_nil(OIDC.settings(a.id).client_secret_encrypted)
 
-    {:ok, _} = OIDC.save_settings(actor(a, admin), %{enabled: true, issuer: @issuer, client_id: "revadra", auto_provision: true, allowed_domains: "corp.example"})
+    {:ok, _} =
+      OIDC.save_settings(actor(a, admin), %{
+        enabled: true,
+        issuer: @issuer,
+        client_id: "revadra",
+        auto_provision: true,
+        allowed_domains: "corp.example"
+      })
+
     assert OIDC.auto_provision_tenants_for_domain("CORP.example") == [a.id]
     assert OIDC.auto_provision_tenants_for_domain("nowhere.example") == []
 

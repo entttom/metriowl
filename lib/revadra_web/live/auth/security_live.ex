@@ -52,9 +52,11 @@ defmodule RevadraWeb.SecurityLive.Index do
             detail: %{passkeyId: passkey_id}
           )
 
-          {:noreply, socket |> Helpers.flash(:info, UserError.new("Passkey wurde entfernt.", "Passkey was removed.")) |> load()}
+          {:noreply,
+           socket |> Helpers.flash(:info, UserError.new("Passkey wurde entfernt.", "Passkey was removed.")) |> load()}
         else
-          {:noreply, Helpers.flash(socket, :error, UserError.new("Passkey wurde nicht gefunden.", "Passkey was not found."))}
+          {:noreply,
+           Helpers.flash(socket, :error, UserError.new("Passkey wurde nicht gefunden.", "Passkey was not found."))}
         end
 
       _ ->
@@ -85,7 +87,9 @@ defmodule RevadraWeb.SecurityLive.Index do
         <.page_header
           class="admPageHeader"
           title={dgettext("auth", "Security")}
-          description={dgettext("auth", "Your account's password, signed-in devices, two-factor authentication and passkeys.")}
+          description={
+            dgettext("auth", "Your account's password, signed-in devices, two-factor authentication and passkeys.")
+          }
         />
         <.password_section email={@current_user.email || ""} min={PasswordChange.tenant_min_length()} />
         <.sessions_section />

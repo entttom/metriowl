@@ -1,11 +1,10 @@
 defmodule RevadraWeb.Auth.SessionControllerTest do
-  # Sign-in, MFA step, throttles and logout (src/app/api/auth/{login,login/verify,logout,server/login,server/login/verify}).
+  # Sign-in, MFA step, throttles and logout (src/app/api/auth/{login,login/verify,logout,server/login,…}).
   use RevadraWeb.ConnCase, async: false
 
   import Revadra.Fixtures.Auth
 
   alias Revadra.Auth.{Passwords, Session}
-
 
   setup do
     server_admin = server_admin_fixture()
@@ -43,7 +42,9 @@ defmodule RevadraWeb.Auth.SessionControllerTest do
     assert uid == user.id
 
     [entry] =
-      Revadra.Accounts.AuditLog |> Ash.read!(Revadra.Tenancy.system_opts(tenant.id)) |> Enum.filter(&(&1.event == "user.login"))
+      Revadra.Accounts.AuditLog
+      |> Ash.read!(Revadra.Tenancy.system_opts(tenant.id))
+      |> Enum.filter(&(&1.event == "user.login"))
 
     assert entry.actor == "web:person@example.test"
     assert entry.detail =~ "email_directory"
@@ -51,7 +52,9 @@ defmodule RevadraWeb.Auth.SessionControllerTest do
   end
 
   test "10 failures block the account for 15 minutes (also for the right password)", %{conn: conn} do
-    for _ <- 1..10, do: post(build_conn(), "/api/auth/login", %{email: "person@example.test", password: "wrong-password"})
+    for _ <- 1..10,
+        do: post(build_conn(), "/api/auth/login", %{email: "person@example.test", password: "wrong-password"})
+
     blocked = post(conn, "/api/auth/login", %{email: "person@example.test", password: "correct-password-1"})
     assert flash_error(blocked) == "Zu viele fehlgeschlagene Anmeldeversuche."
     refute session(blocked)
@@ -101,7 +104,11 @@ defmodule RevadraWeb.Auth.SessionControllerTest do
     assert redirected_to(done, 303) == "/"
   end
 
-  test "a pending login without cookie or after a password change has expired", %{conn: conn, tenant: tenant, user: user} do
+  test "a pending login without cookie or after a password change has expired", %{
+    conn: conn,
+    tenant: tenant,
+    user: user
+  } do
     enable_totp!({:tenant, tenant.id, user.id})
     none = post(conn, "/api/auth/login/verify", %{mfaCode: "123456"})
     assert redirected_to(none, 303) == "/login"
@@ -121,12 +128,17 @@ defmodule RevadraWeb.Auth.SessionControllerTest do
   defp reload_user_as(user, tenant), do: reload_user(tenant, user)
 
   test "server administrators sign in (with MFA) and land on /server/tenants", %{server_admin: admin} do
-    ok = post(build_conn(), "/api/auth/server/login", %{email: to_string(admin.email), password: TestTenants.password()})
+    ok =
+      post(build_conn(), "/api/auth/server/login", %{email: to_string(admin.email), password: TestTenants.password()})
+
     assert redirected_to(ok, 303) == "/server/tenants"
     assert %{"scope" => "server"} = session(ok)
 
     {secret, _} = enable_totp!({:server, admin.id})
-    pending = post(build_conn(), "/api/auth/server/login", %{email: to_string(admin.email), password: TestTenants.password()})
+
+    pending =
+      post(build_conn(), "/api/auth/server/login", %{email: to_string(admin.email), password: TestTenants.password()})
+
     assert redirected_to(pending, 303) == "/server/login/verify"
     done = pending |> recycle() |> post("/api/auth/server/login/verify", %{mfaCode: totp_code(secret)})
     assert redirected_to(done, 303) == "/server/tenants"

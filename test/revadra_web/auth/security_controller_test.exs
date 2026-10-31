@@ -20,7 +20,13 @@ defmodule RevadraWeb.Auth.SecurityControllerTest do
     other = Session.new_tenant_session(tenant.id, user.id)
     current = get_session(conn, "rr_session")
 
-    bad = post(conn, "/api/security/password", %{currentPassword: "old-password-123", newPassword: "x", confirmPassword: "x"})
+    bad =
+      post(conn, "/api/security/password", %{
+        currentPassword: "old-password-123",
+        newPassword: "x",
+        confirmPassword: "x"
+      })
+
     assert redirected_to(bad, 303) == "/security"
     assert flash(bad, :error) == "Das neue Passwort ist zu kurz."
 

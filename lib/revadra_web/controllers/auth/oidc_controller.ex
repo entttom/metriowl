@@ -31,7 +31,10 @@ defmodule RevadraWeb.OidcController do
         AuthFeedback.error(
           conn,
           "/login",
-          UserError.new("Bitte eine gültige E-Mail-Adresse für SSO eingeben.", "Please enter a valid email address for SSO.")
+          UserError.new(
+            "Bitte eine gültige E-Mail-Adresse für SSO eingeben.",
+            "Please enter a valid email address for SSO."
+          )
         )
 
       true ->
@@ -43,13 +46,15 @@ defmodule RevadraWeb.OidcController do
     with [tenant_id] <- tenant_ids(email),
          %{} = tenant <- Revadra.Tenants.enabled(tenant_id),
          {:ok, location} <- OIDC.begin(tenant, base_url(conn)) do
-      state = location |> URI.parse() |> Map.get(:query, "") |> to_string() |> URI.decode_query() |> Map.get("state", "")
+      state =
+        location |> URI.parse() |> Map.get(:query, "") |> to_string() |> URI.decode_query() |> Map.get("state", "")
+
       target = Phoenix.HTML.html_escape(location) |> Phoenix.HTML.safe_to_string()
 
       body =
-        "<!doctype html><html><head><meta charset=\"utf-8\"><meta name=\"referrer\" content=\"no-referrer\">" <>
-          "<meta http-equiv=\"refresh\" content=\"0;url=#{target}\"><title>SSO</title></head>" <>
-          "<body><p><a href=\"#{target}\">SSO</a></p></body></html>"
+        ~s(<!doctype html><html><head><meta charset="utf-8"><meta name="referrer" content="no-referrer">) <>
+          ~s(<meta http-equiv="refresh" content="0;url=#{target}"><title>SSO</title></head>) <>
+          ~s(<body><p><a href="#{target}">SSO</a></p></body></html>)
 
       conn
       |> AuthCookies.put_oidc_state(state)
@@ -94,7 +99,10 @@ defmodule RevadraWeb.OidcController do
     AuthFeedback.error(
       conn,
       "/login",
-      UserError.new("SSO-Anmeldung ist für dieses Konto nicht verfügbar.", "SSO sign-in is not available for this account.")
+      UserError.new(
+        "SSO-Anmeldung ist für dieses Konto nicht verfügbar.",
+        "SSO sign-in is not available for this account."
+      )
     )
   end
 
@@ -116,7 +124,10 @@ defmodule RevadraWeb.OidcController do
         AuthFeedback.error(
           conn,
           "/login",
-          UserError.new("Ungültiger oder deaktivierter Arbeitsbereich für SSO.", "Invalid or disabled workspace for SSO.")
+          UserError.new(
+            "Ungültiger oder deaktivierter Arbeitsbereich für SSO.",
+            "Invalid or disabled workspace for SSO."
+          )
         )
 
       params["error"] not in [nil, ""] ->

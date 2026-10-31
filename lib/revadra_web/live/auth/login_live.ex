@@ -42,13 +42,19 @@ defmodule RevadraWeb.AuthLive.Login do
             <div class="loginHighlight">
               <span>2</span>
               <div>
-                <strong>{dgettext("auth", "Collaborate")}</strong><small>{dgettext("auth", "Work on drafts and approvals together")}</small>
+                <strong>{dgettext("auth", "Collaborate")}</strong><small>{dgettext(
+                  "auth",
+                  "Work on drafts and approvals together"
+                )}</small>
               </div>
             </div>
             <div class="loginHighlight">
               <span>3</span>
               <div>
-                <strong>{dgettext("auth", "Respond")}</strong><small>{dgettext("auth", "Manage published responses transparently")}</small>
+                <strong>{dgettext("auth", "Respond")}</strong><small>{dgettext(
+                  "auth",
+                  "Manage published responses transparently"
+                )}</small>
               </div>
             </div>
           </div>
@@ -84,7 +90,10 @@ defmodule RevadraWeb.AuthLive.Login do
                   required
                   autocomplete="current-password"
                   maxlength="1024"
-                /><small class="fieldHint">{dgettext("auth", "Forgot your password? An administrator of your workspace can reset it.")}</small>
+                /><small class="fieldHint">{dgettext(
+                  "auth",
+                  "Forgot your password? An administrator of your workspace can reset it."
+                )}</small>
               </label>
               <button type="submit" class="button fullWidth">{dgettext("auth", "Sign in")}</button>
             </form>

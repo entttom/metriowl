@@ -10,8 +10,8 @@ defmodule Revadra.Auth.Integrations do
 
   require Ash.Query
   alias Revadra.Accounts.User
-  alias Revadra.Notifications.{CollaborationChannel, CollaborationUserLink, WebhookEndpoint}
   alias Revadra.{Actor, Crypto, Tenancy, UserError}
+  alias Revadra.Notifications.{CollaborationChannel, CollaborationUserLink, WebhookEndpoint}
 
   @events [
     "review.created",
@@ -35,7 +35,13 @@ defmodule Revadra.Auth.Integrations do
     opts = Tenancy.opts(actor)
     name = input[:name] |> to_string() |> String.trim()
     url = input[:url] |> to_string() |> String.trim()
-    events = input[:events] |> List.wrap() |> Enum.map(&to_string/1) |> Enum.filter(&(&1 in @events or &1 == "*")) |> Enum.uniq()
+
+    events =
+      input[:events]
+      |> List.wrap()
+      |> Enum.map(&to_string/1)
+      |> Enum.filter(&(&1 in @events or &1 == "*"))
+      |> Enum.uniq()
 
     existing =
       case input[:id] do
@@ -149,7 +155,12 @@ defmodule Revadra.Auth.Integrations do
           webhook_encrypted: Crypto.encrypt_secret(tenant_id, webhook),
           enabled: input[:enabled] != false
         }
-        |> then(&if(signing != "", do: Map.put(&1, :signing_secret_encrypted, Crypto.encrypt_secret(tenant_id, signing)), else: &1))
+        |> then(
+          &if(signing != "",
+            do: Map.put(&1, :signing_secret_encrypted, Crypto.encrypt_secret(tenant_id, signing)),
+            else: &1
+          )
+        )
 
       result =
         if existing,
@@ -179,7 +190,10 @@ defmodule Revadra.Auth.Integrations do
     external = external_user_id |> to_string() |> String.trim()
 
     cond do
-      not match?({:ok, %User{enabled: true}}, Ash.get(User, to_string(user_id), Keyword.put(opts, :not_found_error?, false))) ->
+      not match?(
+        {:ok, %User{enabled: true}},
+        Ash.get(User, to_string(user_id), Keyword.put(opts, :not_found_error?, false))
+      ) ->
         {:error, UserError.new("Benutzer nicht gefunden.", "User not found.")}
 
       external == "" or String.length(external) > 200 ->
@@ -192,7 +206,13 @@ defmodule Revadra.Auth.Integrations do
           external_user_id: external,
           user_id: to_string(user_id)
         })
-        |> Ash.create(Keyword.merge(opts, upsert?: true, upsert_identity: :collaboration_user_links_unique, upsert_fields: [:user_id]))
+        |> Ash.create(
+          Keyword.merge(opts,
+            upsert?: true,
+            upsert_identity: :collaboration_user_links_unique,
+            upsert_fields: [:user_id]
+          )
+        )
         |> case do
           {:ok, _} -> :ok
           error -> error

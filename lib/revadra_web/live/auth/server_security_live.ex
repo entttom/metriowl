@@ -49,9 +49,12 @@ defmodule RevadraWeb.ServerLive.Security do
           )
 
           {:noreply,
-           socket |> Helpers.flash(:info, UserError.new("Server-Passkey wurde entfernt.", "Server passkey was removed.")) |> load()}
+           socket
+           |> Helpers.flash(:info, UserError.new("Server-Passkey wurde entfernt.", "Server passkey was removed."))
+           |> load()}
         else
-          {:noreply, Helpers.flash(socket, :error, UserError.new("Passkey wurde nicht gefunden.", "Passkey not found."))}
+          {:noreply,
+           Helpers.flash(socket, :error, UserError.new("Passkey wurde nicht gefunden.", "Passkey not found."))}
         end
 
       _ ->

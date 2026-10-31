@@ -7,7 +7,19 @@ defmodule RevadraWeb.ServerPasskeyController do
   use RevadraWeb, :controller
 
   require Logger
-  alias Revadra.Auth.{ClientIP, IpThrottle, Login, LoginThrottle, ServerAdmins, ServerPasskeys, StepUp, Tokens, WebAuthn}
+
+  alias Revadra.Auth.{
+    ClientIP,
+    IpThrottle,
+    Login,
+    LoginThrottle,
+    ServerAdmins,
+    ServerPasskeys,
+    StepUp,
+    Tokens,
+    WebAuthn
+  }
+
   alias Revadra.UserError
   alias RevadraWeb.{AuthFeedback, PasskeyController, ThrottleResponses, UserAuth}
 
@@ -26,25 +38,8 @@ defmodule RevadraWeb.ServerPasskeyController do
         bad_request(conn, unavailable())
 
       true ->
-        with {:ok, rp} <- PasskeyController.relying_party(conn) do
-          admin = ServerAdmins.find_by_email(email)
-
-          with %{enabled: true} <- admin,
-               true <- ServerPasskeys.count(admin.id) > 0,
-               false <- LoginThrottle.status("server", admin.id).blocked,
-               {:ok, %{options: options, challenge_id: challenge_id}} <- ServerPasskeys.authentication_options(admin.id, rp) do
-            ok(conn, %{
-              options: options,
-              challengeId: Tokens.server_passkey_login_handle(%{admin_id: admin.id, challenge_id: challenge_id})
-            })
-          else
-            _ ->
-              ok(conn, %{
-                options: WebAuthn.decoy_options(rp, "server:#{email}"),
-                challengeId: Tokens.server_passkey_login_handle(nil)
-              })
-          end
-        else
+        case PasskeyController.relying_party(conn) do
+          {:ok, rp} -> server_options(conn, rp, email)
           _ -> bad_request(conn, unavailable())
         end
     end
@@ -52,6 +47,27 @@ defmodule RevadraWeb.ServerPasskeyController do
     error ->
       Logger.error("[server-passkeys] authentication options failed: #{Exception.message(error)}")
       bad_request(conn, unavailable())
+  end
+
+  defp server_options(conn, rp, email) do
+    admin = ServerAdmins.find_by_email(email)
+
+    with %{enabled: true} <- admin,
+         true <- ServerPasskeys.count(admin.id) > 0,
+         false <- LoginThrottle.status("server", admin.id).blocked,
+         {:ok, %{options: options, challenge_id: challenge_id}} <-
+           ServerPasskeys.authentication_options(admin.id, rp) do
+      ok(conn, %{
+        options: options,
+        challengeId: Tokens.server_passkey_login_handle(%{admin_id: admin.id, challenge_id: challenge_id})
+      })
+    else
+      _ ->
+        ok(conn, %{
+          options: WebAuthn.decoy_options(rp, "server:#{email}"),
+          challengeId: Tokens.server_passkey_login_handle(nil)
+        })
+    end
   end
 
   def login_verify(conn, params) do
@@ -129,7 +145,8 @@ defmodule RevadraWeb.ServerPasskeyController do
 
         with :ok <- StepUp.verify_server(admin_id, %{password: params["password"], code: params["code"]}, ip),
              {:ok, rp} <- PasskeyController.relying_party(conn),
-             {:ok, %{options: options, challenge_id: challenge_id}} <- ServerPasskeys.registration_options(admin_id, rp) do
+             {:ok, %{options: options, challenge_id: challenge_id}} <-
+               ServerPasskeys.registration_options(admin_id, rp) do
           ok(conn, %{options: options, challengeId: challenge_id})
         else
           {:error, :reauth_required} ->
@@ -161,7 +178,12 @@ defmodule RevadraWeb.ServerPasskeyController do
             bad_request(conn, UserError.new("Ungültige Anfrage.", "Invalid request."))
 
           true ->
-            case ServerPasskeys.verify_registration(admin_id, params["challengeId"], params["response"], params["deviceName"]) do
+            case ServerPasskeys.verify_registration(
+                   admin_id,
+                   params["challengeId"],
+                   params["response"],
+                   params["deviceName"]
+                 ) do
               {:ok, result} ->
                 Revadra.ControlAudit.log("server_admin.passkey_registered",
                   server_admin_id: admin_id,

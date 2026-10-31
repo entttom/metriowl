@@ -43,7 +43,10 @@ defmodule Revadra.Auth.TenancyAuthTest do
     create!(a, WebauthnCredential, %{user_id: ua.id, credential_id: "credential-a", public_key: "key-a"})
     create!(b, WebauthnCredential, %{user_id: ub.id, credential_id: "credential-b", public_key: "key-b"})
 
-    read = fn tenant -> WebauthnCredential |> Ash.read!(Tenancy.system_opts(tenant.id)) |> Enum.map(& &1.credential_id) end
+    read = fn tenant ->
+      WebauthnCredential |> Ash.read!(Tenancy.system_opts(tenant.id)) |> Enum.map(& &1.credential_id)
+    end
+
     assert read.(a) == ["credential-a"]
     assert read.(b) == ["credential-b"]
   end

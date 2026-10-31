@@ -163,7 +163,11 @@ defmodule RevadraWeb.SecurityController do
             )
           )
         else
-          AuthFeedback.error(conn, back(actor), UserError.new("Der TOTP-Code ist nicht korrekt.", "The TOTP code is incorrect."))
+          AuthFeedback.error(
+            conn,
+            back(actor),
+            UserError.new("Der TOTP-Code ist nicht korrekt.", "The TOTP code is incorrect.")
+          )
         end
 
       "disable" ->
@@ -181,7 +185,11 @@ defmodule RevadraWeb.SecurityController do
             )
           )
         else
-          AuthFeedback.error(conn, back(actor), UserError.new("Passwort ist nicht korrekt.", "The password is incorrect."))
+          AuthFeedback.error(
+            conn,
+            back(actor),
+            UserError.new("Passwort ist nicht korrekt.", "The password is incorrect.")
+          )
         end
 
       _ ->
@@ -210,7 +218,10 @@ defmodule RevadraWeb.SecurityController do
   defp renew_session(conn) do
     session = UserAuth.current_session(conn)
     conn = UserAuth.reissue(conn)
-    if session, do: Phoenix.PubSub.broadcast(Revadra.PubSub, "account:" <> Session.account_key(session), :sessions_revoked)
+
+    if session,
+      do: Phoenix.PubSub.broadcast(Revadra.PubSub, "account:" <> Session.account_key(session), :sessions_revoked)
+
     conn
   end
 

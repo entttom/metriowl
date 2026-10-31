@@ -219,7 +219,12 @@ defmodule RevadraWeb.UsersLive.Index do
         </div>
       </.section>
 
-      <.adm_section id="users" flush title={dgettext("auth", "Users")} description={dgettext("auth", "Expand a user to edit them.")}>
+      <.adm_section
+        id="users"
+        flush
+        title={dgettext("auth", "Users")}
+        description={dgettext("auth", "Expand a user to edit them.")}
+      >
         <:status>
           <.status_pill tone="info">
             {if length(@rows) == 1,
@@ -234,20 +239,28 @@ defmodule RevadraWeb.UsersLive.Index do
                 <span class="avatar" aria-hidden="true">{initials(user.display_name)}</span>
                 <span class="admRowMain">
                   <span class="admRowTitle">
-                    {user.display_name}<.status_pill :if={user.id == @current_actor.user_id} tone="info">{dgettext("auth", "You")}</.status_pill><.status_pill
+                    {user.display_name}
+                    <.status_pill :if={user.id == @current_actor.user_id} tone="info">
+                      {dgettext("auth", "You")}
+                    </.status_pill><.status_pill
                       :if={!user.enabled}
                       tone="warn"
-                    >{dgettext("auth", "Disabled")}</.status_pill>
+                    >
+                      {dgettext("auth", "Disabled")}
+                    </.status_pill>
                   </span>
                   <span class="admRowMeta">
                     {user.email || dgettext("auth", "No email address")} · {access_summary(user, @access)}{if user.last_login_at,
-                      do: " · #{dgettext("auth", "Last sign-in")} #{RevadraWeb.Format.date_time(user.last_login_at, @locale)}",
+                      do:
+                        " · #{dgettext("auth", "Last sign-in")} #{RevadraWeb.Format.date_time(user.last_login_at, @locale)}",
                       else: " · #{dgettext("auth", "Never signed in")}"}
                   </span>
                 </span>
               </span>
               <span class="admSummaryEnd">
-                <.status_pill tone={if user.role == "admin", do: "info", else: "neutral"}>{@roles[role_of(user.role)].label}</.status_pill>
+                <.status_pill tone={if user.role == "admin", do: "info", else: "neutral"}>
+                  {@roles[role_of(user.role)].label}
+                </.status_pill>
                 <span class="admChevron" aria-hidden="true"></span>
               </span>
             </summary>
@@ -275,7 +288,11 @@ defmodule RevadraWeb.UsersLive.Index do
                   </.field>
                 </div>
                 <.role_choice roles={@roles} default={role_of(user.role)} legend={dgettext("auth", "Role")} />
-                <.app_access apps={@apps} assigned={Map.get(@access, user.id, MapSet.new())} access_all={user.access_all_apps} />
+                <.app_access
+                  apps={@apps}
+                  assigned={Map.get(@access, user.id, MapSet.new())}
+                  access_all={user.access_all_apps}
+                />
                 <.field
                   label={dgettext("auth", "Set new password")}
                   optional={dgettext("auth", "optional")}
@@ -305,7 +322,9 @@ defmodule RevadraWeb.UsersLive.Index do
                     )
                   }
                 />
-                <div class="admRowActions"><button class="button" type="submit">{dgettext("auth", "Save changes")}</button></div>
+                <div class="admRowActions">
+                  <button class="button" type="submit">{dgettext("auth", "Save changes")}</button>
+                </div>
               </form>
 
               <div class="admForm">
@@ -335,7 +354,12 @@ defmodule RevadraWeb.UsersLive.Index do
                     <button class="button secondary" type="submit">{dgettext("auth", "Save Telegram ID")}</button>
                   </div>
                 </form>
-                <form :if={user.telegram_user_id} phx-submit="telegram_link" class="admRowActions" id={"telegram-unlink-#{user.id}"}>
+                <form
+                  :if={user.telegram_user_id}
+                  phx-submit="telegram_link"
+                  class="admRowActions"
+                  id={"telegram-unlink-#{user.id}"}
+                >
                   <input type="hidden" name="userId" value={user.id} />
                   <input type="hidden" name="telegramUserId" value="" />
                   <button
@@ -350,7 +374,11 @@ defmodule RevadraWeb.UsersLive.Index do
             </div>
           </details>
         </div>
-        <.empty_state :if={@rows == []} title={dgettext("auth", "No users yet")} text={dgettext("auth", "Create the first user below.")} />
+        <.empty_state
+          :if={@rows == []}
+          title={dgettext("auth", "No users yet")}
+          text={dgettext("auth", "Create the first user below.")}
+        />
       </.adm_section>
 
       <form phx-submit="create" id="new-user" data-nonce={@form_nonce}>
@@ -366,7 +394,13 @@ defmodule RevadraWeb.UsersLive.Index do
         >
           <div class="admGrid2">
             <.field label={dgettext("auth", "Display name")} error={dgettext("auth", "Please enter a name.")}>
-              <input name="displayName" required maxlength="100" placeholder={dgettext("auth", "Jane Doe")} autocomplete="off" />
+              <input
+                name="displayName"
+                required
+                maxlength="100"
+                placeholder={dgettext("auth", "Jane Doe")}
+                autocomplete="off"
+              />
             </.field>
             <.field
               label={dgettext("auth", "Email address (sign-in)")}
@@ -382,7 +416,11 @@ defmodule RevadraWeb.UsersLive.Index do
             >
               <input type="password" name="password" required minlength="10" autocomplete="new-password" />
             </.field>
-            <.field label={dgettext("auth", "Telegram user ID")} optional={dgettext("auth", "optional")} error={dgettext("auth", "Digits only.")}>
+            <.field
+              label={dgettext("auth", "Telegram user ID")}
+              optional={dgettext("auth", "optional")}
+              error={dgettext("auth", "Digits only.")}
+            >
               <input name="telegramUserId" inputmode="numeric" pattern="[0-9]+" placeholder="123456789" autocomplete="off" />
             </.field>
           </div>

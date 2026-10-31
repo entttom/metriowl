@@ -10,7 +10,6 @@ defmodule RevadraWeb.Auth.WebSecurityTest do
 
   @issuer "https://idp.example.test"
 
-
   setup do
     server_admin_fixture()
     OIDC.invalidate_domain_cache()
@@ -91,7 +90,10 @@ defmodule RevadraWeb.Auth.WebSecurityTest do
 
   test "web-security-test: OIDC state cookie name and path per scheme" do
     Application.put_env(:revadra, :secure_cookies, true)
-    https = Plug.Conn.put_private(build_conn(), :phoenix_endpoint, RevadraWeb.Endpoint) |> AuthCookies.put_oidc_state("s1")
+
+    https =
+      Plug.Conn.put_private(build_conn(), :phoenix_endpoint, RevadraWeb.Endpoint) |> AuthCookies.put_oidc_state("s1")
+
     https_cookie = https.resp_cookies["__Host-revadra_oidc_state"]
     assert https_cookie.path == "/" and https_cookie.secure
     assert https.resp_cookies["revadra_oidc_state"].max_age == 0, "legacy cookie is not expired over HTTPS"
@@ -129,6 +131,7 @@ defmodule RevadraWeb.Auth.WebSecurityTest do
   test "web-security-test: OIDC start outcomes are indistinguishable (ambiguous, unknown, no auto-provisioning)" do
     a = TestTenants.a()
     b = TestTenants.b()
+
     configure = fn tenant, attrs ->
       {:ok, _} =
         OIDC.save_settings(
@@ -184,8 +187,14 @@ defmodule RevadraWeb.Auth.WebSecurityTest do
     state = conn.resp_cookies["revadra_oidc_state"].value
     assert conn.resp_body =~ "state=#{state}"
 
-    mismatch = get(recycle(conn), "/api/auth/oidc/callback", %{"tenant" => "tenant-a", "state" => "other", "code" => "c"})
+    mismatch =
+      get(recycle(conn), "/api/auth/oidc/callback", %{"tenant" => "tenant-a", "state" => "other", "code" => "c"})
+
     assert redirected_to(mismatch, 303) == "/login"
-    assert Phoenix.Flash.get(mismatch.assigns.flash, :error).message in ["Ungültige SSO-Antwort.", "Invalid SSO response."]
+
+    assert Phoenix.Flash.get(mismatch.assigns.flash, :error).message in [
+             "Ungültige SSO-Antwort.",
+             "Invalid SSO response."
+           ]
   end
 end

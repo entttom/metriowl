@@ -38,27 +38,49 @@ defmodule Revadra.Auth.ApiTokensTest do
     assert Ash.get!(Revadra.Accounts.ApiToken, stored.id, Revadra.Tenancy.system_opts(a.id)).last_used_at
   end
 
-  test "publish scope only for admins; names, scopes and expiry are validated", %{a: a, admin: admin, admin_actor: admin_actor} do
+  test "publish scope only for admins; names, scopes and expiry are validated", %{
+    a: a,
+    admin: admin,
+    admin_actor: admin_actor
+  } do
     editor = user_fixture(a, %{role: "editor"})
 
     assert {:error, %Revadra.UserError{en: "The publish scope can only be granted to admin users."}} =
              ApiTokens.create(admin_actor, %{user_id: editor.id, name: "x", scopes: ["reviews:publish"]})
 
     assert {:ok, _} = ApiTokens.create(admin_actor, %{user_id: admin.id, name: "x", scopes: ["reviews:publish"]})
-    assert {:error, %{en: "Please enter a token name."}} = ApiTokens.create(admin_actor, %{user_id: admin.id, name: " ", scopes: ["reviews:read"]})
-    assert {:error, %{en: "At least one permission (scope) is required."}} = ApiTokens.create(admin_actor, %{user_id: admin.id, name: "x", scopes: []})
+
+    assert {:error, %{en: "Please enter a token name."}} =
+             ApiTokens.create(admin_actor, %{user_id: admin.id, name: " ", scopes: ["reviews:read"]})
+
+    assert {:error, %{en: "At least one permission (scope) is required."}} =
+             ApiTokens.create(admin_actor, %{user_id: admin.id, name: "x", scopes: []})
+
     assert {:error, %{en: "The expiry date must be in the future."}} = ApiTokens.expiry_from_form("2001-01-01")
-    assert {:ok, %DateTime{hour: 23, minute: 59}} = ApiTokens.expiry_from_form(Date.to_iso8601(Date.add(Date.utc_today(), 2)))
+
+    assert {:ok, %DateTime{hour: 23, minute: 59}} =
+             ApiTokens.expiry_from_form(Date.to_iso8601(Date.add(Date.utc_today(), 2)))
   end
 
-  test "revoked and expired tokens no longer authenticate; revocation is audited", %{a: a, admin: admin, admin_actor: admin_actor} do
-    {:ok, %{id: id, token: token}} = ApiTokens.create(admin_actor, %{user_id: admin.id, name: "x", scopes: ["reviews:read"]})
+  test "revoked and expired tokens no longer authenticate; revocation is audited", %{
+    a: a,
+    admin: admin,
+    admin_actor: admin_actor
+  } do
+    {:ok, %{id: id, token: token}} =
+      ApiTokens.create(admin_actor, %{user_id: admin.id, name: "x", scopes: ["reviews:read"]})
+
     assert {:ok, _} = ApiTokens.authenticate(headers(token), "reviews:read")
     assert :ok = ApiTokens.revoke(admin_actor, id)
     assert :error = ApiTokens.authenticate(headers(token), "reviews:read")
 
     {:ok, %{id: id2, token: token2}} =
-      ApiTokens.create(admin_actor, %{user_id: admin.id, name: "y", scopes: ["reviews:read"], expires_at: DateTime.add(DateTime.utc_now(), 60)})
+      ApiTokens.create(admin_actor, %{
+        user_id: admin.id,
+        name: "y",
+        scopes: ["reviews:read"],
+        expires_at: DateTime.add(DateTime.utc_now(), 60)
+      })
 
     Revadra.Accounts.ApiToken
     |> Ash.get!(id2, Revadra.Tenancy.system_opts(a.id))

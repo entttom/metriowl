@@ -77,7 +77,8 @@ defmodule Revadra.Auth.PasswordChange do
        UserError.new("Höchstens #{@max} Zeichen.", "At most #{@max} characters.")}
 
   def error(:mismatch, _min),
-    do: {UserError.new("Die beiden neuen Passwörter stimmen nicht überein.", "The two new passwords do not match."), nil}
+    do:
+      {UserError.new("Die beiden neuen Passwörter stimmen nicht überein.", "The two new passwords do not match."), nil}
 
   def error(:unchanged, _min),
     do:

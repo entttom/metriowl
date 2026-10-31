@@ -37,9 +37,11 @@ defmodule Revadra.Auth.EventLabels do
     "review.offline_note_synced" => {"Offline-Notiz synchronisiert", "Offline note synchronized"},
     "review.template_draft_created" => {"Entwurf aus Antwortvorlage erstellt", "Draft created from response template"},
     "review.detail_request_drafted" => {"Rückfrage-Entwurf erstellt", "Follow-up question drafted"},
-    "review.collaboration_ai_draft" => {"KI-Entwurf aus Slack/Teams angefordert", "AI draft requested from Slack/Teams"},
+    "review.collaboration_ai_draft" =>
+      {"KI-Entwurf aus Slack/Teams angefordert", "AI draft requested from Slack/Teams"},
     "review.collaboration_notified" => {"Review an Slack/Teams gesendet", "Review sent to Slack/Teams"},
-    "review.collaboration_published" => {"Antwort aus Slack/Teams veröffentlicht", "Response published from Slack/Teams"},
+    "review.collaboration_published" =>
+      {"Antwort aus Slack/Teams veröffentlicht", "Response published from Slack/Teams"},
     "review.quality_gate_checked" => {"Qualitätsprüfung durchgeführt", "Quality check run"},
     "review.quality_gate_overridden" => {"Qualitätsprüfung übersteuert", "Quality check overridden"},
     "review.web_published" => {"Antwort im Web an den Store gesendet", "Response sent to the store from web"},
@@ -61,7 +63,8 @@ defmodule Revadra.Auth.EventLabels do
     "review.label_removed" => {"Label entfernt", "Label removed"},
     "review.labels_ai_classified" => {"Review mit KI klassifiziert", "Review classified with AI"},
     "review.labels_auto_classified" => {"Review automatisch klassifiziert", "Review automatically classified"},
-    "review.labels_auto_classification_failed" => {"Automatische Klassifizierung fehlgeschlagen", "Automatic classification failed"},
+    "review.labels_auto_classification_failed" =>
+      {"Automatische Klassifizierung fehlgeschlagen", "Automatic classification failed"},
     "review.sla_warning" => {"SLA-Warnung ausgelöst", "SLA warning triggered"},
     "review.sla_breached" => {"SLA-Frist überschritten", "SLA breached"},
     "review.escalated" => {"Review an Support/Entwicklung eskaliert", "Review escalated to support/development"},
@@ -98,10 +101,12 @@ defmodule Revadra.Auth.EventLabels do
     "collaboration.channel_saved" => {"Slack-/Teams-Kanal gespeichert", "Slack/Teams channel saved"},
     "telegram.bot_created" => {"Telegram-Bot angelegt", "Telegram bot created"},
     "telegram.target_created" => {"Telegram-Ziel angelegt", "Telegram target created"},
-    "telegram.authorization_denied" => {"Telegram-Aktion wegen Berechtigung abgelehnt", "Telegram action denied by permissions"},
+    "telegram.authorization_denied" =>
+      {"Telegram-Aktion wegen Berechtigung abgelehnt", "Telegram action denied by permissions"},
     "openai.settings_updated" => {"OpenAI-Einstellungen geändert", "OpenAI settings updated"},
     "ai.privacy_settings_updated" => {"KI-Datenschutzeinstellungen geändert", "AI privacy settings updated"},
-    "notifications.preferences_updated" => {"Benachrichtigungseinstellungen geändert", "Notification preferences updated"},
+    "notifications.preferences_updated" =>
+      {"Benachrichtigungseinstellungen geändert", "Notification preferences updated"},
     "notifications.smtp_updated" => {"SMTP-Einstellungen geändert", "SMTP settings updated"},
     "notifications.smtp_test_sent" => {"SMTP-Testmail gesendet", "SMTP test email sent"},
     "notifications.digest_sent" => {"Tages-Digest gesendet", "Daily digest sent"},
@@ -124,7 +129,8 @@ defmodule Revadra.Auth.EventLabels do
     "incident.created" => {"Incident angelegt", "Incident created"},
     "incident.detected" => {"Incident erkannt", "Incident detected"},
     "incident.status_changed" => {"Incident-Status geändert", "Incident status changed"},
-    "incident.promoted_to_known_issue" => {"Incident als bekanntes Problem übernommen", "Incident promoted to known issue"},
+    "incident.promoted_to_known_issue" =>
+      {"Incident als bekanntes Problem übernommen", "Incident promoted to known issue"},
     "incident.regression_detected" => {"Regression erkannt", "Regression detected"},
     "incident.adaptive_threshold_state" => {"Erkennungsschwelle angepasst", "Detection threshold adjusted"},
     "incident.github_issue_created" => {"GitHub-Issue zum Incident erstellt", "GitHub issue created for incident"},
@@ -135,14 +141,19 @@ defmodule Revadra.Auth.EventLabels do
     "known_issue.fix_regression_detected" => {"Problem trotz Fix erneut gemeldet", "Issue reported again after fix"},
     "known_issue.app_linked" => {"Bekanntes Problem mit App verknüpft", "Known issue linked to app"},
     "known_issue.app_unlinked" => {"App-Verknüpfung entfernt", "App link removed"},
-    "known_issue.github_issue_created" => {"GitHub-Issue zum bekannten Problem erstellt", "GitHub issue created for known issue"},
-    "known_issue.github_state_changed" => {"GitHub-Status des bekannten Problems geändert", "Known issue GitHub state changed"},
+    "known_issue.github_issue_created" =>
+      {"GitHub-Issue zum bekannten Problem erstellt", "GitHub issue created for known issue"},
+    "known_issue.github_state_changed" =>
+      {"GitHub-Status des bekannten Problems geändert", "Known issue GitHub state changed"},
     "feature_request.detected" => {"Feature-Anfrage erkannt", "Feature request detected"},
     "feature_request.updated" => {"Feature-Anfrage geändert", "Feature request updated"},
-    "feature_request.threshold_reached" => {"Feature-Anfrage hat Schwelle erreicht", "Feature request reached threshold"},
+    "feature_request.threshold_reached" =>
+      {"Feature-Anfrage hat Schwelle erreicht", "Feature request reached threshold"},
     "feature_request.roadmap_updated" => {"Roadmap-Zuordnung geändert", "Roadmap link updated"},
-    "feature_request.github_issue_created" => {"GitHub-Issue zur Feature-Anfrage erstellt", "GitHub issue created for feature request"},
-    "feature_request.github_state_changed" => {"GitHub-Status der Feature-Anfrage geändert", "Feature request GitHub state changed"},
+    "feature_request.github_issue_created" =>
+      {"GitHub-Issue zur Feature-Anfrage erstellt", "GitHub issue created for feature request"},
+    "feature_request.github_state_changed" =>
+      {"GitHub-Status der Feature-Anfrage geändert", "Feature request GitHub state changed"},
     "followup_campaign.created" => {"Follow-up-Kampagne vorbereitet", "Follow-up campaign prepared"},
     "triage_rule.created" => {"Triage-Regel angelegt", "Triage rule created"},
     "triage_rule.updated" => {"Triage-Regel geändert", "Triage rule updated"},

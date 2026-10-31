@@ -35,7 +35,13 @@ defmodule Revadra.Auth.PasskeysTest do
 
   test "options require user verification, prefer resident keys and offer ES256/RS256", %{a: a, user: user, rp: rp} do
     {:ok, %{options: options}} = Passkeys.registration_options(a.id, user, rp)
-    assert options.authenticatorSelection == %{residentKey: "preferred", userVerification: "required", requireResidentKey: false}
+
+    assert options.authenticatorSelection == %{
+             residentKey: "preferred",
+             userVerification: "required",
+             requireResidentKey: false
+           }
+
     assert options.attestation == "none"
     assert Enum.map(options.pubKeyCredParams, & &1.alg) == [-7, -257]
     assert options.user.id == WebAuthn.user_handle("revadra-user:", user.id)
@@ -71,6 +77,7 @@ defmodule Revadra.Auth.PasskeysTest do
     assert {:error, _} = Passkeys.verify_authentication(a.id, user.id, cid, bad_origin)
 
     {:ok, %{options: options, challenge_id: cid}} = Passkeys.authentication_options(a.id, user.id, rp)
+
     assert {:error, :challenge_expired} =
              Passkeys.verify_authentication(a.id, other.id, cid, Soft.assertion(auth, Soft.json(options), @origin))
   end
@@ -100,12 +107,18 @@ defmodule Revadra.Auth.PasskeysTest do
     admin = server_admin_fixture()
     auth = Soft.new()
     {:ok, %{options: options, challenge_id: cid}} = ServerPasskeys.registration_options(admin.id, rp)
-    {:ok, %{id: id}} = ServerPasskeys.verify_registration(admin.id, cid, Soft.registration(auth, Soft.json(options), @origin), nil)
+
+    {:ok, %{id: id}} =
+      ServerPasskeys.verify_registration(admin.id, cid, Soft.registration(auth, Soft.json(options), @origin), nil)
+
     {actor, _} = server_actor(admin)
     assert [%{id: ^id}] = ServerPasskeys.list(actor)
 
     {:ok, %{options: options, challenge_id: cid}} = ServerPasskeys.authentication_options(admin.id, rp)
-    assert {:ok, _} = ServerPasskeys.verify_authentication(admin.id, cid, Soft.assertion(auth, Soft.json(options), @origin))
+
+    assert {:ok, _} =
+             ServerPasskeys.verify_authentication(admin.id, cid, Soft.assertion(auth, Soft.json(options), @origin))
+
     {other_actor, _} = server_actor(server_admin_fixture())
     refute ServerPasskeys.delete(other_actor, id)
     assert ServerPasskeys.delete(actor, id)

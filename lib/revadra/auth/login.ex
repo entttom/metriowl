@@ -247,7 +247,9 @@ defmodule Revadra.Auth.Login do
         "Please enter your email address and password."
       )
 
-  def throttled_error, do: UserError.new("Zu viele fehlgeschlagene Anmeldeversuche.", "Too many failed sign-in attempts.")
+  def throttled_error,
+    do: UserError.new("Zu viele fehlgeschlagene Anmeldeversuche.", "Too many failed sign-in attempts.")
+
   def mfa_throttled_error, do: UserError.new("Zu viele fehlgeschlagene 2FA-Versuche.", "Too many failed 2FA attempts.")
 
   def wrong_code_error,
