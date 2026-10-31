@@ -5,3 +5,1466 @@ msgstr ""
 "Language: de\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "%{count} active users"
+msgstr "%{count} aktive Benutzer"
+
+msgid "%{count} brand rules"
+msgstr "%{count} Markenregeln"
+
+msgid "%{count} connected"
+msgstr "%{count} verbunden"
+
+msgid "%{count} templates"
+msgstr "%{count} Vorlagen"
+
+msgid "%{done} of %{total}"
+msgstr "%{done} von %{total}"
+
+msgid "%{done} of %{total} steps done"
+msgstr "%{done} von %{total} Schritten erledigt"
+
+msgid "%{done} of %{total} steps done or skipped overall"
+msgstr "%{done} von %{total} Schritten insgesamt erledigt oder übersprungen"
+
+msgid "%{seconds} seconds (server-wide)"
+msgstr "%{seconds} Sekunden (serverweit)"
+
+msgid ", required"
+msgstr ", Pflichtschritt"
+
+msgid "2FA enabled"
+msgstr "2FA aktiv"
+
+msgid "2–50 lowercase letters, digits or hyphens. Not allowed: %{reserved}."
+msgstr "2–50 Kleinbuchstaben, Ziffern oder Bindestriche. Nicht erlaubt: %{reserved}."
+
+msgid "60 to 86,400 seconds (1 minute to 1 day). Default: 300."
+msgstr "60 bis 86.400 Sekunden (1 Minute bis 1 Tag). Standard: 300."
+
+msgid "60 to 86,400 seconds. Default: 300 (5 minutes). Can be changed later under “Runtime”."
+msgstr "60 bis 86.400 Sekunden. Standard: 300 (5 Minuten). Später unter „Laufzeit“ änderbar."
+
+msgid "A complete, encrypted copy of this workspace's data. Contains encrypted credentials – store it safely."
+msgstr "Eine vollständige, verschlüsselte Kopie der Daten dieses Arbeitsbereichs. Enthält verschlüsselte Zugangsdaten – sicher aufbewahren."
+
+msgid "A tenant is an isolated workspace – e.g. per company or team – with its own database, users, store connections and integrations. Here you only manage tenants; their teams work on the reviews."
+msgstr "Ein Mandant ist ein abgeschotteter Arbeitsbereich – z. B. pro Firma oder Team – mit eigener Datenbank, eigenen Benutzern, Store-Verbindungen und Integrationen. Du verwaltest hier nur die Mandanten; die Reviews bearbeiten deren Teams."
+
+msgid "API / OAuth token"
+msgstr "API-/OAuth-Token"
+
+msgid "API key (.p8) from “Users and Access › Integrations”"
+msgstr "API-Schlüssel (.p8) aus „Benutzer und Zugriff › Integrationen“"
+
+msgid "Active"
+msgstr "Aktiv"
+
+msgid "Add Android app"
+msgstr "Android-App hinzufügen"
+
+msgid "Add an app first"
+msgstr "Zuerst eine App anlegen"
+
+msgid "Add at least one app first."
+msgstr "Lege zuerst mindestens eine App an."
+
+msgid "Add editors and viewers and assign apps."
+msgstr "Bearbeiter und Leser anlegen und Apps zuweisen."
+
+msgid "Add integration"
+msgstr "Integration hinzufügen"
+
+msgid "Add source"
+msgstr "Quelle hinzufügen"
+
+msgid "Add status source"
+msgstr "Statusquelle hinzufügen"
+
+msgid "Add user"
+msgstr "Benutzer anlegen"
+
+msgid "Administrator language"
+msgstr "Sprache des Administrators"
+
+msgid "All apps"
+msgstr "Alle Apps"
+
+msgid "All setup steps"
+msgstr "Alle Einrichtungsschritte"
+
+msgid "All steps"
+msgstr "Alle Schritte"
+
+msgid "All steps · %{count} optional open"
+msgstr "Alle Schritte · %{count} optional offen"
+
+msgid "All tenants"
+msgstr "Alle Mandanten"
+
+msgid "Always back up revadra-encryption.key (or keep a server recovery kit) together with the database. Without it, stored credentials cannot be decrypted after a restore."
+msgstr "Sichere revadra-encryption.key (oder ein Server-Recovery-Kit) immer zusammen mit der Datenbank. Ohne diesen Schlüssel lassen sich gespeicherte Zugangsdaten nach einer Wiederherstellung nicht entschlüsseln."
+
+msgid "Analytics"
+msgstr "Auswertung"
+
+msgid "Analytics & insights"
+msgstr "Auswertung & Insights"
+
+msgid "App key"
+msgstr "App-Schlüssel"
+
+msgid "App knowledge"
+msgstr "App-Wissensbasis"
+
+msgid "App name"
+msgstr "App-Name"
+
+msgid "As a viewer you can see reviews, analytics and insights for the apps shared with you. Editors and administrators handle responses and assignments."
+msgstr "Als Leser siehst du Reviews, Auswertungen und Insights deiner freigegebenen Apps. Antworten und Zuweisungen übernehmen Bearbeiter und Administratoren."
+
+msgid "As an administrator you manage keys and customer data – protect the account with 2FA or a passkey."
+msgstr "Als Administrator verwaltest du Schlüssel und Kundendaten – schütze das Konto mit 2FA oder einem Passkey."
+
+msgid "As an editor you respond to reviews: write drafts – with AI if you like –, publish them and claim or assign reviews. For apps that require admin approval, an administrator checks your response before it is published."
+msgstr "Als Bearbeiter beantwortest du Reviews: Entwürfe schreiben – auf Wunsch mit KI –, veröffentlichen und Reviews übernehmen oder zuweisen. Bei Apps mit Admin-Freigabe prüft ein Administrator deine Antwort vor der Veröffentlichung."
+
+msgid "As in the Play Console, e.g. com.example.app"
+msgstr "Wie in der Play Console, z. B. com.example.app"
+
+msgid "Assign a GitHub repository to each app under Apps. Development escalations and issue integrations then use this GitHub App automatically."
+msgstr "Ordne unter Apps jeder App ein GitHub-Repository zu. Entwicklungs-Eskalationen und Issue-Integrationen nutzen dann automatisch diese GitHub App."
+
+msgid "Assign, respond, approve."
+msgstr "Zuweisen, beantworten, freigeben."
+
+msgid "At least 12 characters."
+msgstr "Mindestens 12 Zeichen."
+
+msgid "At least 16 characters. The download is encrypted with it; without it the backup cannot be restored."
+msgstr "Mindestens 16 Zeichen. Der Download wird damit verschlüsselt; ohne sie lässt sich die Sicherung nicht wiederherstellen."
+
+msgid "Audio file"
+msgstr "Audiodatei"
+
+msgid "Authorization"
+msgstr "Autorisierung"
+
+msgid "Automatic fetching"
+msgstr "Automatischer Abruf"
+
+msgid "Automatic runtime secrets"
+msgstr "Automatische Runtime-Secrets"
+
+msgid "Back to setup"
+msgstr "Zurück zur Einrichtung"
+
+msgid "Backed up externally"
+msgstr "Extern gesichert"
+
+msgid "Backs up Revadra encrypted to WebDAV or S3-compatible storage. Keep the backup passphrase outside Revadra."
+msgstr "Sichert Revadra verschlüsselt in WebDAV oder S3-kompatiblen Speicher. Bewahre die Backup-Passphrase außerhalb von Revadra auf."
+
+msgid "Backup error"
+msgstr "Backup-Fehler"
+
+msgid "Backup note"
+msgstr "Backup-Hinweis"
+
+msgid "Backup passphrase"
+msgstr "Backup-Passphrase"
+
+msgid "Backups"
+msgstr "Datensicherung"
+
+msgid "Base URL"
+msgstr "Basis-URL"
+
+msgid "Base storage location for keys and generated runtime secrets (default: /data)."
+msgstr "Basis-Speicherort für Schlüssel und erzeugte Runtime-Secrets (Standard: /data)."
+
+msgid "Check app settings"
+msgstr "App-Einstellungen prüfen"
+
+msgid "Check failed"
+msgstr "Prüfung fehlgeschlagen"
+
+msgid "Check now"
+msgstr "Jetzt prüfen"
+
+msgid "Check the Google Play connection"
+msgstr "Google-Play-Verbindung prüfen"
+
+msgid "Checks an API key with a read-only request. Nothing is changed at Apple."
+msgstr "Prüft einen API-Schlüssel mit einer lesenden Anfrage. Bei Apple wird nichts verändert."
+
+msgid "Checks whether the GitHub App can access the repository and create issues."
+msgstr "Prüft, ob die GitHub App auf das Repository zugreifen und Issues anlegen darf."
+
+msgid "Choose what you hear about – in the inbox, by email or push, with quiet hours."
+msgstr "Lege fest, worüber du informiert wirst – im Posteingang, per E-Mail oder Push, mit Ruhezeiten."
+
+msgid "Choose what you hear about – in the inbox, by email, push or Telegram, with quiet hours."
+msgstr "Lege fest, worüber du informiert wirst – im Posteingang, per E-Mail, Push oder Telegram, mit Ruhezeiten."
+
+msgid "Choose your app’s store. You can add more connections at any time."
+msgstr "Wähle den Store deiner App. Weitere Verbindungen kannst du jederzeit ergänzen."
+
+msgid "Compatible source"
+msgstr "Kompatible Quelle"
+
+msgid "Complete"
+msgstr "Abgeschlossen"
+
+msgid "Complete setup"
+msgstr "Einrichtung abschließen"
+
+msgid "Configuration"
+msgstr "Konfiguration"
+
+msgid "Configure"
+msgstr "Einstellen"
+
+msgid "Configure apps"
+msgstr "Apps konfigurieren"
+
+msgid "Configured"
+msgstr "Konfiguriert"
+
+msgid "Confirm with your password or 2FA code"
+msgstr "Bestätige mit deinem Passwort oder 2FA-Code"
+
+msgid "Connect Revadra through a GitHub App to create issues from reviews – no personal tokens required."
+msgstr "Verbinde Revadra über eine GitHub App, um aus Reviews Issues zu erstellen – ganz ohne persönliche Tokens."
+
+msgid "Connect Sentry, Firebase Crashlytics or a compatible source. Matching technical signals are linked to reviews."
+msgstr "Verbinde Sentry, Firebase Crashlytics oder eine kompatible Quelle. Passende technische Signale werden Reviews zugeordnet."
+
+msgid "Connect Telegram"
+msgstr "Telegram verbinden"
+
+msgid "Connect a store"
+msgstr "Store verbinden"
+
+msgid "Connect a store first – then you can import your apps here."
+msgstr "Verbinde zuerst einen Store – danach kannst du hier deine Apps übernehmen."
+
+msgid "Connect a support system over HTTP to create tickets from reviews and track their status."
+msgstr "Verbinde ein Support-System über HTTP, um aus Reviews Tickets anzulegen und deren Status zu verfolgen."
+
+msgid "Connect and test"
+msgstr "Verbinden und testen"
+
+msgid "Connected"
+msgstr "Verbunden"
+
+msgid "Connection"
+msgstr "Verbindung"
+
+msgid "Contents of the .p8 file"
+msgstr "Inhalt der .p8-Datei"
+
+msgid "Continue"
+msgstr "Weiter"
+
+msgid "Continue setup"
+msgstr "Einrichtung fortsetzen"
+
+msgid "Controls how often Revadra checks for new reviews."
+msgstr "Legt fest, wie häufig neue Bewertungen geprüft werden."
+
+msgid "Copied"
+msgstr "Kopiert"
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Copy failed – please select the text manually."
+msgstr "Kopieren nicht möglich – bitte manuell markieren."
+
+msgid "Copy sign-in details (without password)"
+msgstr "Anmeldedaten kopieren (ohne Passwort)"
+
+msgid "Copy this secret now. Revadra stores only its hash."
+msgstr "Kopiere dieses Secret jetzt. Revadra speichert nur seinen Hash."
+
+msgid "Crash signals help link reviews to technical errors faster."
+msgstr "Crash-Signale helfen, Reviews zu technischen Fehlern schneller zuzuordnen."
+
+msgid "Create GitHub App"
+msgstr "GitHub App erstellen"
+
+msgid "Create another tenant"
+msgstr "Weiteren Mandanten anlegen"
+
+msgid "Create development issues from reviews and synchronize their status back."
+msgstr "Erzeuge Entwicklungs-Tickets aus Reviews und synchronisiere ihren Status zurück."
+
+msgid "Create endpoint"
+msgstr "Endpunkt zum Anlegen"
+
+msgid "Create support and development tickets from reviews and bring in crash and status signals as context."
+msgstr "Support- und Entwicklungs-Tickets aus Reviews anlegen sowie Crash- und Statusmeldungen als Kontext einbinden."
+
+msgid "Create tenant"
+msgstr "Mandant anlegen"
+
+msgid "Create the first tenant"
+msgstr "Ersten Mandanten anlegen"
+
+msgid "Create the first tenant below."
+msgstr "Lege unten den ersten Mandanten an."
+
+msgid "Create the server administrator and configure the basic settings."
+msgstr "Erstelle den Server-Administrator und lege die grundlegenden Einstellungen fest."
+
+msgid "Created"
+msgstr "Angelegt"
+
+msgid "Creates a new workspace together with its first administrator."
+msgstr "Legt einen neuen Arbeitsbereich mit seinem ersten Administrator an."
+
+msgid "Creating backup…"
+msgstr "Sicherung wird erstellt…"
+
+msgid "Current password"
+msgstr "Aktuelles Passwort"
+
+msgid "Danger zone"
+msgstr "Gefahrenzone"
+
+msgid "Database"
+msgstr "Datenbank"
+
+msgid "Define your response style"
+msgstr "Antwortstil festlegen"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Delete integration"
+msgstr "Integration löschen"
+
+msgid "Deletes the stored credentials. The GitHub App itself stays on GitHub and may need to be deleted there separately."
+msgstr "Löscht die gespeicherten Zugangsdaten. Die GitHub App selbst bleibt bei GitHub bestehen und muss dort ggf. separat gelöscht werden."
+
+msgid "Development issues (GitHub, Jira, Linear)"
+msgstr "Entwicklungs-Tickets (GitHub, Jira, Linear)"
+
+msgid "Diagnostics & tests"
+msgstr "Diagnose & Tests"
+
+msgid "Disable"
+msgstr "Deaktivieren"
+
+msgid "Disable tenant “%{name}”? Users will no longer be able to sign in and background jobs stop."
+msgstr "Mandant „%{name}“ wirklich deaktivieren? Benutzer können sich danach nicht mehr anmelden und Hintergrundjobs stoppen."
+
+msgid "Disabled"
+msgstr "Deaktiviert"
+
+msgid "Display name"
+msgstr "Anzeigename"
+
+msgid "Done"
+msgstr "Erledigt"
+
+msgid "Done – your account is protected with 2FA or a passkey."
+msgstr "Erledigt – dein Konto ist mit 2FA oder Passkey geschützt."
+
+msgid "Don’t need the hints? Hide the setup – you can always find it under Settings › Setup."
+msgstr "Du brauchst die Hinweise nicht? Blende die Einrichtung aus – du findest sie jederzeit unter Einstellungen › Einrichtung."
+
+msgid "Download a backup, set up automatic external backups and check that a backup can be restored."
+msgstr "Sicherung herunterladen, automatische externe Backups einrichten und prüfen, ob sich ein Backup wiederherstellen lässt."
+
+msgid "Download backup"
+msgstr "Sicherung herunterladen"
+
+msgid "Each tenant is a separate workspace with its own database, users and integrations."
+msgstr "Jeder Mandant ist ein eigener Arbeitsbereich mit eigener Datenbank, eigenen Benutzern und Integrationen."
+
+msgid "Edit"
+msgstr "Bearbeiten"
+
+msgid "Edit target"
+msgstr "Ziel bearbeiten"
+
+msgid "Editor"
+msgstr "Bearbeiter"
+
+msgid "Editors respond to and publish reviews, viewers can only look. Revadra sends no invitation emails – you set an initial password and share it securely."
+msgstr "Bearbeiter beantworten und veröffentlichen Reviews, Leser sehen nur zu. Revadra verschickt keine Einladungs-E-Mails – du legst ein Startpasswort fest und teilst es sicher."
+
+msgid "Email & push active"
+msgstr "E-Mail & Push aktiv"
+
+msgid "Email (SMTP)"
+msgstr "E-Mail (SMTP)"
+
+msgid "Email / SMTP"
+msgstr "E-Mail / SMTP"
+
+msgid "Email active"
+msgstr "E-Mail aktiv"
+
+msgid "Email address"
+msgstr "E-Mail-Adresse"
+
+msgid "Email address (sign-in)"
+msgstr "E-Mail-Adresse (Anmeldung)"
+
+msgid "Enable"
+msgstr "Aktivieren"
+
+msgid "Enable 2FA"
+msgstr "2FA aktivieren"
+
+msgid "Enable AI"
+msgstr "KI aktivieren"
+
+msgid "Enable external backups"
+msgstr "Externe Backups aktivieren"
+
+msgid "Encryption key"
+msgstr "Verschlüsselungs-Key"
+
+msgid "Encrypts every backup. Without it a backup cannot be restored."
+msgstr "Verschlüsselt jedes Backup. Ohne sie lässt sich ein Backup nicht wiederherstellen."
+
+msgid "Endpoint"
+msgstr "Endpunkt"
+
+msgid "Environment variables"
+msgstr "Umgebungsvariablen"
+
+msgid "Error"
+msgstr "Fehler"
+
+msgid "External backups"
+msgstr "Externe Backups"
+
+msgid "Failed"
+msgstr "Fehlgeschlagen"
+
+msgid "Feature request threshold reached"
+msgstr "Feature-Wunsch: Schwelle erreicht"
+
+msgid "Fetch now"
+msgstr "Jetzt abrufen"
+
+msgid "Fetch succeeded – no new reviews yet"
+msgstr "Abruf erfolgreich – noch keine neuen Reviews"
+
+msgid "Fetch the first reviews"
+msgstr "Erste Reviews abrufen"
+
+msgid "First administrator"
+msgstr "Erster Administrator"
+
+msgid "Fix the connection in settings"
+msgstr "Verbindung in den Einstellungen korrigieren"
+
+msgid "Focus mode"
+msgstr "Fokusmodus"
+
+msgid "For GitHub, the GitHub App under Integrations › GitHub is often enough."
+msgstr "Für GitHub reicht oft die GitHub App unter Integrationen › GitHub."
+
+msgid "For apps listed only on Google Play. If the app is also on the App Store, map its package name under Google Play after the App Store import."
+msgstr "Für Apps, die nur bei Google Play gelistet sind. Ist die App auch im App Store, ordnest du den Package-Namen nach dem App-Store-Import unter Google Play zu."
+
+msgid "For each app you can later define tone, approvals and ownership."
+msgstr "Pro App legst du später Tonalität, Freigaben und Zuständigkeiten fest."
+
+msgid "Format: com.example.app"
+msgstr "Format: com.example.app"
+
+msgid "Format: owner/repository"
+msgstr "Format: owner/repository"
+
+msgid "From then on the work queue fills up on its own – nothing else to trigger."
+msgstr "Danach füllt sich die Arbeitsliste automatisch – du musst nichts mehr anstoßen."
+
+msgid "Generic telemetry ingest secret"
+msgstr "Ingest-Secret für generische Telemetrie"
+
+msgid "GitHub installation completed"
+msgstr "GitHub-Installation abgeschlossen"
+
+msgid "GitHub repository"
+msgstr "GitHub-Repository"
+
+msgid "Go to apps"
+msgstr "Zu den Apps"
+
+msgid "Google Play connection"
+msgstr "Google-Play-Verbindung"
+
+msgid "Got it, hide this"
+msgstr "Verstanden, ausblenden"
+
+msgid "Hand over access"
+msgstr "Zugang übergeben"
+
+msgid "Hear about critical reviews and overdue responses without checking all the time."
+msgstr "Erfahre von kritischen Reviews und überfälligen Antworten, ohne ständig nachzusehen."
+
+msgid "Hide setup"
+msgstr "Einrichtung ausblenden"
+
+msgid "How often the background worker fetches new reviews for each tenant. Changes take effect within 60 seconds, no restart required."
+msgstr "Wie oft der Hintergrund-Worker für jeden Mandanten neue Reviews abruft. Änderungen greifen innerhalb von 60 Sekunden, ohne Neustart."
+
+msgid "Immediately runs the same poll as the background worker. New real reviews are delivered as in normal operation."
+msgstr "Startet sofort dieselbe Abfrage wie der Hintergrund-Worker. Neue echte Reviews werden dabei wie im Normalbetrieb zugestellt."
+
+msgid "Import apps"
+msgstr "Apps übernehmen"
+
+msgid "Import apps from “%{name}”"
+msgstr "Apps aus „%{name}“ übernehmen"
+
+msgid "Import your apps"
+msgstr "Apps übernehmen"
+
+msgid "Imports every app of the connected App Store Connect account."
+msgstr "Übernimmt alle Apps des verbundenen App-Store-Connect-Accounts."
+
+msgid "In the next step you add your Android app."
+msgstr "Danach legst du im nächsten Schritt deine Android-App an."
+
+msgid "Incident created"
+msgstr "Neuer Vorfall"
+
+msgid "Integrations always belong to an app."
+msgstr "Integrationen gehören immer zu einer App."
+
+msgid "Integrations, access and system tools for this workspace. Personal settings live in the account menu."
+msgstr "Integrationen, Zugriffe und Systemwerkzeuge dieses Arbeitsbereichs. Persönliche Einstellungen findest du im Kontomenü."
+
+msgid "Integrity check of this workspace's database (runs on every page load)."
+msgstr "Integritätsprüfung der Datenbank dieses Arbeitsbereichs (bei jedem Seitenaufruf)."
+
+msgid "Interval in seconds"
+msgstr "Intervall in Sekunden"
+
+msgid "Invalid request."
+msgstr "Ungültige Anfrage."
+
+msgid "Invite your team"
+msgstr "Team einladen"
+
+msgid "Jira project key"
+msgstr "Jira-Projektschlüssel"
+
+msgid "Key type"
+msgstr "Key-Typ"
+
+msgid "Known issue fixed"
+msgstr "Bekanntes Problem behoben"
+
+msgid "Last %{when}"
+msgstr "Zuletzt %{when}"
+
+msgid "Last backup"
+msgstr "Letztes Backup"
+
+msgid "Last restore test"
+msgstr "Letzter Restore-Test"
+
+msgid "Leave blank to keep the stored value."
+msgstr "Leer lassen, um den gespeicherten Wert zu behalten."
+
+msgid "Linear team ID"
+msgstr "Linear-Team-ID"
+
+msgid "Linked to %{count} ticket(s), so it cannot be deleted. Disable the integration instead – the ticket links are kept."
+msgstr "Mit %{count} Ticket(s) verknüpft und kann deshalb nicht gelöscht werden. Deaktiviere die Integration stattdessen – die Ticket-Verknüpfungen bleiben erhalten."
+
+msgid "Maintenance"
+msgstr "Wartung"
+
+msgid "Manage"
+msgstr "Verwalten"
+
+msgid "Manage repository access"
+msgstr "Repository-Zugriff verwalten"
+
+msgid "Manual only"
+msgstr "Nur manuell"
+
+msgid "Maximum 25 MB for this debug test. The file is not stored."
+msgstr "Maximal 25 MB für diesen Debug-Test. Die Datei wird nicht gespeichert."
+
+msgid "Migrations"
+msgstr "Migrationen"
+
+msgid "Missing tables"
+msgstr "Fehlende Tabellen"
+
+msgid "Missing triggers"
+msgstr "Fehlende Trigger"
+
+msgid "Model"
+msgstr "Modell"
+
+msgid "Monthly cost limit in USD"
+msgstr "Monatliches Kostenlimit in USD"
+
+msgid "Must be unique across the server."
+msgstr "Muss auf dem gesamten Server eindeutig sein."
+
+msgid "Must contain client_email and private_key. The service account needs permission to reply to reviews in the Play Console."
+msgstr "Muss client_email und private_key enthalten. Der Service-Account braucht in der Play Console die Berechtigung, auf Rezensionen zu antworten."
+
+msgid "My notifications"
+msgstr "Meine Benachrichtigungen"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Name, slug and first administrator"
+msgstr "Name, Kürzel und erster Administrator"
+
+msgid "Never checked"
+msgstr "Noch nie geprüft"
+
+msgid "New review"
+msgstr "Neues Review"
+
+msgid "New reviews now arrive automatically – %{interval}. Where to go from here:"
+msgstr "Neue Reviews kommen ab jetzt automatisch – %{interval}. So geht es weiter:"
+
+msgid "No Telegram target configured yet."
+msgstr "Noch kein Telegram-Ziel eingerichtet."
+
+msgid "No apps are shared with you yet – once an administrator assigns apps to you, the reviews appear here."
+msgstr "Für dich sind noch keine Apps freigegeben – sobald ein Administrator dir Apps zuweist, erscheinen hier die Reviews."
+
+msgid "No check has been run yet"
+msgstr "Noch keine Prüfung durchgeführt"
+
+msgid "No connection configured yet."
+msgstr "Noch keine Verbindung eingerichtet."
+
+msgid "No development integration yet"
+msgstr "Noch keine Entwicklungs-Integration"
+
+msgid "No external backup target yet"
+msgstr "Noch kein externes Backup-Ziel"
+
+msgid "No obvious configuration problems detected."
+msgstr "Keine offensichtlichen Konfigurationsprobleme erkannt."
+
+msgid "No status source yet"
+msgstr "Noch keine Statusquelle"
+
+msgid "No store is connected yet – reviews appear here once an administrator has completed the setup."
+msgstr "Es ist noch kein Store verbunden – sobald ein Administrator die Einrichtung abgeschlossen hat, erscheinen hier die Reviews."
+
+msgid "No support integration yet"
+msgstr "Noch keine Support-Integration"
+
+msgid "No telemetry source yet"
+msgstr "Noch keine Telemetrie-Quelle"
+
+msgid "No tenants yet"
+msgstr "Noch keine Mandanten"
+
+msgid "Normal installations need no secret variables."
+msgstr "Für normale Installationen sind keine Secret-Variablen nötig."
+
+msgid "Not active"
+msgstr "Nicht aktiv"
+
+msgid "Not configured"
+msgstr "Nicht eingerichtet"
+
+msgid "Not found"
+msgstr "Nicht gefunden"
+
+msgid "Not synced yet"
+msgstr "Noch nicht synchronisiert"
+
+msgid "Notifications"
+msgstr "Benachrichtigungen"
+
+msgid "One review at a time, with shortcuts:"
+msgstr "Eine Review nach der anderen, mit Tastenkürzeln:"
+
+msgid "Only 2–50 lowercase letters, digits or hyphens."
+msgstr "Nur 2–50 Kleinbuchstaben, Ziffern oder Bindestriche."
+
+msgid "Only used to tell connections apart."
+msgstr "Nur zur Unterscheidung in Revadra."
+
+msgid "Open"
+msgstr "Öffnen"
+
+msgid "Open on GitHub"
+msgstr "Auf GitHub öffnen"
+
+msgid "OpenAI is connected."
+msgstr "OpenAI ist verbunden."
+
+msgid "OpenAI is not configured yet."
+msgstr "OpenAI ist noch nicht eingerichtet."
+
+msgid "OpenAI transcription"
+msgstr "OpenAI-Transkription"
+
+msgid "Optional"
+msgstr "Optional"
+
+msgid "Optional override when secrets are managed externally."
+msgstr "Optionaler Override, wenn Secrets extern verwaltet werden."
+
+msgid "Other compatible source"
+msgstr "Andere kompatible Quelle"
+
+msgid "Package name"
+msgstr "Package-Name"
+
+msgid "Pass these sign-in details on to the administrator. On first sign-in, Revadra guides them through the setup step by step."
+msgstr "Gib dem Administrator diese Anmeldedaten weiter. Beim ersten Login führt Revadra ihn Schritt für Schritt durch die Einrichtung."
+
+msgid "Passed"
+msgstr "Bestanden"
+
+msgid "Password"
+msgstr "Passwort"
+
+msgid "Password: shared with you separately."
+msgstr "Passwort: wird dir separat mitgeteilt."
+
+msgid "Paste the key text instead"
+msgstr "Stattdessen Schlüsseltext einfügen"
+
+msgid "Pending migrations"
+msgstr "Ausstehende Migrationen"
+
+msgid "Permanently delete the support integration “%{name}”?"
+msgstr "Support-Integration „%{name}“ endgültig löschen?"
+
+msgid "Permanently removes the integration and its credentials."
+msgstr "Entfernt die Integration und ihre Zugangsdaten endgültig."
+
+msgid "Personal preferences saved"
+msgstr "Persönliche Einstellungen gespeichert"
+
+msgid "Placeholder {id}"
+msgstr "Platzhalter {id}"
+
+msgid "Please enter a full https URL."
+msgstr "Bitte eine vollständige https-URL eingeben."
+
+msgid "Please enter a name."
+msgstr "Bitte einen Namen eingeben."
+
+msgid "Please enter a valid email address."
+msgstr "Bitte eine gültige E-Mail-Adresse eingeben."
+
+msgid "Please enter a value between 60 and 86,400."
+msgstr "Bitte einen Wert zwischen 60 und 86.400 eingeben."
+
+msgid "Please enter the Key ID."
+msgstr "Bitte die Key ID eingeben."
+
+msgid "Please paste the API key."
+msgstr "Bitte den API-Key einfügen."
+
+msgid "Please paste the JSON contents."
+msgstr "Bitte den JSON-Inhalt einfügen."
+
+msgid "Please select an audio file."
+msgstr "Bitte eine Audiodatei auswählen."
+
+msgid "Polling interval"
+msgstr "Abfrageintervall"
+
+msgid "Prefix"
+msgstr "Präfix"
+
+msgid "Private key"
+msgstr "Privater Schlüssel"
+
+msgid "Private key (.p8 file)"
+msgstr "Privater Schlüssel (.p8-Datei)"
+
+msgid "Project key"
+msgstr "Projekt-Schlüssel"
+
+msgid "Protect the server administrator account with two-factor authentication or a passkey."
+msgstr "Sichere das Server-Administratorkonto mit Zwei-Faktor-Authentifizierung oder einem Passkey."
+
+msgid "Provider"
+msgstr "Anbieter"
+
+msgid "Publish responses (admin tokens only)"
+msgstr "Antworten veröffentlichen (nur Admin-Tokens)"
+
+msgid "Push active"
+msgstr "Push aktiv"
+
+msgid "Quality gate blocked"
+msgstr "Antwortprüfung blockiert"
+
+msgid "Rating changed"
+msgstr "Bewertung geändert"
+
+msgid "Rating trend, response rate and topics at a glance."
+msgstr "Bewertungstrend, Antwortquote und Themen im Blick."
+
+msgid "Rating trend, response rate, topics and issue clusters at a glance."
+msgstr "Bewertungstrend, Antwortquote, Themen und Problemcluster auf einen Blick."
+
+msgid "Read analytics"
+msgstr "Auswertungen lesen"
+
+msgid "Read incidents"
+msgstr "Vorfälle lesen"
+
+msgid "Read reviews"
+msgstr "Reviews lesen"
+
+msgid "Really remove the GitHub App credentials from Revadra? Issue creation will stop working."
+msgstr "GitHub-App-Zugangsdaten wirklich aus Revadra entfernen? Issue-Erstellung funktioniert danach nicht mehr."
+
+msgid "Recalculate analytics"
+msgstr "Auswertungen neu berechnen"
+
+msgid "Recipient"
+msgstr "Empfänger"
+
+msgid "Recommended"
+msgstr "Empfohlen"
+
+msgid "Recommended:"
+msgstr "Empfohlen:"
+
+msgid "Region"
+msgstr "Region"
+
+msgid "Release notes are read from App Store Connect and Google Play; recalculating refreshes insights and reports."
+msgstr "Release Notes werden aus App Store Connect und Google Play gelesen; die Auswertung aktualisiert Insights und Berichte."
+
+msgid "Remove connection"
+msgstr "Verbindung entfernen"
+
+msgid "Remove connection from Revadra"
+msgstr "Verbindung aus Revadra entfernen"
+
+msgid "Remove stored template"
+msgstr "Gespeicherte Vorlage entfernen"
+
+msgid "Remove stored token"
+msgstr "Gespeicherten Token entfernen"
+
+msgid "Repeat password"
+msgstr "Passwort wiederholen"
+
+msgid "Repository access"
+msgstr "Repository-Zugriff"
+
+msgid "Required for Team Keys only."
+msgstr "Nur für Team Keys erforderlich."
+
+msgid "Required permission"
+msgstr "Benötigte Berechtigung"
+
+msgid "Required steps done"
+msgstr "Pflichtschritte erledigt"
+
+msgid "Restore check"
+msgstr "Wiederherstellung prüfen"
+
+msgid "Result"
+msgstr "Ergebnis"
+
+msgid "Resume"
+msgstr "Wieder aufnehmen"
+
+msgid "Revadra creates a dedicated GitHub App for this workspace using GitHub's App Manifest. The private key is transferred automatically and stored encrypted."
+msgstr "Revadra erstellt über GitHubs App-Manifest eine eigene GitHub App für diesen Arbeitsbereich. Der private Schlüssel wird automatisch übernommen und verschlüsselt gespeichert."
+
+msgid "Revadra generates these server-wide keys itself. Their contents are never shown."
+msgstr "Revadra erzeugt diese serverweiten Schlüssel selbst. Ihre Inhalte werden nie angezeigt."
+
+msgid "Revadra guides you through the setup when you first sign in."
+msgstr "Beim ersten Login führt dich Revadra durch die Einrichtung."
+
+msgid "Revadra is up and running."
+msgstr "Revadra läuft."
+
+msgid "Revadra reads reviews straight from App Store Connect or Google Play and publishes your responses there."
+msgstr "Revadra liest Reviews direkt aus App Store Connect oder Google Play und veröffentlicht dort deine Antworten."
+
+msgid "Revadra sends a POST with the review data here."
+msgstr "Revadra sendet hierhin einen POST mit den Review-Daten."
+
+msgid "Revadra – access to the “%{name}” workspace"
+msgstr "Revadra – Zugang zum Arbeitsbereich „%{name}“"
+
+msgid "Review poll"
+msgstr "Review-Abfrage"
+
+msgid "Review polling"
+msgstr "Review-Abfrage"
+
+msgid "Reviews are being imported"
+msgstr "Reviews werden importiert"
+
+msgid "Run OpenAI test"
+msgstr "OpenAI-Test ausführen"
+
+msgid "Run backup now"
+msgstr "Backup jetzt erstellen"
+
+msgid "Run review poll"
+msgstr "Review-Abfrage ausführen"
+
+msgid "Runs a small real API request with the configured model to verify the key, model access and network."
+msgstr "Führt einen kleinen echten API-Aufruf mit dem konfigurierten Modell aus und prüft so Schlüssel, Modellzugriff und Netzwerk."
+
+msgid "Runs background jobs right away instead of waiting for the next scheduled run."
+msgstr "Startet Hintergrundaufgaben sofort, statt auf den nächsten geplanten Lauf zu warten."
+
+msgid "Runtime & installation"
+msgstr "Laufzeit & Installation"
+
+msgid "S3 / S3-compatible"
+msgstr "S3 / S3-kompatibel"
+
+msgid "S3 access key"
+msgstr "S3 Access Key"
+
+msgid "S3 secret key"
+msgstr "S3 Secret Key"
+
+msgid "SMTP is not enabled."
+msgstr "SMTP ist nicht aktiv."
+
+msgid "Safe test mode"
+msgstr "Sicherer Testmodus"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Save backup settings"
+msgstr "Backup-Einstellungen speichern"
+
+msgid "Save connection"
+msgstr "Verbindung speichern"
+
+msgid "Save integration"
+msgstr "Integration speichern"
+
+msgid "Save status source"
+msgstr "Statusquelle speichern"
+
+msgid "Schema"
+msgstr "Schema"
+
+msgid "Secure"
+msgstr "Absichern"
+
+msgid "Secure account"
+msgstr "Konto absichern"
+
+msgid "Secure your account"
+msgstr "Konto absichern"
+
+msgid "Security"
+msgstr "Sicherheit"
+
+msgid "Select connection"
+msgstr "Verbindung auswählen"
+
+msgid "Select target"
+msgstr "Ziel auswählen"
+
+msgid "Send it as"
+msgstr "Sende es als"
+
+msgid "Send test email"
+msgstr "Test-E-Mail senden"
+
+msgid "Send test review"
+msgstr "Test-Review senden"
+
+msgid "Sends a demo review to a target. Its test button also verifies the return path through Telegram."
+msgstr "Sendet eine Demo-Bewertung an ein Ziel. Ihr Test-Button prüft zusätzlich den Rückweg über Telegram."
+
+msgid "Server administration"
+msgstr "Server-Administration"
+
+msgid "Server administrator"
+msgstr "Server-Administrator"
+
+msgid "Server administrator created"
+msgstr "Server-Administrator angelegt"
+
+msgid "Server setup"
+msgstr "Server-Ersteinrichtung"
+
+msgid "Server-wide settings for all tenants. Visible to server administrators only."
+msgstr "Serverweite Einstellungen für alle Mandanten. Nur für Server-Administratoren sichtbar."
+
+msgid "Service account JSON"
+msgstr "Service-Account-JSON"
+
+msgid "Service account JSON from the Google Cloud Console"
+msgstr "Service-Account-JSON aus der Google Cloud Console"
+
+msgid "Set up AI responses"
+msgstr "KI-Antworten einrichten"
+
+msgid "Set up App Store Connect"
+msgstr "App Store Connect einrichten"
+
+msgid "Set up GitHub App"
+msgstr "GitHub App einrichten"
+
+msgid "Set up OpenAI"
+msgstr "OpenAI einrichten"
+
+msgid "Set up Telegram"
+msgstr "Telegram einrichten"
+
+msgid "Set up email & push"
+msgstr "E-Mail & Push einrichten"
+
+msgid "Set up notifications"
+msgstr "Benachrichtigungen einrichten"
+
+msgid "Set up now"
+msgstr "Jetzt einrichten"
+
+msgid "Set up server"
+msgstr "Server einrichten"
+
+msgid "Set up target"
+msgstr "Ziel einrichten"
+
+msgid "Set up two-factor authentication or a passkey – it takes under a minute."
+msgstr "Richte Zwei-Faktor-Authentifizierung oder einen Passkey ein – dauert unter einer Minute."
+
+msgid "Set up under Email & push"
+msgstr "Unter E-Mail & Push einrichten"
+
+msgid "Set via environment variable"
+msgstr "Über Umgebungsvariable gesetzt"
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Setup"
+msgstr "Einrichtung"
+
+msgid "Setup is hidden: the dashboard and navigation no longer show hints. Progress and steps stay available here."
+msgstr "Die Einrichtung ist ausgeblendet: Dashboard und Navigation zeigen keine Hinweise mehr. Fortschritt und Schritte bleiben hier erhalten."
+
+msgid "Setup progress"
+msgstr "Einrichtungsfortschritt"
+
+msgid "Setup: %{done} of %{total} done"
+msgstr "Einrichtung: %{done} von %{total} erledigt"
+
+msgid "Share the workload, work with approvals and keep ownership clear."
+msgstr "Verteile Reviews, arbeite mit Freigaben und behalte Zuständigkeiten im Blick."
+
+msgid "Show"
+msgstr "Anzeigen"
+
+msgid "Show again"
+msgstr "Wieder einblenden"
+
+msgid "Show last error"
+msgstr "Letzten Fehler anzeigen"
+
+msgid "Sign in"
+msgstr "Anmeldung"
+
+msgid "Sign-in URL"
+msgstr "Anmelde-URL"
+
+msgid "Sign-in details copied"
+msgstr "Anmeldedaten kopiert"
+
+msgid "Skip"
+msgstr "Überspringen"
+
+msgid "Skipped"
+msgstr "Übersprungen"
+
+msgid "Slug"
+msgstr "Kürzel"
+
+msgid "Start"
+msgstr "Starten"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Status URL"
+msgstr "Status-URL"
+
+msgid "Status URL template"
+msgstr "Status-URL-Vorlage"
+
+msgid "Status pages of your services and the stores. Active incidents show under Issues & releases and inform responses."
+msgstr "Statusseiten eurer Dienste und der Stores. Aktive Störungen erscheinen unter Probleme & Releases und fließen in Antworten ein."
+
+msgid "Status sources"
+msgstr "Statusquellen"
+
+msgid "Store tone, form of address, support contact and known issues per app; save recurring responses as templates."
+msgstr "Hinterlege pro App Tonalität, Ansprache, Support-Kontakt und bekannte Probleme; wiederkehrende Antworten speicherst du als Vorlage."
+
+msgid "Stored encrypted and never shown again."
+msgstr "Wird verschlüsselt gespeichert und nie wieder angezeigt."
+
+msgid "Stored encrypted and never shown."
+msgstr "Wird verschlüsselt gespeichert und nicht angezeigt."
+
+msgid "Stored encrypted."
+msgstr "Wird verschlüsselt gespeichert."
+
+msgid "Stored in"
+msgstr "Gespeichert in"
+
+msgid "Support tickets"
+msgstr "Support-Tickets"
+
+msgid "Sync issue status"
+msgstr "Ticket-Status synchronisieren"
+
+msgid "Sync now"
+msgstr "Jetzt synchronisieren"
+
+msgid "Sync release notes"
+msgstr "Release Notes synchronisieren"
+
+msgid "Synced"
+msgstr "Synchronisiert"
+
+msgid "Telegram target"
+msgstr "Telegram-Ziel"
+
+msgid "Telegram, OpenAI and email tests do not create real reviews and never publish anything. Only “Run review poll” fetches real reviews."
+msgstr "Telegram-, OpenAI- und E-Mail-Tests erzeugen keine echten Reviews und veröffentlichen nichts. Nur „Review-Abfrage ausführen“ liest echte Bewertungen ein."
+
+msgid "Telemetry & crash signals"
+msgstr "Telemetrie & Crash-Signale"
+
+msgid "Templates"
+msgstr "Vorlagen"
+
+msgid "Tenants"
+msgstr "Mandanten"
+
+msgid "Test a repository below to confirm that Revadra can access it."
+msgstr "Teste unten ein Repository, um zu prüfen, ob Revadra Zugriff darauf hat."
+
+msgid "Test connection"
+msgstr "Verbindung testen"
+
+msgid "Test individual integrations without publishing a real response."
+msgstr "Teste einzelne Integrationen gezielt, ohne eine echte Antwort zu veröffentlichen."
+
+msgid "Test repository"
+msgstr "Repository testen"
+
+msgid "Test restore"
+msgstr "Restore testen"
+
+msgid "Test transcription"
+msgstr "Transkription testen"
+
+msgid "The administrator can sign in right away with email and password."
+msgstr "Der Administrator kann sich sofort mit E-Mail und Passwort anmelden."
+
+msgid "The administrator is guided through setup on first sign-in"
+msgstr "Der Administrator wird beim ersten Login durch die Einrichtung geführt"
+
+msgid "The audio file is larger than 25 MB."
+msgstr "Die Audiodatei ist größer als 25 MB."
+
+msgid "The background worker checks for new reviews %{interval}. On the very first fetch Revadra records the current state – from then on every new review lands in the work queue."
+msgstr "Der Hintergrunddienst prüft %{interval} auf neue Reviews. Beim allerersten Abruf merkt sich Revadra den aktuellen Stand – ab dann landet jede neue Review in der Arbeitsliste."
+
+msgid "The backup could not be created."
+msgstr "Die Sicherung konnte nicht erstellt werden."
+
+msgid "The backup could not be downloaded."
+msgstr "Die Sicherung konnte nicht heruntergeladen werden."
+
+msgid "The backup target receives a full copy of the database. Then valid for 10 minutes in this session."
+msgstr "Das Backup-Ziel erhält eine vollständige Kopie der Datenbank. Gilt danach 10 Minuten für diese Sitzung."
+
+msgid "The check works on a temporary copy and leaves the live data untouched."
+msgstr "Die Prüfung arbeitet mit einer temporären Kopie und lässt die laufenden Daten unverändert."
+
+msgid "The connection %{names} could not be tested."
+msgstr "Die Verbindung %{names} konnte nicht getestet werden."
+
+msgid "The connection is tested with Apple right away."
+msgstr "Die Verbindung wird sofort bei Apple getestet."
+
+msgid "The essential setup is complete. The optional steps make Revadra even more useful – do them whenever it suits you."
+msgstr "Die Grundeinrichtung ist abgeschlossen. Die optionalen Schritte machen Revadra noch hilfreicher – erledige sie, wann es passt."
+
+msgid "The last fetch failed."
+msgstr "Der letzte Abruf ist fehlgeschlagen."
+
+msgid "The password you just set. For security reasons it is not shown again – share it separately through a secure channel."
+msgstr "Das Passwort, das du eben vergeben hast. Es wird aus Sicherheitsgründen nicht erneut angezeigt – übermittle es getrennt über einen sicheren Kanal."
+
+msgid "The private key is never shown in the browser; Revadra uses short-lived installation tokens."
+msgstr "Der private Schlüssel wird nie im Browser angezeigt; Revadra nutzt kurzlebige Installation-Tokens."
+
+msgid "Then valid for 10 minutes in this session."
+msgstr "Gilt danach 10 Minuten für diese Sitzung."
+
+msgid "This account manages tenants and server settings."
+msgstr "Dieses Konto verwaltet Mandanten und Server-Einstellungen."
+
+msgid "Three required steps to your first reviews. Everything else is optional and can be done any time."
+msgstr "In drei Pflichtschritten zu den ersten Reviews. Alles Weitere ist optional und jederzeit nachholbar."
+
+msgid "Tickets & signal sources"
+msgstr "Tickets & Signalquellen"
+
+msgid "Time"
+msgstr "Zeitpunkt"
+
+msgid "To do"
+msgstr "Offen"
+
+msgid "Token / authorization"
+msgstr "Token / Autorisierung"
+
+msgid "Tone, form of address, support contact and templates keep responses consistent – with or without AI."
+msgstr "Tonalität, Ansprache, Support-Kontakt und Vorlagen sorgen für einheitliche Antworten – mit und ohne KI."
+
+msgid "Transcribing …"
+msgstr "Transkribiere …"
+
+msgid "Transcription failed"
+msgstr "Transkription fehlgeschlagen"
+
+msgid "Transcription successful"
+msgstr "Transkription erfolgreich"
+
+msgid "Two-factor authentication with an authenticator app or a passkey (Face ID, Touch ID, security key) – either takes under a minute."
+msgstr "Zwei-Faktor-Authentifizierung per Authenticator-App oder ein Passkey (Face ID, Touch ID, Sicherheitsschlüssel) – beides dauert unter einer Minute."
+
+msgid "Under Reviews you filter by open, assigned to you, unassigned or overdue."
+msgstr "Unter Reviews filterst du nach offen, dir zugewiesen, nicht zugewiesen oder überfällig."
+
+msgid "Under Reviews you find every review with its status, history and responses."
+msgstr "Unter Reviews findest du alle Bewertungen mit Status, Verlauf und Antworten."
+
+msgid "Unknown bot"
+msgstr "Unbekannter Bot"
+
+msgid "Up next"
+msgstr "Als Nächstes"
+
+msgid "Upload a short audio file; the recognized text is shown right here."
+msgstr "Lade eine kurze Audiodatei hoch; der erkannte Text wird direkt hier angezeigt."
+
+msgid "Use in Revadra"
+msgstr "Verwendung in Revadra"
+
+msgid "Verifies that a backup can be restored and read successfully."
+msgstr "Prüft, ob ein Backup technisch wiederhergestellt und gelesen werden kann."
+
+msgid "Verifies the SMTP connection and sends a real test email."
+msgstr "Prüft die SMTP-Verbindung und sendet eine echte Test-E-Mail."
+
+msgid "View current status"
+msgstr "Aktuellen Status ansehen"
+
+msgid "View last step"
+msgstr "Letzten Schritt ansehen"
+
+msgid "Viewer"
+msgstr "Leser"
+
+msgid "WebDAV password"
+msgstr "WebDAV-Passwort"
+
+msgid "WebDAV username"
+msgstr "WebDAV-Benutzername"
+
+msgid "Welcome"
+msgstr "Willkommen"
+
+msgid "Welcome to Revadra, %{name}"
+msgstr "Willkommen bei Revadra, %{name}"
+
+msgid "Welcome to the team, %{name}"
+msgstr "Willkommen im Team, %{name}"
+
+msgid "When reached, Revadra pauses AI calls until the end of the month. Blank = no limit."
+msgstr "Bei Erreichen pausiert Revadra KI-Aufrufe bis Monatsende. Leer = kein Limit."
+
+msgid "With an OpenAI key you get response drafts, classification and translations at the click of a button."
+msgstr "Mit einem OpenAI-Schlüssel entstehen Antwortentwürfe, Klassifizierung und Übersetzungen auf Knopfdruck."
+
+msgid "With an integration the team creates a ticket straight from a review."
+msgstr "Mit einer Integration legt das Team aus einem Review direkt ein Ticket an."
+
+msgid "Without AI you keep writing responses yourself."
+msgstr "Ohne KI schreibst du Antworten weiterhin selbst."
+
+msgid "Without a status source Revadra only detects outages from the reviews themselves."
+msgstr "Ohne Statusquelle erkennt Revadra Ausfälle nur aus den Reviews selbst."
+
+msgid "Without an external target, backups only exist when you download them manually above."
+msgstr "Ohne externes Ziel existieren Sicherungen nur, wenn du sie oben manuell herunterlädst."
+
+msgid "Work queue"
+msgstr "Arbeitsliste"
+
+msgid "Work through open reviews one by one – with keyboard shortcuts."
+msgstr "Offene Reviews nacheinander abarbeiten – mit Tastenkürzeln."
+
+msgid "Write notes"
+msgstr "Notizen schreiben"
+
+msgid "You choose during installation"
+msgstr "Wählst du bei der Installation"
+
+msgid "You use this to sign in to “Server administration”."
+msgstr "Damit meldest du dich unter „Server-Administration“ an."
+
+msgid "Your password, two-factor and personal notifications:"
+msgstr "Eigenes Passwort, Zwei-Faktor und persönliche Benachrichtigungen:"
+
+msgid "Your server is set up, %{name}."
+msgstr "Der Server ist eingerichtet, %{name}."
+
+msgid "You’re all set."
+msgstr "Alles bereit."
+
+msgid "claim"
+msgstr "übernehmen"
+
+msgid "every %{count} seconds"
+msgstr "alle %{count} Sekunden"
+
+msgid "if required"
+msgstr "falls erforderlich"
+
+msgid "last"
+msgstr "zuletzt"
+
+msgid "no response needed"
+msgstr "keine Antwort nötig"
+
+msgid "open"
+msgstr "öffnen"
+
+msgid "optional"
+msgstr "optional"
+
+msgid "recommended"
+msgstr "empfohlen"
+
+msgid "required steps"
+msgstr "Pflichtschritten"
+
+msgid "required steps done"
+msgstr "Pflichtschritten erledigt"
+
+msgid "snooze"
+msgstr "zurückstellen"
+
+msgid "tables"
+msgstr "Tabellen"
+
+msgid "“%{name}” is ready"
+msgstr "„%{name}“ ist bereit"
+
+msgid "… or 2FA code"
+msgstr "… oder 2FA-Code"
+
+msgctxt "resume"
+msgid "Continue"
+msgstr "Fortsetzen"
+
+msgctxt "close"
+msgid "Done"
+msgstr "Fertig"
+
+msgctxt "short"
+msgid "Secure account"
+msgstr "Absichern"
+
+msgid "1 app"
+msgid_plural "%{count} apps"
+msgstr[0] "1 App"
+msgstr[1] "%{count} Apps"
+
+msgid "1 integration"
+msgid_plural "%{count} integrations"
+msgstr[0] "1 Integration"
+msgstr[1] "%{count} Integrationen"
+
+msgid "1 issue"
+msgid_plural "%{count} issues"
+msgstr[0] "1 Hinweis"
+msgstr[1] "%{count} Hinweise"
+
+msgid "1 passkey"
+msgid_plural "%{count} passkeys"
+msgstr[0] "1 Passkey"
+msgstr[1] "%{count} Passkeys"
+
+msgid "1 template"
+msgid_plural "%{count} templates"
+msgstr[0] "1 Vorlage"
+msgstr[1] "%{count} Vorlagen"
+
+msgid "1 ticket"
+msgid_plural "%{count} tickets"
+msgstr[0] "1 Ticket"
+msgstr[1] "%{count} Tickets"
+
+msgid "1 token"
+msgid_plural "%{count} tokens"
+msgstr[0] "1 Token"
+msgstr[1] "%{count} Tokens"
+
+msgid "1 user"
+msgid_plural "%{count} users"
+msgstr[0] "1 Benutzer"
+msgstr[1] "%{count} Benutzer"
+
+msgid "1 webhook"
+msgid_plural "%{count} webhooks"
+msgstr[0] "1 Webhook"
+msgstr[1] "%{count} Webhooks"
+
+msgid "Knowledge for 1 app"
+msgid_plural "Knowledge for %{count} apps"
+msgstr[0] "Wissensbasis für 1 App"
+msgstr[1] "Wissensbasis für %{count} Apps"
+
+msgid "One required step left until your first reviews."
+msgid_plural "%{count} required steps left until your first reviews."
+msgstr[0] "Noch ein Pflichtschritt bis zu deinen ersten Reviews."
+msgstr[1] "Noch %{count} Pflichtschritte bis zu deinen ersten Reviews."
+
+msgid "every hour"
+msgid_plural "every %{count} hours"
+msgstr[0] "jede Stunde"
+msgstr[1] "alle %{count} Stunden"
+
+msgid "every minute"
+msgid_plural "every %{count} minutes"
+msgstr[0] "jede Minute"
+msgstr[1] "alle %{count} Minuten"

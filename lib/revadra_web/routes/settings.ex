@@ -12,11 +12,47 @@ defmodule RevadraWeb.Routes.Settings do
     * `machine_api/0` – controllers in the :machine_api pipeline (JSON, no session/CSRF; token/signature auth)
   """
 
-  defmacro public_live, do: quote(do: nil)
+  defmacro public_live do
+    quote do
+      live "/setup", RevadraWeb.SetupLive
+    end
+  end
+
   defmacro tenant_live, do: quote(do: nil)
-  defmacro tenant_admin_live, do: quote(do: nil)
-  defmacro server_live, do: quote(do: nil)
-  defmacro browser, do: quote(do: nil)
-  defmacro session_api, do: quote(do: nil)
+
+  defmacro tenant_admin_live do
+    quote do
+      live "/settings", RevadraWeb.SettingsLive.Index
+      live "/settings/backups", RevadraWeb.SettingsLive.Backups
+      live "/settings/support", RevadraWeb.SettingsLive.Support
+      live "/github", RevadraWeb.SettingsLive.Github
+      live "/debug", RevadraWeb.SettingsLive.Debug
+      live "/onboarding", RevadraWeb.OnboardingLive
+    end
+  end
+
+  defmacro server_live do
+    quote do
+      live "/server/tenants", RevadraWeb.ServerLive.Tenants
+      live "/runtime", RevadraWeb.ServerLive.Runtime
+    end
+  end
+
+  defmacro browser do
+    quote do
+      post "/setup", RevadraWeb.SetupController, :create
+    end
+  end
+
+  defmacro session_api do
+    quote do
+      get "/backup/database", RevadraWeb.BackupController, :download
+      post "/backup/database", RevadraWeb.BackupController, :download
+      post "/server/recovery/export", RevadraWeb.ServerRecoveryController, :export
+      get "/github-app/register", RevadraWeb.GithubAppController, :register
+      get "/github-app/manifest/callback", RevadraWeb.GithubAppController, :callback
+    end
+  end
+
   defmacro machine_api, do: quote(do: nil)
 end

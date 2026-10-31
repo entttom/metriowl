@@ -1,0 +1,236 @@
+defmodule RevadraWeb.SettingsLive.Github do
+  @moduledoc """
+  GitHub page (port of `src/app/github/page.tsx`, `src/app/api/github-app/test/route.ts` and
+  `src/app/api/github-app/remove/route.ts`): connection state, repository test (`test_repo`) and removal (`remove`).
+  Registration and the manifest callback are plain HTTP (`RevadraWeb.GithubAppController`).
+  """
+  use RevadraWeb, :live_view
+
+  alias Revadra.Settings.GithubApp
+  alias RevadraWeb.Feedback
+
+  @impl true
+  def mount(_params, _session, socket) do
+    {:ok, socket |> assign(page_title: "GitHub") |> load()}
+  end
+
+  @impl true
+  def handle_params(params, _url, socket), do: {:noreply, assign(socket, github_setup: params["github_setup"] == "1")}
+
+  defp load(socket) do
+    actor = socket.assigns.current_actor
+    config = GithubApp.get_config(actor.tenant_id)
+
+    assign(socket,
+      config: config,
+      install_url: GithubApp.install_url(config),
+      summary: Revadra.Onboarding.summary(actor.tenant_id, actor.user_id)
+    )
+  end
+
+  @impl true
+  def handle_event("test_repo", params, socket) do
+    repo = String.trim(to_string(params["repo"] || ""))
+
+    if repo == "" do
+      {:noreply,
+       Feedback.put_error_text(
+         socket,
+         {"Bitte ein Repository im Format owner/repository angeben.",
+          "Please enter a repository in the format owner/repository."}
+       )}
+    else
+      case GithubApp.verify_repo(socket.assigns.current_actor.tenant_id, repo) do
+        {:ok, %{full_name: name, private?: private?}} ->
+          {:noreply,
+           Feedback.put_success(
+             socket,
+             {"GitHub App hat Zugriff auf #{name}#{if private?, do: " (privat)", else: ""}.",
+              "The GitHub App has access to #{name}#{if private?, do: " (private)", else: ""}."}
+           )}
+
+        {:error, error} ->
+          {:noreply, Feedback.put_error(socket, error)}
+      end
+    end
+  end
+
+  def handle_event("remove", _params, socket) do
+    actor = socket.assigns.current_actor
+    :ok = GithubApp.remove_config(actor.tenant_id, actor)
+
+    {:noreply,
+     socket
+     |> Feedback.put_success(
+       {"GitHub-App-Zugangsdaten wurden aus Revadra entfernt.", "GitHub App credentials were removed from Revadra."}
+     )
+     |> load()}
+  end
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <Layouts.settings
+      flash={@flash}
+      current_actor={@current_actor}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+      title="GitHub"
+      description={
+        dgettext(
+          "settings",
+          "Connect Revadra through a GitHub App to create issues from reviews – no personal tokens required."
+        )
+      }
+    >
+      <:actions>
+        <.status_pill tone={if @config, do: "good", else: "neutral"}>
+          {if @config, do: dgettext("settings", "Connected"), else: dgettext("settings", "Not configured")}
+        </.status_pill>
+      </:actions>
+      <RevadraWeb.SettingsComponents.setup_return_bar summary={@summary} />
+
+      <div :if={@github_setup} class="notice good" role="status">
+        <strong>{dgettext("settings", "GitHub installation completed")}</strong>
+        <p>{dgettext("settings", "Test a repository below to confirm that Revadra can access it.")}</p>
+      </div>
+
+      <.adm_section
+        :if={!@config}
+        id="github-setup"
+        title={dgettext("settings", "Set up GitHub App")}
+        description={
+          dgettext(
+            "settings",
+            "Revadra creates a dedicated GitHub App for this workspace using GitHub's App Manifest. The private key is transferred automatically and stored encrypted."
+          )
+        }
+      >
+        <.fact_list items={[
+          {dgettext("settings", "Required permission"), "Issues: Read & Write"},
+          {dgettext("settings", "Repository access"), dgettext("settings", "You choose during installation")}
+        ]} />
+        <:footer>
+          <a class="button" href="/api/github-app/register">{dgettext("settings", "Create GitHub App")}</a>
+        </:footer>
+      </.adm_section>
+
+      <%= if @config do %>
+        <.adm_section
+          id="github-app"
+          title={@config.name || @config.slug}
+          description={"#{if @config.owner_login, do: "#{@config.owner_login} · ", else: ""}github.com/apps/#{@config.slug}"}
+        >
+          <dl class="kv">
+            <div style="display: contents">
+              <dt>App ID</dt>
+              <dd><span class="admMono">{@config.app_id}</span></dd>
+            </div>
+            <div style="display: contents">
+              <dt>Slug</dt>
+              <dd><span class="admMono">{@config.slug}</span></dd>
+            </div>
+            <div style="display: contents">
+              <dt>{dgettext("settings", "Private key")}</dt>
+              <dd>
+                <.status_pill tone="good">{dgettext("settings", "Configured")}</.status_pill>
+              </dd>
+            </div>
+          </dl>
+          <:footer>
+            <span class="admFootNote">
+              {dgettext(
+                "settings",
+                "The private key is never shown in the browser; Revadra uses short-lived installation tokens."
+              )}
+            </span>
+            <a :if={@install_url} class="button secondary" href={@install_url}>{dgettext(
+              "settings",
+              "Manage repository access"
+            )}</a>
+            <a
+              class="button secondary"
+              href={"https://github.com/settings/apps/#{URI.encode_www_form(@config.slug)}"}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {dgettext("settings", "Open on GitHub")} <span aria-hidden="true">↗</span>
+            </a>
+          </:footer>
+        </.adm_section>
+
+        <form id="github-test" phx-submit="test_repo">
+          <.adm_section
+            id="github-test-section"
+            title={dgettext("settings", "Test repository")}
+            description={dgettext("settings", "Checks whether the GitHub App can access the repository and create issues.")}
+          >
+            <.field
+              label={dgettext("settings", "GitHub repository")}
+              hint={dgettext("settings", "Format: owner/repository")}
+              error={dgettext("settings", "Format: owner/repository")}
+            >
+              <input
+                name="repo"
+                required
+                pattern="[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+"
+                placeholder="owner/repository"
+                autocapitalize="none"
+                autocomplete="off"
+                spellcheck="false"
+                class="admMono"
+              />
+            </.field>
+            <:footer>
+              <button class="button" type="submit" phx-disable-with="…">{dgettext("settings", "Test connection")}</button>
+            </:footer>
+          </.adm_section>
+        </form>
+
+        <.adm_section
+          id="github-usage"
+          title={dgettext("settings", "Use in Revadra")}
+          description={
+            dgettext(
+              "settings",
+              "Assign a GitHub repository to each app under Apps. Development escalations and issue integrations then use this GitHub App automatically."
+            )
+          }
+        >
+          <:action>
+            <.link class="button secondary" navigate="/apps">{dgettext("settings", "Configure apps")}</.link>
+          </:action>
+        </.adm_section>
+
+        <.adm_section id="github-danger" tone="danger" title={dgettext("settings", "Danger zone")}>
+          <div class="admDangerRow">
+            <div>
+              <strong>{dgettext("settings", "Remove connection from Revadra")}</strong>
+              <p>
+                {dgettext(
+                  "settings",
+                  "Deletes the stored credentials. The GitHub App itself stays on GitHub and may need to be deleted there separately."
+                )}
+              </p>
+            </div>
+            <button
+              class="button danger"
+              type="button"
+              phx-click="remove"
+              data-confirm={
+                dgettext(
+                  "settings",
+                  "Really remove the GitHub App credentials from Revadra? Issue creation will stop working."
+                )
+              }
+            >
+              {dgettext("settings", "Remove connection")}
+            </button>
+          </div>
+        </.adm_section>
+      <% end %>
+    </Layouts.settings>
+    """
+  end
+end

@@ -1,0 +1,688 @@
+defmodule RevadraWeb.SettingsLive.Support do
+  @moduledoc """
+  Tickets & signal sources (port of `src/app/settings/support/page.tsx` plus `support_save`/`support_delete` of
+  `/api/platform` and `issue_save`/`issue_sync`/`telemetry_save`/`telemetry_sync`/`status_save` of `/api/operations`).
+
+  Telemetry integrations belong to the Public area; this page lists them and triggers the documented
+  `Revadra.Public.Handoffs.sync_telemetry/1`. Saving a telemetry source needs a Public contract (see "Wünsche").
+  """
+  use RevadraWeb, :live_view
+
+  alias Revadra.Public.TelemetryIntegration
+  alias Revadra.Reviews.App
+  alias Revadra.Settings.{Contracts, IssueSync, ServiceStatus, SupportTickets}
+  alias RevadraWeb.{Feedback, SettingsLabels}
+  alias RevadraWeb.SettingsLive.Helpers
+
+  @impl true
+  def mount(_params, _session, socket) do
+    {:ok, socket |> assign(page_title: dgettext("settings", "Tickets & signal sources"), ingest_secret: nil) |> load()}
+  end
+
+  defp load(socket) do
+    actor = socket.assigns.current_actor
+    tenant_id = actor.tenant_id
+    opts = Revadra.Tenancy.system_opts(tenant_id)
+    apps = App |> Ash.read!(opts) |> Enum.sort_by(&String.downcase(&1.name))
+
+    assign(socket,
+      apps: apps,
+      app_names: Map.new(apps, &{&1.id, &1.name}),
+      support: SupportTickets.list(tenant_id),
+      issues: IssueSync.list(tenant_id),
+      telemetry: TelemetryIntegration |> Ash.Query.sort(name: :asc) |> Ash.read!(opts),
+      status_sources: ServiceStatus.list(tenant_id),
+      summary: Revadra.Onboarding.summary(tenant_id, actor.user_id)
+    )
+  end
+
+  defp app_name(names, id), do: (id && names[id]) || dgettext("settings", "All apps")
+
+  @impl true
+  def handle_event("support_save", params, socket) do
+    actor = socket.assigns.current_actor
+
+    input = %{
+      id: params["integrationId"],
+      app_id: params["appId"],
+      name: params["name"],
+      endpoint: params["endpoint"],
+      token: params["token"],
+      clear_token: Helpers.checked?(params, "clearToken"),
+      status_url_template: params["statusUrlTemplate"],
+      clear_status_url_template: Helpers.checked?(params, "clearStatusUrlTemplate"),
+      enabled: Helpers.checked?(params, "enabled")
+    }
+
+    respond(
+      socket,
+      SupportTickets.save(actor.tenant_id, actor, input),
+      {"Support-Integration gespeichert.", "Support integration saved."}
+    )
+  end
+
+  def handle_event("support_delete", %{"id" => id}, socket) do
+    actor = socket.assigns.current_actor
+
+    case SupportTickets.delete(actor.tenant_id, actor, id) do
+      {:ok, name} ->
+        {:noreply,
+         socket
+         |> Feedback.put_success({"Support-Integration „#{name}“ gelöscht.", "Support integration “#{name}” deleted."})
+         |> load()}
+
+      {:error, error} ->
+        {:noreply, Feedback.put_error(socket, error)}
+    end
+  end
+
+  def handle_event("issue_save", params, socket) do
+    actor = socket.assigns.current_actor
+
+    input = %{
+      app_id: params["appId"],
+      provider: params["provider"],
+      name: params["name"],
+      base_url: params["baseUrl"],
+      repo: params["repo"],
+      project_key: params["projectKey"],
+      team_id: params["teamId"],
+      token: params["token"],
+      enabled: Helpers.checked?(params, "enabled")
+    }
+
+    respond(
+      socket,
+      IssueSync.save(actor.tenant_id, actor, input),
+      {"Issue-Integration gespeichert.", "Issue integration saved."}
+    )
+  end
+
+  def handle_event("issue_sync", _params, socket) do
+    r = IssueSync.sync(socket.assigns.current_actor.tenant_id)
+
+    {:noreply,
+     socket
+     |> Feedback.put_success(
+       {"Issue-Sync abgeschlossen: #{r.checked} geprüft, #{r.changed} geändert, #{r.failed} Fehler.",
+        "Issue sync finished: #{r.checked} checked, #{r.changed} changed, #{r.failed} errors."}
+     )
+     |> load()}
+  end
+
+  def handle_event("telemetry_sync", _params, socket) do
+    case Contracts.telemetry_sync(socket.assigns.current_actor.tenant_id) do
+      {:ok, r} ->
+        signals = r[:signals] || 0
+        linked = r[:linked] || 0
+        failed = r[:failed] || 0
+
+        {:noreply,
+         socket
+         |> Feedback.put_success(
+           {"Telemetry synchronisiert: #{signals} Signale, #{linked} neue Review-Verknüpfungen, #{failed} Fehler.",
+            "Telemetry synced: #{signals} signals, #{linked} new review links, #{failed} errors."}
+         )
+         |> load()}
+
+      {:error, error} ->
+        {:noreply, Feedback.put_error(socket, error)}
+    end
+  end
+
+  def handle_event("telemetry_save", params, socket) do
+    actor = socket.assigns.current_actor
+
+    input = %{
+      app_id: params["appId"],
+      provider: params["provider"] || "generic",
+      name: params["name"],
+      base_url: params["baseUrl"],
+      project_key: params["projectKey"],
+      app_key: params["appKey"],
+      auth: params["auth"],
+      enabled: Helpers.checked?(params, "enabled")
+    }
+
+    case Contracts.call(:telemetry_save, [actor.tenant_id, actor, input]) do
+      {:ok, result} ->
+        id = result[:id] || result["id"]
+
+        if id do
+          Revadra.Audit.log(actor.tenant_id, "operations.telemetry_saved",
+            entity_type: "telemetry_integration",
+            entity_id: id,
+            actor: actor
+          )
+        end
+
+        secret = result[:ingest_secret] || result["ingestSecret"]
+        secret_info = secret && %{secret: secret, endpoint: "/api/telemetry/ingest/#{actor.tenant_slug}/#{id}"}
+
+        {:noreply,
+         socket
+         |> assign(:ingest_secret, secret_info)
+         |> Feedback.put_success({"Telemetry-Integration gespeichert.", "Telemetry integration saved."})
+         |> load()}
+
+      {:error, :not_implemented} ->
+        {:noreply, Feedback.put_error(socket, Contracts.not_available())}
+
+      {:error, error} ->
+        {:noreply, Feedback.put_error(socket, error)}
+    end
+  end
+
+  def handle_event("status_save", params, socket) do
+    actor = socket.assigns.current_actor
+
+    input = %{
+      app_id: params["appId"],
+      name: params["name"],
+      provider: params["provider"],
+      url: params["url"],
+      auth: params["auth"],
+      enabled: Helpers.checked?(params, "enabled")
+    }
+
+    respond(
+      socket,
+      ServiceStatus.save(actor.tenant_id, actor, input),
+      {"Status-Integration gespeichert.", "Status integration saved."}
+    )
+  end
+
+  defp respond(socket, {:ok, _}, message), do: {:noreply, socket |> Feedback.put_success(message) |> load()}
+  defp respond(socket, {:error, error}, _message), do: {:noreply, Feedback.put_error(socket, error)}
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <Layouts.settings
+      flash={@flash}
+      current_actor={@current_actor}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+      title={dgettext("settings", "Tickets & signal sources")}
+      description={
+        dgettext(
+          "settings",
+          "Create support and development tickets from reviews and bring in crash and status signals as context."
+        )
+      }
+    >
+      <RevadraWeb.SettingsComponents.setup_return_bar summary={@summary} />
+
+      <%!-- Support tickets --%>
+      <.section
+        id="support"
+        class="admSection admCollapsible"
+        open
+        title={dgettext("settings", "Support tickets")}
+        description={
+          dgettext(
+            "settings",
+            "Connect a support system over HTTP to create tickets from reviews and track their status."
+          )
+        }
+      >
+        <:status><.count_pill count={Enum.count(@support, & &1.enabled)} /></:status>
+        <div class="admSectionBody admFlush">
+          <div :if={@support != []} class="admList">
+            <details :for={s <- @support} class="admDisclosure" id={"support-#{s.id}"}>
+              <summary>
+                <span class="admRowMain">
+                  <span class="admRowTitle">{s.name}<.active_pill enabled={s.enabled} /></span>
+                  <span class="admRowMeta">
+                    {app_name(@app_names, s.app_id)} · {dngettext(
+                      "settings",
+                      "1 ticket",
+                      "%{count} tickets",
+                      s.ticket_count
+                    )}
+                  </span>
+                </span>
+                <span class="admSummaryEnd">
+                  <span class="fieldHint">{dgettext("settings", "Edit")}</span><span class="admChevron" aria-hidden="true"></span>
+                </span>
+              </summary>
+              <div class="admDisclosureBody">
+                <form phx-submit="support_save" class="admForm" id={"support-form-#{s.id}"}>
+                  <input type="hidden" name="integrationId" value={s.id} />
+                  <div class="admGrid2">
+                    <.field label="App"><.app_select apps={@apps} selected={s.app_id} /></.field>
+                    <.field label={dgettext("settings", "Name")} error={dgettext("settings", "Please enter a name.")}>
+                      <input name="name" required maxlength="100" value={s.name} autocomplete="off" />
+                    </.field>
+                  </div>
+                  <.secret_field
+                    locale={@locale}
+                    label={dgettext("settings", "Create endpoint")}
+                    name="endpoint"
+                    configured
+                    placeholder="https://support.example/api/tickets"
+                    hint={dgettext("settings", "Stored encrypted and never shown.")}
+                  />
+                  <.secret_field
+                    locale={@locale}
+                    label={dgettext("settings", "Status URL template")}
+                    name="statusUrlTemplate"
+                    configured={s.has_status_url}
+                    placeholder="https://support.example/tickets/{id}"
+                    clear_name="clearStatusUrlTemplate"
+                    clear_label={dgettext("settings", "Remove stored template")}
+                  />
+                  <.secret_field
+                    locale={@locale}
+                    label="Bearer Token"
+                    name="token"
+                    configured={s.has_token}
+                    clear_name="clearToken"
+                    clear_label={dgettext("settings", "Remove stored token")}
+                  />
+                  <.check_field name="enabled" label={dgettext("settings", "Active")} checked={s.enabled} />
+                  <div class="admRowActions">
+                    <button class="button" type="submit">{dgettext("settings", "Save")}</button>
+                  </div>
+                </form>
+                <div class="admDangerRow admDangerInline">
+                  <div>
+                    <strong>{dgettext("settings", "Delete integration")}</strong>
+                    <p class="fieldHint">
+                      {if s.ticket_count > 0,
+                        do:
+                          dgettext(
+                            "settings",
+                            "Linked to %{count} ticket(s), so it cannot be deleted. Disable the integration instead – the ticket links are kept.",
+                            count: s.ticket_count
+                          ),
+                        else: dgettext("settings", "Permanently removes the integration and its credentials.")}
+                    </p>
+                  </div>
+                  <button
+                    :if={s.ticket_count == 0}
+                    class="button danger"
+                    type="button"
+                    phx-click="support_delete"
+                    phx-value-id={s.id}
+                    data-confirm={
+                      dgettext("settings", "Permanently delete the support integration “%{name}”?", name: s.name)
+                    }
+                  >
+                    {dgettext("settings", "Delete")}
+                  </button>
+                </div>
+              </div>
+            </details>
+          </div>
+          <.empty_state :if={@support == [] and @apps != []} title={dgettext("settings", "No support integration yet")}>
+            {dgettext("settings", "With an integration the team creates a ticket straight from a review.")}
+          </.empty_state>
+          <.no_apps :if={@support == [] and @apps == []} />
+          <details :if={@apps != []} class="admDisclosure admAdd" open={@support == []}>
+            <summary>
+              <span class="admAddLabel">{dgettext("settings", "Add integration")}</span><span
+                class="admChevron"
+                aria-hidden="true"
+              ></span>
+            </summary>
+            <form phx-submit="support_save" class="admDisclosureBody" id="support-new">
+              <div class="admGrid2">
+                <.field label="App"><.app_select apps={@apps} /></.field>
+                <.field label={dgettext("settings", "Name")} error={dgettext("settings", "Please enter a name.")}>
+                  <input name="name" required maxlength="100" autocomplete="off" />
+                </.field>
+                <.field
+                  label={dgettext("settings", "Create endpoint")}
+                  hint={dgettext("settings", "Revadra sends a POST with the review data here.")}
+                  error={dgettext("settings", "Please enter a full https URL.")}
+                >
+                  <input
+                    name="endpoint"
+                    type="url"
+                    required
+                    placeholder="https://support.example/api/tickets"
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
+                </.field>
+                <.field
+                  label={dgettext("settings", "Status URL template")}
+                  optional={dgettext("settings", "optional")}
+                  hint={dgettext("settings", "Placeholder {id}")}
+                >
+                  <input
+                    name="statusUrlTemplate"
+                    placeholder="https://support.example/tickets/{id}"
+                    autocomplete="off"
+                    spellcheck="false"
+                  />
+                </.field>
+              </div>
+              <.field
+                label="Bearer Token"
+                optional={dgettext("settings", "optional")}
+                hint={dgettext("settings", "Stored encrypted.")}
+              >
+                <input name="token" type="password" autocomplete="new-password" spellcheck="false" />
+              </.field>
+              <.check_field name="enabled" label={dgettext("settings", "Active")} checked />
+              <div class="admRowActions">
+                <button class="button" type="submit">{dgettext("settings", "Add integration")}</button>
+              </div>
+            </form>
+          </details>
+        </div>
+      </.section>
+
+      <%!-- Development issues --%>
+      <.section
+        id="issues"
+        class="admSection admCollapsible"
+        title={dgettext("settings", "Development issues (GitHub, Jira, Linear)")}
+        description={dgettext("settings", "Create development issues from reviews and synchronize their status back.")}
+      >
+        <:status><.count_pill count={Enum.count(@issues, & &1.enabled)} /></:status>
+        <div :if={@issues != []} class="admSectionToolbar">
+          <button class="button secondary sm" type="button" phx-click="issue_sync" phx-disable-with="…">
+            {dgettext("settings", "Sync issue status")}
+          </button>
+        </div>
+        <div class="admSectionBody admFlush">
+          <ul :if={@issues != []} class="admList">
+            <li :for={x <- @issues} class="admRow" id={"issue-#{x.id}"}>
+              <div class="admRowMain">
+                <span class="admRowTitle">{x.name}<.active_pill enabled={x.enabled} /></span>
+                <span class="admRowMeta">
+                  {app_name(@app_names, x.app_id)} · {SettingsLabels.provider_label(x.provider)}{if x.repo || x.project_key,
+                    do: " · #{x.repo || x.project_key}"}
+                </span>
+              </div>
+            </li>
+          </ul>
+          <.empty_state :if={@issues == [] and @apps != []} title={dgettext("settings", "No development integration yet")}>
+            {dgettext("settings", "For GitHub, the GitHub App under Integrations › GitHub is often enough.")}
+          </.empty_state>
+          <.no_apps :if={@issues == [] and @apps == []} />
+          <details :if={@apps != []} class="admDisclosure admAdd" open={@issues == []}>
+            <summary>
+              <span class="admAddLabel">{dgettext("settings", "Add integration")}</span><span
+                class="admChevron"
+                aria-hidden="true"
+              ></span>
+            </summary>
+            <form phx-submit="issue_save" class="admDisclosureBody" id="issue-new">
+              <div class="admGrid3">
+                <.field label="App"><.app_select apps={@apps} /></.field>
+                <.field label={dgettext("settings", "Provider")}>
+                  <select name="provider">
+                    <option value="github">GitHub</option>
+                    <option value="jira">Jira</option>
+                    <option value="linear">Linear</option>
+                  </select>
+                </.field>
+                <.field label={dgettext("settings", "Name")} error={dgettext("settings", "Please enter a name.")}>
+                  <input name="name" required autocomplete="off" />
+                </.field>
+                <.field label={dgettext("settings", "Base URL")} optional={dgettext("settings", "if required")}>
+                  <input name="baseUrl" type="url" autocomplete="off" spellcheck="false" />
+                </.field>
+                <.field label={dgettext("settings", "GitHub repository")} optional="GitHub">
+                  <input name="repo" placeholder="owner/repo" autocomplete="off" spellcheck="false" class="admMono" />
+                </.field>
+                <.field label={dgettext("settings", "Jira project key")} optional="Jira">
+                  <input name="projectKey" autocomplete="off" spellcheck="false" />
+                </.field>
+                <.field label={dgettext("settings", "Linear team ID")} optional="Linear">
+                  <input name="teamId" autocomplete="off" spellcheck="false" />
+                </.field>
+                <.field
+                  label={dgettext("settings", "Token / authorization")}
+                  hint={dgettext("settings", "Stored encrypted.")}
+                >
+                  <input type="password" name="token" required autocomplete="new-password" />
+                </.field>
+              </div>
+              <.check_field name="enabled" label={dgettext("settings", "Active")} checked />
+              <div class="admRowActions">
+                <button class="button" type="submit">{dgettext("settings", "Save integration")}</button>
+              </div>
+            </form>
+          </details>
+        </div>
+      </.section>
+
+      <%!-- Telemetry --%>
+      <.section
+        id="telemetry"
+        class="admSection admCollapsible"
+        title={dgettext("settings", "Telemetry & crash signals")}
+        description={
+          dgettext(
+            "settings",
+            "Connect Sentry, Firebase Crashlytics or a compatible source. Matching technical signals are linked to reviews."
+          )
+        }
+      >
+        <:status>
+          <.count_pill
+            count={Enum.count(@telemetry, & &1.enabled)}
+            failing={Enum.count(@telemetry, &(&1.enabled and &1.last_error != nil))}
+          />
+        </:status>
+        <div :if={@telemetry != []} class="admSectionToolbar">
+          <button class="button secondary sm" type="button" phx-click="telemetry_sync" phx-disable-with="…">
+            {dgettext("settings", "Sync now")}
+          </button>
+        </div>
+        <div class="admSectionBody admFlush">
+          <ul :if={@telemetry != []} class="admList">
+            <li :for={x <- @telemetry} class="admRow" id={"telemetry-#{x.id}"}>
+              <div class="admRowMain">
+                <span class="admRowTitle">
+                  {x.name}
+                  <.status_pill tone={
+                    cond do
+                      x.last_error -> "bad"
+                      x.last_sync_at -> "good"
+                      true -> "neutral"
+                    end
+                  }>
+                    <%= cond do %>
+                      <% x.last_error -> %>
+                        {dgettext("settings", "Error")}
+                      <% x.last_sync_at -> %>
+                        {dgettext("settings", "Synced")}
+                      <% true -> %>
+                        {dgettext("settings", "Not synced yet")}
+                    <% end %>
+                  </.status_pill>
+                </span>
+                <span class="admRowMeta">
+                  {app_name(@app_names, x.app_id)} · {SettingsLabels.provider_label(x.provider)}{if x.last_sync_at,
+                    do: " · #{RevadraWeb.Format.relative(x.last_sync_at, @locale)}"}
+                </span>
+                <details :if={x.last_error} class="admTech">
+                  <summary>{dgettext("settings", "Show last error")}</summary>
+                  <pre>{x.last_error}</pre>
+                </details>
+              </div>
+            </li>
+          </ul>
+          <.empty_state :if={@telemetry == [] and @apps != []} title={dgettext("settings", "No telemetry source yet")}>
+            {dgettext("settings", "Crash signals help link reviews to technical errors faster.")}
+          </.empty_state>
+          <.no_apps :if={@telemetry == [] and @apps == []} />
+          <div :if={@ingest_secret} class="notice warn" role="status" id="ingest-secret">
+            <strong>{dgettext("settings", "Generic telemetry ingest secret")}</strong>
+            <p>{dgettext("settings", "Copy this secret now. Revadra stores only its hash.")}</p>
+            <pre>{@ingest_secret.secret}</pre>
+            <p>Endpoint: <code>{@ingest_secret.endpoint}</code></p>
+            <p>{dgettext("settings", "Send it as")} <code>Authorization: Bearer &lt;secret&gt;</code>.</p>
+          </div>
+          <details :if={@apps != []} class="admDisclosure admAdd" open={@telemetry == []}>
+            <summary>
+              <span class="admAddLabel">{dgettext("settings", "Add source")}</span><span
+                class="admChevron"
+                aria-hidden="true"
+              ></span>
+            </summary>
+            <form phx-submit="telemetry_save" class="admDisclosureBody" id="telemetry-new">
+              <div class="admGrid3">
+                <.field label="App"><.app_select apps={@apps} /></.field>
+                <.field label={dgettext("settings", "Provider")}>
+                  <select name="provider">
+                    <option value="sentry">Sentry</option>
+                    <option value="crashlytics">Firebase Crashlytics</option>
+                    <option value="generic">{dgettext("settings", "Other compatible source")}</option>
+                  </select>
+                </.field>
+                <.field label={dgettext("settings", "Name")} error={dgettext("settings", "Please enter a name.")}>
+                  <input name="name" required placeholder="Production Sentry" autocomplete="off" />
+                </.field>
+                <.field label={dgettext("settings", "Base URL")} optional={dgettext("settings", "optional")}>
+                  <input name="baseUrl" type="url" placeholder="https://sentry.io" autocomplete="off" spellcheck="false" />
+                </.field>
+                <.field label={dgettext("settings", "Project key")}>
+                  <input name="projectKey" placeholder="org/project" autocomplete="off" spellcheck="false" />
+                </.field>
+                <.field label={dgettext("settings", "App key")}>
+                  <input name="appKey" autocomplete="off" spellcheck="false" />
+                </.field>
+                <.field label={dgettext("settings", "API / OAuth token")} optional={dgettext("settings", "if required")}>
+                  <input type="password" name="auth" autocomplete="new-password" />
+                </.field>
+              </div>
+              <.check_field name="enabled" label={dgettext("settings", "Active")} checked />
+              <div class="admRowActions">
+                <button class="button" type="submit">{dgettext("settings", "Save integration")}</button>
+              </div>
+            </form>
+          </details>
+        </div>
+      </.section>
+
+      <%!-- Status sources --%>
+      <.section
+        id="status-sources"
+        class="admSection admCollapsible"
+        title={dgettext("settings", "Status sources")}
+        description={
+          dgettext(
+            "settings",
+            "Status pages of your services and the stores. Active incidents show under Issues & releases and inform responses."
+          )
+        }
+      >
+        <:status><.count_pill count={Enum.count(@status_sources, & &1.enabled)} /></:status>
+        <div :if={@status_sources != []} class="admSectionToolbar">
+          <.link class="button secondary sm" navigate="/intelligence?tab=status">{dgettext(
+            "settings",
+            "View current status"
+          )}</.link>
+        </div>
+        <div class="admSectionBody admFlush">
+          <ul :if={@status_sources != []} class="admList">
+            <li :for={x <- @status_sources} class="admRow" id={"status-#{x.id}"}>
+              <div class="admRowMain">
+                <span class="admRowTitle">{x.name}<.active_pill enabled={x.enabled} /></span>
+                <span class="admRowMeta">{app_name(@app_names, x.app_id)} · {SettingsLabels.provider_label(x.provider)}</span>
+              </div>
+            </li>
+          </ul>
+          <.empty_state :if={@status_sources == []} title={dgettext("settings", "No status source yet")}>
+            {dgettext("settings", "Without a status source Revadra only detects outages from the reviews themselves.")}
+          </.empty_state>
+          <details class="admDisclosure admAdd" open={@status_sources == []}>
+            <summary>
+              <span class="admAddLabel">{dgettext("settings", "Add status source")}</span><span
+                class="admChevron"
+                aria-hidden="true"
+              ></span>
+            </summary>
+            <form phx-submit="status_save" class="admDisclosureBody" id="status-new">
+              <div class="admGrid3">
+                <.field label="App" optional={dgettext("settings", "optional")}>
+                  <.app_select apps={@apps} required={false} />
+                </.field>
+                <.field label={dgettext("settings", "Provider")}>
+                  <select name="provider">
+                    <option value="statuspage">Statuspage.io</option>
+                    <option value="generic">{dgettext("settings", "Other compatible source")}</option>
+                    <option value="apple">Apple</option>
+                    <option value="google">Google</option>
+                  </select>
+                </.field>
+                <.field label={dgettext("settings", "Name")} error={dgettext("settings", "Please enter a name.")}>
+                  <input name="name" required autocomplete="off" />
+                </.field>
+                <.field
+                  label={dgettext("settings", "Status URL")}
+                  error={dgettext("settings", "Please enter a full https URL.")}
+                >
+                  <input name="url" type="url" required autocomplete="off" spellcheck="false" />
+                </.field>
+                <.field label={dgettext("settings", "Authorization")} optional={dgettext("settings", "optional")}>
+                  <input type="password" name="auth" autocomplete="new-password" />
+                </.field>
+              </div>
+              <.check_field name="enabled" label={dgettext("settings", "Active")} checked />
+              <div class="admRowActions">
+                <button class="button" type="submit">{dgettext("settings", "Save status source")}</button>
+              </div>
+            </form>
+          </details>
+        </div>
+      </.section>
+    </Layouts.settings>
+    """
+  end
+
+  attr :count, :integer, required: true
+  attr :failing, :integer, default: 0
+
+  defp count_pill(assigns) do
+    ~H"""
+    <%= cond do %>
+      <% @failing > 0 -> %>
+        <.status_pill tone="bad">{dgettext("settings", "Error")}</.status_pill>
+      <% @count > 0 -> %>
+        <.status_pill tone="good">{dgettext("settings", "%{count} connected", count: @count)}</.status_pill>
+      <% true -> %>
+        <.status_pill tone="neutral">{dgettext("settings", "Not configured")}</.status_pill>
+    <% end %>
+    """
+  end
+
+  attr :enabled, :boolean, required: true
+
+  defp active_pill(assigns) do
+    ~H"""
+    <.status_pill :if={@enabled} tone="good">{dgettext("settings", "Active")}</.status_pill>
+    <.status_pill :if={!@enabled}>{dgettext("settings", "Disabled")}</.status_pill>
+    """
+  end
+
+  attr :apps, :list, required: true
+  attr :selected, :string, default: nil
+  attr :required, :boolean, default: true
+
+  defp app_select(assigns) do
+    ~H"""
+    <select name="appId" required={@required}>
+      <option :if={!@required} value="">{dgettext("settings", "All apps")}</option>
+      <option :for={a <- @apps} value={a.id} selected={a.id == @selected}>{a.name}</option>
+    </select>
+    """
+  end
+
+  defp no_apps(assigns) do
+    ~H"""
+    <.empty_state title={dgettext("settings", "Add an app first")}>
+      {dgettext("settings", "Integrations always belong to an app.")}
+      <.link class="link" navigate="/apps">{dgettext("settings", "Go to apps")}</.link>
+    </.empty_state>
+    """
+  end
+end
