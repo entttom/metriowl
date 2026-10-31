@@ -21,7 +21,9 @@ defmodule RevadraWeb.Plugs.StaticHeaders do
       if(conn.request_path == "/offline.html", do: @offline_csp, else: RevadraWeb.Plugs.SecurityHeaders.baseline())
     )
     |> then(fn conn ->
-      if conn.request_path == "/sw.js", do: put_resp_header(conn, "cache-control", "no-cache"), else: conn
+      if conn.request_path == "/sw.js",
+        do: register_before_send(conn, &put_resp_header(&1, "cache-control", "no-cache")),
+        else: conn
     end)
   end
 end

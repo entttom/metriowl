@@ -32,5 +32,10 @@ end
 defmodule RevadraWeb.Plugs.Session do
   @moduledoc "Plug.Session with the runtime options of `RevadraWeb.SessionConfig`."
   def init(_opts), do: :runtime
-  def call(conn, :runtime), do: Plug.Session.call(conn, Plug.Session.init(RevadraWeb.SessionConfig.options()))
+
+  def call(conn, :runtime) do
+    conn
+    |> Plug.Session.call(Plug.Session.init(RevadraWeb.SessionConfig.options()))
+    |> Plug.Conn.fetch_session()
+  end
 end

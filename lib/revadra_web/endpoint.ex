@@ -37,13 +37,15 @@ defmodule RevadraWeb.Endpoint do
   plug Plug.RequestId
   plug Plug.Telemetry, event_prefix: [:phoenix, :endpoint]
 
-  # Global upper bound (largest legitimate upload: 25 MB audio for the transcription test). Routes apply their own,
-  # much smaller limits with RevadraWeb.Plugs.BodyLimit.
+  # Global upper bound for chunked bodies without Content-Length (largest legitimate POST: 9 MB support hand-off).
+  # RevadraWeb.Plugs.EarlyBodyLimit rejects by Content-Length before parsing; routes apply their own limits.
+  plug RevadraWeb.Plugs.EarlyBodyLimit
+
   plug Plug.Parsers,
-    parsers: [:urlencoded, :multipart, :json],
+    parsers: [:urlencoded, :multipart, RevadraWeb.Public.LenientJSON],
     pass: ["*/*"],
-    length: 27_000_000,
-    multipart: [length: 27_000_000],
+    length: 10_000_000,
+    multipart: [length: 10_000_000],
     body_reader: {RevadraWeb.RawBody, :read_body, []},
     json_decoder: Phoenix.json_library()
 
