@@ -11,11 +11,13 @@ defmodule Revadra.AI.Privacy do
   alias Revadra.AI.AIPrivacySetting
   alias Revadra.Tenancy
 
-  # The built-in patterns are ASCII-only, as in JavaScript without the `u` flag (\w, \d and \b are ASCII there).
-  @email ~r/\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}\b/i
-  @phone ~r/(?<!\w)(?:\+?\d[\d\s().\/-]{6,}\d)(?!\w)/
-  @order ~r/\b(?:order|bestellung|purchase|invoice|rechnung|ticket)[\s:#-]*[A-Z0-9][A-Z0-9-]{4,}\b/i
-  @account ~r/\b(?:account|konto|customer|kunde|user|benutzer)[\s:#-]*(?:id[\s:#-]*)?[A-Z0-9][A-Z0-9-]{4,}\b/i
+  # JavaScript regexes without the `u` flag: \w, \d, \s and \b are ASCII-only. PCRE in UTF-8 mode without UCP has
+  # exactly these semantics and never splits a multi-byte character (byte mode would use Latin-1 tables).
+  @email "\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b"
+  @phone "(?<!\\w)(?:\\+?\\d[\\d\\s().\\/-]{6,}\\d)(?!\\w)"
+  @order "\\b(?:order|bestellung|purchase|invoice|rechnung|ticket)[\\s:#-]*[A-Z0-9][A-Z0-9-]{4,}\\b"
+  @account "\\b(?:account|konto|customer|kunde|user|benutzer)[\\s:#-]*(?:id[\\s:#-]*)?[A-Z0-9][A-Z0-9-]{4,}\\b"
+  @caseless [:unicode, :caseless]
   @max_custom 30
 
   @doc "The privacy settings row, or `nil` (filter off) when it does not exist."
@@ -46,13 +48,15 @@ defmodule Revadra.AI.Privacy do
     else
       {text, redactions} =
         [
-          {settings.redact_email, "email", @email, "[EMAIL]"},
-          {settings.redact_phone, "phone", @phone, "[PHONE]"},
-          {settings.redact_order_ids, "order_id", @order, "[ORDER_ID]"},
-          {settings.redact_account_ids, "account_id", @account, "[ACCOUNT_ID]"}
+          {settings.redact_email, "email", @email, @caseless, "[EMAIL]"},
+          {settings.redact_phone, "phone", @phone, [:unicode], "[PHONE]"},
+          {settings.redact_order_ids, "order_id", @order, @caseless, "[ORDER_ID]"},
+          {settings.redact_account_ids, "account_id", @account, @caseless, "[ACCOUNT_ID]"}
         ]
-        |> Enum.filter(fn {enabled, _, _, _} -> truthy(enabled) end)
-        |> Enum.map(fn {_, type, regex, replacement} -> {type, regex, replacement} end)
+        |> Enum.filter(fn {enabled, _, _, _, _} -> truthy(enabled) end)
+        |> Enum.map(fn {_, type, source, options, replacement} ->
+          {type, Regex.compile!(source, options), replacement}
+        end)
         |> Kernel.++(custom_rules(settings.custom_patterns))
         |> Enum.reduce({text, []}, fn {type, regex, replacement}, {acc, redactions} ->
           apply_rule(acc, redactions, type, regex, replacement)
@@ -82,7 +86,7 @@ defmodule Revadra.AI.Privacy do
     |> Enum.reject(&(&1 == ""))
     |> Enum.take(@max_custom)
     |> Enum.flat_map(fn line ->
-      case Regex.compile(line, "iu") do
+      case Regex.compile(line, @caseless) do
         {:ok, regex} -> [{"custom", regex, "[REDACTED]"}]
         _ -> []
       end

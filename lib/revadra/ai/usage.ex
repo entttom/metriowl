@@ -102,6 +102,50 @@ defmodule Revadra.AI.Usage do
     end
   end
 
+  @doc """
+  Saves a price from the settings form (`model`, `inputPrice`, `outputPrice`; empty counts as 0 like `Number("")`)
+  as the given admin and writes `ai.model_price_saved`. Returns `{:ok, %Feedback{}}` or `{:error, %UserError{}}`.
+  """
+  def save_price(%Revadra.Actor{} = actor, params) do
+    model = params |> Map.get("model", "") |> to_string() |> String.trim()
+    input = params |> Map.get("inputPrice", "") |> parse_price()
+    output = params |> Map.get("outputPrice", "") |> parse_price()
+
+    case set_model_price(model, input, output, Tenancy.opts(actor)) do
+      :ok ->
+        Revadra.Audit.log(actor.tenant_id, "ai.model_price_saved",
+          entity_type: "ai_model_price",
+          entity_id: model,
+          actor: actor,
+          detail: Jason.encode!(Jason.OrderedObject.new(input: input, output: output))
+        )
+
+        {:ok, Revadra.AI.Feedback.new("AI-Modellpreis gespeichert.", "AI model price saved.")}
+
+      {:error, %UserError{}} = error ->
+        error
+
+      {:error, %Ash.Error.Forbidden{}} ->
+        {:error, UserError.new("Für diese Aktion fehlen die Berechtigungen.", "You do not have permission for this action.")}
+
+      {:error, _} ->
+        {:error, UserError.new("Die Datenbankoperation ist fehlgeschlagen.", "The database operation failed.")}
+    end
+  end
+
+  defp parse_price(value) do
+    case String.trim(to_string(value)) do
+      "" ->
+        0.0
+
+      raw ->
+        case Float.parse(raw) do
+          {number, ""} -> number
+          _ -> nil
+        end
+    end
+  end
+
   @doc "Stored model prices without the internal budget row (ordered by model)."
   def prices(opts) do
     AIModelPrice
