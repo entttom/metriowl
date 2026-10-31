@@ -18,11 +18,12 @@ defmodule ReviewRelay.Auth.PasswordChange do
   def max_length, do: @max
 
   @type input :: %{current_password: String.t(), new_password: String.t(), confirm_password: String.t()}
-  @type failure :: :too_short | :too_long | :mismatch | :unchanged | :current_invalid
+  @type failure :: :too_short | :too_long | :mismatch | :unchanged | :current_invalid | :demo_mode
 
   @spec change_tenant(String.t(), String.t(), input(), String.t() | nil) :: :ok | {:error, failure()}
   def change_tenant(tenant_id, user_id, input, client_ip \\ nil) do
-    with :ok <- policy(input, @tenant_min),
+    with :ok <- demo_guard(),
+         :ok <- policy(input, @tenant_min),
          true <- StepUp.tenant_password_ok?(tenant_id, user_id, input.current_password, client_ip) || :current_invalid,
          {:ok, %User{enabled: true} = user} <- Ash.get(User, user_id, Tenancy.system_opts(tenant_id)),
          {:ok, _} <-
@@ -39,7 +40,8 @@ defmodule ReviewRelay.Auth.PasswordChange do
 
   @spec change_server(String.t(), input(), String.t() | nil) :: :ok | {:error, failure()}
   def change_server(admin_id, input, client_ip \\ nil) do
-    with :ok <- policy(input, @server_min),
+    with :ok <- demo_guard(),
+         :ok <- policy(input, @server_min),
          true <- StepUp.server_password_ok?(admin_id, input.current_password, client_ip) || :current_invalid,
          %{enabled: true} = admin <- ServerAdmins.get(admin_id),
          {:ok, _} <-
@@ -50,6 +52,14 @@ defmodule ReviewRelay.Auth.PasswordChange do
     else
       {:error, reason} when is_atom(reason) -> {:error, reason}
       _ -> {:error, :current_invalid}
+    end
+  end
+
+  # Demo mode: the shared demo accounts keep their passwords (`ReviewRelay.DemoMode`).
+  defp demo_guard do
+    case ReviewRelay.DemoMode.guard(:password_change) do
+      :ok -> :ok
+      {:error, _} -> {:error, :demo_mode}
     end
   end
 
@@ -66,6 +76,8 @@ defmodule ReviewRelay.Auth.PasswordChange do
   end
 
   @doc "`{error, detail | nil}` texts for a failure."
+  def error(:demo_mode, _min), do: ReviewRelay.DemoMode.refused_pair(:password_change)
+
   def error(:too_short, min),
     do:
       {UserError.new("Das neue Passwort ist zu kurz.", "The new password is too short."),

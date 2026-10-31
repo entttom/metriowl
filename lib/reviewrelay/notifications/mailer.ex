@@ -84,7 +84,8 @@ defmodule ReviewRelay.Notifications.Mailer do
 
   @doc "Connects and authenticates without sending (`verifySmtp`)."
   def verify(tenant_id) do
-    with {:ok, settings, config} <- transport(tenant_id) do
+    with :ok <- outbound_allowed(),
+         {:ok, settings, config} <- transport(tenant_id) do
       _ = settings
       bounded(fn -> client().verify(config) end)
     end
@@ -95,7 +96,8 @@ defmodule ReviewRelay.Notifications.Mailer do
   cut to 500 characters. Returns `:ok` or `{:error, %{message: UserError, detail: UserError | nil}}`.
   """
   def deliver(tenant_id, %{to: to, subject: subject} = message) do
-    with {:ok, settings, config} <- transport(tenant_id) do
+    with :ok <- outbound_allowed(),
+         {:ok, settings, config} <- transport(tenant_id) do
       email =
         Swoosh.Email.new()
         |> Swoosh.Email.from({blank_default(settings.from_name, "ReviewRelay"), settings.from_email})
@@ -140,6 +142,13 @@ defmodule ReviewRelay.Notifications.Mailer do
       _ ->
         {:error, Feedback.friendly("SMTP ist nicht aktiviert.", :smtp)}
     end
+  end
+
+  # Demo mode (`ReviewRelay.DemoMode`): no email leaves the server.
+  defp outbound_allowed do
+    if ReviewRelay.DemoMode.outbound_allowed?(),
+      do: :ok,
+      else: {:error, %{message: ReviewRelay.DemoMode.outbound_error(), detail: nil}}
   end
 
   defp wrap_error({:error, %UserError{} = error}), do: {:error, %{message: error, detail: nil}}

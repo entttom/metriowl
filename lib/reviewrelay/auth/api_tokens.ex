@@ -74,7 +74,11 @@ defmodule ReviewRelay.Auth.ApiTokens do
   Creates a token for a user of the admin actor's tenant. `expires_at` is a `DateTime` or nil.
   Returns `{:ok, %{id, token, prefix, scopes}}` or `{:error, %UserError{}}`.
   """
-  def create(%Actor{tenant_id: tenant_id} = actor, %{user_id: user_id, name: name, scopes: scopes} = input) do
+  def create(%Actor{} = actor, input) do
+    with :ok <- ReviewRelay.DemoMode.guard(:api_token_create), do: do_create(actor, input)
+  end
+
+  defp do_create(%Actor{tenant_id: tenant_id} = actor, %{user_id: user_id, name: name, scopes: scopes} = input) do
     opts = Tenancy.opts(actor)
     name = name |> to_string() |> String.trim()
     scopes = scopes |> List.wrap() |> Enum.map(&to_string/1) |> Enum.filter(&(&1 in @scopes)) |> Enum.uniq()

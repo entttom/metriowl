@@ -24,6 +24,18 @@ defmodule ReviewRelayWeb.SecurityController do
     end
   end
 
+  # Demo mode (`ReviewRelay.DemoMode`): the shared demo accounts keep their sessions and 2FA settings.
+  defp demo_guarded(conn, action, fun) do
+    case ReviewRelay.DemoMode.guard(action) do
+      :ok ->
+        fun.(conn)
+
+      {:error, _} ->
+        {message, detail} = ReviewRelay.DemoMode.refused_pair(action)
+        AuthFeedback.error(conn, back(conn.assigns.current_actor), message, detail)
+    end
+  end
+
   defp back(%Actor{kind: :server_admin}), do: "/server/security"
   defp back(_), do: "/security"
 
@@ -75,7 +87,9 @@ defmodule ReviewRelayWeb.SecurityController do
 
   # ------------------------------------------------------------------------------------------- sessions
 
-  def sessions(conn, params) do
+  def sessions(conn, params), do: demo_guarded(conn, :sessions_revoke, &do_sessions(&1, params))
+
+  defp do_sessions(conn, params) do
     actor = conn.assigns.current_actor
     session = UserAuth.current_session(conn)
 
@@ -113,7 +127,9 @@ defmodule ReviewRelayWeb.SecurityController do
 
   # ------------------------------------------------------------------------------------------- totp
 
-  def totp(conn, params) do
+  def totp(conn, params), do: demo_guarded(conn, :totp, &do_totp(&1, params))
+
+  defp do_totp(conn, params) do
     actor = conn.assigns.current_actor
     account = account(actor)
     ip = ClientIP.from_conn(conn)

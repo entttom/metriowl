@@ -86,7 +86,17 @@ defmodule ReviewRelayWeb.ServerLive.Tenants do
   end
 
   @impl true
-  def handle_event("create", params, socket) do
+  def handle_event(event, params, socket) when event in ["create", "toggle"] do
+    case ReviewRelay.DemoMode.guard(:tenant_admin) do
+      :ok ->
+        tenant_event(event, params, socket)
+
+      {:error, error} ->
+        {:noreply, Feedback.put_error_text(socket, {error.de, error.en}, {error.detail_de, error.detail_en})}
+    end
+  end
+
+  defp tenant_event("create", params, socket) do
     attrs = %{
       name: params["name"],
       slug: params["slug"],
@@ -110,7 +120,7 @@ defmodule ReviewRelayWeb.ServerLive.Tenants do
       {:noreply, Feedback.put_error(socket, error)}
   end
 
-  def handle_event("toggle", %{"id" => id, "enabled" => enabled}, socket) do
+  defp tenant_event("toggle", %{"id" => id, "enabled" => enabled}, socket) do
     enabled = enabled == "1"
 
     case ReviewRelay.Tenants.get(id) do

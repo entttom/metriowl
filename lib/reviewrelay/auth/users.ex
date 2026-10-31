@@ -116,9 +116,16 @@ defmodule ReviewRelay.Auth.Users do
     opts = Tenancy.opts(actor)
     user_id = to_string(params["userId"] || "")
 
-    case Ash.get(User, user_id, Keyword.put(opts, :not_found_error?, false)) do
-      {:ok, %User{} = target} -> do_update(actor, opts, tenant_id, target, params, client_ip)
-      _ -> {:error, UserError.new("Der Benutzer wurde nicht gefunden.", "The user was not found."), nil}
+    with :ok <- ReviewRelay.DemoMode.guard(:user_update),
+         {:ok, %User{} = target} <- Ash.get(User, user_id, Keyword.put(opts, :not_found_error?, false)) do
+      do_update(actor, opts, tenant_id, target, params, client_ip)
+    else
+      {:error, %UserError{}} ->
+        {message, detail} = ReviewRelay.DemoMode.refused_pair(:user_update)
+        {:error, message, detail}
+
+      _ ->
+        {:error, UserError.new("Der Benutzer wurde nicht gefunden.", "The user was not found."), nil}
     end
   end
 

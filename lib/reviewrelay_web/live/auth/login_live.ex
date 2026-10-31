@@ -10,8 +10,14 @@ defmodule ReviewRelayWeb.AuthLive.Login do
   @impl true
   def mount(_params, _session, socket) do
     case ReviewRelayWeb.AuthLive.Redirects.signed_in_target(socket) do
-      nil -> {:ok, assign(socket, :page_title, dgettext("auth", "Sign in"))}
-      path -> {:ok, redirect(socket, to: path)}
+      nil ->
+        {:ok,
+         socket
+         |> assign(:page_title, dgettext("auth", "Sign in"))
+         |> assign(:demo_mode, ReviewRelay.DemoMode.enabled?())}
+
+      path ->
+        {:ok, redirect(socket, to: path)}
     end
   end
 
@@ -66,6 +72,7 @@ defmodule ReviewRelayWeb.AuthLive.Login do
             <p>{dgettext("auth", "Sign in with your email address. ReviewRelay finds your workspace automatically.")}</p>
           </div>
           <.login_error flash={@flash} />
+          <.demo_accounts :if={@demo_mode} />
 
           <section class="card authPrimary">
             <form action="/api/auth/login" method="post" class="stack">
@@ -145,4 +152,44 @@ defmodule ReviewRelayWeb.AuthLive.Login do
     <div id="flash-group" aria-live="polite"><.flash kind={:info} flash={@flash} locale={@locale} /></div>
     """
   end
+
+  # Demo mode only (`ReviewRelay.DemoMode`): the shared demo accounts with one-click sign-in. The password is the
+  # public demo password (DEMO_PASSWORD or the documented default) and is shown only in demo mode.
+  defp demo_accounts(assigns) do
+    assigns =
+      assigns
+      |> assign(:accounts, ReviewRelay.DemoMode.accounts())
+      |> assign(:password, ReviewRelay.DemoSeed.password())
+
+    ~H"""
+    <section class="card demoAccounts" id="demo-accounts" aria-labelledby="demo-accounts-title">
+      <h3 id="demo-accounts-title">{dgettext("auth", "Demo accounts")}</h3>
+      <p class="fieldHint">
+        {dgettext(
+          "auth",
+          "This is a public demo with sample data. It is reset every night; emails, push, stores and AI are disabled."
+        )}
+      </p>
+      <p class="fieldHint">
+        {dgettext("auth", "Password for all demo accounts:")} <code class="demoPassword">{@password}</code>
+      </p>
+      <div class="demoAccountList">
+        <form :for={{email, role} <- @accounts} action="/api/auth/login" method="post" class="demoAccount">
+          <input type="hidden" name="email" value={email} />
+          <input type="hidden" name="password" value={@password} />
+          <span><strong>{role_label(role)}</strong><small>{email}</small></span>
+          <button type="submit" class="button secondary">{dgettext("auth", "Sign in")}</button>
+        </form>
+      </div>
+      <p class="fieldHint">
+        {dgettext("auth", "Server administration:")} <code>{ReviewRelay.DemoMode.server_account()}</code>
+        (<.link href="/server/login">/server/login</.link>)
+      </p>
+    </section>
+    """
+  end
+
+  defp role_label("admin"), do: dgettext("auth", "Admin")
+  defp role_label("editor"), do: dgettext("auth", "Editor")
+  defp role_label(_), do: dgettext("auth", "Viewer")
 end

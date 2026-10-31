@@ -15,6 +15,8 @@ defmodule ReviewRelayWeb.BackupController do
   alias ReviewRelay.Actor
   alias ReviewRelay.Settings.TenantExport
 
+  plug ReviewRelayWeb.Plugs.DemoGuard, :backup_export
+
   def download(conn, params) do
     locale = locale(conn)
     tr = fn de, en -> ReviewRelayWeb.I18n.tr(locale, de, en) end

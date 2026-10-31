@@ -17,6 +17,7 @@ defmodule ReviewRelay.ExternalHTTP do
     needed, but every call is bounded (connect, receive and body size) and redirects are not followed.
 
   Both return `{:ok, %{status: integer, headers: [{name, value}], body: binary}}` or `{:error, %ReviewRelay.UserError{}}`.
+  In demo mode (`ReviewRelay.DemoMode`) both refuse every request with a friendly error.
 
   Tests stub the network with `Req.Test.stub(ReviewRelay.ExternalHTTP, fn conn -> … end)` (enabled by the
   `:external_http_plug` config) and DNS with the `:dns_resolver` config; validation still runs in tests.
@@ -299,6 +300,12 @@ defmodule ReviewRelay.ExternalHTTP do
   """
   @spec request(atom() | String.t(), String.t(), keyword()) :: {:ok, response()} | {:error, UserError.t()}
   def request(method, url, opts \\ []) do
+    if ReviewRelay.DemoMode.outbound_allowed?(),
+      do: start_request(method, url, opts),
+      else: {:error, ReviewRelay.DemoMode.outbound_error()}
+  end
+
+  defp start_request(method, url, opts) do
     label = Keyword.get(opts, :label, "External URL")
     mode = Keyword.get(opts, :mode, :external)
     {headers, body} = encode_body(opts)
@@ -356,6 +363,12 @@ defmodule ReviewRelay.ExternalHTTP do
   """
   @spec vendor_request(atom() | String.t(), String.t(), keyword()) :: {:ok, response()} | {:error, UserError.t()}
   def vendor_request(method, url, opts \\ []) do
+    if ReviewRelay.DemoMode.outbound_allowed?(),
+      do: do_vendor_request(method, url, opts),
+      else: {:error, ReviewRelay.DemoMode.outbound_error()}
+  end
+
+  defp do_vendor_request(method, url, opts) do
     max = max_body(opts, 16 * 1024 * 1024)
     timeout = timeout_ms(opts)
 

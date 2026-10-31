@@ -3,7 +3,7 @@ defmodule ReviewRelay.Intelligence.Processing do
   Product-intelligence steps of the processing pass (owner: Intelligence), in the order of `src/worker.ts`:
   triage rules → incident detection → feature requests → GitHub issue sync → feature-request GitHub sync →
   follow-ups (5) → severity SLA (when `clocks[:advanced]`, i.e. right after advanced intelligence) → abuse detection
-  (when `clocks[:abuse]`) → competitor and feedback-source polls (when `clocks[:hourly]`).
+  (when `clocks[:abuse]`) → competitor and feedback-source polls (when `clocks[:hourly]`, never in demo mode).
 
   Every step is isolated: a failing step is logged and reported as `{:error, reason}` in the result map, the
   remaining steps still run.
@@ -53,7 +53,7 @@ defmodule ReviewRelay.Intelligence.Processing do
     steps =
       if(clocks[:advanced], do: [severity_sla: fn -> SeveritySla.apply(tenant_id) end], else: []) ++
         if(clocks[:abuse], do: [abuse: fn -> AbuseDetection.detect(tenant_id) end], else: []) ++
-        if(clocks[:hourly],
+        if(clocks[:hourly] == true and ReviewRelay.DemoMode.outbound_allowed?(),
           do: [
             competitors: fn -> FeedbackHub.poll_all_competitors(tenant_id) end,
             feedback_sources: fn -> FeedbackHub.poll_all_feedback_sources(tenant_id) end

@@ -13,6 +13,8 @@ defmodule ReviewRelayWeb.PasskeyController do
   use ReviewRelayWeb, :controller
 
   require Logger
+  plug ReviewRelayWeb.Plugs.DemoGuard, :passkeys when action in [:register_options, :register_verify]
+
   alias ReviewRelay.Accounts.User
   alias ReviewRelay.Auth.{ClientIP, IpThrottle, Login, LoginThrottle, Passkeys, StepUp, Tokens, WebAuthn}
   alias ReviewRelay.{Tenancy, UserError}

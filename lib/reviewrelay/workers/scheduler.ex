@@ -12,7 +12,8 @@ defmodule ReviewRelay.Workers.Scheduler do
   Jobs are unique per tenant while queued or running, so a slow tenant never piles up work and cannot hold up the
   others beyond its own queue slot. Periodic steps inside a pass (style learning, advanced intelligence, hourly
   insights, collaboration notifications, restore check …) are driven by the `clocks` map computed here.
-  REVIEWRELAY_TENANT_ID limits all work to one tenant (debugging).
+  REVIEWRELAY_TENANT_ID limits all work to one tenant (debugging). In demo mode (`ReviewRelay.DemoMode`) no store
+  polls are enqueued and no Telegram pollers are started.
   """
   use GenServer
   require Logger
@@ -86,7 +87,7 @@ defmodule ReviewRelay.Workers.Scheduler do
     known = Map.new(known, fn {id, runtime} -> {id, schedule_tenant(id, runtime, now)} end)
 
     telegram_at =
-      if now - state.telegram_at >= @telegram_s do
+      if now - state.telegram_at >= @telegram_s and ReviewRelay.DemoMode.outbound_allowed?() do
         safe(fn -> ReviewRelay.Telegram.Bots.reconcile(ids) end, "telegram reconcile")
         now
       else
@@ -112,7 +113,10 @@ defmodule ReviewRelay.Workers.Scheduler do
 
     if now - runtime.processing_at >= @processing_s do
       {due, clocks} = due_clocks(runtime.clocks, now)
-      poll_due = now - runtime.poll_at >= ReviewRelay.RuntimeConfig.poll_interval_seconds()
+      # Demo mode: no store polls (no outbound traffic); the processing pass still runs.
+      poll_due =
+        ReviewRelay.DemoMode.outbound_allowed?() and
+          now - runtime.poll_at >= ReviewRelay.RuntimeConfig.poll_interval_seconds()
 
       if poll_due do
         enqueue(ReviewRelay.Workers.StorePoll, %{tenant_id: tenant_id, clocks: due})

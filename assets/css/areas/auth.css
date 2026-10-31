@@ -1,1 +1,9 @@
 /* Styles of the auth area (owned by that area). Prefer the shared classes from the design system. */
+
+/* Demo mode: shared demo accounts on the login page (ReviewRelay.DemoMode). */
+.demoAccounts{display:grid;gap:var(--space-2);margin-bottom:var(--space-3)}
+.demoAccounts h3{margin:0}
+.demoAccountList{display:grid;gap:var(--space-2)}
+.demoAccount{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
+.demoAccount span{display:grid}
+.demoAccount small,.demoPassword{overflow-wrap:anywhere}

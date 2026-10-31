@@ -920,3 +920,18 @@ msgstr "z. B. MacBook Touch ID"
 
 msgid "Passkey not added"
 msgstr "Passkey nicht hinzugefügt"
+
+msgid "Demo accounts"
+msgstr "Demo-Konten"
+
+msgid "This is a public demo with sample data. It is reset every night; emails, push, stores and AI are disabled."
+msgstr "Dies ist eine öffentliche Demo mit Beispieldaten. Sie wird jede Nacht zurückgesetzt; E-Mails, Push, Stores und KI sind deaktiviert."
+
+msgid "Password for all demo accounts:"
+msgstr "Passwort für alle Demo-Konten:"
+
+msgid "Server administration:"
+msgstr "Server-Administration:"
+
+msgid "Admin"
+msgstr "Admin"

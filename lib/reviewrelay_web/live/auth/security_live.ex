@@ -32,6 +32,17 @@ defmodule ReviewRelayWeb.SecurityLive.Index do
 
   @impl true
   def handle_event("delete_passkey", params, socket) do
+    case ReviewRelay.DemoMode.guard(:passkeys) do
+      :ok ->
+        delete_passkey(params, socket)
+
+      {:error, _} ->
+        {message, detail} = ReviewRelay.DemoMode.refused_pair(:passkeys)
+        {:noreply, Helpers.flash(socket, :error, message, detail)}
+    end
+  end
+
+  defp delete_passkey(params, socket) do
     actor = socket.assigns.current_actor
 
     case StepUp.verify_tenant(

@@ -12,6 +12,20 @@ app_env = fn name ->
   end
 end
 
+# Public demo mode (ReviewRelay.DemoMode): no outbound traffic, guarded account/server actions, demo accounts on the
+# login page and a nightly reset of the demo workspace at 03:30 UTC.
+demo_mode = String.downcase(System.get_env("REVIEWRELAY_DEMO_MODE") || "") in ~w(1 true yes on)
+config :reviewrelay, :demo_mode, demo_mode
+
+if demo_mode and config_env() != :test do
+  config :reviewrelay, Oban,
+    plugins: [
+      {Oban.Plugins.Pruner, max_age: 60 * 60 * 24},
+      {Oban.Plugins.Lifeline, rescue_after: :timer.minutes(30)},
+      {Oban.Plugins.Cron, crontab: [{"30 3 * * *", ReviewRelay.Workers.DemoReset}]}
+    ]
+end
+
 if System.get_env("PHX_SERVER") do
   config :reviewrelay, ReviewRelayWeb.Endpoint, server: true
 end

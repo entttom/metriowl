@@ -18,6 +18,8 @@ defmodule ReviewRelay.Application do
       {Task.Supervisor, name: ReviewRelay.TaskSupervisor},
       ReviewRelay.Settings.TokenCache,
       ReviewRelay.Workers.Scheduler,
+      # Demo mode only: seeds the demo workspace once when it is missing (no-op otherwise).
+      ReviewRelay.DemoMode.Bootstrap,
       # Start to serve requests, typically the last entry
       ReviewRelayWeb.Endpoint
     ]

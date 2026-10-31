@@ -11,6 +11,7 @@ defmodule ReviewRelayWeb.ServerRecoveryController do
 
   def export(conn, params) do
     with %Actor{kind: :server_admin} = actor <- conn.assigns[:current_actor] || :unauthorized,
+         :ok <- ReviewRelay.DemoMode.guard(:recovery_export),
          :ok <- size_ok(conn),
          :ok <- step_up(actor, params, conn),
          {:ok, kit} <- ServerRecovery.create_kit(to_string(params["recoveryPassphrase"] || "")) do

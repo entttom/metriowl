@@ -3,7 +3,8 @@ defmodule ReviewRelay.Notifications.Delivery do
   Delivery pass per tenant (owner: Notifications). Called every 15 s by the scheduler (`runDelivery` of
   src/worker.ts). Order: new-review, SLA and draft-ready notifications, webhook event bridge, email (20), Web Push
   (30), Telegram (30), daily digests, and last the customer webhooks (25), because slow endpoints must not delay
-  the team's own notifications. A failing step is logged and does not stop the following steps.
+  the team's own notifications. A failing step is logged and does not stop the following steps. In demo mode
+  (`ReviewRelay.DemoMode`) only the in-app steps run.
   """
 
   require Logger
@@ -25,18 +26,24 @@ defmodule ReviewRelay.Notifications.Delivery do
   """
   def run_tenant(tenant_id) do
     if ReviewRelay.Tenants.enabled(tenant_id) do
+      in_app = [
+        new_reviews: fn -> ReviewAlerts.process_new_reviews(tenant_id) end,
+        sla: fn -> ReviewAlerts.process_sla(tenant_id) end,
+        drafts: fn -> DraftReady.process(tenant_id) end
+      ]
+
+      outbound = [
+        bridge: fn -> Webhooks.process_bridge(tenant_id) end,
+        email: fn -> EmailDelivery.process_pending(tenant_id, 20) end,
+        push: fn -> WebPush.process_pending(tenant_id, 30) end,
+        telegram: fn -> TelegramDelivery.process_pending(tenant_id, 30) end,
+        digests: fn -> EmailDelivery.process_digests(tenant_id) end,
+        webhooks: fn -> Webhooks.process_deliveries(tenant_id, 25) end
+      ]
+
+      # Demo mode: only in-app notifications, nothing is sent.
       summary =
-        [
-          new_reviews: fn -> ReviewAlerts.process_new_reviews(tenant_id) end,
-          sla: fn -> ReviewAlerts.process_sla(tenant_id) end,
-          drafts: fn -> DraftReady.process(tenant_id) end,
-          bridge: fn -> Webhooks.process_bridge(tenant_id) end,
-          email: fn -> EmailDelivery.process_pending(tenant_id, 20) end,
-          push: fn -> WebPush.process_pending(tenant_id, 30) end,
-          telegram: fn -> TelegramDelivery.process_pending(tenant_id, 30) end,
-          digests: fn -> EmailDelivery.process_digests(tenant_id) end,
-          webhooks: fn -> Webhooks.process_deliveries(tenant_id, 25) end
-        ]
+        (in_app ++ if(ReviewRelay.DemoMode.outbound_allowed?(), do: outbound, else: []))
         |> Enum.reduce(%{}, fn {step, fun}, acc -> Map.put(acc, step, run_step(tenant_id, step, fun)) end)
 
       {:ok, summary}

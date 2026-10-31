@@ -8,6 +8,8 @@ defmodule ReviewRelayWeb.ServerPasskeyController do
 
   require Logger
 
+  plug ReviewRelayWeb.Plugs.DemoGuard, :passkeys when action in [:register_options, :register_verify]
+
   alias ReviewRelay.Auth.{
     ClientIP,
     IpThrottle,
