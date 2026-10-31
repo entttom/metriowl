@@ -28,12 +28,13 @@ defmodule Revadra.Reviews.SavedReviewView do
       authorize_if always()
     end
 
-    policy action_type(:read) do
+    policy action_type(:create) do
       authorize_if Revadra.Policies.Checks.TenantMember
     end
 
-    policy action_type([:create, :update, :destroy]) do
-      authorize_if Revadra.Policies.Checks.TenantAdmin
+    policy action_type([:read, :update, :destroy]) do
+      forbid_unless Revadra.Policies.Checks.TenantMember
+      authorize_if expr(user_id == ^actor(:user_id))
     end
   end
 

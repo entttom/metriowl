@@ -83,17 +83,25 @@ defmodule Revadra.Reviews.Review do
     defaults [:read, :destroy, create: :*, update: :*]
   end
 
+  calculations do
+    calculate :effective_date,
+              :utc_datetime_usec,
+              expr(fragment("COALESCE(?, ?)", apple_created_at, created_at))
+  end
+
   policies do
     bypass Revadra.Policies.Checks.SystemActor do
       authorize_if always()
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      forbid_unless Revadra.Policies.Checks.TenantMember
+      authorize_if {Revadra.Policies.Checks.AccessibleApp, attribute: :app_id}
     end
 
     policy action_type([:create, :update, :destroy]) do
-      authorize_if Revadra.Policies.Checks.TenantAdmin
+      forbid_unless Revadra.Policies.Checks.TenantEditor
+      authorize_if {Revadra.Policies.Checks.AccessibleApp, attribute: :app_id}
     end
   end
 
@@ -211,6 +219,17 @@ defmodule Revadra.Reviews.Review do
   end
 
   relationships do
+    has_one :triage_state, Revadra.Intelligence.ReviewTriageState,
+      destination_attribute: :review_id,
+      public?: true
+
+    has_many :label_assignments, Revadra.Reviews.ReviewLabelAssignment,
+      destination_attribute: :review_id,
+      public?: true
+
+    has_many :drafts, Revadra.Reviews.ReviewDraft, destination_attribute: :review_id, public?: true
+    has_many :notes, Revadra.Reviews.ReviewNote, destination_attribute: :review_id, public?: true
+
     belongs_to :assigned_user, Revadra.Accounts.User,
       source_attribute: :assigned_user_id,
       define_attribute?: false,

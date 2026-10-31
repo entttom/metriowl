@@ -30,11 +30,18 @@ defmodule Revadra.Reviews.ReviewDelivery do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      forbid_unless Revadra.Policies.Checks.TenantMember
+      authorize_if Revadra.Reviews.Checks.AccessibleReview
     end
 
-    policy action_type([:create, :update, :destroy]) do
-      authorize_if Revadra.Policies.Checks.TenantAdmin
+    # Creating rows is only possible through the Reviews domain functions, which check the review's app first.
+    policy action_type(:create) do
+      authorize_if Revadra.Policies.Checks.TenantEditor
+    end
+
+    policy action_type([:update, :destroy]) do
+      forbid_unless Revadra.Policies.Checks.TenantEditor
+      authorize_if Revadra.Reviews.Checks.AccessibleReview
     end
   end
 
