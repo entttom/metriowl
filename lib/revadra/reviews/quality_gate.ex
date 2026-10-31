@@ -13,7 +13,7 @@ defmodule Revadra.Reviews.QualityGate do
   alias Revadra.Tenancy
   alias Revadra.UserError
 
-  @instructions "You are a strict pre-publication quality gate for mobile app store developer responses. Check only the candidate public response against the supplied review and authoritative Revadra facts, brand rules and policies. Brand fact rules are authoritative. Forbidden brand terms and explicit policy violations must block publication. Never invent product facts, legal positions, refunds, guarantees, medical claims, or ETAs. Return ONLY JSON: {\"status\":\"pass|warning|block\",\"issues\":[{\"severity\":\"warning|block\",\"code\":\"short_code\",\"message\":\"clear explanation\"}]}. Use block only for a definite factual contradiction, fabricated fix/release/refund/account claim, policy violation, forbidden brand terminology, materially wrong language, or response that could mislead the reviewer. Use warning for tone, clarity, preferred terminology, missing non-critical brand phrasing, unnecessary promises, weak specificity, excessive template similarity, or likely but non-definite concerns. If there is no issue, return pass with an empty issues array."
+  @instructions ~S<You are a strict pre-publication quality gate for mobile app store developer responses. Check only the candidate public response against the supplied review and authoritative Revadra facts, brand rules and policies. Brand fact rules are authoritative. Forbidden brand terms and explicit policy violations must block publication. Never invent product facts, legal positions, refunds, guarantees, medical claims, or ETAs. Return ONLY JSON: {"status":"pass|warning|block","issues":[{"severity":"warning|block","code":"short_code","message":"clear explanation"}]}. Use block only for a definite factual contradiction, fabricated fix/release/refund/account claim, policy violation, forbidden brand terminology, materially wrong language, or response that could mislead the reviewer. Use warning for tone, clarity, preferred terminology, missing non-critical brand phrasing, unnecessary promises, weak specificity, excessive template similarity, or likely but non-definite concerns. If there is no issue, return pass with an empty issues array.>
 
   @doc """
   Runs the gate for a draft. `draft` is a `%ReviewDraft{}`, a map with `:body` (and optional `:id`) or the body text.
@@ -192,9 +192,15 @@ defmodule Revadra.Reviews.QualityGate do
     end
   end
 
-  defp brand_line(%{kind: "preferred_term"} = r), do: "Terminology: use “#{r.replacement_text}” instead of “#{r.source_text}”."
-  defp brand_line(%{kind: "forbidden_term"} = r), do: "Never use this term/phrase publicly: “#{r.source_text || r.instruction}”."
-  defp brand_line(%{kind: "required_phrase"} = r), do: "Required public phrase when applicable: “#{r.source_text || r.instruction}”."
+  defp brand_line(%{kind: "preferred_term"} = r),
+    do: "Terminology: use “#{r.replacement_text}” instead of “#{r.source_text}”."
+
+  defp brand_line(%{kind: "forbidden_term"} = r),
+    do: "Never use this term/phrase publicly: “#{r.source_text || r.instruction}”."
+
+  defp brand_line(%{kind: "required_phrase"} = r),
+    do: "Required public phrase when applicable: “#{r.source_text || r.instruction}”."
+
   defp brand_line(%{kind: "tone_rule"} = r), do: "Brand voice rule: #{r.instruction || r.source_text}"
   defp brand_line(r), do: "Verified app fact/rule: #{r.instruction || r.source_text}"
 
@@ -220,23 +226,44 @@ defmodule Revadra.Reviews.QualityGate do
     []
     |> add_if(
       flag?(guard, :refund_promises) and
-        Regex.match?(~r/\b(?:we will refund|we refund|refund you|wir erstatten|wir erstatten ihnen|rückerstattung garantiert|geld zurück)\b/iu, body),
-      issue("block", "refund_promise", "Die Antwort enthält ein Rückerstattungsversprechen, das durch die Policy-Guardrails untersagt ist.")
+        Regex.match?(
+          ~r/\b(?:we will refund|we refund|refund you|wir erstatten|wir erstatten ihnen|rückerstattung garantiert|geld zurück)\b/iu,
+          body
+        ),
+      issue(
+        "block",
+        "refund_promise",
+        "Die Antwort enthält ein Rückerstattungsversprechen, das durch die Policy-Guardrails untersagt ist."
+      )
     )
     |> add_if(
       flag?(guard, :guarantee_promises) and
         Regex.match?(~r/\b(?:guarantee|guaranteed|100%|garantier|immer funktionieren|will always)\b/iu, body),
-      issue("block", "guarantee_promise", "Die Antwort enthält ein Garantieversprechen, das durch die Policy-Guardrails untersagt ist.")
+      issue(
+        "block",
+        "guarantee_promise",
+        "Die Antwort enthält ein Garantieversprechen, das durch die Policy-Guardrails untersagt ist."
+      )
     )
     |> add_if(
       flag?(guard, :liability_admissions) and
-        Regex.match?(~r/\b(?:our fault|we are liable|we accept liability|unsere schuld|wir haften|verschuldet)\b/iu, body),
+        Regex.match?(
+          ~r/\b(?:our fault|we are liable|we accept liability|unsere schuld|wir haften|verschuldet)\b/iu,
+          body
+        ),
       issue("block", "liability_admission", "Die Antwort könnte ein rechtliches Schuldeingeständnis enthalten.")
     )
     |> add_if(
       flag?(guard, :medical_claims) and
-        Regex.match?(~r/\b(?:cures?|treats?|diagnoses?|prevents disease|heilt|behandelt|diagnostiziert|verhindert krankheit)\b/iu, body),
-      issue("block", "medical_claim", "Die Antwort enthält möglicherweise eine medizinische Wirksamkeits- oder Diagnoseaussage.")
+        Regex.match?(
+          ~r/\b(?:cures?|treats?|diagnoses?|prevents disease|heilt|behandelt|diagnostiziert|verhindert krankheit)\b/iu,
+          body
+        ),
+      issue(
+        "block",
+        "medical_claim",
+        "Die Antwort enthält möglicherweise eine medizinische Wirksamkeits- oder Diagnoseaussage."
+      )
     )
     |> Kernel.++(custom_rule_issues(Map.get(guard, :custom_rules), lower))
   end
@@ -279,7 +306,7 @@ defmodule Revadra.Reviews.QualityGate do
 
     params =
       %{instructions: @instructions, input: input, max_output_tokens: 700}
-      |> then(&if(app.model_override not in [nil, ""], do: Map.put(&1, :model, String.trim(app.model_override)), else: &1))
+      |> then(&if(app.model_override in [nil, ""], do: &1, else: Map.put(&1, :model, String.trim(app.model_override))))
 
     case Deps.openai().respond(tenant_id, "quality_gate", params, app_id: app.id, review_id: review.id) do
       {:ok, %{text: text} = response} ->
@@ -295,7 +322,8 @@ defmodule Revadra.Reviews.QualityGate do
         {issues ++ [unavailable("OpenAI is not configured")], nil}
 
       {:error, reason} ->
-        {issues ++ [unavailable(if(reason == :not_implemented, do: "OpenAI is not configured", else: inspect(reason)))], nil}
+        {issues ++ [unavailable(if(reason == :not_implemented, do: "OpenAI is not configured", else: inspect(reason)))],
+         nil}
     end
   end
 
@@ -307,7 +335,11 @@ defmodule Revadra.Reviews.QualityGate do
   defp context_text(other), do: to_string(other)
 
   defp unavailable(message) do
-    issue("warning", "semantic_check_unavailable", String.slice("Semantische KI-Prüfung war nicht verfügbar: #{message}", 0, 1200))
+    issue(
+      "warning",
+      "semantic_check_unavailable",
+      String.slice("Semantische KI-Prüfung war nicht verfügbar: #{message}", 0, 1200)
+    )
   end
 
   @doc "Parses the model's JSON object (strips code fences, falls back to the outermost braces)."
@@ -353,19 +385,34 @@ defmodule Revadra.Reviews.QualityGate do
     issues =
       Enum.reduce(List.wrap(parsed["issues"]), issues, fn raw, acc ->
         case normalize_issue(raw) do
-          nil -> acc
-          issue -> if Enum.any?(acc, &(&1.code == issue.code and &1.message == issue.message)), do: acc, else: acc ++ [issue]
+          nil ->
+            acc
+
+          issue ->
+            if Enum.any?(acc, &(&1.code == issue.code and &1.message == issue.message)), do: acc, else: acc ++ [issue]
         end
       end)
 
     cond do
       parsed["status"] == "block" and not Enum.any?(issues, &(&1.severity == "block")) ->
         issues ++
-          [issue("block", "semantic_block", "Die semantische Prüfung hat die Antwort als nicht sicher veröffentlichbar eingestuft.")]
+          [
+            issue(
+              "block",
+              "semantic_block",
+              "Die semantische Prüfung hat die Antwort als nicht sicher veröffentlichbar eingestuft."
+            )
+          ]
 
       parsed["status"] == "warning" and issues == [] ->
         issues ++
-          [issue("warning", "semantic_warning", "Die semantische Prüfung empfiehlt eine bewusste menschliche Prüfung vor der Veröffentlichung.")]
+          [
+            issue(
+              "warning",
+              "semantic_warning",
+              "Die semantische Prüfung empfiehlt eine bewusste menschliche Prüfung vor der Veröffentlichung."
+            )
+          ]
 
       true ->
         issues
@@ -396,7 +443,11 @@ defmodule Revadra.Reviews.QualityGate do
     []
     |> add_if(
       is_number(brand) and brand < 60,
-      issue("warning", "brand_voice", "Brand-Voice-Score nur #{brand}/100. #{List.first(warnings) || "Bitte Tonalität prüfen."}")
+      issue(
+        "warning",
+        "brand_voice",
+        "Brand-Voice-Score nur #{brand}/100. #{List.first(warnings) || "Bitte Tonalität prüfen."}"
+      )
     )
     |> add_if(
       is_number(diversity) and diversity < 30,

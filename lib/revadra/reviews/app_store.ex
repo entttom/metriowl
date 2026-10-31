@@ -129,8 +129,17 @@ defmodule Revadra.Reviews.AppStore do
   @doc "Imports/updates the apps of a connection; links an Android-only app with the same package name."
   def sync_apps(tenant_id, connection_id, actor_label \\ "web") do
     case get_connection(tenant_id, connection_id) do
-      nil -> {:error, "App Store Connect connection not found"}
-      connection -> sync_pages(tenant_id, connection, @origin <> "/v1/apps?limit=200&fields%5Bapps%5D=name,bundleId,primaryLocale", 0, actor_label)
+      nil ->
+        {:error, "App Store Connect connection not found"}
+
+      connection ->
+        sync_pages(
+          tenant_id,
+          connection,
+          @origin <> "/v1/apps?limit=200&fields%5Bapps%5D=name,bundleId,primaryLocale",
+          0,
+          actor_label
+        )
     end
   end
 
@@ -474,7 +483,8 @@ defmodule Revadra.Reviews.AppStore do
           {:halt, {mapped, unresolved}}
         else
           url =
-            @origin <> "/v1/appStoreVersions/#{URI.encode_www_form(version["id"])}/relationships/customerReviews?limit=200"
+            @origin <>
+              "/v1/appStoreVersions/#{URI.encode_www_form(version["id"])}/relationships/customerReviews?limit=200"
 
           {:cont, map_linkages(tenant_id, connection, version, url, {mapped, unresolved}, attempted_at)}
         end
@@ -515,7 +525,14 @@ defmodule Revadra.Reviews.AppStore do
             end
           end)
 
-        map_linkages(tenant_id, connection, version, get_in(response, ["links", "next"]), {mapped, unresolved}, attempted_at)
+        map_linkages(
+          tenant_id,
+          connection,
+          version,
+          get_in(response, ["links", "next"]),
+          {mapped, unresolved},
+          attempted_at
+        )
 
       {:error, _} ->
         {mapped, unresolved}
@@ -524,7 +541,7 @@ defmodule Revadra.Reviews.AppStore do
 
   # --------------------------------------------------------------------------------------------- responses
 
-  @doc "Current store response of a review (`%{\"id\", \"attributes\" => %{\"responseBody\", \"state\"}}`)."
+  @doc ~s|Current store response of a review (`%{"id", "attributes" => %{"responseBody", "state"}}`).|
   def get_review_response(tenant_id, %Review{source: "google_play"} = review) do
     {:ok,
      %{
@@ -550,7 +567,7 @@ defmodule Revadra.Reviews.AppStore do
     end
   end
 
-  @doc "POST /v1/customerReviewResponses (create or replace). Returns `{:ok, %{\"id\", \"attributes\"}}`."
+  @doc ~s|POST /v1/customerReviewResponses (create or replace). Returns `{:ok, %{"id", "attributes"}}`.|
   def post_response(tenant_id, app, review, body) do
     payload = %{
       data: %{

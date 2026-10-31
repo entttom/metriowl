@@ -99,7 +99,11 @@ defmodule Revadra.Reviews.WorkQueue do
       fn q, v -> Ash.Query.filter(q, exists(triage_state, priority == ^v)) end,
       filters.priority
     )
-    |> filter_if(filters.route != "", fn q, v -> Ash.Query.filter(q, exists(triage_state, route == ^v)) end, filters.route)
+    |> filter_if(
+      filters.route != "",
+      fn q, v -> Ash.Query.filter(q, exists(triage_state, route == ^v)) end,
+      filters.route
+    )
   end
 
   defp filter_if(query, true, fun, value), do: fun.(query, value)
@@ -217,9 +221,11 @@ defmodule Revadra.Reviews.WorkQueue do
     base = base_query(filters, now)
 
     scope_counts =
-      Map.new(@scopes, fn scope -> {String.to_atom(scope), base |> scope_query(scope, actor.user_id, now) |> count(actor)} end)
+      Map.new(@scopes, fn scope ->
+        {scope_key(scope), base |> scope_query(scope, actor.user_id, now) |> count(actor)}
+      end)
 
-    matched = Map.fetch!(scope_counts, String.to_atom(filters.scope))
+    matched = Map.fetch!(scope_counts, scope_key(filters.scope))
     total_pages = max(1, ceil_div(matched, page_size))
     current_page = requested_page |> max(1) |> min(total_pages)
     offset = (current_page - 1) * page_size
@@ -258,6 +264,11 @@ defmodule Revadra.Reviews.WorkQueue do
   end
 
   defp ceil_div(a, b), do: div(a + b - 1, b)
+
+  @scope_keys %{"all" => :all, "open" => :open, "mine" => :mine, "unassigned" => :unassigned, "overdue" => :overdue}
+
+  @doc "Atom key of a scope in `scope_counts`."
+  def scope_key(scope), do: Map.fetch!(@scope_keys, scope)
 
   @doc "Enabled label names of a loaded review, sorted case-insensitively."
   def label_names(%Review{label_assignments: assignments}) when is_list(assignments) do

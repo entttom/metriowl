@@ -30,7 +30,7 @@ defmodule Revadra.Reviews.InboxZero do
       |> Ash.Query.filter(status not in ^closed and (is_nil(snoozed_until) or snoozed_until <= ^now))
       |> Ash.Query.sort([
         {Ash.Sort.expr_sort(
-           if(not is_nil(sla_breached_at), do: 0, else: if(not is_nil(sla_due_at), do: 1, else: 2)),
+           if(is_nil(sla_breached_at), do: if(is_nil(sla_due_at), do: 2, else: 1), else: 0),
            :integer
          ), :asc},
         {:rating, :asc},
@@ -114,8 +114,7 @@ defmodule Revadra.Reviews.InboxZero do
          %UserError{
            de:
              "Dieser Review ist einem anderen Bearbeiter zugewiesen. Nur der zugewiesene Bearbeiter oder ein Admin kann darüber entscheiden.",
-           en:
-             "This review is assigned to another editor. Only the assigned editor or an admin can decide on it."
+           en: "This review is assigned to another editor. Only the assigned editor or an admin can decide on it."
          }}
   end
 

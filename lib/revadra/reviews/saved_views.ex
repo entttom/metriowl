@@ -42,7 +42,8 @@ defmodule Revadra.Reviews.SavedViews do
     name = String.trim(to_string(name || ""))
 
     if name == "" or String.length(name) > 80 do
-      {:error, {"Bitte einen Namen mit maximal 80 Zeichen eingeben.", "Please enter a name with at most 80 characters."}}
+      {:error,
+       {"Bitte einen Namen mit maximal 80 Zeichen eingeben.", "Please enter a name with at most 80 characters."}}
     else
       query_string = normalize_query(query)
 

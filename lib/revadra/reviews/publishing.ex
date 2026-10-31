@@ -69,7 +69,9 @@ defmodule Revadra.Reviews.Publishing do
 
   defp same_review(_draft, nil), do: :ok
   defp same_review(%{review_id: id}, id), do: :ok
-  defp same_review(_draft, _id), do: Feedback.error({"Der Entwurf wurde nicht gefunden.", "The draft was not found."}, status: 404)
+
+  defp same_review(_draft, _id),
+    do: Feedback.error({"Der Entwurf wurde nicht gefunden.", "The draft was not found."}, status: 404)
 
   defp can_publish(nil), do: :ok
 
@@ -78,7 +80,8 @@ defmodule Revadra.Reviews.Publishing do
       do: :ok,
       else:
         Feedback.error(
-          {"Du hast keine Berechtigung, Antworten zu veröffentlichen.", "You do not have permission to publish responses."},
+          {"Du hast keine Berechtigung, Antworten zu veröffentlichen.",
+           "You do not have permission to publish responses."},
           status: 403
         )
   end
@@ -98,13 +101,21 @@ defmodule Revadra.Reviews.Publishing do
 
     if review && app,
       do: {:ok, review, app},
-      else: Feedback.error({"Der zugehörige Review wurde nicht gefunden.", "The associated review was not found."}, status: 404)
+      else:
+        Feedback.error({"Der zugehörige Review wurde nicht gefunden.", "The associated review was not found."},
+          status: 404
+        )
   end
 
   defp load(_tenant_id, %Actor{} = actor, review_id) do
     case Records.review_and_app(actor, review_id) do
-      {:ok, review, app} -> {:ok, review, app}
-      _ -> Feedback.error({"Der zugehörige Review wurde nicht gefunden.", "The associated review was not found."}, status: 404)
+      {:ok, review, app} ->
+        {:ok, review, app}
+
+      _ ->
+        Feedback.error({"Der zugehörige Review wurde nicht gefunden.", "The associated review was not found."},
+          status: 404
+        )
     end
   end
 
@@ -153,7 +164,8 @@ defmodule Revadra.Reviews.Publishing do
 
       gate && not for_approval? && gate.status == "block" && role != "admin" ->
         Feedback.error(
-          {"Nur ein Admin darf ein blockierendes Quality Gate übersteuern.", "Only an admin may override a blocking quality gate."},
+          {"Nur ein Admin darf ein blockierendes Quality Gate übersteuern.",
+           "Only an admin may override a blocking quality gate."},
           status: 403
         )
 
@@ -200,7 +212,8 @@ defmodule Revadra.Reviews.Publishing do
         {:ok, expected}
 
       :conflict ->
-        Feedback.error({"Ein anderer Benutzer bearbeitet diesen Review gerade.", "Another user is currently editing this review."},
+        Feedback.error(
+          {"Ein anderer Benutzer bearbeitet diesen Review gerade.", "Another user is currently editing this review."},
           detail: {"Die Ansicht wird aktualisiert.", "The view is being refreshed."},
           status: 409
         )
@@ -224,7 +237,12 @@ defmodule Revadra.Reviews.Publishing do
       entity_id: review.id,
       user_id: actor.user_id,
       actor: actor_label,
-      detail: %{draftId: draft.id, versionNumber: draft.version_number, qualityGate: gate && gate.status, approval: approval}
+      detail: %{
+        draftId: draft.id,
+        versionNumber: draft.version_number,
+        qualityGate: gate && gate.status,
+        approval: approval
+      }
     )
 
     gate_status = (gate && gate.status) || "pass"
@@ -300,7 +318,9 @@ defmodule Revadra.Reviews.Publishing do
 
         text =
           if state == "PUBLISHED",
-            do: {"Antwort Version #{draft.version_number} wurde veröffentlicht.", "Response version #{draft.version_number} was published."},
+            do:
+              {"Antwort Version #{draft.version_number} wurde veröffentlicht.",
+               "Response version #{draft.version_number} was published."},
             else:
               {"Antwort Version #{draft.version_number} wurde an #{store} gesendet.",
                "Response version #{draft.version_number} was sent to #{store}."}
@@ -309,7 +329,13 @@ defmodule Revadra.Reviews.Publishing do
           detail:
             {"Quality Gate: #{gate_status} · #{store}-Status: #{state}#{rule_de}",
              "Quality gate: #{gate_status} · #{store} status: #{state}#{rule_en}"},
-          data: %{state: status, response_id: response["id"], store_state: state, draft_id: draft.id, review_id: review.id}
+          data: %{
+            state: status,
+            response_id: response["id"],
+            store_state: state,
+            draft_id: draft.id,
+            review_id: review.id
+          }
         )
 
       {:error, message} ->
@@ -329,7 +355,11 @@ defmodule Revadra.Reviews.Publishing do
   def send_to_store(tenant_id, review, app, body, opts \\ []) do
     attempt =
       if opts[:draft_id] do
-        Records.create!(tenant_id, ReviewPublishAttempt, %{review_id: review.id, draft_id: opts[:draft_id], actor: opts[:actor]})
+        Records.create!(tenant_id, ReviewPublishAttempt, %{
+          review_id: review.id,
+          draft_id: opts[:draft_id],
+          actor: opts[:actor]
+        })
       end
 
     result =

@@ -88,7 +88,8 @@ defmodule RevadraWeb.ReviewsLive.InboxZero do
   end
 
   defp skip_href(skipped, review) do
-    "/reviews/inbox-zero?skip=" <> URI.encode_www_form((skipped ++ [review.id]) |> Enum.take(-@max_skips) |> Enum.join(","))
+    "/reviews/inbox-zero?skip=" <>
+      URI.encode_www_form((skipped ++ [review.id]) |> Enum.take(-@max_skips) |> Enum.join(","))
   end
 
   @impl true
@@ -113,7 +114,12 @@ defmodule RevadraWeb.ReviewsLive.InboxZero do
           flash(socket, :error, {de, en})
 
         {:error, :already_assigned} ->
-          flash(socket, :error, {"Dieser Review ist bereits einem anderen Bearbeiter zugewiesen.", "This review is already assigned to another editor."})
+          flash(
+            socket,
+            :error,
+            {"Dieser Review ist bereits einem anderen Bearbeiter zugewiesen.",
+             "This review is already assigned to another editor."}
+          )
 
         {:error, _} ->
           flash(socket, :error, {"Die Aktion konnte nicht abgeschlossen werden.", "The action could not be completed."})
@@ -124,27 +130,58 @@ defmodule RevadraWeb.ReviewsLive.InboxZero do
 
   @impl true
   def render(assigns) do
-    assigns = assign(assigns, triage: assigns.review && is_struct(assigns.review.triage_state) && assigns.review.triage_state)
+    assigns =
+      assign(assigns, triage: assigns.review && is_struct(assigns.review.triage_state) && assigns.review.triage_state)
 
     ~H"""
-    <Layouts.app flash={@flash} current_actor={@current_actor} current_path={@current_path} locale={@locale} theme={@theme} main_class="izPage">
+    <Layouts.app
+      flash={@flash}
+      current_actor={@current_actor}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+      main_class="izPage"
+    >
       <.page_header
         back={%{href: "/reviews", label: tx("Zurück zur Liste", "Back to list")}}
         title={tx("Fokusmodus", "Focus mode")}
-        description={tx("Ein Review nach dem anderen – entscheiden, weiter. Die dringendsten zuerst.", "One review at a time – decide, move on. Most urgent first.")}
+        description={
+          tx(
+            "Ein Review nach dem anderen – entscheiden, weiter. Die dringendsten zuerst.",
+            "One review at a time – decide, move on. Most urgent first."
+          )
+        }
       />
 
       <section class="card izProgressCard" aria-label={tx("Fortschritt heute", "Progress today")}>
         <div class="izProgressHead">
-          <p class="izDone"><strong>{@done}</strong> {tx("heute erledigt", "done today")}<span class="muted"> · {tx("noch %{count} offen", "%{count} still open", count: @stats.open)}</span></p>
+          <p class="izDone">
+            <strong>{@done}</strong> {tx("heute erledigt", "done today")}<span class="muted"> · {still_open(@stats.open)}</span>
+          </p>
           <div class="izCounts">
-            <.link class={@stats.overdue > 0 && "izBad"} navigate="/reviews?scope=overdue"><strong>{@stats.overdue}</strong> {tx("überfällig", "overdue")}</.link>
-            <.link navigate="/reviews?scope=unassigned"><strong>{@stats.unassigned}</strong> {tx("nicht zugewiesen", "unassigned")}</.link>
-            <.link :if={@can_edit} navigate="/reviews?scope=mine"><strong>{@stats.mine}</strong> {tx("mir zugewiesen", "assigned to me")}</.link>
-            <.link :if={@skipped != []} patch="/reviews/inbox-zero">{tx("%{count} übersprungen – zurücksetzen", "%{count} skipped – reset", count: length(@skipped))}</.link>
+            <.link class={@stats.overdue > 0 && "izBad"} navigate="/reviews?scope=overdue"><strong>{@stats.overdue}</strong> {tx(
+              "überfällig",
+              "overdue"
+            )}</.link>
+            <.link navigate="/reviews?scope=unassigned"><strong>{@stats.unassigned}</strong> {tx(
+              "nicht zugewiesen",
+              "unassigned"
+            )}</.link>
+            <.link :if={@can_edit} navigate="/reviews?scope=mine"><strong>{@stats.mine}</strong> {tx(
+              "mir zugewiesen",
+              "assigned to me"
+            )}</.link>
+            <.link :if={@skipped != []} patch="/reviews/inbox-zero">{skipped_reset(length(@skipped))}</.link>
           </div>
         </div>
-        <div class="progress izProgress" role="progressbar" aria-label={tx("Anteil heute erledigt", "Share done today")} aria-valuemin="0" aria-valuemax="100" aria-valuenow={@progress}>
+        <div
+          class="progress izProgress"
+          role="progressbar"
+          aria-label={tx("Anteil heute erledigt", "Share done today")}
+          aria-valuemin="0"
+          aria-valuemax="100"
+          aria-valuenow={@progress}
+        >
           <span style={"width: #{@progress}%"}></span>
         </div>
       </section>
@@ -152,15 +189,52 @@ defmodule RevadraWeb.ReviewsLive.InboxZero do
       <%= cond do %>
         <% @no_reviews_yet -> %>
           <div class="card izCard">
-            <.empty_state icon="reviews" title={tx("Noch keine Reviews", "No reviews yet")} text={if @current_actor.role == "admin", do: tx("Sobald ein Store verbunden ist und die ersten Reviews abgerufen wurden, arbeitest du sie hier eine nach der anderen ab.", "Once a store is connected and the first reviews have been fetched, you work through them here one by one."), else: tx("Ein Administrator muss zuerst einen Store verbinden. Danach erscheinen hier neue Reviews zur Bearbeitung.", "An administrator first needs to connect a store. New reviews to work on will then appear here.")}>
-              <:action :if={@current_actor.role == "admin"}><.link class="button" navigate="/onboarding">{tx("Einrichtung öffnen", "Open setup")}</.link></:action>
+            <.empty_state
+              icon="reviews"
+              title={tx("Noch keine Reviews", "No reviews yet")}
+              text={
+                if @current_actor.role == "admin",
+                  do:
+                    tx(
+                      "Sobald ein Store verbunden ist und die ersten Reviews abgerufen wurden, arbeitest du sie hier eine nach der anderen ab.",
+                      "Once a store is connected and the first reviews have been fetched, you work through them here one by one."
+                    ),
+                  else:
+                    tx(
+                      "Ein Administrator muss zuerst einen Store verbinden. Danach erscheinen hier neue Reviews zur Bearbeitung.",
+                      "An administrator first needs to connect a store. New reviews to work on will then appear here."
+                    )
+              }
+            >
+              <:action :if={@current_actor.role == "admin"}>
+                <.link class="button" navigate="/onboarding">{tx("Einrichtung öffnen", "Open setup")}</.link>
+              </:action>
             </.empty_state>
           </div>
         <% is_nil(@review) -> %>
           <div class="card izCard">
-            <.empty_state icon="check" title={if @skipped != [], do: tx("Keine weiteren Reviews", "No more reviews"), else: tx("Alles erledigt", "All caught up")} text={if @skipped != [], do: tx("Du hast die übrigen offenen Reviews übersprungen.", "You skipped the remaining open reviews."), else: tx("Gerade braucht kein zugänglicher Review eine Entscheidung.", "No accessible review needs a decision right now.")}>
+            <.empty_state
+              icon="check"
+              title={
+                if @skipped != [],
+                  do: tx("Keine weiteren Reviews", "No more reviews"),
+                  else: tx("Alles erledigt", "All caught up")
+              }
+              text={
+                if @skipped != [],
+                  do: tx("Du hast die übrigen offenen Reviews übersprungen.", "You skipped the remaining open reviews."),
+                  else:
+                    tx(
+                      "Gerade braucht kein zugänglicher Review eine Entscheidung.",
+                      "No accessible review needs a decision right now."
+                    )
+              }
+            >
               <:action>
-                <.link :if={@skipped != []} class="button" patch="/reviews/inbox-zero">{tx("Übersprungene erneut zeigen", "Show skipped again")}</.link>
+                <.link :if={@skipped != []} class="button" patch="/reviews/inbox-zero">{tx(
+                  "Übersprungene erneut zeigen",
+                  "Show skipped again"
+                )}</.link>
                 <.link class="button secondary" navigate="/reviews">{tx("Zur Liste", "Go to list")}</.link>
               </:action>
             </.empty_state>
@@ -168,7 +242,11 @@ defmodule RevadraWeb.ReviewsLive.InboxZero do
         <% true -> %>
           <article class="card izCard" aria-labelledby="iz-current">
             <div class="izCardHead">
-              <h2 id="iz-current" class="inline"><.stars rating={@review.rating} locale={@locale} /><span>{@review.app && @review.app.name} · {Display.review_store_name(@review)}</span></h2>
+              <h2 id="iz-current" class="inline">
+                <.stars rating={@review.rating} locale={@locale} /><span>{@review.app && @review.app.name} · {Display.review_store_name(
+                  @review
+                )}</span>
+              </h2>
               <div class="inline">
                 <.review_status status={@review.status} locale={@locale} />
                 <.priority_tag priority={@triage && @triage.priority} route={@triage && @triage.route} locale={@locale} />
@@ -176,37 +254,89 @@ defmodule RevadraWeb.ReviewsLive.InboxZero do
               </div>
             </div>
             <h3 :if={Display.headline(@review.title)} class="izTitle">{Display.headline(@review.title)}</h3>
-            <p class="reviewBody"><%= if @review.body do %>{@review.body}<% else %><span class="muted">{tx("Kein Bewertungstext", "No review text")}</span><% end %></p>
+            <p class="reviewBody">
+              <%= if @review.body do %>
+                {@review.body}
+              <% else %>
+                <span class="muted">{tx("Kein Bewertungstext", "No review text")}</span>
+              <% end %>
+            </p>
             <p class="izMeta">
-              {[@review.reviewer_nickname, @review.territory, @review.app_version && "v#{@review.app_version}"] |> Enum.reject(&(&1 in [nil, ""])) |> Enum.join(" · ")} · <.rel_time value={@review.apple_created_at || @review.created_at} locale={@locale} now={@now} />{cond do
+              {[@review.reviewer_nickname, @review.territory, @review.app_version && "v#{@review.app_version}"]
+              |> Enum.reject(&(&1 in [nil, ""]))
+              |> Enum.join(" · ")} ·
+              <.rel_time value={@review.apple_created_at || @review.created_at} locale={@locale} now={@now} />{cond do
                 @review.assigned_user_id == @current_actor.user_id -> " · " <> tx("Dir zugewiesen", "Assigned to you")
                 @review.assigned_user_id -> " · " <> tx("Bereits zugewiesen", "Already assigned")
                 true -> ""
               end}
             </p>
-            <div :if={@can_edit and not @may_decide} class="notice izNotice">{tx("Dieser Review ist einer anderen Person zugewiesen. Du kannst ihn ansehen oder überspringen – entscheiden kann nur die zuständige Person oder ein Admin.", "This review is assigned to someone else. You can view or skip it – only the assignee or an admin can decide on it.")}</div>
-            <div :if={(@may_decide or not @can_edit) and @review.status == "awaiting_approval"} class="notice izNotice">{tx("Für diesen Review wartet eine Antwort auf Admin-Freigabe.", "A response for this review is awaiting admin approval.")}</div>
-            <div class="izActions">
-              <.link data-inbox-key="o" class="button" navigate={"/reviews/#{@review.id}"}>{if @can_edit, do: tx("Öffnen & antworten", "Open & respond"), else: tx("Öffnen", "Open")}<kbd>O</kbd></.link>
-              <form :if={@claimable} phx-submit="decide" id="iz-claim"><input type="hidden" name="reviewId" value={@review.id} /><input type="hidden" name="action" value="claim" /><button data-inbox-key="c" class="button secondary">{tx("Übernehmen", "Claim")}<kbd>C</kbd></button></form>
-              <form :if={@can_snooze} phx-submit="decide" id="iz-snooze"><input type="hidden" name="reviewId" value={@review.id} /><input type="hidden" name="action" value="snooze" /><input type="hidden" name="snoozeHours" value="24" /><button data-inbox-key="s" class="button secondary">{tx("24 Std. zurückstellen", "Snooze 24 h")}<kbd>S</kbd></button></form>
-              <form :if={@can_no_reply} phx-submit="decide" id="iz-no-reply"><input type="hidden" name="reviewId" value={@review.id} /><input type="hidden" name="action" value="no_reply" /><button data-inbox-key="n" class="button secondary">{tx("Keine Antwort nötig", "No response needed")}<kbd>N</kbd></button></form>
-              <.link :if={@can_edit} data-inbox-key="h" class="button secondary" navigate={"/reviews/#{@review.id}/handoff"}>{tx("An Support übergeben", "Hand off to support")}<kbd>H</kbd></.link>
-              <.link data-inbox-key="j" class="button ghost" patch={skip_href(@skipped, @review)}>{tx("Überspringen", "Skip")}<kbd>J</kbd></.link>
+            <div :if={@can_edit and not @may_decide} class="notice izNotice">
+              {tx(
+                "Dieser Review ist einer anderen Person zugewiesen. Du kannst ihn ansehen oder überspringen – entscheiden kann nur die zuständige Person oder ein Admin.",
+                "This review is assigned to someone else. You can view or skip it – only the assignee or an admin can decide on it."
+              )}
             </div>
-            <p :if={!@can_edit} class="izMeta">{tx("Mit Leserechten kannst du Reviews ansehen, aber keine Entscheidungen treffen.", "With read access you can view reviews but not make decisions.")}</p>
+            <div :if={(@may_decide or not @can_edit) and @review.status == "awaiting_approval"} class="notice izNotice">
+              {tx(
+                "Für diesen Review wartet eine Antwort auf Admin-Freigabe.",
+                "A response for this review is awaiting admin approval."
+              )}
+            </div>
+            <div class="izActions">
+              <.link data-inbox-key="o" class="button" navigate={"/reviews/#{@review.id}"}>{if @can_edit,
+                do: tx("Öffnen & antworten", "Open & respond"),
+                else: tx("Öffnen", "Open")}<kbd>O</kbd></.link>
+              <form :if={@claimable} phx-submit="decide" id="iz-claim">
+                <input type="hidden" name="reviewId" value={@review.id} /><input type="hidden" name="action" value="claim" /><button
+                  data-inbox-key="c"
+                  class="button secondary"
+                >{tx("Übernehmen", "Claim")}<kbd>C</kbd></button>
+              </form>
+              <form :if={@can_snooze} phx-submit="decide" id="iz-snooze">
+                <input type="hidden" name="reviewId" value={@review.id} /><input type="hidden" name="action" value="snooze" /><input
+                  type="hidden"
+                  name="snoozeHours"
+                  value="24"
+                /><button data-inbox-key="s" class="button secondary">{tx("24 Std. zurückstellen", "Snooze 24 h")}<kbd>S</kbd></button>
+              </form>
+              <form :if={@can_no_reply} phx-submit="decide" id="iz-no-reply">
+                <input type="hidden" name="reviewId" value={@review.id} /><input
+                  type="hidden"
+                  name="action"
+                  value="no_reply"
+                /><button data-inbox-key="n" class="button secondary">{tx("Keine Antwort nötig", "No response needed")}<kbd>N</kbd></button>
+              </form>
+              <.link :if={@can_edit} data-inbox-key="h" class="button secondary" navigate={"/reviews/#{@review.id}/handoff"}>{tx(
+                "An Support übergeben",
+                "Hand off to support"
+              )}<kbd>H</kbd></.link>
+              <.link data-inbox-key="j" class="button ghost" patch={skip_href(@skipped, @review)}>{tx(
+                "Überspringen",
+                "Skip"
+              )}<kbd>J</kbd></.link>
+            </div>
+            <p :if={!@can_edit} class="izMeta">
+              {tx(
+                "Mit Leserechten kannst du Reviews ansehen, aber keine Entscheidungen treffen.",
+                "With read access you can view reviews but not make decisions."
+              )}
+            </p>
           </article>
           <section :if={@keys != []} class="izKeys" aria-labelledby="iz-keys-title" id="iz-keys" phx-hook="InboxZeroKeys">
             <h3 id="iz-keys-title">{tx("Tastenkürzel", "Keyboard shortcuts")}</h3>
             <ul>
-              <li :for={key <- @keys}><kbd>{String.upcase(key)}</kbd><span>{pair(Map.get(@key_labels, key), @locale)}</span></li>
+              <li :for={key <- @keys}>
+                <kbd>{String.upcase(key)}</kbd><span>{pair(Map.get(@key_labels, key), @locale)}</span>
+              </li>
             </ul>
           </section>
           <section :if={@up_next != []} class="izNext" aria-labelledby="iz-next">
             <h3 id="iz-next">{tx("Danach", "Then")}</h3>
             <ol>
               <li :for={next <- @up_next}>
-                <.link navigate={"/reviews/#{next.id}"}><.stars rating={next.rating} locale={@locale} /><span>{next.app && next.app.name} — {case Display.excerpt(next, 90) do
+                <.link navigate={"/reviews/#{next.id}"}><.stars rating={next.rating} locale={@locale} /><span>{next.app &&
+                  next.app.name} — {case Display.excerpt(next, 90) do
                   "" -> tx("Review ohne Text", "Review without text")
                   text -> text
                 end}</span></.link>
@@ -217,4 +347,7 @@ defmodule RevadraWeb.ReviewsLive.InboxZero do
     </Layouts.app>
     """
   end
+
+  defp still_open(count), do: tx("noch %{count} offen", "%{count} still open", count: count)
+  defp skipped_reset(count), do: tx("%{count} übersprungen – zurücksetzen", "%{count} skipped – reset", count: count)
 end

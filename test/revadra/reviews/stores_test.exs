@@ -75,10 +75,15 @@ defmodule Revadra.Reviews.StoresTest do
 
   describe "Google token_uri (security-test.ts ~l.126)" do
     test "token_uri from the uploaded service account is never a request target" do
-      base = %{"client_email" => "svc@example.test", "private_key" => "-----BEGIN PRIVATE KEY-----\nx\n-----END PRIVATE KEY-----"}
+      base = %{
+        "client_email" => "svc@example.test",
+        "private_key" => "-----BEGIN PRIVATE KEY-----\nx\n-----END PRIVATE KEY-----"
+      }
 
       assert {:ok, %{token_uri: "https://oauth2.googleapis.com/token"}} =
-               GooglePlay.validate_service_account(Jason.encode!(Map.put(base, "token_uri", "https://oauth2.googleapis.com/token")))
+               GooglePlay.validate_service_account(
+                 Jason.encode!(Map.put(base, "token_uri", "https://oauth2.googleapis.com/token"))
+               )
 
       assert {:ok, %{token_uri: "https://oauth2.googleapis.com/token"}} = GooglePlay.validate_service_account(base)
 
@@ -112,7 +117,10 @@ defmodule Revadra.Reviews.StoresTest do
           url == "https://oauth2.googleapis.com/token" ->
             json(conn, 200, %{access_token: "regression-token", expires_in: 3600})
 
-          String.starts_with?(url, "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.example.androidonly/reviews") ->
+          String.starts_with?(
+            url,
+            "https://androidpublisher.googleapis.com/androidpublisher/v3/applications/com.example.androidonly/reviews"
+          ) ->
             json(conn, 200, %{reviews: Process.get(:google_reviews) || :persistent_term.get({__MODULE__, :reviews}, [])})
 
           String.contains?(url, "appstoreconnect.apple.com") ->
@@ -147,13 +155,24 @@ defmodule Revadra.Reviews.StoresTest do
       assert app.google_package_name == "com.example.androidonly"
       assert audit_exists?(tenant, "app.android_created", app.id)
       refute AppStore.app_store_app?(app)
-      assert StoreLinks.store_url_for_app(app) == "https://play.google.com/store/apps/details?id=com.example.androidonly"
+
+      assert StoreLinks.store_url_for_app(app) ==
+               "https://play.google.com/store/apps/details?id=com.example.androidonly"
 
       :persistent_term.put({__MODULE__, :reviews}, [
         %{
           "reviewId" => "gr-1",
           "authorName" => "Ana",
-          "comments" => [%{"userComment" => %{"text" => "Läuft super", "starRating" => 5, "lastModified" => %{"seconds" => 1_767_225_600}, "reviewerLanguage" => "de"}}]
+          "comments" => [
+            %{
+              "userComment" => %{
+                "text" => "Läuft super",
+                "starRating" => 5,
+                "lastModified" => %{"seconds" => 1_767_225_600},
+                "reviewerLanguage" => "de"
+              }
+            }
+          ]
         }
       ])
 
@@ -164,7 +183,14 @@ defmodule Revadra.Reviews.StoresTest do
           "reviewId" => "gr-2",
           "authorName" => "Ben",
           "comments" => [
-            %{"userComment" => %{"text" => "Crash beim Start", "starRating" => 1, "lastModified" => %{"seconds" => "1767312000"}, "appVersionName" => "2.0.1"}}
+            %{
+              "userComment" => %{
+                "text" => "Crash beim Start",
+                "starRating" => 1,
+                "lastModified" => %{"seconds" => "1767312000"},
+                "appVersionName" => "2.0.1"
+              }
+            }
           ]
         }
         | :persistent_term.get({__MODULE__, :reviews})
@@ -189,12 +215,26 @@ defmodule Revadra.Reviews.StoresTest do
       assert {:ok, %{attempted: 0}} = AppStore.map_review_versions(tenant.id, app)
       after_poll = reload(tenant, app)
       refute_received {:apple_call, _}
-      assert is_nil(after_poll.last_error) and is_nil(after_poll.last_polled_at) and is_nil(after_poll.google_last_error)
+
+      assert is_nil(after_poll.last_error) and is_nil(after_poll.last_polled_at) and
+               is_nil(after_poll.google_last_error)
     end
 
     test "Android-only apps have no App Store pair; the App Store pair stays unique", %{tenant: tenant} do
-      app_fixture(tenant, %{connection_id: nil, apple_id: nil, google_package_name: "com.example.one", google_play_enabled: true})
-      app_fixture(tenant, %{connection_id: nil, apple_id: nil, google_package_name: "com.example.two", google_play_enabled: true})
+      app_fixture(tenant, %{
+        connection_id: nil,
+        apple_id: nil,
+        google_package_name: "com.example.one",
+        google_play_enabled: true
+      })
+
+      app_fixture(tenant, %{
+        connection_id: nil,
+        apple_id: nil,
+        google_package_name: "com.example.two",
+        google_play_enabled: true
+      })
+
       conn = asc_connection_fixture(tenant)
       app_fixture(tenant, %{connection_id: conn.id, apple_id: "123"})
 
@@ -228,7 +268,10 @@ defmodule Revadra.Reviews.StoresTest do
       end)
 
       item = fn id, rating, body ->
-        %{"id" => id, "attributes" => %{"rating" => rating, "body" => body, "createdDate" => "2026-03-01T09:00:00-08:00"}}
+        %{
+          "id" => id,
+          "attributes" => %{"rating" => rating, "body" => body, "createdDate" => "2026-03-01T09:00:00-08:00"}
+        }
       end
 
       :persistent_term.put({__MODULE__, :apple}, [item.("a-1", 4, "Gut")])

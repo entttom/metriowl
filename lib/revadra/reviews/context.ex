@@ -34,7 +34,10 @@ defmodule Revadra.Reviews.Context do
   end
 
   def get_escalation(tenant_id, id) do
-    safe(fn -> Ash.get!(Revadra.Notifications.ReviewEscalation, id, Tenancy.system_opts(tenant_id, error?: false)) end, nil)
+    safe(
+      fn -> Ash.get!(Revadra.Notifications.ReviewEscalation, id, Tenancy.system_opts(tenant_id, error?: false)) end,
+      nil
+    )
   end
 
   def support_integrations(tenant_id, app_id) do

@@ -125,13 +125,21 @@ defmodule RevadraWeb.ReviewsLive.Index do
     socket =
       cond do
         not socket.assigns.can_edit ->
-          flash(socket, :error, {"Mit Leserechten können keine Reviews bearbeitet werden.", "Read-only users cannot update reviews."})
+          flash(
+            socket,
+            :error,
+            {"Mit Leserechten können keine Reviews bearbeitet werden.", "Read-only users cannot update reviews."}
+          )
 
         is_nil(action) ->
           flash(socket, :error, {"Bitte eine Sammelaktion auswählen.", "Please choose a bulk action."})
 
         match?({:assign, _}, action) and not socket.assigns.admin ->
-          flash(socket, :error, {"Nur Admins können Reviews anderen Benutzern zuweisen.", "Only admins can assign reviews to other users."})
+          flash(
+            socket,
+            :error,
+            {"Nur Admins können Reviews anderen Benutzern zuweisen.", "Only admins can assign reviews to other users."}
+          )
 
         match?({:label, _, _}, action) and not label_enabled?(socket, action) ->
           flash(socket, :error, {"Das ausgewählte Label ist nicht verfügbar.", "The selected label is not available."})
@@ -152,10 +160,16 @@ defmodule RevadraWeb.ReviewsLive.Index do
 
   defp run_bulk(socket, nil, _action) do
     max = Bulk.max_ids()
-    flash(socket, :error, {"Bitte höchstens #{max} Reviews auf einmal bearbeiten.", "Please update at most #{max} reviews at once."})
+
+    flash(
+      socket,
+      :error,
+      {"Bitte höchstens #{max} Reviews auf einmal bearbeiten.", "Please update at most #{max} reviews at once."}
+    )
   end
 
-  defp run_bulk(socket, [], _action), do: flash(socket, :error, {"Bitte zuerst Reviews auswählen.", "Please select reviews first."})
+  defp run_bulk(socket, [], _action),
+    do: flash(socket, :error, {"Bitte zuerst Reviews auswählen.", "Please select reviews first."})
 
   defp run_bulk(socket, ids, action) do
     result = Bulk.apply(tenant_id(socket), actor(socket), ids, action)
@@ -168,7 +182,11 @@ defmodule RevadraWeb.ReviewsLive.Index do
 
   defp assign_error(socket, :already_assigned),
     do:
-      flash(socket, :error, {"Dieser Review ist bereits einem anderen Bearbeiter zugewiesen.", "This review is already assigned to another editor."},
+      flash(
+        socket,
+        :error,
+        {"Dieser Review ist bereits einem anderen Bearbeiter zugewiesen.",
+         "This review is already assigned to another editor."},
         {"Bitte einen Admin um Umverteilung bitten.", "Please ask an admin to reassign it."}
       )
 
@@ -177,15 +195,35 @@ defmodule RevadraWeb.ReviewsLive.Index do
       flash(
         socket,
         :error,
-        {"Der Review wurde zwischenzeitlich von jemand anderem geändert.", "The review was changed by someone else in the meantime."},
-        {"Die Ansicht wird aktualisiert. Bitte die Zuweisung danach erneut durchführen.", "The view is being refreshed. Please repeat the assignment afterwards."}
+        {"Der Review wurde zwischenzeitlich von jemand anderem geändert.",
+         "The review was changed by someone else in the meantime."},
+        {"Die Ansicht wird aktualisiert. Bitte die Zuweisung danach erneut durchführen.",
+         "The view is being refreshed. Please repeat the assignment afterwards."}
       )
 
   defp assign_error(socket, :invalid_assignee),
-    do: flash(socket, :error, {"Dieser Benutzer kann der App nicht als Bearbeiter zugewiesen werden.", "This user cannot be assigned as an editor for this app."})
+    do:
+      flash(
+        socket,
+        :error,
+        {"Dieser Benutzer kann der App nicht als Bearbeiter zugewiesen werden.",
+         "This user cannot be assigned as an editor for this app."}
+      )
 
-  defp assign_error(socket, :not_found), do: feedback(socket, Revadra.Reviews.Feedback.error({"Der Review wurde nicht gefunden.", "The review was not found."}))
-  defp assign_error(socket, _), do: flash(socket, :error, {"Du hast keine Berechtigung, Reviews zuzuweisen.", "You do not have permission to assign reviews."})
+  defp assign_error(socket, :not_found),
+    do:
+      feedback(
+        socket,
+        Revadra.Reviews.Feedback.error({"Der Review wurde nicht gefunden.", "The review was not found."})
+      )
+
+  defp assign_error(socket, _),
+    do:
+      flash(
+        socket,
+        :error,
+        {"Du hast keine Berechtigung, Reviews zuzuweisen.", "You do not have permission to assign reviews."}
+      )
 
   # --------------------------------------------------------------------------------------------- view helpers
 
@@ -220,7 +258,15 @@ defmodule RevadraWeb.ReviewsLive.Index do
   end
 
   defp advanced_count(f) do
-    [f.app_version, f.status, f.assignee_id, f.label_id, f.priority, f.route, if(f.sort != "date_desc", do: f.sort, else: "")]
+    [
+      f.app_version,
+      f.status,
+      f.assignee_id,
+      f.label_id,
+      f.priority,
+      f.route,
+      if(f.sort != "date_desc", do: f.sort, else: "")
+    ]
     |> Enum.count(&(&1 != ""))
   end
 
@@ -238,8 +284,15 @@ defmodule RevadraWeb.ReviewsLive.Index do
     ]
     |> Enum.filter(& &1)
     |> Enum.map(fn {scope, label} ->
-      count = Map.fetch!(counts, String.to_existing_atom(scope))
-      %{key: scope, href: scope_href(assigns.filters, scope), label: label, count: count, count_label: "#{count} #{t.("Reviews", "reviews")}"}
+      count = Map.fetch!(counts, WorkQueue.scope_key(scope))
+
+      %{
+        key: scope,
+        href: scope_href(assigns.filters, scope),
+        label: label,
+        count: count,
+        count_label: "#{count} #{t.("Reviews", "reviews")}"
+      }
     end)
   end
 
@@ -273,16 +326,37 @@ defmodule RevadraWeb.ReviewsLive.Index do
         active: active_filters(assigns),
         tabs: scope_tabs(assigns),
         saved_views_href:
-          if(assigns.export_query == "", do: "/reviews/views", else: "/reviews/views?query=" <> URI.encode_www_form(assigns.export_query)),
+          if(assigns.export_query == "",
+            do: "/reviews/views",
+            else: "/reviews/views?query=" <> URI.encode_www_form(assigns.export_query)
+          ),
         assignable: Enum.filter(assigns.users, &(&1.role != "viewer"))
       )
 
     ~H"""
-    <Layouts.app flash={@flash} current_actor={@current_actor} current_path={@current_path} locale={@locale} theme={@theme} main_class="reviewsPage">
-      <.page_header class="reviewsHeader" title="Reviews" description={tx("Deine Arbeitsliste für neue Bewertungen, Antworten und Eskalationen.", "Your work queue for new reviews, responses and escalations.")}>
+    <Layouts.app
+      flash={@flash}
+      current_actor={@current_actor}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+      main_class="reviewsPage"
+    >
+      <.page_header
+        class="reviewsHeader"
+        title="Reviews"
+        description={
+          tx(
+            "Deine Arbeitsliste für neue Bewertungen, Antworten und Eskalationen.",
+            "Your work queue for new reviews, responses and escalations."
+          )
+        }
+      >
         <:actions>
           <details class="menu reviewsPageActions">
-            <summary class="button secondary">{tx("Ansicht & Export", "View & export")}<span aria-hidden="true" class="rqBulkCaret">▾</span></summary>
+            <summary class="button secondary">
+              {tx("Ansicht & Export", "View & export")}<span aria-hidden="true" class="rqBulkCaret">▾</span>
+            </summary>
             <div class="menuPanel rqViewMenu" role="group" aria-label={tx("Ansicht & Export", "View & export")}>
               <span class="rqBulkMenuHeading">{tx("Gespeicherte Ansichten", "Saved views")}</span>
               <.link
@@ -291,12 +365,27 @@ defmodule RevadraWeb.ReviewsLive.Index do
                 patch={href(view.query_string)}
                 aria-current={if view.query_string == @export_query, do: "page"}
               >{view.name}</.link>
-              <span :if={@saved_views == []} class="rqMenuNote">{tx("Noch keine gespeicherte Ansicht.", "No saved view yet.")}</span>
-              <.link class="menuItem" navigate={@saved_views_href}>{tx("Aktuelle Filter speichern …", "Save current filters …")}</.link>
-              <.link :if={@saved_views != []} class="menuItem" navigate="/reviews/views">{tx("Ansichten verwalten", "Manage views")}</.link>
+              <span :if={@saved_views == []} class="rqMenuNote">{tx(
+                "Noch keine gespeicherte Ansicht.",
+                "No saved view yet."
+              )}</span>
+              <.link class="menuItem" navigate={@saved_views_href}>{tx(
+                "Aktuelle Filter speichern …",
+                "Save current filters …"
+              )}</.link>
+              <.link :if={@saved_views != []} class="menuItem" navigate="/reviews/views">{tx(
+                "Ansichten verwalten",
+                "Manage views"
+              )}</.link>
               <span class="rqBulkMenuHeading">{tx("Exportieren", "Export")}</span>
-              <a class="menuItem" href={"/api/reviews/export?format=csv" <> if(@export_query != "", do: "&" <> @export_query, else: "")}>{tx("Als CSV exportieren", "Export as CSV")}</a>
-              <a class="menuItem" href={"/api/reviews/export?format=json" <> if(@export_query != "", do: "&" <> @export_query, else: "")}>{tx("Als JSON exportieren", "Export as JSON")}</a>
+              <a
+                class="menuItem"
+                href={"/api/reviews/export?format=csv" <> if(@export_query != "", do: "&" <> @export_query, else: "")}
+              >{tx("Als CSV exportieren", "Export as CSV")}</a>
+              <a
+                class="menuItem"
+                href={"/api/reviews/export?format=json" <> if(@export_query != "", do: "&" <> @export_query, else: "")}
+              >{tx("Als JSON exportieren", "Export as JSON")}</a>
             </div>
           </details>
           <.link :if={@can_edit} class="button" navigate="/reviews/inbox-zero">{tx("Fokusmodus", "Focus mode")}</.link>
@@ -316,20 +405,30 @@ defmodule RevadraWeb.ReviewsLive.Index do
         <div class="reviewsQuickFilters" id="rqFilterPanel">
           <label class="reviewSearchField">
             <span class="reviewSearchLabel">{tx("Review suchen", "Search reviews")}</span>
-            <input type="search" enterkeyhint="search" name="q" value={@filters.query} placeholder={tx("Review, App, Autor, Antwort …", "Review, app, reviewer, response …")} />
+            <input
+              type="search"
+              enterkeyhint="search"
+              name="q"
+              value={@filters.query}
+              placeholder={tx("Review, App, Autor, Antwort …", "Review, app, reviewer, response …")}
+            />
           </label>
           <label for="rqFilterToggle" class="button secondary rqFilterToggleButton">
             <span>{tx("Filter", "Filters")}</span>
-            <span :if={Enum.count(@active, fn {k, _} -> k != "q" end) > 0} class="count">{Enum.count(@active, fn {k, _} -> k != "q" end)}</span>
+            <span :if={Enum.count(@active, fn {k, _} -> k != "q" end) > 0} class="count">{Enum.count(@active, fn {k, _} ->
+              k != "q"
+            end)}</span>
             <span class="srOnly">{tx(" anzeigen", " show")}</span>
           </label>
-          <label class="rqFilterExtra">App
+          <label class="rqFilterExtra">
+            App
             <select name="app">
               <option value="">{tx("Alle Apps", "All apps")}</option>
               <option :for={app <- @apps} value={app.id} selected={app.id == @filters.app_id}>{app.name}</option>
             </select>
           </label>
-          <label class="rqFilterExtra">{tx("Bewertung", "Rating")}
+          <label class="rqFilterExtra">
+            {tx("Bewertung", "Rating")}
             <select name="rating">
               <option value="">{tx("Alle Sterne", "All ratings")}</option>
               <option :for={rating <- 1..5} value={rating} selected={rating == @filters.rating}>{rating} ★</option>
@@ -344,54 +443,88 @@ defmodule RevadraWeb.ReviewsLive.Index do
             <%= if advanced_count(@filters) > 0 do %>
               <span class="badge">{advanced_count(@filters)} {tx("aktiv", "active")}</span>
             <% else %>
-              <span class="muted">{tx("Version, Status, Bearbeiter, Label, Priorität …", "Version, status, assignee, label, priority …")}</span>
+              <span class="muted">{tx(
+                "Version, Status, Bearbeiter, Label, Priorität …",
+                "Version, status, assignee, label, priority …"
+              )}</span>
             <% end %>
           </summary>
           <div class="reviewsAdvancedGrid">
-            <label>{tx("App-Version", "App version")}
+            <label>
+              {tx("App-Version", "App version")}
               <select name="version">
                 <option value="">{tx("Alle Versionen", "All versions")}</option>
-                <option :for={version <- @result.versions} value={version} selected={version == @filters.app_version}>{version}</option>
+                <option :for={version <- @result.versions} value={version} selected={version == @filters.app_version}>
+                  {version}
+                </option>
               </select>
             </label>
-            <label>Status
+            <label>
+              Status
               <select name="status">
                 <option value="">{tx("Alle Status", "All statuses")}</option>
-                <option :for={status <- @result.statuses} value={status} selected={status == @filters.status}>{UILabels.review_status_label(status, @locale)}</option>
+                <option :for={status <- @result.statuses} value={status} selected={status == @filters.status}>
+                  {UILabels.review_status_label(status, @locale)}
+                </option>
               </select>
             </label>
-            <label>{tx("Bearbeiter", "Assignee")}
+            <label>
+              {tx("Bearbeiter", "Assignee")}
               <select name="assignee">
                 <option value="">{tx("Alle", "All")}</option>
-                <option value="unassigned" selected={@filters.assignee_id == "unassigned"}>{tx("Nicht zugewiesen", "Unassigned")}</option>
-                <option :for={user <- @users} value={user.id} selected={user.id == @filters.assignee_id}>{user.display_name}</option>
+                <option value="unassigned" selected={@filters.assignee_id == "unassigned"}>
+                  {tx("Nicht zugewiesen", "Unassigned")}
+                </option>
+                <option :for={user <- @users} value={user.id} selected={user.id == @filters.assignee_id}>
+                  {user.display_name}
+                </option>
               </select>
             </label>
-            <label>Label
+            <label>
+              Label
               <select name="label">
                 <option value="">{tx("Alle Labels", "All labels")}</option>
-                <option :for={label <- @labels} value={label.id} selected={label.id == @filters.label_id}>{label.name}</option>
+                <option :for={label <- @labels} value={label.id} selected={label.id == @filters.label_id}>
+                  {label.name}
+                </option>
               </select>
             </label>
-            <label>{tx("Priorität", "Priority")}
+            <label>
+              {tx("Priorität", "Priority")}
               <select name="priority">
                 <option value="">{tx("Alle Prioritäten", "All priorities")}</option>
-                <option :for={p <- ~w(urgent high normal low)} value={p} selected={p == @filters.priority}>{UILabels.priority_label(p, @locale)}</option>
+                <option :for={p <- ~w(urgent high normal low)} value={p} selected={p == @filters.priority}>
+                  {UILabels.priority_label(p, @locale)}
+                </option>
               </select>
             </label>
-            <label>{tx("Route", "Route")}
+            <label>
+              {tx("Route", "Route")}
               <select name="route">
                 <option value="">{tx("Alle Routen", "All routes")}</option>
-                <option :for={r <- ~w(general support development)} value={r} selected={r == @filters.route}>{UILabels.route_label(r, @locale)}</option>
+                <option :for={r <- ~w(general support development)} value={r} selected={r == @filters.route}>
+                  {UILabels.route_label(r, @locale)}
+                </option>
               </select>
             </label>
-            <label>{tx("Sortierung", "Sort by")}
+            <label>
+              {tx("Sortierung", "Sort by")}
               <select name="sort">
-                <option value="date_desc" selected={@filters.sort == "date_desc"}>{tx("Datum: Neueste zuerst", "Date: newest first")}</option>
-                <option value="date_asc" selected={@filters.sort == "date_asc"}>{tx("Datum: Älteste zuerst", "Date: oldest first")}</option>
-                <option value="rating_desc" selected={@filters.sort == "rating_desc"}>{tx("Bewertung: Höchste zuerst", "Rating: highest first")}</option>
-                <option value="rating_asc" selected={@filters.sort == "rating_asc"}>{tx("Bewertung: Niedrigste zuerst", "Rating: lowest first")}</option>
-                <option value="sla_asc" selected={@filters.sort == "sla_asc"}>{tx("SLA: Fälligkeit zuerst", "SLA: due first")}</option>
+                <option value="date_desc" selected={@filters.sort == "date_desc"}>
+                  {tx("Datum: Neueste zuerst", "Date: newest first")}
+                </option>
+                <option value="date_asc" selected={@filters.sort == "date_asc"}>
+                  {tx("Datum: Älteste zuerst", "Date: oldest first")}
+                </option>
+                <option value="rating_desc" selected={@filters.sort == "rating_desc"}>
+                  {tx("Bewertung: Höchste zuerst", "Rating: highest first")}
+                </option>
+                <option value="rating_asc" selected={@filters.sort == "rating_asc"}>
+                  {tx("Bewertung: Niedrigste zuerst", "Rating: lowest first")}
+                </option>
+                <option value="sla_asc" selected={@filters.sort == "sla_asc"}>
+                  {tx("SLA: Fälligkeit zuerst", "SLA: due first")}
+                </option>
               </select>
             </label>
           </div>
@@ -407,14 +540,20 @@ defmodule RevadraWeb.ReviewsLive.Index do
         </div>
 
         <div class="reviewsFilterFooter">
-          <span class="muted">{@result.matched_count} {tx("Treffer", "results")}{if @active != [], do: " · #{length(@active)} #{tx("Filter aktiv", "filters active")}"}</span>
-          <.link :if={@active != []} class="reviewsResetLink" patch={reset_href(@filters)}>{tx("Alle Filter zurücksetzen", "Reset all filters")}</.link>
+          <span class="muted">{@result.matched_count} {tx("Treffer", "results")}{if @active != [],
+            do: " · #{length(@active)} #{tx("Filter aktiv", "filters active")}"}</span>
+          <.link :if={@active != []} class="reviewsResetLink" patch={reset_href(@filters)}>{tx(
+            "Alle Filter zurücksetzen",
+            "Reset all filters"
+          )}</.link>
         </div>
       </form>
 
       <div class="card flush rqTableCard">
         <table class={["rqTable", @can_edit && "hasSelect"]}>
-          <caption class="srOnly">{tx("Reviews", "Reviews")} · {@result.page_start}–{@result.page_end} {tx("von", "of")} {@result.matched_count}</caption>
+          <caption class="srOnly">
+            {tx("Reviews", "Reviews")} · {@result.page_start}–{@result.page_end} {tx("von", "of")} {@result.matched_count}
+          </caption>
           <thead>
             <tr>
               <th :if={@can_edit} scope="col" class="rqColSelect">
@@ -443,18 +582,25 @@ defmodule RevadraWeb.ReviewsLive.Index do
               class="rqRow"
               phx-hook="RowLink"
               data-href={"/reviews/#{review.id}"}
-              data-label={tx("Review öffnen: %{excerpt}", "Open review: %{excerpt}", excerpt: Display.excerpt(review) |> blank_excerpt(@locale))}
+              data-label={
+                tx("Review öffnen: %{excerpt}", "Open review: %{excerpt}",
+                  excerpt: Display.excerpt(review) |> blank_excerpt(@locale)
+                )
+              }
             >
               <td :if={@can_edit} class="rqSelectCell">
                 <label class="rqSelect">
                   <input class="rqSelectInput" type="checkbox" name="ids[]" value={review.id} form="rqBulk" />
-                  <span class="srOnly">{tx("Auswählen: %{excerpt}", "Select: %{excerpt}", excerpt: Display.excerpt(review) |> blank_excerpt(@locale))}</span>
+                  <span class="srOnly">{tx("Auswählen: %{excerpt}", "Select: %{excerpt}",
+                    excerpt: Display.excerpt(review) |> blank_excerpt(@locale)
+                  )}</span>
                 </label>
               </td>
               <td class="rqMain">
                 <div class="rqHeadline">
                   <.stars rating={review.rating} locale={@locale} />
-                  <.link class="rqTitle" navigate={"/reviews/#{review.id}"}>{Display.headline(review.title) || review.body || tx("Review ohne Text", "Review without text")}</.link>
+                  <.link class="rqTitle" navigate={"/reviews/#{review.id}"}>{Display.headline(review.title) || review.body ||
+                    tx("Review ohne Text", "Review without text")}</.link>
                 </div>
                 <p :if={Display.headline(review.title) && review.body} class="rqExcerpt">{review.body}</p>
                 <div class="rqMeta">
@@ -467,17 +613,31 @@ defmodule RevadraWeb.ReviewsLive.Index do
                 <div class="rqStatusStack">
                   <.review_status status={review.status} locale={@locale} />
                   <.priority_tag priority={triage(review, :priority)} route={triage(review, :route)} locale={@locale} />
-                  <span :if={review.error} class="badge bad" title={tx("Die letzte Verarbeitung ist fehlgeschlagen.", "The last processing attempt failed.")}>{tx("Fehler", "Error")}</span>
+                  <span
+                    :if={review.error}
+                    class="badge bad"
+                    title={tx("Die letzte Verarbeitung ist fehlgeschlagen.", "The last processing attempt failed.")}
+                  >{tx("Fehler", "Error")}</span>
                 </div>
               </td>
               <td class="rqSlaCell">
                 <.sla_tag status={review.status} sla_due_at={review.sla_due_at} locale={@locale} now={@now} />
-                <span :if={is_nil(review.sla_due_at) or Display.closed_status?(review.status)} class="rqEmpty" aria-label={tx("Keine SLA", "No SLA")}>—</span>
+                <span
+                  :if={is_nil(review.sla_due_at) or Display.closed_status?(review.status)}
+                  class="rqEmpty"
+                  aria-label={tx("Keine SLA", "No SLA")}
+                >—</span>
               </td>
               <td class="rqAssigneeCell">
                 <%= cond do %>
                   <% review.assigned_user_id -> %>
-                    <span class="rqAssignee" title={review.assigned_at && "#{tx("Zugewiesen", "Assigned")} · #{Format.date_time(review.assigned_at, @locale)}"}>
+                    <span
+                      class="rqAssignee"
+                      title={
+                        review.assigned_at &&
+                          "#{tx("Zugewiesen", "Assigned")} · #{Format.date_time(review.assigned_at, @locale)}"
+                      }
+                    >
                       <span class="avatar sm" aria-hidden="true">{initials(assignee_name(review, @users) || "?")}</span>
                       <span>{assignee_name(review, @users) || tx("Unbekannt", "Unknown")}</span>
                     </span>
@@ -486,7 +646,14 @@ defmodule RevadraWeb.ReviewsLive.Index do
                       <input type="hidden" name="reviewId" value={review.id} />
                       <input type="hidden" name="editVersion" value={review.edit_version} />
                       <span class="rqUnassigned">{tx("Nicht zugewiesen", "Unassigned")}</span>
-                      <button class="button secondary sm rqClaimButton" aria-label={tx("Review übernehmen: %{excerpt}", "Claim review: %{excerpt}", excerpt: Display.excerpt(review) |> blank_excerpt(@locale))}>{tx("Übernehmen", "Claim")}</button>
+                      <button
+                        class="button secondary sm rqClaimButton"
+                        aria-label={
+                          tx("Review übernehmen: %{excerpt}", "Claim review: %{excerpt}",
+                            excerpt: Display.excerpt(review) |> blank_excerpt(@locale)
+                          )
+                        }
+                      >{tx("Übernehmen", "Claim")}</button>
                     </form>
                   <% true -> %>
                     <span class="rqUnassigned">—</span>
@@ -494,13 +661,27 @@ defmodule RevadraWeb.ReviewsLive.Index do
               </td>
               <td class="rqActionsCell">
                 <details class="menu rqMenu">
-                  <summary class="button ghost sm icon" aria-label={tx("Weitere Aktionen", "More actions")} title={tx("Weitere Aktionen", "More actions")}><span aria-hidden="true">⋯</span></summary>
+                  <summary
+                    class="button ghost sm icon"
+                    aria-label={tx("Weitere Aktionen", "More actions")}
+                    title={tx("Weitere Aktionen", "More actions")}
+                  >
+                    <span aria-hidden="true">⋯</span>
+                  </summary>
                   <div class="menuPanel" role="menu">
                     <.link class="menuItem" role="menuitem" navigate={"/reviews/#{review.id}"}>
-                      {if @can_edit and not Display.closed_status?(review.status), do: tx("Antworten", "Respond"), else: tx("Öffnen", "Open")}
+                      {if @can_edit and not Display.closed_status?(review.status),
+                        do: tx("Antworten", "Respond"),
+                        else: tx("Öffnen", "Open")}
                     </.link>
-                    <.link class="menuItem" role="menuitem" navigate={"/reviews/#{review.id}/similar"}>{tx("Kontext & ähnliche Reviews", "Context & similar reviews")}</.link>
-                    <.link class="menuItem" role="menuitem" navigate={"/reviews/#{review.id}/tools"}>{tx("Aktionen & Übergabe", "Actions & handoff")}</.link>
+                    <.link class="menuItem" role="menuitem" navigate={"/reviews/#{review.id}/similar"}>{tx(
+                      "Kontext & ähnliche Reviews",
+                      "Context & similar reviews"
+                    )}</.link>
+                    <.link class="menuItem" role="menuitem" navigate={"/reviews/#{review.id}/tools"}>{tx(
+                      "Aktionen & Übergabe",
+                      "Actions & handoff"
+                    )}</.link>
                   </div>
                 </details>
               </td>
@@ -508,22 +689,38 @@ defmodule RevadraWeb.ReviewsLive.Index do
             <tr :if={@result.rows == []} class="rqEmptyRow">
               <td colspan={if @can_edit, do: 6, else: 5}>
                 <div class="emptyState">
-                  <h3>{if @result.has_accessible_reviews, do: tx("Keine passenden Reviews", "No matching reviews"), else: txc("queue", "Noch keine Reviews vorhanden", "No reviews yet")}</h3>
+                  <h3>
+                    {if @result.has_accessible_reviews,
+                      do: tx("Keine passenden Reviews", "No matching reviews"),
+                      else: txc("queue", "Noch keine Reviews vorhanden", "No reviews yet")}
+                  </h3>
                   <p>
                     <%= cond do %>
                       <% @result.has_accessible_reviews and @filters.scope in ~w(open mine unassigned overdue) -> %>
-                        {tx("In dieser Arbeitsliste ist gerade nichts offen. Passe die Filter an oder wechsle die Liste.", "Nothing is open in this work queue right now. Adjust the filters or switch lists.")}
+                        {tx(
+                          "In dieser Arbeitsliste ist gerade nichts offen. Passe die Filter an oder wechsle die Liste.",
+                          "Nothing is open in this work queue right now. Adjust the filters or switch lists."
+                        )}
                       <% @result.has_accessible_reviews -> %>
                         {tx("Passe die Filter an oder setze sie zurück.", "Adjust the filters or reset them.")}
                       <% @admin -> %>
-                        {tx("Verbinde einen Store, übernimm deine Apps und rufe die ersten Reviews ab – die Einrichtung führt dich durch alle Schritte.", "Connect a store, import your apps and fetch the first reviews – the setup guides you through every step.")}
+                        {tx(
+                          "Verbinde einen Store, übernimm deine Apps und rufe die ersten Reviews ab – die Einrichtung führt dich durch alle Schritte.",
+                          "Connect a store, import your apps and fetch the first reviews – the setup guides you through every step."
+                        )}
                       <% true -> %>
-                        {tx("Für deine freigegebenen Apps sind derzeit keine Reviews vorhanden. Falls noch kein Store verbunden ist, muss das zuerst ein Administrator erledigen.", "There are currently no reviews for the apps you can access. If no store is connected yet, an administrator needs to do that first.")}
+                        {tx(
+                          "Für deine freigegebenen Apps sind derzeit keine Reviews vorhanden. Falls noch kein Store verbunden ist, muss das zuerst ein Administrator erledigen.",
+                          "There are currently no reviews for the apps you can access. If no store is connected yet, an administrator needs to do that first."
+                        )}
                     <% end %>
                   </p>
                   <%= cond do %>
                     <% @result.has_accessible_reviews -> %>
-                      <.link class="button secondary" patch={reset_href(@filters)}>{tx("Filter zurücksetzen", "Reset filters")}</.link>
+                      <.link class="button secondary" patch={reset_href(@filters)}>{tx(
+                        "Filter zurücksetzen",
+                        "Reset filters"
+                      )}</.link>
                     <% @admin -> %>
                       <.link class="button" navigate="/onboarding">{tx("Einrichtung öffnen", "Open setup")}</.link>
                     <% true -> %>
@@ -548,13 +745,24 @@ defmodule RevadraWeb.ReviewsLive.Index do
       >
         <div class="rqBulkSelection">
           <span class="rqBulkStatic">{tx("Für ausgewählte Reviews:", "For selected reviews:")}</span>
-          <span class="rqBulkCount" aria-live="polite" aria-atomic="true" data-bulk-count>{tx("%{count} ausgewählt", "%{count} selected", count: 0)}</span>
-          <button type="button" class="button ghost sm rqBulkClear" data-bulk-clear>{tx("Auswahl aufheben", "Clear selection")}</button>
+          <span class="rqBulkCount" aria-live="polite" aria-atomic="true" data-bulk-count>{tx(
+            "%{count} ausgewählt",
+            "%{count} selected",
+            count: 0
+          )}</span>
+          <button type="button" class="button ghost sm rqBulkClear" data-bulk-clear>{tx(
+            "Auswahl aufheben",
+            "Clear selection"
+          )}</button>
           <label :if={@result.matched_count > length(@result.rows)} class="checkRow rqBulkAll">
             <input type="checkbox" name="selectAll" value="1" />
             <span>
               {if @result.matched_count > Bulk.max_ids(),
-                do: tx("Alle Treffer (die ersten %{max} von %{count})", "All matching (first %{max} of %{count})", max: Bulk.max_ids(), count: @result.matched_count),
+                do:
+                  tx("Alle Treffer (die ersten %{max} von %{count})", "All matching (first %{max} of %{count})",
+                    max: Bulk.max_ids(),
+                    count: @result.matched_count
+                  ),
                 else: tx("Alle %{count} Treffer auswählen", "Select all %{count} matching", count: @result.matched_count)}
             </span>
           </label>
@@ -562,26 +770,34 @@ defmodule RevadraWeb.ReviewsLive.Index do
         <div class="rqBulkActions">
           <button class="button sm" name="action" value="claim">{tx("Übernehmen", "Claim")}</button>
           <details class="menu rqMenu rqBulkMenu">
-            <summary class="button secondary sm">{tx("Zuweisen", "Assign")}<span aria-hidden="true" class="rqBulkCaret">▾</span></summary>
+            <summary class="button secondary sm">
+              {tx("Zuweisen", "Assign")}<span aria-hidden="true" class="rqBulkCaret">▾</span>
+            </summary>
             <div class="menuPanel left" role="group" aria-label={tx("Zuweisen", "Assign")}>
               <span :if={@admin} class="rqBulkMenuHeading">{tx("Zuweisen an", "Assign to")}</span>
               <%= if @admin do %>
                 <button :for={user <- @assignable} class="menuItem" name="action" value={"assign:#{user.id}"}>
-                  {if user.id == @current_actor.user_id, do: tx("%{name} (ich)", "%{name} (me)", name: user.display_name), else: user.display_name}
+                  {if user.id == @current_actor.user_id,
+                    do: tx("%{name} (ich)", "%{name} (me)", name: user.display_name),
+                    else: user.display_name}
                 </button>
               <% end %>
               <button class="menuItem" name="action" value="unassign">{tx("Zuweisung aufheben", "Unassign")}</button>
             </div>
           </details>
           <details class="menu rqMenu rqBulkMenu">
-            <summary class="button secondary sm">{tx("Erledigen", "Resolve")}<span aria-hidden="true" class="rqBulkCaret">▾</span></summary>
+            <summary class="button secondary sm">
+              {tx("Erledigen", "Resolve")}<span aria-hidden="true" class="rqBulkCaret">▾</span>
+            </summary>
             <div class="menuPanel left" role="group" aria-label={tx("Erledigen", "Resolve")}>
               <button class="menuItem" name="action" value="status:no_reply">{tx("Keine Antwort nötig", "No reply needed")}</button>
               <button class="menuItem" name="action" value="status:ignored">{tx("Ignorieren", "Ignore")}</button>
             </div>
           </details>
           <details class="menu rqMenu rqBulkMenu">
-            <summary class="button secondary sm">{tx("Zurückstellen", "Snooze")}<span aria-hidden="true" class="rqBulkCaret">▾</span></summary>
+            <summary class="button secondary sm">
+              {tx("Zurückstellen", "Snooze")}<span aria-hidden="true" class="rqBulkCaret">▾</span>
+            </summary>
             <div class="menuPanel left" role="group" aria-label={tx("Zurückstellen", "Snooze")}>
               <button class="menuItem" name="action" value="snooze:24">{tx("24 Stunden", "24 hours")}</button>
               <button class="menuItem" name="action" value="snooze:72">{tx("3 Tage", "3 days")}</button>
@@ -598,19 +814,31 @@ defmodule RevadraWeb.ReviewsLive.Index do
             </div>
           </details>
           <details class="menu rqMenu rqBulkMenu">
-            <summary class="button secondary sm">{tx("Priorität", "Priority")}<span aria-hidden="true" class="rqBulkCaret">▾</span></summary>
+            <summary class="button secondary sm">
+              {tx("Priorität", "Priority")}<span aria-hidden="true" class="rqBulkCaret">▾</span>
+            </summary>
             <div class="menuPanel left" role="group" aria-label={tx("Priorität", "Priority")}>
-              <button :for={p <- ~w(urgent high normal low)} class="menuItem" name="action" value={"priority:#{p}"}>{UILabels.priority_label(p, @locale)}</button>
+              <button :for={p <- ~w(urgent high normal low)} class="menuItem" name="action" value={"priority:#{p}"}>{UILabels.priority_label(
+                p,
+                @locale
+              )}</button>
             </div>
           </details>
         </div>
       </form>
 
-      <nav :if={@result.total_pages > 1} class="card reviewsPagination" aria-label={tx("Seitennavigation der Reviews", "Review pagination")}>
+      <nav
+        :if={@result.total_pages > 1}
+        class="card reviewsPagination"
+        aria-label={tx("Seitennavigation der Reviews", "Review pagination")}
+      >
         <span class="muted">{@result.page_start}–{@result.page_end} {tx("von", "of")} {@result.matched_count}</span>
         <div class="reviewsPaginationActions">
           <%= if @result.current_page > 1 do %>
-            <.link class="button secondary" patch={page_href(@filters, @result.current_page - 1)}>← {tx("Zurück", "Previous")}</.link>
+            <.link class="button secondary" patch={page_href(@filters, @result.current_page - 1)}>← {tx(
+              "Zurück",
+              "Previous"
+            )}</.link>
           <% else %>
             <span class="button secondary isDisabled" aria-disabled="true">← {tx("Zurück", "Previous")}</span>
           <% end %>

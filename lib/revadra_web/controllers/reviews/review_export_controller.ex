@@ -36,7 +36,7 @@ defmodule RevadraWeb.ReviewExportController do
 
     conn =
       conn
-      |> put_resp_content_type(if(format == "json", do: "application/json", else: "text/csv"), "utf-8")
+      |> content_type(format)
       |> put_resp_header("content-disposition", ~s(attachment; filename="revadra-reviews-#{stamp}.#{extension}"))
       |> put_resp_header("cache-control", "no-store")
       |> send_chunked(200)
@@ -48,34 +48,42 @@ defmodule RevadraWeb.ReviewExportController do
       else: send_csv(conn, rows)
   end
 
+  defp content_type(conn, "json"), do: put_resp_content_type(conn, "application/json", "utf-8")
+  defp content_type(conn, _csv), do: put_resp_content_type(conn, "text/csv", "utf-8")
+
   defp send_csv(conn, rows) do
-    with {:ok, conn} <- chunk(conn, Export.csv_header()) do
-      Enum.reduce_while(rows, conn, fn review, conn ->
-        case chunk(conn, Export.csv_line(review)) do
-          {:ok, conn} -> {:cont, conn}
-          {:error, _} -> {:halt, conn}
-        end
-      end)
-    else
-      _ -> conn
+    case chunk(conn, Export.csv_header()) do
+      {:ok, conn} ->
+        Enum.reduce_while(rows, conn, fn review, conn ->
+          case chunk(conn, Export.csv_line(review)) do
+            {:ok, conn} -> {:cont, conn}
+            {:error, _} -> {:halt, conn}
+          end
+        end)
+
+      _ ->
+        conn
     end
   end
 
   defp send_json(conn, rows, exported_at, count) do
-    with {:ok, conn} <- chunk(conn, Export.json_prefix(exported_at, count)) do
-      {conn, _first} =
-        Enum.reduce_while(rows, {conn, true}, fn review, {conn, first?} ->
-          case chunk(conn, Export.json_row(review, first?)) do
-            {:ok, conn} -> {:cont, {conn, false}}
-            {:error, _} -> {:halt, {conn, false}}
-          end
-        end)
+    case chunk(conn, Export.json_prefix(exported_at, count)) do
+      {:ok, conn} -> send_json_rows(conn, rows)
+      _ -> conn
+    end
+  end
 
-      case chunk(conn, Export.json_suffix()) do
-        {:ok, conn} -> conn
-        _ -> conn
-      end
-    else
+  defp send_json_rows(conn, rows) do
+    {conn, _first} =
+      Enum.reduce_while(rows, {conn, true}, fn review, {conn, first?} ->
+        case chunk(conn, Export.json_row(review, first?)) do
+          {:ok, conn} -> {:cont, {conn, false}}
+          {:error, _} -> {:halt, {conn, false}}
+        end
+      end)
+
+    case chunk(conn, Export.json_suffix()) do
+      {:ok, conn} -> conn
       _ -> conn
     end
   end

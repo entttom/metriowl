@@ -9,7 +9,8 @@ defmodule RevadraWeb.ReviewsLive.SavedViews do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, assign(socket, page_title: RevadraWeb.I18n.tr(socket.assigns.locale, "Gespeicherte Ansichten", "Saved views"))}
+    {:ok,
+     assign(socket, page_title: RevadraWeb.I18n.tr(socket.assigns.locale, "Gespeicherte Ansichten", "Saved views"))}
   end
 
   @impl true
@@ -36,23 +37,49 @@ defmodule RevadraWeb.ReviewsLive.SavedViews do
       <.page_header
         back={%{href: "/reviews", label: tx("Zurück zur Liste", "Back to list")}}
         title={tx("Gespeicherte Ansichten", "Saved views")}
-        description={tx("Häufig verwendete Review-Filter speichern und mit einem Klick wieder öffnen – auch über „Ansicht & Export“ in der Review-Liste.", "Save frequently used review filters and reopen them with one click – also from “View & export” in the review list.")}
+        description={
+          tx(
+            "Häufig verwendete Review-Filter speichern und mit einem Klick wieder öffnen – auch über „Ansicht & Export“ in der Review-Liste.",
+            "Save frequently used review filters and reopen them with one click – also from “View & export” in the review list."
+          )
+        }
       />
 
       <%= if @suggested_query != "" do %>
         <div class="card" style="margin-bottom: 16px">
           <h2>{tx("Aktuelle Filter speichern", "Save current filters")}</h2>
-          <p class="muted">{tx("Die Filter aus der Review-Übersicht wurden übernommen. Gib der Ansicht nur noch einen Namen.", "The filters from the review list have been carried over. Just give this view a name.")}</p>
+          <p class="muted">
+            {tx(
+              "Die Filter aus der Review-Übersicht wurden übernommen. Gib der Ansicht nur noch einen Namen.",
+              "The filters from the review list have been carried over. Just give this view a name."
+            )}
+          </p>
           <form class="stack" phx-submit="save" id="saved-view-form">
             <input type="hidden" name="queryString" value={@suggested_query} />
-            <label>{tx("Name", "Name")}<input name="name" required placeholder={tx("z. B. Meine offenen 1–2-Sterne-Reviews", "e.g. My open 1–2 star reviews")} /></label>
+            <label>{tx("Name", "Name")}<input
+              name="name"
+              required
+              placeholder={tx("z. B. Meine offenen 1–2-Sterne-Reviews", "e.g. My open 1–2 star reviews")}
+            /></label>
             <button class="button">{tx("Ansicht speichern", "Save view")}</button>
           </form>
         </div>
       <% else %>
         <div class="card" style="margin-bottom: 16px">
-          <.empty_state compact icon="search" title={tx("Neue Ansicht anlegen", "Create a new view")} text={tx("Setze in der Review-Liste die gewünschten Filter und wähle unter „Ansicht & Export“ den Eintrag „Aktuelle Filter speichern“.", "Set the filters you want in the review list, then choose “Save current filters” under “View & export”.")}>
-            <:action><.link class="button" navigate="/reviews">{tx("Zur Review-Liste", "Go to review list")}</.link></:action>
+          <.empty_state
+            compact
+            icon="search"
+            title={tx("Neue Ansicht anlegen", "Create a new view")}
+            text={
+              tx(
+                "Setze in der Review-Liste die gewünschten Filter und wähle unter „Ansicht & Export“ den Eintrag „Aktuelle Filter speichern“.",
+                "Set the filters you want in the review list, then choose “Save current filters” under “View & export”."
+              )
+            }
+          >
+            <:action>
+              <.link class="button" navigate="/reviews">{tx("Zur Review-Liste", "Go to review list")}</.link>
+            </:action>
           </.empty_state>
         </div>
       <% end %>
@@ -60,9 +87,14 @@ defmodule RevadraWeb.ReviewsLive.SavedViews do
       <div class="stack">
         <div :for={view <- @views} class="card">
           <div class="header">
-            <div><h2>{view.name}</h2><small>{tx("Gespeicherter Review-Filter", "Saved review filter")}</small></div>
+            <div>
+              <h2>{view.name}</h2><small>{tx("Gespeicherter Review-Filter", "Saved review filter")}</small>
+            </div>
             <div class="inline">
-              <.link class="button" navigate={if view.query_string == "", do: "/reviews", else: "/reviews?" <> view.query_string}>{tx("Öffnen", "Open")}</.link>
+              <.link
+                class="button"
+                navigate={if view.query_string == "", do: "/reviews", else: "/reviews?" <> view.query_string}
+              >{tx("Öffnen", "Open")}</.link>
               <button
                 type="button"
                 class="button danger"
@@ -73,7 +105,9 @@ defmodule RevadraWeb.ReviewsLive.SavedViews do
             </div>
           </div>
         </div>
-        <p :if={@views == [] and @suggested_query != ""} class="muted">{tx("Noch keine gespeicherten Ansichten.", "No saved views yet.")}</p>
+        <p :if={@views == [] and @suggested_query != ""} class="muted">
+          {tx("Noch keine gespeicherten Ansichten.", "No saved views yet.")}
+        </p>
       </div>
     </Layouts.app>
     """

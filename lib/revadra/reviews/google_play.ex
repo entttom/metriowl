@@ -61,7 +61,8 @@ defmodule Revadra.Reviews.GooglePlay do
            "The Google service-account file is incomplete (client_email or private_key is missing)."
          )}
 
-      Map.has_key?(account, "token_uri") and not (is_binary(token_uri) and String.trim(token_uri) in @accepted_token_uris) ->
+      Map.has_key?(account, "token_uri") and
+          not (is_binary(token_uri) and String.trim(token_uri) in @accepted_token_uris) ->
         {:error,
          UserError.new(
            "token_uri muss #{@token_url} sein. Bitte die unveränderte JSON-Datei aus der Google Cloud Console verwenden.",
@@ -236,11 +237,17 @@ defmodule Revadra.Reviews.GooglePlay do
 
   @doc "Test call used when saving app settings."
   def test_connection(tenant_id, connection_id, package_name) do
-    request(tenant_id, connection_id, "/androidpublisher/v3/applications/#{URI.encode_www_form(package_name)}/reviews?maxResults=1")
+    request(
+      tenant_id,
+      connection_id,
+      "/androidpublisher/v3/applications/#{URI.encode_www_form(package_name)}/reviews?maxResults=1"
+    )
   end
 
   defp configured?(app),
-    do: app.google_play_enabled and app.google_play_connection_id not in [nil, ""] and app.google_package_name not in [nil, ""]
+    do:
+      app.google_play_enabled and app.google_play_connection_id not in [nil, ""] and
+        app.google_package_name not in [nil, ""]
 
   # --------------------------------------------------------------------------------------------- polling
 
@@ -326,7 +333,9 @@ defmodule Revadra.Reviews.GooglePlay do
 
       existing =
         Review
-        |> Ash.Query.filter((source == "google_play" and external_review_id == ^review_id) or apple_review_id == ^synthetic)
+        |> Ash.Query.filter(
+          (source == "google_play" and external_review_id == ^review_id) or apple_review_id == ^synthetic
+        )
         |> Ash.Query.limit(1)
         |> Ash.read_one!(Tenancy.system_opts(tenant_id))
 
@@ -372,7 +381,9 @@ defmodule Revadra.Reviews.GooglePlay do
         source_updated_at: modified,
         detected_language: nullable(user["reviewerLanguage"])
       }
-      |> Map.merge(if(version_name, do: %{app_version: version_name, platform: "ANDROID", version_mapped_at: now}, else: %{}))
+      |> Map.merge(
+        if(version_name, do: %{app_version: version_name, platform: "ANDROID", version_mapped_at: now}, else: %{})
+      )
 
     case Review |> Ash.Changeset.for_create(:create, attrs) |> Ash.create(Tenancy.system_opts(tenant_id)) do
       {:ok, review} ->
@@ -405,7 +416,7 @@ defmodule Revadra.Reviews.GooglePlay do
     dev_text = dev && nullable(dev["text"])
 
     cond do
-      changed == [] and dev_text && dev_text != existing.published_response_body ->
+      (changed == [] and dev_text) && dev_text != existing.published_response_body ->
         Records.update_review!(tenant_id, existing, %{
           published_response_body: dev_text,
           published_response_state: "PUBLISHED",
@@ -439,7 +450,7 @@ defmodule Revadra.Reviews.GooglePlay do
     end
   end
 
-  @doc "Replies to a Google Play review. Returns `{:ok, %{\"id\", \"attributes\" => %{\"state\" => \"PUBLISHED\"}}}`."
+  @doc ~s|Replies to a Google Play review. Returns `{:ok, %{"id", "attributes" => %{"state" => "PUBLISHED"}}}`.|
   def reply(tenant_id, %Review{source: "google_play"} = review, body) do
     app = Records.get_app(tenant_id, review.app_id)
 
@@ -447,7 +458,8 @@ defmodule Revadra.Reviews.GooglePlay do
       path =
         "/androidpublisher/v3/applications/#{URI.encode_www_form(app.google_package_name)}/reviews/#{URI.encode_www_form(review.external_review_id)}:reply"
 
-      with {:ok, _raw} <- request(tenant_id, app.google_play_connection_id, path, method: :post, json: %{replyText: body}) do
+      with {:ok, _raw} <-
+             request(tenant_id, app.google_play_connection_id, path, method: :post, json: %{replyText: body}) do
         {:ok,
          %{
            "id" => "google:#{review.external_review_id}",
@@ -464,7 +476,8 @@ defmodule Revadra.Reviews.GooglePlay do
   @doc "Upserts production-track release notes. Returns the number of notes (0 on errors)."
   def sync_release_notes(tenant_id, app) do
     if configured?(app) do
-      path = "/androidpublisher/v3/applications/#{URI.encode_www_form(app.google_package_name)}/tracks/production/releases"
+      path =
+        "/androidpublisher/v3/applications/#{URI.encode_www_form(app.google_package_name)}/tracks/production/releases"
 
       case request(tenant_id, app.google_play_connection_id, path) do
         {:ok, result} ->

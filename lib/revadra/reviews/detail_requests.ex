@@ -22,7 +22,10 @@ defmodule Revadra.Reviews.DetailRequests do
         %{
           field: "app_version",
           question:
-            pick.("Danke für dein Feedback. Welche App-Version verwendest du aktuell?", "Thanks for your feedback. Which app version are you currently using?")
+            pick.(
+              "Danke für dein Feedback. Welche App-Version verwendest du aktuell?",
+              "Thanks for your feedback. Which app version are you currently using?"
+            )
         }
 
       Regex.match?(~r/absturz|crash|stürzt|friert|freeze/u, text) ->
@@ -108,7 +111,13 @@ defmodule Revadra.Reviews.DetailRequests do
         {draft, request}
       end)
 
-    %{request_id: request.id, draft_id: draft.id, question: suggestion.question, missing_field: suggestion.field, version_number: version}
+    %{
+      request_id: request.id,
+      draft_id: draft.id,
+      question: suggestion.question,
+      missing_field: suggestion.field,
+      version_number: version
+    }
   end
 
   def for_review(tenant_id, review_id) do

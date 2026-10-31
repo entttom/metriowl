@@ -15,7 +15,7 @@ defmodule Revadra.Reviews.Actions do
   alias Revadra.Actor
   alias Revadra.Auth.Access
   alias Revadra.Intelligence.ReviewTriageState
-  alias Revadra.Reviews.{Collaboration, Records, ReviewLabelAssignment}
+  alias Revadra.Reviews.{Collaboration, Deps, Records, ReviewLabelAssignment}
   alias Revadra.Tenancy
 
   @priorities ~w(urgent high normal low)
@@ -107,7 +107,7 @@ defmodule Revadra.Reviews.Actions do
         )
 
         if target && target != actor.user_id do
-          Revadra.Reviews.Deps.notifications().notify_assignment(tenant_id, updated, target, actor)
+          Deps.notifications().notify_assignment(tenant_id, updated, target, actor)
         end
 
         {:ok, %{changed: true, edit_version: expected + 1, assigned_user_id: target, assigned_at: assigned_at}}

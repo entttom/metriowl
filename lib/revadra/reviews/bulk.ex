@@ -20,7 +20,7 @@ defmodule Revadra.Reviews.Bulk do
   def max_ids, do: @max_ids
   def snooze_hours, do: @snooze_hours
 
-  @doc "Form value (\"assign:<id>\", \"label_add:<id>\", \"snooze:72\", …) → action tuple or nil."
+  @doc ~s|Form value ("assign:<id>", "label_add:<id>", "snooze:72", …) → action tuple or nil.|
   def parse_action(value) do
     {kind, arg} =
       case String.split(to_string(value || ""), ":", parts: 2) do
@@ -29,14 +29,29 @@ defmodule Revadra.Reviews.Bulk do
       end
 
     cond do
-      kind == "claim" and arg == "" -> {:claim}
-      kind == "unassign" and arg == "" -> {:unassign}
-      kind == "assign" and arg != "" -> {:assign, arg}
-      kind == "status" and arg in ["ignored", "no_reply"] -> {:status, arg}
-      kind == "snooze" and parse_hours(arg) in @snooze_hours -> {:snooze, parse_hours(arg)}
-      kind in ["label_add", "label_remove"] and arg != "" -> {:label, arg, if(kind == "label_add", do: :add, else: :remove)}
-      kind == "priority" and arg in Actions.priority_values() -> {:priority, arg}
-      true -> nil
+      kind == "claim" and arg == "" ->
+        {:claim}
+
+      kind == "unassign" and arg == "" ->
+        {:unassign}
+
+      kind == "assign" and arg != "" ->
+        {:assign, arg}
+
+      kind == "status" and arg in ["ignored", "no_reply"] ->
+        {:status, arg}
+
+      kind == "snooze" and parse_hours(arg) in @snooze_hours ->
+        {:snooze, parse_hours(arg)}
+
+      kind in ["label_add", "label_remove"] and arg != "" ->
+        {:label, arg, if(kind == "label_add", do: :add, else: :remove)}
+
+      kind == "priority" and arg in Actions.priority_values() ->
+        {:priority, arg}
+
+      true ->
+        nil
     end
   end
 

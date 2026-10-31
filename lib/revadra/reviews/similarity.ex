@@ -90,11 +90,13 @@ defmodule Revadra.Reviews.Similarity do
 
   @doc "Pseudonymous reviewer key: hash of app, source and normalized nickname (nil without a nickname)."
   def reviewer_key(review) do
-    nick = review.reviewer_nickname |> to_string() |> String.downcase() |> String.trim() |> String.replace(~r/\s+/u, " ")
+    nick =
+      review.reviewer_nickname |> to_string() |> String.downcase() |> String.trim() |> String.replace(~r/\s+/u, " ")
 
     if nick == "",
       do: nil,
-      else: :crypto.hash(:sha256, "#{review.app_id}|#{review.source || "app_store"}|#{nick}") |> Base.encode16(case: :lower)
+      else:
+        :crypto.hash(:sha256, "#{review.app_id}|#{review.source || "app_store"}|#{nick}") |> Base.encode16(case: :lower)
   end
 
   @doc "`%{reviewer_key, reviews, revisions}` for the review's reviewer within the same app."
@@ -126,7 +128,11 @@ defmodule Revadra.Reviews.Similarity do
       |> Ash.Query.sort(detected_at: :asc)
       |> Ash.read!(sys)
 
-    %{reviewer_key: key, reviews: Enum.map(reviews, &Map.put(&1, :resolution_score, resolution_score(&1, revisions))), revisions: revisions}
+    %{
+      reviewer_key: key,
+      reviews: Enum.map(reviews, &Map.put(&1, :resolution_score, resolution_score(&1, revisions))),
+      revisions: revisions
+    }
   end
 
   defp resolution_score(review, revisions) do

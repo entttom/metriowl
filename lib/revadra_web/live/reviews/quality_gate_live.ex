@@ -68,7 +68,10 @@ defmodule RevadraWeb.ReviewsLive.QualityGate do
 
     case result do
       {:quality_gate, _} ->
-        {:noreply, push_patch(socket, to: "/reviews/#{review.id}/quality-gate?draftId=#{URI.encode_www_form(socket.assigns.draft.id)}")}
+        {:noreply,
+         push_patch(socket,
+           to: "/reviews/#{review.id}/quality-gate?draftId=#{URI.encode_www_form(socket.assigns.draft.id)}"
+         )}
 
       {:ok, _} = ok ->
         {:noreply, socket |> feedback(ok) |> push_navigate(to: "/reviews/#{review.id}")}
@@ -105,20 +108,41 @@ defmodule RevadraWeb.ReviewsLive.QualityGate do
       />
 
       <div class="grid cols2">
-        <div class="card"><h2>Review</h2><strong :if={@review.title}>{@review.title}</strong><p class="reviewBody">{@review.body || tx("Kein Bewertungstext", "No review text")}</p></div>
-        <div class="card"><h2>{tx("Geprüfte Antwort", "Checked response")}</h2><p class="reviewBody">{@draft.body}</p></div>
+        <div class="card">
+          <h2>Review</h2><strong :if={@review.title}>{@review.title}</strong><p class="reviewBody">
+            {@review.body || tx("Kein Bewertungstext", "No review text")}
+          </p>
+        </div>
+        <div class="card">
+          <h2>{tx("Geprüfte Antwort", "Checked response")}</h2><p class="reviewBody">{@draft.body}</p>
+        </div>
       </div>
 
       <div :if={@quality} class="card" style="margin-top: 16px">
         <div class="header">
-          <div><h2>{tx("Stilprüfung", "Style review")}</h2><p class="muted">{tx("Die Werte helfen bei der Prüfung von Tonalität und Wiederholungen.", "These scores help review tone and repetition.")}</p></div>
+          <div>
+            <h2>{tx("Stilprüfung", "Style review")}</h2><p class="muted">
+              {tx(
+                "Die Werte helfen bei der Prüfung von Tonalität und Wiederholungen.",
+                "These scores help review tone and repetition."
+              )}
+            </p>
+          </div>
           <div class="inline">
-            <span class={if @quality.brand_voice_score < 60, do: "badge warn", else: "badge good"}>{tx("Markenstil", "Brand voice")} {@quality.brand_voice_score}/100</span>
-            <span class={if @quality.diversity_score < 30, do: "badge warn", else: "badge good"}>{tx("Abwechslung", "Variety")} {@quality.diversity_score}/100</span>
+            <span class={if @quality.brand_voice_score < 60, do: "badge warn", else: "badge good"}>{tx(
+              "Markenstil",
+              "Brand voice"
+            )} {@quality.brand_voice_score}/100</span>
+            <span class={if @quality.diversity_score < 30, do: "badge warn", else: "badge good"}>{tx(
+              "Abwechslung",
+              "Variety"
+            )} {@quality.diversity_score}/100</span>
           </div>
         </div>
         <%= if @warnings != [] do %>
-          <ul><li :for={warning <- @warnings}>{warning}</li></ul>
+          <ul>
+            <li :for={warning <- @warnings}>{warning}</li>
+          </ul>
         <% else %>
           <p class="muted">{tx("Keine zusätzlichen Stilhinweise.", "No additional style warnings.")}</p>
         <% end %>
@@ -126,17 +150,27 @@ defmodule RevadraWeb.ReviewsLive.QualityGate do
 
       <div class="card" style="margin-top: 16px">
         <div class="header">
-          <div><h2>{tx("Prüfergebnis", "Review result")}</h2><p class="muted">{if @gate, do: Format.date_time(@gate.checked_at, @locale), else: tx("Noch nicht geprüft", "Not checked yet")}</p></div>
+          <div>
+            <h2>{tx("Prüfergebnis", "Review result")}</h2><p class="muted">
+              {if @gate, do: Format.date_time(@gate.checked_at, @locale), else: tx("Noch nicht geprüft", "Not checked yet")}
+            </p>
+          </div>
           <span class={"badge #{gate_tone(@status)}"}>{UILabels.quality_status_label(@status, @locale)}</span>
         </div>
         <%= if @gate && @gate.issues != [] do %>
           <div class="stack">
-            <div :for={issue <- @gate.issues} class="notice"><strong>{UILabels.severity_label(issue.severity, @locale)}</strong><p>{issue.message}</p></div>
+            <div :for={issue <- @gate.issues} class="notice">
+              <strong>{UILabels.severity_label(issue.severity, @locale)}</strong><p>{issue.message}</p>
+            </div>
           </div>
         <% else %>
           <p class="muted">{tx("Keine Probleme erkannt.", "No issues detected.")}</p>
         <% end %>
-        <div :if={@gate && @gate.overridden_at} class="notice good" style="margin-top: 12px"><strong>{tx("Ausnahme durch Admin freigegeben", "Admin exception approved")}</strong><p>{@gate.override_reason}</p></div>
+        <div :if={@gate && @gate.overridden_at} class="notice good" style="margin-top: 12px">
+          <strong>{tx("Ausnahme durch Admin freigegeben", "Admin exception approved")}</strong><p>
+            {@gate.override_reason}
+          </p>
+        </div>
         <details :if={@admin && @gate && @gate.model} class="helpDisclosure" style="margin-top: 12px">
           <summary>{tx("Technische Prüfinformationen", "Technical review details")}</summary>
           <div class="helpDisclosureBody">
@@ -148,11 +182,16 @@ defmodule RevadraWeb.ReviewsLive.QualityGate do
 
       <div :if={@status == "warning" and @can_publish} class="card" style="margin-top: 16px">
         <h2>{tx("Hinweise prüfen", "Review warnings")}</h2>
-        <p class="muted">{tx("Prüfe die Hinweise bewusst, bevor du die Antwort sendest.", "Review the warnings before sending the response.")}</p>
+        <p class="muted">
+          {tx(
+            "Prüfe die Hinweise bewusst, bevor du die Antwort sendest.",
+            "Review the warnings before sending the response."
+          )}
+        </p>
         <form class="inline" phx-submit="publish">
           <input type="hidden" name="editVersion" value={@review.edit_version} />
           <input type="hidden" name="qualityAcknowledged" value="1" />
-          <button class="button">{tx("Geprüft und an %{store} senden", "Reviewed and send to %{store}", store: @store)}</button>
+          <button class="button">{send_reviewed(@store)}</button>
         </form>
       </div>
 
@@ -160,27 +199,57 @@ defmodule RevadraWeb.ReviewsLive.QualityGate do
         <% @status == "block" and @admin -> %>
           <div class="card" style="margin-top: 16px">
             <h2>{tx("Ausnahmefreigabe", "Exception approval")}</h2>
-            <p class="muted">{tx("Nur verwenden, wenn die beanstandete Aussage nach menschlicher Prüfung korrekt und zulässig ist. Die Begründung wird protokolliert.", "Use only when the flagged statement has been manually verified as correct and acceptable. The reason is recorded.")}</p>
+            <p class="muted">
+              {tx(
+                "Nur verwenden, wenn die beanstandete Aussage nach menschlicher Prüfung korrekt und zulässig ist. Die Begründung wird protokolliert.",
+                "Use only when the flagged statement has been manually verified as correct and acceptable. The reason is recorded."
+              )}
+            </p>
             <form class="stack" phx-submit="publish" id="override-form">
               <input type="hidden" name="editVersion" value={@review.edit_version} />
               <input type="hidden" name="qualityOverride" value="1" />
-              <label>{tx("Begründung", "Reason")}<textarea name="overrideReason" required minlength="8" placeholder={tx("Warum kann diese Antwort trotzdem veröffentlicht werden?", "Why can this response still be published?")}></textarea></label>
-              <button class="button">{tx("Ausnahme freigeben und an %{store} senden", "Approve exception and send to %{store}", store: @store)}</button>
+              <label>{tx("Begründung", "Reason")}<textarea
+                name="overrideReason"
+                required
+                minlength="8"
+                placeholder={
+                  tx(
+                    "Warum kann diese Antwort trotzdem veröffentlicht werden?",
+                    "Why can this response still be published?"
+                  )
+                }
+              ></textarea></label>
+              <button class="button">{send_exception(@store)}</button>
             </form>
           </div>
         <% @status == "block" -> %>
           <div class="notice" style="margin-top: 16px">
             <strong>{tx("Veröffentlichung blockiert", "Publishing blocked")}</strong>
-            <p>{tx("Überarbeite den Entwurf. Falls die Antwort nach menschlicher Prüfung dennoch korrekt ist, kann ein Admin eine begründete Ausnahme freigeben.", "Revise the draft. If it is still correct after human review, an admin can approve a documented exception.")}</p>
+            <p>
+              {tx(
+                "Überarbeite den Entwurf. Falls die Antwort nach menschlicher Prüfung dennoch korrekt ist, kann ein Admin eine begründete Ausnahme freigeben.",
+                "Revise the draft. If it is still correct after human review, an admin can approve a documented exception."
+              )}
+            </p>
           </div>
         <% true -> %>
       <% end %>
 
       <div :if={!@can_publish and @status == "warning"} class="notice" style="margin-top: 16px">
         <strong>{tx("Nur zur Ansicht", "View only")}</strong>
-        <p>{tx("Du kannst die Hinweise sehen, aber mit deiner Rolle keine Antworten veröffentlichen.", "You can view the warnings, but your role cannot publish responses.")}</p>
+        <p>
+          {tx(
+            "Du kannst die Hinweise sehen, aber mit deiner Rolle keine Antworten veröffentlichen.",
+            "You can view the warnings, but your role cannot publish responses."
+          )}
+        </p>
       </div>
     </Layouts.app>
     """
   end
+
+  defp send_reviewed(store), do: tx("Geprüft und an %{store} senden", "Reviewed and send to %{store}", store: store)
+
+  defp send_exception(store),
+    do: tx("Ausnahme freigeben und an %{store} senden", "Approve exception and send to %{store}", store: store)
 end

@@ -107,15 +107,22 @@ defmodule Revadra.Reviews.Dashboard do
   """
   def backup_reminder(tenant_id, now \\ DateTime.utc_now()) do
     sys = Tenancy.system_opts(tenant_id)
-    external = safe(fn -> Ash.get!(Revadra.Settings.ExternalBackupSetting, 1, Keyword.put(sys, :error?, false)) end, nil)
+
+    external =
+      safe(fn -> Ash.get!(Revadra.Settings.ExternalBackupSetting, 1, Keyword.put(sys, :error?, false)) end, nil)
 
     if external && external.enabled do
       last = Map.get(external, :last_backup_at)
 
       cond do
-        Map.get(external, :last_error) not in [nil, ""] -> %{kind: :external_error, last_backup_at: last}
-        is_nil(last) or DateTime.diff(now, last, :millisecond) > 3 * @day_ms -> %{kind: :external_stale, last_backup_at: last}
-        true -> nil
+        Map.get(external, :last_error) not in [nil, ""] ->
+          %{kind: :external_error, last_backup_at: last}
+
+        is_nil(last) or DateTime.diff(now, last, :millisecond) > 3 * @day_ms ->
+          %{kind: :external_stale, last_backup_at: last}
+
+        true ->
+          nil
       end
     else
       manual =

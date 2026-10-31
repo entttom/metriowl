@@ -65,7 +65,11 @@ defmodule Revadra.Reviews.Display do
 
       cond do
         diff <= 0 ->
-          %{tone: "bad", overdue: true, label: if(locale == "en", do: "Overdue #{span}", else: "Überfällig seit #{span}")}
+          %{
+            tone: "bad",
+            overdue: true,
+            label: if(locale == "en", do: "Overdue #{span}", else: "Überfällig seit #{span}")
+          }
 
         diff <= soon_ms ->
           %{tone: "warn", overdue: false, label: if(locale == "en", do: "Due in #{span}", else: "Fällig in #{span}")}
@@ -121,7 +125,9 @@ defmodule Revadra.Reviews.Display do
       {:ok, dt, _offset} ->
         {us, _precision} = dt.microsecond
         %{dt | microsecond: {div(us, 1000) * 1000, 3}} |> DateTime.shift_zone!("Etc/UTC") |> DateTime.to_iso8601()
-      _ -> nil
+
+      _ ->
+        nil
     end
   end
 

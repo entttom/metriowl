@@ -66,94 +66,143 @@ defmodule Revadra.Reviews.AppSettings do
     sla_low = params |> str("slaLowHours") |> then(&if(&1 == "", do: 4, else: int(&1)))
     sla_normal = params |> str("slaNormalHours") |> then(&if(&1 == "", do: 24, else: int(&1)))
 
-    cond do
-      app_id == "" ->
-        {:error, {"Es wurde keine App ausgewählt.", "No app was selected."}, nil}
+    form = %{
+      app_id: app_id,
+      app: app,
+      telegram_target_id: telegram_target_id,
+      model_override: model_override,
+      support_email: support_email,
+      support_url: support_url,
+      response_max: response_max,
+      github_repo: github_repo,
+      sla_low: sla_low,
+      sla_normal: sla_normal
+    }
 
-      !app ->
-        {:error, {"Die ausgewählte App wurde nicht gefunden.", "The selected app was not found."},
-         {"Bitte die Apps erneut mit App Store Connect synchronisieren.", "Please sync the apps with App Store Connect again."}}
+    case app_error(tenant_id, form) do
+      nil ->
+        save_app(actor, app, params, form)
 
-      telegram_target_id && not target_exists?(tenant_id, telegram_target_id) ->
-        {:error, {"Das ausgewählte Telegram-Ziel existiert nicht mehr.", "The selected Telegram target no longer exists."},
-         {"Bitte ein anderes Ziel auswählen oder unter Telegram ein neues Ziel anlegen.",
-          "Please choose another target or create a new one under Telegram."}}
-
-      model_override && String.length(model_override) > 120 ->
-        {:error, {"Der OpenAI-Modellname ist zu lang bzw. ungültig.", "The OpenAI model name is too long or invalid."}, nil}
-
-      not valid_email?(support_email) ->
-        {:error, {"Die Support-E-Mail-Adresse ist ungültig.", "The support email address is invalid."}, nil}
-
-      not valid_url?(support_url) ->
-        {:error, {"Die Support-URL ist ungültig.", "The support URL is invalid."},
-         {"Bitte inklusive http:// oder https:// angeben.", "Please include http:// or https://."}}
-
-      response_max == :invalid or (is_integer(response_max) and (response_max < 100 or response_max > 4000)) ->
-        {:error, {"Die maximale Antwortlänge ist ungültig.", "The maximum response length is invalid."},
-         {"Erlaubt sind 100 bis 4000 Zeichen oder leer für kein zusätzliches Limit.",
-          "Allowed are 100 to 4000 characters, or leave empty for no additional limit."}}
-
-      not valid_repo?(github_repo) ->
-        {:error, {"Das GitHub-Repository ist ungültig.", "The GitHub repository is invalid."},
-         {"Bitte im Format owner/repository eingeben, z. B. entttom/revadra.",
-          "Please enter it in the format owner/repository, e.g. entttom/revadra."}}
-
-      sla_low == :invalid or sla_low < 1 or sla_low > 720 ->
-        {:error, {"Das SLA für 1–2 Sterne ist ungültig.", "The SLA for 1–2 stars is invalid."},
-         {"Erlaubt sind 1 bis 720 Stunden.", "Allowed are 1 to 720 hours."}}
-
-      sla_normal == :invalid or sla_normal < 1 or sla_normal > 720 ->
-        {:error, {"Das SLA für 3–5 Sterne ist ungültig.", "The SLA for 3–5 stars is invalid."},
-         {"Erlaubt sind 1 bis 720 Stunden.", "Allowed are 1 to 720 hours."}}
-
-      true ->
-        token = str(params, "githubToken")
-
-        token_encrypted =
-          cond do
-            yes?(params, "clearGithubToken") -> nil
-            token != "" -> Revadra.Crypto.encrypt_secret(tenant_id, token)
-            true -> app.github_token_encrypted
-          end
-
-        values = %{
-          telegram_target_id: telegram_target_id,
-          model_override: model_override,
-          ai_prompt: blank(str(params, "aiPrompt")),
-          support_email: blank(support_email),
-          support_url: blank(support_url),
-          tone: blank(str(params, "tone")),
-          addressing: blank(str(params, "addressing")),
-          known_issues: blank(str(params, "knownIssues")),
-          allowed_claims: blank(str(params, "allowedClaims")),
-          forbidden_claims: blank(str(params, "forbiddenClaims")),
-          response_max_chars: response_max,
-          requires_admin_approval: yes?(params, "requiresAdminApproval"),
-          auto_classify_reviews: yes?(params, "autoClassifyReviews"),
-          github_repo: blank(github_repo),
-          github_token_encrypted: token_encrypted,
-          enabled: yes?(params, "enabled"),
-          sla_enabled: yes?(params, "slaEnabled"),
-          sla_low_hours: sla_low,
-          sla_normal_hours: sla_normal
-        }
-
-        app |> Ash.Changeset.for_update(:update, values) |> Ash.update!(Tenancy.opts(actor))
-
-        detail =
-          values
-          |> Map.merge(%{
-            github_token_encrypted: if(token_encrypted, do: "stored"),
-            ai_prompt: values.ai_prompt != nil,
-            known_issues: values.known_issues != nil,
-            allowed_claims: values.allowed_claims != nil,
-            forbidden_claims: values.forbidden_claims != nil
-          })
-
-        audit(actor, "app.settings_updated", "app", app.id, detail)
-        {:ok, {"Einstellungen für „#{app.name}“ wurden gespeichert.", "Settings for \"#{app.name}\" were saved."}}
+      error ->
+        error
     end
+  end
+
+  defp app_error(tenant_id, form) do
+    [
+      fn -> form.app_id == "" && {:error, {"Es wurde keine App ausgewählt.", "No app was selected."}, nil} end,
+      fn ->
+        !form.app &&
+          {:error, {"Die ausgewählte App wurde nicht gefunden.", "The selected app was not found."},
+           {"Bitte die Apps erneut mit App Store Connect synchronisieren.",
+            "Please sync the apps with App Store Connect again."}}
+      end,
+      fn ->
+        form.telegram_target_id && not target_exists?(tenant_id, form.telegram_target_id) &&
+          {:error,
+           {"Das ausgewählte Telegram-Ziel existiert nicht mehr.", "The selected Telegram target no longer exists."},
+           {"Bitte ein anderes Ziel auswählen oder unter Telegram ein neues Ziel anlegen.",
+            "Please choose another target or create a new one under Telegram."}}
+      end,
+      fn ->
+        form.model_override && String.length(form.model_override) > 120 &&
+          {:error,
+           {"Der OpenAI-Modellname ist zu lang bzw. ungültig.", "The OpenAI model name is too long or invalid."}, nil}
+      end,
+      fn ->
+        not valid_email?(form.support_email) &&
+          {:error, {"Die Support-E-Mail-Adresse ist ungültig.", "The support email address is invalid."}, nil}
+      end,
+      fn ->
+        not valid_url?(form.support_url) &&
+          {:error, {"Die Support-URL ist ungültig.", "The support URL is invalid."},
+           {"Bitte inklusive http:// oder https:// angeben.", "Please include http:// or https://."}}
+      end,
+      fn ->
+        invalid_range?(form.response_max, 100, 4000, true) &&
+          {:error, {"Die maximale Antwortlänge ist ungültig.", "The maximum response length is invalid."},
+           {"Erlaubt sind 100 bis 4000 Zeichen oder leer für kein zusätzliches Limit.",
+            "Allowed are 100 to 4000 characters, or leave empty for no additional limit."}}
+      end,
+      fn ->
+        not valid_repo?(form.github_repo) &&
+          {:error, {"Das GitHub-Repository ist ungültig.", "The GitHub repository is invalid."},
+           {"Bitte im Format owner/repository eingeben, z. B. entttom/revadra.",
+            "Please enter it in the format owner/repository, e.g. entttom/revadra."}}
+      end,
+      fn ->
+        invalid_range?(form.sla_low, 1, 720, false) &&
+          {:error, {"Das SLA für 1–2 Sterne ist ungültig.", "The SLA for 1–2 stars is invalid."},
+           {"Erlaubt sind 1 bis 720 Stunden.", "Allowed are 1 to 720 hours."}}
+      end,
+      fn ->
+        invalid_range?(form.sla_normal, 1, 720, false) &&
+          {:error, {"Das SLA für 3–5 Sterne ist ungültig.", "The SLA for 3–5 stars is invalid."},
+           {"Erlaubt sind 1 bis 720 Stunden.", "Allowed are 1 to 720 hours."}}
+      end
+    ]
+    |> Enum.find_value(fn check -> check.() || nil end)
+  end
+
+  defp invalid_range?(nil, _min, _max, true), do: false
+  defp invalid_range?(value, min, max, _nil_ok), do: not (is_integer(value) and value >= min and value <= max)
+
+  defp save_app(actor, app, params, form) do
+    tenant_id = actor.tenant_id
+    telegram_target_id = form.telegram_target_id
+    model_override = form.model_override
+    support_email = form.support_email
+    support_url = form.support_url
+    response_max = form.response_max
+    github_repo = form.github_repo
+    sla_low = form.sla_low
+    sla_normal = form.sla_normal
+
+    token = str(params, "githubToken")
+
+    token_encrypted =
+      cond do
+        yes?(params, "clearGithubToken") -> nil
+        token != "" -> Revadra.Crypto.encrypt_secret(tenant_id, token)
+        true -> app.github_token_encrypted
+      end
+
+    values = %{
+      telegram_target_id: telegram_target_id,
+      model_override: model_override,
+      ai_prompt: blank(str(params, "aiPrompt")),
+      support_email: blank(support_email),
+      support_url: blank(support_url),
+      tone: blank(str(params, "tone")),
+      addressing: blank(str(params, "addressing")),
+      known_issues: blank(str(params, "knownIssues")),
+      allowed_claims: blank(str(params, "allowedClaims")),
+      forbidden_claims: blank(str(params, "forbiddenClaims")),
+      response_max_chars: response_max,
+      requires_admin_approval: yes?(params, "requiresAdminApproval"),
+      auto_classify_reviews: yes?(params, "autoClassifyReviews"),
+      github_repo: blank(github_repo),
+      github_token_encrypted: token_encrypted,
+      enabled: yes?(params, "enabled"),
+      sla_enabled: yes?(params, "slaEnabled"),
+      sla_low_hours: sla_low,
+      sla_normal_hours: sla_normal
+    }
+
+    app |> Ash.Changeset.for_update(:update, values) |> Ash.update!(Tenancy.opts(actor))
+
+    detail =
+      values
+      |> Map.merge(%{
+        github_token_encrypted: if(token_encrypted, do: "stored"),
+        ai_prompt: values.ai_prompt != nil,
+        known_issues: values.known_issues != nil,
+        allowed_claims: values.allowed_claims != nil,
+        forbidden_claims: values.forbidden_claims != nil
+      })
+
+    audit(actor, "app.settings_updated", "app", app.id, detail)
+    {:ok, {"Einstellungen für „#{app.name}“ wurden gespeichert.", "Settings for \"#{app.name}\" were saved."}}
   end
 
   defp target_exists?(tenant_id, id) do
@@ -186,10 +235,23 @@ defmodule Revadra.Reviews.AppSettings do
     existing = id != "" && GooglePlay.get_connection(tenant_id, id)
     enabled = yes?(params, "enabled")
 
-    with :ok <- fail_if(id != "" and !existing, {"Die Google-Play-Verbindung wurde nicht gefunden.", "The Google Play connection was not found."}),
-         :ok <- fail_if(name == "", {"Bitte einen Namen für die Google-Play-Verbindung eingeben.", "Please enter a name for the Google Play connection."}),
+    with :ok <-
+           fail_if(
+             id != "" and !existing,
+             {"Die Google-Play-Verbindung wurde nicht gefunden.", "The Google Play connection was not found."}
+           ),
+         :ok <-
+           fail_if(
+             name == "",
+             {"Bitte einen Namen für die Google-Play-Verbindung eingeben.",
+              "Please enter a name for the Google Play connection."}
+           ),
          {:ok, encrypted} <- encrypt_account(tenant_id, raw),
-         :ok <- fail_if(!existing and is_nil(encrypted), {"Das Service-Account-JSON fehlt.", "The service account JSON is missing."}) do
+         :ok <-
+           fail_if(
+             !existing and is_nil(encrypted),
+             {"Das Service-Account-JSON fehlt.", "The service account JSON is missing."}
+           ) do
       if existing do
         attrs =
           %{name: name, enabled: enabled}
@@ -227,16 +289,14 @@ defmodule Revadra.Reviews.AppSettings do
 
   defp encrypt_account(_tenant_id, ""), do: {:ok, nil}
 
-  defp encrypt_account(tenant_id, raw) do
-    cond do
-      byte_size(raw) > 64 * 1024 ->
-        {:error, {"Das Service-Account-JSON ist unerwartet groß.", "The service account JSON is unexpectedly large."}, nil}
+  defp encrypt_account(_tenant_id, raw) when byte_size(raw) > 64 * 1024 do
+    {:error, {"Das Service-Account-JSON ist unerwartet groß.", "The service account JSON is unexpectedly large."}, nil}
+  end
 
-      true ->
-        case GooglePlay.validate_service_account(raw) do
-          {:ok, _} -> {:ok, Revadra.Crypto.encrypt_secret(tenant_id, raw)}
-          {:error, %UserError{de: de, en: en}} -> {:error, {de, en}, nil}
-        end
+  defp encrypt_account(tenant_id, raw) do
+    case GooglePlay.validate_service_account(raw) do
+      {:ok, _} -> {:ok, Revadra.Crypto.encrypt_secret(tenant_id, raw)}
+      {:error, %UserError{de: de, en: en}} -> {:error, {de, en}, nil}
     end
   end
 
@@ -259,8 +319,12 @@ defmodule Revadra.Reviews.AppSettings do
           "First assign those apps to another connection or “None” under “Map apps” – or disable the connection instead."}}
       else
         Ash.destroy!(connection, Tenancy.opts(actor))
+
         audit(actor, "google_play.connection_deleted", "google_play_connection", connection.id, %{name: connection.name})
-        {:ok, {"Google-Play-Verbindung „#{connection.name}“ gelöscht.", "Google Play connection “#{connection.name}” deleted."}}
+
+        {:ok,
+         {"Google-Play-Verbindung „#{connection.name}“ gelöscht.",
+          "Google Play connection “#{connection.name}” deleted."}}
       end
     end
   end
@@ -279,13 +343,15 @@ defmodule Revadra.Reviews.AppSettings do
              is_nil(app.connection_id) and (is_nil(connection_id) or is_nil(package)),
              {"Android-Apps ohne App Store brauchen eine Google-Play-Verbindung und einen Package-Namen.",
               "Android apps without an App Store listing need a Google Play connection and a package name."},
-             {"Zum Pausieren „Google-Play-Reviews abfragen“ deaktivieren.", "To pause, turn off “Poll Google Play reviews”."}
+             {"Zum Pausieren „Google-Play-Reviews abfragen“ deaktivieren.",
+              "To pause, turn off “Poll Google Play reviews”."}
            ),
          :ok <- available(tenant_id, package, app.id),
          :ok <-
            fail_if(
              connection_id != nil and is_nil(GooglePlay.get_connection(tenant_id, connection_id)),
-             {"Die ausgewählte Google-Play-Verbindung existiert nicht mehr.", "The selected Google Play connection no longer exists."}
+             {"Die ausgewählte Google-Play-Verbindung existiert nicht mehr.",
+              "The selected Google Play connection no longer exists."}
            ),
          :ok <-
            fail_if(
@@ -307,7 +373,12 @@ defmodule Revadra.Reviews.AppSettings do
       })
       |> Ash.update!(Tenancy.opts(actor))
 
-      audit(actor, "app.google_play_updated", "app", app.id, %{connectionId: connection_id, packageName: package, enabled: enabled})
+      audit(actor, "app.google_play_updated", "app", app.id, %{
+        connectionId: connection_id,
+        packageName: package,
+        enabled: enabled
+      })
+
       {:ok, {"Google-Play-Zuordnung gespeichert.", "Google Play assignment saved."}}
     end
   end

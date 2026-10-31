@@ -83,12 +83,6 @@ defmodule Revadra.Reviews.Review do
     defaults [:read, :destroy, create: :*, update: :*]
   end
 
-  calculations do
-    calculate :effective_date,
-              :utc_datetime_usec,
-              expr(fragment("COALESCE(?, ?)", apple_created_at, created_at))
-  end
-
   policies do
     bypass Revadra.Policies.Checks.SystemActor do
       authorize_if always()
@@ -241,6 +235,12 @@ defmodule Revadra.Reviews.Review do
       define_attribute?: false,
       attribute_type: :string,
       public?: true
+  end
+
+  calculations do
+    calculate :effective_date,
+              :utc_datetime_usec,
+              expr(fragment("COALESCE(?, ?)", apple_created_at, created_at))
   end
 
   identities do

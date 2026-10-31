@@ -11,7 +11,7 @@ defmodule Revadra.Reviews.Workspace do
   alias Revadra.Actor
   alias Revadra.AI.AIDraftExplanation
   alias Revadra.Auth.Access
-  alias Revadra.Reviews.{Collaboration, Feedback, Records, ReviewDelivery, ReviewDraft, ReviewNote, Templates}
+  alias Revadra.Reviews.{Collaboration, Deps, Feedback, Records, ReviewDelivery, ReviewDraft, ReviewNote, Templates}
   alias Revadra.Tenancy
 
   @default_max_chars 5970
@@ -52,7 +52,8 @@ defmodule Revadra.Reviews.Workspace do
       do: :ok,
       else:
         Feedback.error(
-          {"Dieser Review wurde inzwischen von jemand anderem geändert.", "This review has since been changed by someone else."},
+          {"Dieser Review wurde inzwischen von jemand anderem geändert.",
+           "This review has since been changed by someone else."},
           detail: detail,
           status: 409
         )
@@ -65,14 +66,19 @@ defmodule Revadra.Reviews.Workspace do
     tenant_id = actor.tenant_id
     body = String.trim(to_string(body || ""))
 
-    with :ok <- can_edit(actor, {"Du hast keine Berechtigung, Reviews zu bearbeiten.", "You are not allowed to edit reviews."}),
+    with :ok <-
+           can_edit(
+             actor,
+             {"Du hast keine Berechtigung, Reviews zu bearbeiten.", "You are not allowed to edit reviews."}
+           ),
          {:ok, review, app} <- load(actor, review_id),
          :ok <- can_work(tenant_id, actor, review, claim_detail()),
          :ok <-
            version_matches(
              review,
              expected,
-             {"Bitte die Seite neu laden, bevor du den Entwurf speicherst.", "Please reload the page before saving the draft."}
+             {"Bitte die Seite neu laden, bevor du den Entwurf speicherst.",
+              "Please reload the page before saving the draft."}
            ),
          :ok <- body_present(body),
          :ok <- body_length(body, max_chars(app)) do
@@ -91,15 +97,22 @@ defmodule Revadra.Reviews.Workspace do
               created_by_user_id: actor.user_id
             })
 
-          audit(tenant_id, actor, "review.web_manual_draft_created", review.id, %{draftId: draft.id, versionNumber: version})
+          audit(tenant_id, actor, "review.web_manual_draft_created", review.id, %{
+            draftId: draft.id,
+            versionNumber: version
+          })
 
-          Feedback.ok({"Manueller Entwurf Version #{version} wurde gespeichert.", "Manual draft version #{version} was saved."},
+          Feedback.ok(
+            {"Manueller Entwurf Version #{version} wurde gespeichert.", "Manual draft version #{version} was saved."},
             data: %{draft_id: draft.id, version_number: version, edit_version: expected + 1}
           )
 
         :conflict ->
-          Feedback.error({"Der Review wurde gerade von jemand anderem geändert.", "The review was just changed by someone else."},
-            detail: {"Dein Text wurde nicht gespeichert. Bitte neu laden und erneut versuchen.", "Your text was not saved. Please reload and try again."},
+          Feedback.error(
+            {"Der Review wurde gerade von jemand anderem geändert.", "The review was just changed by someone else."},
+            detail:
+              {"Dein Text wurde nicht gespeichert. Bitte neu laden und erneut versuchen.",
+               "Your text was not saved. Please reload and try again."},
             status: 409
           )
       end
@@ -132,7 +145,11 @@ defmodule Revadra.Reviews.Workspace do
     tenant_id = actor.tenant_id
     instruction = String.trim(to_string(instruction || ""))
 
-    with :ok <- can_edit(actor, {"Du hast keine Berechtigung, Reviews zu bearbeiten.", "You do not have permission to edit reviews."}),
+    with :ok <-
+           can_edit(
+             actor,
+             {"Du hast keine Berechtigung, Reviews zu bearbeiten.", "You do not have permission to edit reviews."}
+           ),
          {:ok, review, _app} <- load(actor, review_id),
          :ok <-
            can_work(
@@ -146,7 +163,8 @@ defmodule Revadra.Reviews.Workspace do
            version_matches(
              review,
              expected,
-             {"Die Ansicht wird aktualisiert. Bitte danach erneut versuchen.", "The view will be refreshed. Please try again afterwards."}
+             {"Die Ansicht wird aktualisiert. Bitte danach erneut versuchen.",
+              "The view will be refreshed. Please try again afterwards."}
            ),
          combined = combined_instruction(tenant_id, review.id, instruction, include_notes?),
          {:ok, body} <- generate(tenant_id, review, combined, actor) do
@@ -169,7 +187,8 @@ defmodule Revadra.Reviews.Workspace do
     if notes == [] do
       instruction
     else
-      context = Enum.map_join(notes, "\n", fn note -> "- #{(note.user && note.user.display_name) || "Team"}: #{note.body}" end)
+      context =
+        Enum.map_join(notes, "\n", fn note -> "- #{(note.user && note.user.display_name) || "Team"}: #{note.body}" end)
 
       [
         instruction,
@@ -184,7 +203,7 @@ defmodule Revadra.Reviews.Workspace do
   defp generate(tenant_id, review, instruction, actor) do
     opts = [actor: actor] ++ if(instruction != "", do: [instruction: instruction], else: [])
 
-    case Revadra.Reviews.Deps.ai_drafts().generate(tenant_id, review, opts) do
+    case Deps.ai_drafts().generate(tenant_id, review, opts) do
       {:ok, %{body: body}} when is_binary(body) and body != "" ->
         {:ok, body}
 
@@ -216,8 +235,8 @@ defmodule Revadra.Reviews.Workspace do
             created_by_user_id: actor.user_id
           })
 
-        Revadra.Reviews.Deps.ai_drafts().store_draft_explanation(tenant_id, draft)
-        Revadra.Reviews.Deps.notifications().notify_draft_ready(tenant_id, updated, draft)
+        Deps.ai_drafts().store_draft_explanation(tenant_id, draft)
+        Deps.notifications().notify_draft_ready(tenant_id, updated, draft)
 
         audit(tenant_id, actor, "review.web_ai_draft_created", review.id, %{
           draftId: draft.id,
@@ -294,7 +313,8 @@ defmodule Revadra.Reviews.Workspace do
           )
 
         :conflict ->
-          Feedback.error({"Ein anderer Benutzer hat den Review gerade geändert.", "Another user just changed the review."},
+          Feedback.error(
+            {"Ein anderer Benutzer hat den Review gerade geändert.", "Another user just changed the review."},
             detail: {"Bitte neu laden.", "Please reload."},
             status: 409
           )
@@ -327,7 +347,8 @@ defmodule Revadra.Reviews.Workspace do
   defp template_limits("", _app),
     do:
       Feedback.error(
-        {"Die Vorlage ergibt für diesen Review einen leeren Antworttext.", "The template produces an empty response text for this review."}
+        {"Die Vorlage ergibt für diesen Review einen leeren Antworttext.",
+         "The template produces an empty response text for this review."}
       )
 
   defp template_limits(body, %{response_max_chars: max}) when is_integer(max) do
@@ -354,9 +375,13 @@ defmodule Revadra.Reviews.Workspace do
     draft = draft_id && Ash.get!(ReviewDraft, draft_id, Tenancy.system_opts(tenant_id, error?: false))
 
     with :ok <- if(draft_id in [nil, ""], do: Feedback.error({"Entwurf fehlt.", "Draft is missing."}), else: :ok),
-         :ok <- can_edit(actor, {"Keine Berechtigung zum Löschen von Entwürfen.", "You are not allowed to delete drafts."}),
          :ok <-
-           if(draft, do: :ok, else: Feedback.error({"Der Entwurf wurde nicht gefunden.", "The draft was not found."}, status: 404)),
+           can_edit(actor, {"Keine Berechtigung zum Löschen von Entwürfen.", "You are not allowed to delete drafts."}),
+         :ok <-
+           if(draft,
+             do: :ok,
+             else: Feedback.error({"Der Entwurf wurde nicht gefunden.", "The draft was not found."}, status: 404)
+           ),
          {:ok, review, _app} <- load_for_delete(actor, draft),
          :ok <- delete_checks(tenant_id, actor, review, draft, expected) do
       do_delete(actor, review, draft, expected)
@@ -373,18 +398,23 @@ defmodule Revadra.Reviews.Workspace do
   defp delete_checks(tenant_id, actor, review, draft, expected) do
     cond do
       not Collaboration.user_can_work_on_review?(tenant_id, actor, review) ->
-        Feedback.error({"Dieser Review ist dir nicht zur Bearbeitung zugewiesen.", "This review is not assigned to you for editing."},
+        Feedback.error(
+          {"Dieser Review ist dir nicht zur Bearbeitung zugewiesen.",
+           "This review is not assigned to you for editing."},
           status: 409
         )
 
       draft.status != "draft" ->
         Feedback.error(
-          {"Nur noch nicht freigegebene Entwürfe können gelöscht werden.", "Only drafts that have not been approved yet can be deleted."},
+          {"Nur noch nicht freigegebene Entwürfe können gelöscht werden.",
+           "Only drafts that have not been approved yet can be deleted."},
           status: 409
         )
 
       not ai_draft?(draft) ->
-        Feedback.error({"Nur KI-erstellte Entwürfe können hier gelöscht werden.", "Only AI-generated drafts can be deleted here."})
+        Feedback.error(
+          {"Nur KI-erstellte Entwürfe können hier gelöscht werden.", "Only AI-generated drafts can be deleted here."}
+        )
 
       review.edit_version != expected ->
         changed()
@@ -417,10 +447,14 @@ defmodule Revadra.Reviews.Workspace do
 
     case result do
       {:ok, status} ->
-        audit(tenant_id, actor, "review.web_ai_draft_deleted", review.id, %{draftId: draft.id, versionNumber: draft.version_number})
+        audit(tenant_id, actor, "review.web_ai_draft_deleted", review.id, %{
+          draftId: draft.id,
+          versionNumber: draft.version_number
+        })
 
         Feedback.ok(
-          {"KI-Entwurf Version #{draft.version_number} wurde gelöscht.", "AI draft version #{draft.version_number} was deleted."},
+          {"KI-Entwurf Version #{draft.version_number} wurde gelöscht.",
+           "AI draft version #{draft.version_number} was deleted."},
           data: %{draft_id: draft.id, review_status: status}
         )
 
@@ -487,16 +521,27 @@ defmodule Revadra.Reviews.Workspace do
     with :ok <-
            can_edit(
              actor,
-             {"Du hast keine Berechtigung, interne Notizen zu ergänzen.", "You do not have permission to add internal notes."}
+             {"Du hast keine Berechtigung, interne Notizen zu ergänzen.",
+              "You do not have permission to add internal notes."}
            ),
-         :ok <- if(body == "", do: Feedback.error({"Bitte eine interne Notiz eingeben.", "Please enter an internal note."}), else: :ok),
+         :ok <-
+           if(body == "",
+             do: Feedback.error({"Bitte eine interne Notiz eingeben.", "Please enter an internal note."}),
+             else: :ok
+           ),
          :ok <- note_length(body),
          {:ok, review, _app} <- load(actor, review_id) do
       note = insert_note(tenant_id, actor, review, body, opts[:id])
       mentions = mentioned_users(tenant_id, review, body, actor.user_id)
-      Revadra.Reviews.Deps.notifications().notify_mentions(tenant_id, review, note, actor.user)
+      Deps.notifications().notify_mentions(tenant_id, review, note, actor.user)
 
-      audit(tenant_id, actor, opts[:event] || "review.note_added", review.id, %{noteId: note.id, mentions: length(mentions)} |> Map.merge(opts[:detail] || %{}))
+      audit(
+        tenant_id,
+        actor,
+        opts[:event] || "review.note_added",
+        review.id,
+        %{noteId: note.id, mentions: length(mentions)} |> Map.merge(opts[:detail] || %{})
+      )
 
       text =
         if mentions == [],
@@ -561,7 +606,11 @@ defmodule Revadra.Reviews.Workspace do
 
     cond do
       not Access.can_edit_reviews?(actor) ->
-        {403, %{ok: false, error: t.("Keine Berechtigung zum Bearbeiten von Reviews.", "You are not allowed to edit reviews.")}}
+        {403,
+         %{
+           ok: false,
+           error: t.("Keine Berechtigung zum Bearbeiten von Reviews.", "You are not allowed to edit reviews.")
+         }}
 
       not Regex.match?(~r/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i, operation_id) ->
         {400, %{ok: false, error: t.("Ungültige Offline-Operations-ID.", "Invalid offline operation ID.")}}
@@ -600,9 +649,17 @@ defmodule Revadra.Reviews.Workspace do
 
     case Ash.get!(ReviewDraft, operation_id, Tenancy.system_opts(tenant_id, error?: false)) do
       %ReviewDraft{} = existing ->
-        if existing.review_id != review.id or existing.created_by_user_id != actor.user_id or existing.source != "manual_offline" do
+        if existing.review_id != review.id or existing.created_by_user_id != actor.user_id or
+             existing.source != "manual_offline" do
           {409,
-           %{ok: false, error: t.("Offline-Operations-ID kollidiert mit einem anderen Datensatz.", "Offline operation ID collides with another record.")}}
+           %{
+             ok: false,
+             error:
+               t.(
+                 "Offline-Operations-ID kollidiert mit einem anderen Datensatz.",
+                 "Offline operation ID collides with another record."
+               )
+           }}
         else
           {200,
            %{
@@ -627,7 +684,14 @@ defmodule Revadra.Reviews.Workspace do
       %ReviewNote{} = existing ->
         if existing.review_id != review.id or existing.user_id != actor.user_id do
           {409,
-           %{ok: false, error: t.("Offline-Operations-ID kollidiert mit einem anderen Datensatz.", "Offline operation ID collides with another record.")}}
+           %{
+             ok: false,
+             error:
+               t.(
+                 "Offline-Operations-ID kollidiert mit einem anderen Datensatz.",
+                 "Offline operation ID collides with another record."
+               )
+           }}
         else
           {200, %{ok: true, duplicate: true, type: "note", noteId: existing.id, editVersion: review.edit_version}}
         end
@@ -635,11 +699,18 @@ defmodule Revadra.Reviews.Workspace do
       nil ->
         if String.length(body) > 4000 do
           {400,
-           %{ok: false, error: t.("Die interne Notiz ist zu lang. Maximal 4.000 Zeichen.", "The internal note is too long. Maximum 4,000 characters.")}}
+           %{
+             ok: false,
+             error:
+               t.(
+                 "Die interne Notiz ist zu lang. Maximal 4.000 Zeichen.",
+                 "The internal note is too long. Maximum 4,000 characters."
+               )
+           }}
         else
           note = insert_note(tenant_id, actor, review, body, operation_id)
           mentions = mentioned_users(tenant_id, review, body, actor.user_id)
-          Revadra.Reviews.Deps.notifications().notify_mentions(tenant_id, review, note, actor.user)
+          Deps.notifications().notify_mentions(tenant_id, review, note, actor.user)
 
           audit(tenant_id, actor, "review.offline_note_synced", review.id, %{
             noteId: operation_id,
@@ -650,7 +721,13 @@ defmodule Revadra.Reviews.Workspace do
           current = Records.get_review(tenant_id, review.id)
 
           {200,
-           %{ok: true, type: "note", noteId: operation_id, mentions: length(mentions), editVersion: current && current.edit_version}}
+           %{
+             ok: true,
+             type: "note",
+             noteId: operation_id,
+             mentions: length(mentions),
+             editVersion: current && current.edit_version
+           }}
         end
     end
   end
@@ -665,7 +742,14 @@ defmodule Revadra.Reviews.Workspace do
     cond do
       not Collaboration.user_can_work_on_review?(tenant_id, actor, review) ->
         {409,
-         %{ok: false, error: t.("Der Review ist dir nicht mehr zur Bearbeitung zugewiesen.", "The review is no longer assigned to you for editing.")}}
+         %{
+           ok: false,
+           error:
+             t.(
+               "Der Review ist dir nicht mehr zur Bearbeitung zugewiesen.",
+               "The review is no longer assigned to you for editing."
+             )
+         }}
 
       not (is_integer(expected) and expected >= 0) ->
         {400, %{ok: false, error: t.("Ungültiger Bearbeitungsstand.", "Invalid edit version.")}}
@@ -675,7 +759,11 @@ defmodule Revadra.Reviews.Workspace do
          %{
            ok: false,
            conflict: true,
-           error: t.("Der Review wurde seit der Offline-Bearbeitung geändert.", "The review has changed since it was edited offline."),
+           error:
+             t.(
+               "Der Review wurde seit der Offline-Bearbeitung geändert.",
+               "The review has changed since it was edited offline."
+             ),
            currentEditVersion: review.edit_version
          }}
 
@@ -683,7 +771,11 @@ defmodule Revadra.Reviews.Workspace do
         {400,
          %{
            ok: false,
-           error: t.("Der Antworttext ist zu lang. Maximal #{maximum} Zeichen.", "The response text is too long. Maximum #{maximum} characters.")
+           error:
+             t.(
+               "Der Antworttext ist zu lang. Maximal #{maximum} Zeichen.",
+               "The response text is too long. Maximum #{maximum} characters."
+             )
          }}
 
       true ->
@@ -717,7 +809,8 @@ defmodule Revadra.Reviews.Workspace do
               offlineOperationId: operation_id
             })
 
-            {200, %{ok: true, type: "manual_draft", draftId: operation_id, versionNumber: version, editVersion: expected + 1}}
+            {200,
+             %{ok: true, type: "manual_draft", draftId: operation_id, versionNumber: version, editVersion: expected + 1}}
 
           {:error, _} ->
             current = Records.get_review(tenant_id, review.id)
@@ -726,7 +819,11 @@ defmodule Revadra.Reviews.Workspace do
              %{
                ok: false,
                conflict: true,
-               error: t.("Der Review wurde während der Synchronisation geändert.", "The review changed during synchronization."),
+               error:
+                 t.(
+                   "Der Review wurde während der Synchronisation geändert.",
+                   "The review changed during synchronization."
+                 ),
                currentEditVersion: current && current.edit_version
              }}
         end

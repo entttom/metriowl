@@ -17,7 +17,10 @@ defmodule Revadra.Reviews.AndroidApps do
   @doc "`:ok` or `{:error, %UserError{}}` for a package name."
   def validate_package_name("") do
     {:error,
-     UserError.new("Bitte einen Package-Namen eingeben. Format: com.example.app", "Please enter a package name. Format: com.example.app")}
+     UserError.new(
+       "Bitte einen Package-Namen eingeben. Format: com.example.app",
+       "Please enter a package name. Format: com.example.app"
+     )}
   end
 
   def validate_package_name(name) do
@@ -63,7 +66,11 @@ defmodule Revadra.Reviews.AndroidApps do
 
     with :ok <- present(name, {"Bitte einen App-Namen eingeben.", "Please enter an app name."}),
          :ok <- validate_package_name(package),
-         :ok <- present(connection_id, {"Bitte eine Google-Play-Verbindung auswählen.", "Please select a Google Play connection."}) do
+         :ok <-
+           present(
+             connection_id,
+             {"Bitte eine Google-Play-Verbindung auswählen.", "Please select a Google Play connection."}
+           ) do
       result =
         Revadra.KeyLock.with_lock("android-app:#{tenant_id}", fn ->
           with :ok <- connection_exists(tenant_id, connection_id),

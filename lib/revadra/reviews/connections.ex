@@ -34,21 +34,44 @@ defmodule Revadra.Reviews.Connections do
     issuer_id = str(params, "issuerId")
     key_id = str(params, "keyId")
 
-    with :ok <- check(name == "", {"Bitte einen Namen für die App-Store-Verbindung eingeben.", "Please enter a name for the App Store connection."}),
-         :ok <-
-           check(key_id == "", {"Die Key ID fehlt.", "The key ID is missing."},
-             {"Du findest sie in App Store Connect beim API-Key.", "You can find it in App Store Connect next to the API key."}
+    with :ok <-
+           check(
+             name == "",
+             {"Bitte einen Namen für die App-Store-Verbindung eingeben.",
+              "Please enter a name for the App Store connection."}
            ),
-         :ok <- check(key_type not in ["team", "individual"], {"Der ausgewählte Key-Typ ist ungültig.", "The selected key type is invalid."}),
-         :ok <- check(key_type == "team" and issuer_id == "", {"Für einen Team API Key ist die Issuer ID erforderlich.", "A team API key requires the issuer ID."}),
+         :ok <-
+           check(
+             key_id == "",
+             {"Die Key ID fehlt.", "The key ID is missing."},
+             {"Du findest sie in App Store Connect beim API-Key.",
+              "You can find it in App Store Connect next to the API key."}
+           ),
+         :ok <-
+           check(
+             key_type not in ["team", "individual"],
+             {"Der ausgewählte Key-Typ ist ungültig.", "The selected key type is invalid."}
+           ),
+         :ok <-
+           check(
+             key_type == "team" and issuer_id == "",
+             {"Für einen Team API Key ist die Issuer ID erforderlich.", "A team API key requires the issuer ID."}
+           ),
          {:ok, key} <- private_key(str(params, "privateKey"), upload, :create),
          :ok <-
-           check(key == "", {"Es wurde kein privater Schlüssel angegeben.", "No private key was provided."},
-             {"Bitte die .p8-Datei hochladen oder den Schlüsseltext einfügen.", "Please upload the .p8 file or paste the key text."}
+           check(
+             key == "",
+             {"Es wurde kein privater Schlüssel angegeben.", "No private key was provided."},
+             {"Bitte die .p8-Datei hochladen oder den Schlüsseltext einfügen.",
+              "Please upload the .p8 file or paste the key text."}
            ),
          :ok <-
-           check(not valid_pem?(key), {"Die .p8-Datei enthält keinen gültigen privaten Schlüssel.", "The .p8 file does not contain a valid private key."},
-             {"Bitte die unveränderte Schlüsseldatei aus App Store Connect verwenden.", "Please use the unmodified key file from App Store Connect."}
+           check(
+             not valid_pem?(key),
+             {"Die .p8-Datei enthält keinen gültigen privaten Schlüssel.",
+              "The .p8 file does not contain a valid private key."},
+             {"Bitte die unveränderte Schlüsseldatei aus App Store Connect verwenden.",
+              "Please use the unmodified key file from App Store Connect."}
            ) do
       connection =
         AppStoreConnection
@@ -67,7 +90,8 @@ defmodule Revadra.Reviews.Connections do
           audit(actor, "appstore.connection_created", connection.id, nil)
 
           {:ok,
-           {"App-Store-Connect-Verbindung wurde gespeichert und erfolgreich getestet.", "App Store Connect connection saved and tested successfully."}}
+           {"App-Store-Connect-Verbindung wurde gespeichert und erfolgreich getestet.",
+            "App Store Connect connection saved and tested successfully."}}
 
         {:error, reason} ->
           {message, detail} = FriendlyError.explain(reason, :appstore)
@@ -109,15 +133,35 @@ defmodule Revadra.Reviews.Connections do
     key_id = str(params, "keyId") |> String.slice(0, 200)
     enabled = Map.get(params, "enabled") == "1"
 
-    with :ok <- check(is_nil(connection), {"Die App-Store-Verbindung wurde nicht gefunden.", "The App Store connection was not found."}),
-         :ok <- check(name == "", {"Bitte einen Namen für die App-Store-Verbindung eingeben.", "Please enter a name for the App Store connection."}),
+    with :ok <-
+           check(
+             is_nil(connection),
+             {"Die App-Store-Verbindung wurde nicht gefunden.", "The App Store connection was not found."}
+           ),
+         :ok <-
+           check(
+             name == "",
+             {"Bitte einen Namen für die App-Store-Verbindung eingeben.",
+              "Please enter a name for the App Store connection."}
+           ),
          :ok <- check(key_id == "", {"Die Key ID fehlt.", "The key ID is missing."}),
-         :ok <- check(key_type not in ["team", "individual"], {"Der ausgewählte Key-Typ ist ungültig.", "The selected key type is invalid."}),
-         :ok <- check(key_type == "team" and issuer_id == "", {"Für einen Team API Key ist die Issuer ID erforderlich.", "A team API key requires the issuer ID."}),
+         :ok <-
+           check(
+             key_type not in ["team", "individual"],
+             {"Der ausgewählte Key-Typ ist ungültig.", "The selected key type is invalid."}
+           ),
+         :ok <-
+           check(
+             key_type == "team" and issuer_id == "",
+             {"Für einen Team API Key ist die Issuer ID erforderlich.", "A team API key requires the issuer ID."}
+           ),
          {:ok, key} <- private_key(str(params, "privateKey"), upload, :update),
          :ok <-
-           check(key != "" and not valid_pem?(key), {"Der neue Schlüssel ist kein gültiger privater Schlüssel.", "The new key is not a valid private key."},
-             {"Bitte die unveränderte .p8-Datei aus App Store Connect verwenden.", "Please use the unmodified .p8 file from App Store Connect."}
+           check(
+             key != "" and not valid_pem?(key),
+             {"Der neue Schlüssel ist kein gültiger privater Schlüssel.", "The new key is not a valid private key."},
+             {"Bitte die unveränderte .p8-Datei aus App Store Connect verwenden.",
+              "Please use the unmodified .p8 file from App Store Connect."}
            ) do
       issuer = if key_type == "individual", do: nil, else: blank(issuer_id)
 
@@ -126,7 +170,12 @@ defmodule Revadra.Reviews.Connections do
 
       attrs =
         %{name: name, key_type: key_type, issuer_id: issuer, key_id: key_id, enabled: enabled}
-        |> then(&if(key != "", do: Map.put(&1, :private_key_encrypted, Revadra.Crypto.encrypt_secret(actor.tenant_id, key)), else: &1))
+        |> then(
+          &if(key != "",
+            do: Map.put(&1, :private_key_encrypted, Revadra.Crypto.encrypt_secret(actor.tenant_id, key)),
+            else: &1
+          )
+        )
         |> then(&if(changed?, do: Map.put(&1, :last_error, nil), else: &1))
 
       updated = connection |> Ash.Changeset.for_update(:update, attrs) |> Ash.update!(Tenancy.opts(actor))
@@ -144,15 +193,17 @@ defmodule Revadra.Reviews.Connections do
         changed? and enabled ->
           case AppStore.test_connection(actor.tenant_id, connection.id) do
             {:ok, _} ->
-              {:ok, {"Verbindung „#{name}“ wurde gespeichert und erfolgreich getestet.", "Connection “#{name}” was saved and tested successfully."}}
+              {:ok,
+               {"Verbindung „#{name}“ wurde gespeichert und erfolgreich getestet.",
+                "Connection “#{name}” was saved and tested successfully."}}
 
             {:error, reason} ->
               {message, detail} = FriendlyError.explain(reason, :appstore)
               Records.update!(actor.tenant_id, updated, %{last_error: FriendlyError.line(reason, :appstore)})
 
               {:error,
-               {"Die Änderungen wurden gespeichert, aber der Verbindungstest ist fehlgeschlagen.", "The changes were saved, but the connection test failed."},
-               detail || message}
+               {"Die Änderungen wurden gespeichert, aber der Verbindungstest ist fehlgeschlagen.",
+                "The changes were saved, but the connection test failed."}, detail || message}
           end
 
         enabled == connection.enabled ->
@@ -187,7 +238,10 @@ defmodule Revadra.Reviews.Connections do
       else
         Ash.destroy!(connection, Tenancy.opts(actor))
         audit(actor, "appstore.connection_deleted", id, %{name: connection.name, keyId: connection.key_id})
-        {:ok, {"App-Store-Verbindung „#{connection.name}“ wurde gelöscht.", "App Store connection “#{connection.name}” was deleted."}}
+
+        {:ok,
+         {"App-Store-Verbindung „#{connection.name}“ wurde gelöscht.",
+          "App Store connection “#{connection.name}” was deleted."}}
       end
     end
   end
@@ -200,7 +254,9 @@ defmodule Revadra.Reviews.Connections do
         {:error, {"Es wurde keine App-Store-Verbindung ausgewählt.", "No App Store connection was selected."}, nil}
 
       is_nil(connection) ->
-        {:error, {"Die ausgewählte App-Store-Verbindung wurde nicht gefunden.", "The selected App Store connection was not found."}, nil}
+        {:error,
+         {"Die ausgewählte App-Store-Verbindung wurde nicht gefunden.",
+          "The selected App Store connection was not found."}, nil}
 
       not connection.enabled ->
         {:error, {"„#{connection.name}“ ist deaktiviert.", "“#{connection.name}” is disabled."},
@@ -209,11 +265,17 @@ defmodule Revadra.Reviews.Connections do
       true ->
         case AppStore.sync_apps(actor.tenant_id, connection.id, Records.actor_label(actor)) do
           {:ok, _count} ->
-            {:ok, {"Apps für „#{connection.name}“ wurden synchronisiert.", "Apps for “#{connection.name}” were synchronized."}}
+            {:ok,
+             {"Apps für „#{connection.name}“ wurden synchronisiert.",
+              "Apps for “#{connection.name}” were synchronized."}}
 
           {:error, reason} ->
             {message, detail} = FriendlyError.explain(reason, :appstore)
-            Records.update!(actor.tenant_id, get(actor, connection.id), %{last_error: FriendlyError.line(reason, :appstore)})
+
+            Records.update!(actor.tenant_id, get(actor, connection.id), %{
+              last_error: FriendlyError.line(reason, :appstore)
+            })
+
             {:error, message, detail}
         end
     end

@@ -34,10 +34,18 @@ defmodule RevadraWeb.OfflineSyncController do
 
     cond do
       not Access.can_edit_reviews?(actor) ->
-        {403, %{ok: false, error: t.("Keine Berechtigung zum Bearbeiten von Reviews.", "You are not allowed to edit reviews.")}}
+        {403,
+         %{
+           ok: false,
+           error: t.("Keine Berechtigung zum Bearbeiten von Reviews.", "You are not allowed to edit reviews.")
+         }}
 
       not String.contains?(content_type, "application/json") ->
-        {415, %{ok: false, error: t.("Content-Type application/json ist erforderlich.", "Content-Type application/json is required.")}}
+        {415,
+         %{
+           ok: false,
+           error: t.("Content-Type application/json ist erforderlich.", "Content-Type application/json is required.")
+         }}
 
       match?({n, _} when n > @max_bytes, length) ->
         {413, %{ok: false, error: t.("Offline-Sync-Anfrage ist zu groß.", "Offline sync request is too large.")}}

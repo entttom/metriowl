@@ -18,7 +18,16 @@ defmodule Revadra.Reviews.FriendlyError do
          {"Bitte den Entwurf im Web prüfen. Ein Admin kann die Sperre nach menschlicher Prüfung mit Begründung übersteuern.",
           "Please review the draft in the web app. An admin can override the block with a justification after human review."}}
 
-      any?(value, ["fetch failed", "econnrefused", "enotfound", "etimedout", "timeout", "network", "nicht erreichbar", "unreachable"]) ->
+      any?(value, [
+        "fetch failed",
+        "econnrefused",
+        "enotfound",
+        "etimedout",
+        "timeout",
+        "network",
+        "nicht erreichbar",
+        "unreachable"
+      ]) ->
         {{"Der externe Dienst ist derzeit nicht erreichbar.", "The external service is currently unreachable."},
          {"Bitte Internetverbindung, DNS und Firewall des Revadra-Servers prüfen und die Aktion erneut versuchen.",
           "Please check the Revadra server's internet connection, DNS and firewall, then try again."}}
@@ -38,22 +47,27 @@ defmodule Revadra.Reviews.FriendlyError do
           "Please check the key ID, issuer ID, key type and the matching .p8 file."}}
 
       any?(value, ["403", "forbidden", "permission", "not authorized"]) ->
-        {{"Der App-Store-Connect-Key hat nicht die nötigen Berechtigungen.", "The App Store Connect key lacks the required permissions."},
+        {{"Der App-Store-Connect-Key hat nicht die nötigen Berechtigungen.",
+          "The App Store Connect key lacks the required permissions."},
          {"Bitte die Rolle/Berechtigungen des API-Keys in App Store Connect prüfen.",
           "Please check the API key's role/permissions in App Store Connect."}}
 
       any?(value, ["private key", "pem", "pkcs8", "es256", "jwt"]) ->
-        {{"Der App-Store-Connect-Schlüssel konnte nicht verarbeitet werden.", "The App Store Connect key could not be processed."},
+        {{"Der App-Store-Connect-Schlüssel konnte nicht verarbeitet werden.",
+          "The App Store Connect key could not be processed."},
          {"Bitte eine unveränderte Apple-.p8-Datei verwenden und Key ID sowie Issuer ID kontrollieren.",
           "Please use an unmodified Apple .p8 file and check the key ID and issuer ID."}}
 
       any?(value, ["429", "rate limit", "too many requests"]) ->
-        {{"App Store Connect begrenzt derzeit die Anzahl der Anfragen.", "App Store Connect is currently rate-limiting requests."},
+        {{"App Store Connect begrenzt derzeit die Anzahl der Anfragen.",
+          "App Store Connect is currently rate-limiting requests."},
          {"Bitte einige Minuten warten und erneut versuchen.", "Please wait a few minutes and try again."}}
 
       true ->
-        {{"App Store Connect konnte die Anfrage nicht verarbeiten.", "App Store Connect could not process the request."},
-         {"Bitte Zugangsdaten, Berechtigungen und Serververbindung prüfen.", "Please check credentials, permissions and the server connection."}}
+        {{"App Store Connect konnte die Anfrage nicht verarbeiten.",
+          "App Store Connect could not process the request."},
+         {"Bitte Zugangsdaten, Berechtigungen und Serververbindung prüfen.",
+          "Please check credentials, permissions and the server connection."}}
     end
   end
 
@@ -61,16 +75,19 @@ defmodule Revadra.Reviews.FriendlyError do
     cond do
       any?(value, ["401", "incorrect api key", "invalid api key", "authentication"]) ->
         {{"OpenAI hat den API-Key abgelehnt.", "OpenAI rejected the API key."},
-         {"Bitte den API-Key prüfen und gegebenenfalls neu hinterlegen.", "Please check the API key and save it again if needed."}}
+         {"Bitte den API-Key prüfen und gegebenenfalls neu hinterlegen.",
+          "Please check the API key and save it again if needed."}}
 
       any?(value, ["429", "rate limit", "quota", "insufficient_quota"]) ->
-        {{"OpenAI kann die Anfrage derzeit wegen eines Limits nicht ausführen.", "OpenAI cannot run the request right now because of a limit."},
+        {{"OpenAI kann die Anfrage derzeit wegen eines Limits nicht ausführen.",
+          "OpenAI cannot run the request right now because of a limit."},
          {"Bitte API-Limit, Guthaben/Billing oder Rate-Limit des verwendeten Projekts prüfen.",
           "Please check the API limit, credit/billing or rate limit of the project in use."}}
 
       true ->
         {{"OpenAI konnte die Anfrage nicht verarbeiten.", "OpenAI could not process the request."},
-         {"Bitte API-Key, Modell und Netzwerkverbindung prüfen.", "Please check the API key, model and network connection."}}
+         {"Bitte API-Key, Modell und Netzwerkverbindung prüfen.",
+          "Please check the API key, model and network connection."}}
     end
   end
 

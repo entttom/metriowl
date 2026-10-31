@@ -15,7 +15,10 @@ defmodule RevadraWeb.DashboardLive do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, socket |> assign(page_title: RevadraWeb.I18n.tr(socket.assigns.locale, "Übersicht", "Overview"), polling: false) |> load()}
+    {:ok,
+     socket
+     |> assign(page_title: RevadraWeb.I18n.tr(socket.assigns.locale, "Übersicht", "Overview"), polling: false)
+     |> load()}
   end
 
   defp load(socket) do
@@ -44,7 +47,9 @@ defmodule RevadraWeb.DashboardLive do
   def handle_event("poll_now", _params, socket) do
     if socket.assigns.admin do
       tenant_id = tenant_id(socket)
-      {:noreply, socket |> assign(polling: true) |> start_async(:poll, fn -> Poller.poll_tenant(tenant_id, manual: true) end)}
+
+      {:noreply,
+       socket |> assign(polling: true) |> start_async(:poll, fn -> Poller.poll_tenant(tenant_id, manual: true) end)}
     else
       {:noreply, socket}
     end
@@ -55,7 +60,10 @@ defmodule RevadraWeb.DashboardLive do
     {:noreply,
      socket
      |> assign(polling: false)
-     |> flash(:error, {"Google Play konnte für #{failed} App(s) nicht abgefragt werden.", "Google Play could not be polled for #{failed} app(s)."},
+     |> flash(
+       :error,
+       {"Google Play konnte für #{failed} App(s) nicht abgefragt werden.",
+        "Google Play could not be polled for #{failed} app(s)."},
        {"Details stehen bei der jeweiligen App unter Einstellungen › Apps bzw. Google Play.",
         "See the affected app under Settings › Apps or Google Play for details."}
      )
@@ -81,7 +89,10 @@ defmodule RevadraWeb.DashboardLive do
     {:noreply,
      socket
      |> assign(polling: false)
-     |> flash(:error, {"App Store Connect konnte die Anfrage nicht verarbeiten.", "App Store Connect could not process the request."})}
+     |> flash(
+       :error,
+       {"App Store Connect konnte die Anfrage nicht verarbeiten.", "App Store Connect could not process the request."}
+     )}
   end
 
   defp overdue_tone(%{overdue: overdue}) when overdue > 0, do: "bad"
@@ -103,7 +114,11 @@ defmodule RevadraWeb.DashboardLive do
         key: "open",
         label: t.("Offen", "Open"),
         value: s.open,
-        hint: if(s.new > 0, do: t.("davon #{s.new} neu", "#{s.new} of them new"), else: t.("Keine neuen Reviews", "No new reviews")),
+        hint:
+          if(s.new > 0,
+            do: t.("davon #{s.new} neu", "#{s.new} of them new"),
+            else: t.("Keine neuen Reviews", "No new reviews")
+          ),
         href: "/reviews",
         tone: "default"
       },
@@ -147,7 +162,11 @@ defmodule RevadraWeb.DashboardLive do
           key: "approval",
           label: t.("Warten auf Freigabe", "Awaiting approval"),
           value: s.awaiting_approval,
-          hint: if(s.awaiting_approval > 0, do: t.("Auf deine Entscheidung wartend", "Waiting for your decision"), else: t.("Nichts zu prüfen", "Nothing to review")),
+          hint:
+            if(s.awaiting_approval > 0,
+              do: t.("Auf deine Entscheidung wartend", "Waiting for your decision"),
+              else: t.("Nichts zu prüfen", "Nothing to review")
+            ),
           href: "/approvals",
           tone: if(s.awaiting_approval > 0, do: "warn", else: "default")
         },
@@ -172,32 +191,91 @@ defmodule RevadraWeb.DashboardLive do
     assigns = assign(assigns, tiles: tiles(assigns))
 
     ~H"""
-    <Layouts.app flash={@flash} current_actor={@current_actor} current_path={@current_path} locale={@locale} theme={@theme} main_class="dbPage">
+    <Layouts.app
+      flash={@flash}
+      current_actor={@current_actor}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+      main_class="dbPage"
+    >
       <.page_header
         title={tx("Übersicht", "Overview")}
-        description={if @current_actor.role == "viewer", do: tx("Lage deiner Apps auf einen Blick – offene Reviews, Fristen und aktive Probleme.", "Your apps at a glance – open reviews, deadlines and active issues."), else: tx("Was heute ansteht: offene Reviews, Fristen und Auffälligkeiten deiner Apps.", "What needs doing today: open reviews, deadlines and issues across your apps.")}
+        description={
+          if @current_actor.role == "viewer",
+            do:
+              tx(
+                "Lage deiner Apps auf einen Blick – offene Reviews, Fristen und aktive Probleme.",
+                "Your apps at a glance – open reviews, deadlines and active issues."
+              ),
+            else:
+              tx(
+                "Was heute ansteht: offene Reviews, Fristen und Auffälligkeiten deiner Apps.",
+                "What needs doing today: open reviews, deadlines and issues across your apps."
+              )
+        }
       >
         <:actions :if={@has_apps}>
-          <button :if={@admin} class="button secondary" phx-click="poll_now" disabled={@polling}>{tx("Reviews abrufen", "Fetch reviews")}</button>
-          <.link :if={@can_edit and @summary.open > 0} class="button" navigate="/reviews/inbox-zero">{tx("Fokusmodus starten", "Start focus mode")}</.link>
+          <button :if={@admin} class="button secondary" phx-click="poll_now" disabled={@polling}>{tx(
+            "Reviews abrufen",
+            "Fetch reviews"
+          )}</button>
+          <.link :if={@can_edit and @summary.open > 0} class="button" navigate="/reviews/inbox-zero">{tx(
+            "Fokusmodus starten",
+            "Start focus mode"
+          )}</.link>
         </:actions>
       </.page_header>
 
       <%= if !@has_apps do %>
         <div class="card">
           <%= if @admin do %>
-            <.empty_state icon="store" title={tx("Noch keine App verbunden", "No app connected yet")} text={tx("Verbinde App Store Connect oder Google Play und übernimm deine Apps – danach erscheinen hier offene Reviews, Fristen und Probleme.", "Connect App Store Connect or Google Play and import your apps – open reviews, deadlines and issues then appear here.")}>
-              <:action><.link class="button" navigate="/onboarding">{tx("Store verbinden", "Connect a store")}</.link></:action>
+            <.empty_state
+              icon="store"
+              title={tx("Noch keine App verbunden", "No app connected yet")}
+              text={
+                tx(
+                  "Verbinde App Store Connect oder Google Play und übernimm deine Apps – danach erscheinen hier offene Reviews, Fristen und Probleme.",
+                  "Connect App Store Connect or Google Play and import your apps – open reviews, deadlines and issues then appear here."
+                )
+              }
+            >
+              <:action>
+                <.link class="button" navigate="/onboarding">{tx("Store verbinden", "Connect a store")}</.link>
+              </:action>
             </.empty_state>
           <% else %>
-            <.empty_state icon="apps" title={tx("Noch keine Apps für dich freigegeben", "No apps shared with you yet")} text={if @tenant_has_apps, do: tx("Bitte einen Administrator, dir unter Benutzer & Zugriffe Apps zuzuweisen. Danach siehst du hier deine Arbeit.", "Ask an administrator to assign apps to you under Users & access. Your work then shows up here."), else: tx("Es ist noch kein Store verbunden. Sobald ein Administrator die Einrichtung abgeschlossen hat, erscheinen hier die Reviews.", "No store is connected yet. Reviews appear here once an administrator has completed the setup.")} />
+            <.empty_state
+              icon="apps"
+              title={tx("Noch keine Apps für dich freigegeben", "No apps shared with you yet")}
+              text={
+                if @tenant_has_apps,
+                  do:
+                    tx(
+                      "Bitte einen Administrator, dir unter Benutzer & Zugriffe Apps zuzuweisen. Danach siehst du hier deine Arbeit.",
+                      "Ask an administrator to assign apps to you under Users & access. Your work then shows up here."
+                    ),
+                  else:
+                    tx(
+                      "Es ist noch kein Store verbunden. Sobald ein Administrator die Einrichtung abgeschlossen hat, erscheinen hier die Reviews.",
+                      "No store is connected yet. Reviews appear here once an administrator has completed the setup."
+                    )
+              }
+            />
           <% end %>
         </div>
       <% else %>
         <section aria-labelledby="kpi-title" class="dbKpis">
           <h2 id="kpi-title" class="srOnly">{tx("Kennzahlen", "Key figures")}</h2>
           <.stat_grid>
-            <.stat_tile :for={tile <- @tiles} label={tile.label} value={tile.value} hint={tile.hint} href={tile.href} tone={tile.tone} />
+            <.stat_tile
+              :for={tile <- @tiles}
+              label={tile.label}
+              value={tile.value}
+              hint={tile.hint}
+              href={tile.href}
+              tone={tile.tone}
+            />
           </.stat_grid>
         </section>
 
@@ -205,13 +283,19 @@ defmodule RevadraWeb.DashboardLive do
           <section :if={@can_edit} class="card flush dbPanel" aria-labelledby="next-title">
             <div class="dbPanelHead">
               <h2 id="next-title">{tx("Als Nächstes", "Up next")}</h2>
-              <.link :if={@up_next != []} navigate="/reviews/inbox-zero">{tx("Im Fokusmodus bearbeiten", "Work in focus mode")} →</.link>
+              <.link :if={@up_next != []} navigate="/reviews/inbox-zero">{tx(
+                "Im Fokusmodus bearbeiten",
+                "Work in focus mode"
+              )} →</.link>
             </div>
             <%= if @up_next != [] do %>
               <ol class="dbList">
                 <li :for={review <- @up_next} class="dbItem">
                   <.link navigate={"/reviews/#{review.id}"}>
-                    <span class="dbItemText"><.stars rating={review.rating} locale={@locale} /><span>{case Display.excerpt(review, 120) do
+                    <span class="dbItemText"><.stars rating={review.rating} locale={@locale} /><span>{case Display.excerpt(
+                                                                                                             review,
+                                                                                                             120
+                                                                                                           ) do
                       "" -> tx("Review ohne Text", "Review without text")
                       text -> text
                     end}</span></span>
@@ -220,10 +304,17 @@ defmodule RevadraWeb.DashboardLive do
                       <.review_status status={review.status} locale={@locale} />
                     </span>
                     <span class="dbItemMeta">
-                      {review.app && review.app.name} · {Display.review_store_name(review)}{if review.territory, do: " · #{review.territory}"} · <.rel_time value={review.apple_created_at || review.created_at} locale={@locale} now={@now} />{cond do
-                        review.assigned_user_id == @current_actor.user_id -> " · " <> tx("dir zugewiesen", "assigned to you")
-                        review.assigned_user_id -> " · " <> tx("zugewiesen", "assigned")
-                        true -> ""
+                      {review.app && review.app.name} · {Display.review_store_name(review)}{if review.territory,
+                        do: " · #{review.territory}"} ·
+                      <.rel_time value={review.apple_created_at || review.created_at} locale={@locale} now={@now} />{cond do
+                        review.assigned_user_id == @current_actor.user_id ->
+                          " · " <> tx("dir zugewiesen", "assigned to you")
+
+                        review.assigned_user_id ->
+                          " · " <> tx("zugewiesen", "assigned")
+
+                        true ->
+                          ""
                       end}
                     </span>
                   </.link>
@@ -233,21 +324,48 @@ defmodule RevadraWeb.DashboardLive do
               <.empty_state
                 compact
                 icon="check"
-                title={if @summary.all > 0, do: tx("Alles erledigt", "All caught up"), else: tx("Noch keine Reviews", "No reviews yet")}
-                text={cond do
-                  @summary.all > 0 -> tx("Gerade wartet kein offener Review auf eine Entscheidung.", "No open review is waiting for a decision right now.")
-                  @admin -> tx("Rufe die ersten Reviews ab, sobald deine Apps übernommen sind.", "Fetch the first reviews once your apps are imported.")
-                  true -> tx("Sobald neue Reviews eingehen, erscheinen sie hier.", "New reviews will appear here as they come in.")
-                end}
+                title={
+                  if @summary.all > 0,
+                    do: tx("Alles erledigt", "All caught up"),
+                    else: tx("Noch keine Reviews", "No reviews yet")
+                }
+                text={
+                  cond do
+                    @summary.all > 0 ->
+                      tx(
+                        "Gerade wartet kein offener Review auf eine Entscheidung.",
+                        "No open review is waiting for a decision right now."
+                      )
+
+                    @admin ->
+                      tx(
+                        "Rufe die ersten Reviews ab, sobald deine Apps übernommen sind.",
+                        "Fetch the first reviews once your apps are imported."
+                      )
+
+                    true ->
+                      tx(
+                        "Sobald neue Reviews eingehen, erscheinen sie hier.",
+                        "New reviews will appear here as they come in."
+                      )
+                  end
+                }
               >
-                <:action :if={@summary.all > 0}><.link class="button secondary sm" navigate="/reviews?scope=all">{tx("Alle Reviews ansehen", "View all reviews")}</.link></:action>
+                <:action :if={@summary.all > 0}>
+                  <.link class="button secondary sm" navigate="/reviews?scope=all">{tx(
+                    "Alle Reviews ansehen",
+                    "View all reviews"
+                  )}</.link>
+                </:action>
               </.empty_state>
             <% end %>
           </section>
 
           <section class="card flush dbPanel" aria-labelledby="incidents-title">
             <div class="dbPanelHead">
-              <h2 id="incidents-title">{tx("Aktive Probleme", "Active issues")}<span :if={@incidents.total > 0} class="count dbCount">{@incidents.total}</span></h2>
+              <h2 id="incidents-title">
+                {tx("Aktive Probleme", "Active issues")}<span :if={@incidents.total > 0} class="count dbCount">{@incidents.total}</span>
+              </h2>
               <.link :if={@incidents.total > 0} navigate="/intelligence">{tx("Alle Probleme", "All issues")} →</.link>
             </div>
             <%= if @incidents.rows != [] do %>
@@ -255,15 +373,34 @@ defmodule RevadraWeb.DashboardLive do
                 <li :for={incident <- @incidents.rows} class="dbItem">
                   <.link navigate={"/intelligence/incidents/#{incident.id}"}>
                     <span class="dbItemText"><span>{incident.title}</span></span>
-                    <span class="dbItemSide"><.status_pill tone={if incident.severity == "critical", do: "bad", else: "warn"}>{UILabels.severity_label(incident.severity, @locale)}</.status_pill></span>
+                    <span class="dbItemSide"><.status_pill tone={
+                      if incident.severity == "critical", do: "bad", else: "warn"
+                    }>
+                      {UILabels.severity_label(incident.severity, @locale)}
+                    </.status_pill></span>
                     <span class="dbItemMeta">
-                      {incident.app && incident.app.name}{if incident.app_version, do: " · v#{incident.app_version}"} · {tx("%{count} Reviews", "%{count} reviews", count: incident.review_count)} · {UILabels.workflow_state_label(incident.status, @locale)} · <.rel_time value={incident.updated_at} locale={@locale} now={@now} />
+                      {incident.app && incident.app.name}{if incident.app_version, do: " · v#{incident.app_version}"} · {review_count(
+                        incident.review_count
+                      )} · {UILabels.workflow_state_label(
+                        incident.status,
+                        @locale
+                      )} · <.rel_time value={incident.updated_at} locale={@locale} now={@now} />
                     </span>
                   </.link>
                 </li>
               </ul>
             <% else %>
-              <.empty_state compact icon="check" title={tx("Keine aktiven Probleme", "No active issues")} text={tx("Revadra meldet hier gehäufte Beschwerden zu einem Thema oder einer Version.", "Revadra reports clusters of complaints about one topic or version here.")} />
+              <.empty_state
+                compact
+                icon="check"
+                title={tx("Keine aktiven Probleme", "No active issues")}
+                text={
+                  tx(
+                    "Revadra meldet hier gehäufte Beschwerden zu einem Thema oder einer Version.",
+                    "Revadra reports clusters of complaints about one topic or version here."
+                  )
+                }
+              />
             <% end %>
           </section>
         </div>
@@ -271,16 +408,32 @@ defmodule RevadraWeb.DashboardLive do
         <section :if={@health != []} class="dbHealth" aria-labelledby="health-title">
           <div class="dbSectionHead">
             <h2 id="health-title">{tx("Zustand deiner Apps", "App health")}</h2>
-            <p>{tx("Gesundheitswert aus Bewertungen, Beschwerden, Problemen und SLA der letzten 30 Tage (0–100).", "Health score from ratings, complaints, issues and SLA over the last 30 days (0–100).")}</p>
+            <p>
+              {tx(
+                "Gesundheitswert aus Bewertungen, Beschwerden, Problemen und SLA der letzten 30 Tage (0–100).",
+                "Health score from ratings, complaints, issues and SLA over the last 30 days (0–100)."
+              )}
+            </p>
           </div>
           <ul class="dbHealthList">
             <li :for={app <- @health}>
-              <.link class={"card dbHealthItem dbHealth-#{health_tone(app.score)}"} navigate={"/reviews?app=#{URI.encode_www_form(app.app_id)}"}>
+              <.link
+                class={"card dbHealthItem dbHealth-#{health_tone(app.score)}"}
+                navigate={"/reviews?app=#{URI.encode_www_form(app.app_id)}"}
+              >
                 <span class="dbHealthName">{app.name}</span>
                 <span class="dbHealthScore"><strong>{app.score || "—"}</strong><small :if={app.score}>/100</small></span>
                 <span class="dbHealthBar" aria-hidden="true"><span style={"width: #{app.score || 0}%"}></span></span>
                 <span class="dbHealthMeta">
-                  {if is_nil(app.score), do: tx("Wird noch berechnet", "Not calculated yet") <> " · "}{tx("%{count} offen", "%{count} open", count: app.open_reviews)}{if app.active_incidents > 0, do: " · " <> if(app.active_incidents == 1, do: tx("1 Problem", "1 issue"), else: tx("%{count} Probleme", "%{count} issues", count: app.active_incidents))}
+                  {if is_nil(app.score), do: tx("Wird noch berechnet", "Not calculated yet") <> " · "}{open_count(
+                    app.open_reviews
+                  )}{if app.active_incidents > 0,
+                    do:
+                      " · " <>
+                        if(app.active_incidents == 1,
+                          do: tx("1 Problem", "1 issue"),
+                          else: tx("%{count} Probleme", "%{count} issues", count: app.active_incidents)
+                        )}
                 </span>
               </.link>
             </li>
@@ -289,13 +442,32 @@ defmodule RevadraWeb.DashboardLive do
 
         <section :if={@backup} class="card dbBackup" aria-labelledby="backup-title">
           <div class="dbBackupText">
-            <h2 id="backup-title">{if @backup.kind == :external_error, do: tx("Externe Datensicherung fehlgeschlagen", "External backup failed"), else: tx("Datensicherung empfohlen", "Backup recommended")}</h2>
+            <h2 id="backup-title">
+              {if @backup.kind == :external_error,
+                do: tx("Externe Datensicherung fehlgeschlagen", "External backup failed"),
+                else: tx("Datensicherung empfohlen", "Backup recommended")}
+            </h2>
             <p>
               {case @backup.kind do
-                :external_error -> tx("Die letzte automatische Sicherung konnte nicht abgelegt werden. Prüfe das Sicherungsziel.", "The last automatic backup could not be stored. Check the backup target.")
-                :external_stale -> tx("Die automatische Sicherung ist älter als drei Tage.", "The automatic backup is older than three days.")
-                _ -> tx("In den letzten 30 Tagen wurde keine Sicherung heruntergeladen und kein automatisches Sicherungsziel ist eingerichtet.", "No backup was downloaded in the last 30 days and no automatic backup target is set up.")
-              end}{if @backup.last_backup_at, do: " #{tx("Letzte Sicherung", "Last backup")}: #{Format.date_time(@backup.last_backup_at, @locale)}."}
+                :external_error ->
+                  tx(
+                    "Die letzte automatische Sicherung konnte nicht abgelegt werden. Prüfe das Sicherungsziel.",
+                    "The last automatic backup could not be stored. Check the backup target."
+                  )
+
+                :external_stale ->
+                  tx(
+                    "Die automatische Sicherung ist älter als drei Tage.",
+                    "The automatic backup is older than three days."
+                  )
+
+                _ ->
+                  tx(
+                    "In den letzten 30 Tagen wurde keine Sicherung heruntergeladen und kein automatisches Sicherungsziel ist eingerichtet.",
+                    "No backup was downloaded in the last 30 days and no automatic backup target is set up."
+                  )
+              end}{if @backup.last_backup_at,
+                do: " #{tx("Letzte Sicherung", "Last backup")}: #{Format.date_time(@backup.last_backup_at, @locale)}."}
             </p>
             <.link navigate="/settings/backups">{tx("Sicherungseinstellungen öffnen", "Open backup settings")} →</.link>
           </div>
@@ -304,4 +476,7 @@ defmodule RevadraWeb.DashboardLive do
     </Layouts.app>
     """
   end
+
+  defp review_count(count), do: tx("%{count} Reviews", "%{count} reviews", count: count)
+  defp open_count(count), do: tx("%{count} offen", "%{count} open", count: count)
 end

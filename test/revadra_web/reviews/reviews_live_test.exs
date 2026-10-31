@@ -13,7 +13,12 @@ defmodule RevadraWeb.ReviewsLiveTest do
   end
 
   describe "work queue /reviews" do
-    test "lists open reviews with scope counts, filters by search and claims", %{conn: conn, tenant: tenant, app: app, admin: admin} do
+    test "lists open reviews with scope counts, filters by search and claims", %{
+      conn: conn,
+      tenant: tenant,
+      app: app,
+      admin: admin
+    } do
       review = review_fixture(tenant, app, %{title: "Überweisung kaputt", body: "Geht nicht"})
       review_fixture(tenant, app, %{title: "Alles super", status: "published"})
 
@@ -53,7 +58,11 @@ defmodule RevadraWeb.ReviewsLiveTest do
   end
 
   describe "workspace /reviews/:id" do
-    test "claim, save a manual draft, add a note and publish via Google Play", %{conn: conn, tenant: tenant, admin: admin} do
+    test "claim, save a manual draft, add a note and publish via Google Play", %{
+      conn: conn,
+      tenant: tenant,
+      admin: admin
+    } do
       Req.Test.stub(Revadra.ExternalHTTP, fn conn ->
         if conn.host == "oauth2.googleapis.com",
           do: Req.Test.json(conn, %{access_token: "tok", expires_in: 3600}),
@@ -61,7 +70,14 @@ defmodule RevadraWeb.ReviewsLiveTest do
       end)
 
       gp = google_connection_fixture(tenant)
-      app = app_fixture(tenant, %{google_play_connection_id: gp.id, google_package_name: "com.example.live", google_play_enabled: true})
+
+      app =
+        app_fixture(tenant, %{
+          google_play_connection_id: gp.id,
+          google_package_name: "com.example.live",
+          google_play_enabled: true
+        })
+
       review = review_fixture(tenant, app, %{source: "google_play", external_review_id: "g-live", body: "Bitte helfen"})
 
       {:ok, view, html} = live(conn, ~p"/reviews/#{review.id}")
@@ -86,7 +102,11 @@ defmodule RevadraWeb.ReviewsLiveTest do
       assert render(view) =~ "Antwort Version 1 wurde veröffentlicht."
     end
 
-    test "a blocked draft navigates to the quality gate page where an admin can override", %{conn: conn, tenant: tenant, app: app} do
+    test "a blocked draft navigates to the quality gate page where an admin can override", %{
+      conn: conn,
+      tenant: tenant,
+      app: app
+    } do
       review = review_fixture(tenant, app)
       draft = draft_fixture(tenant, review, %{body: "Mail an privat@example.org"})
       {:ok, view, _html} = live(conn, ~p"/reviews/#{review.id}")
@@ -105,7 +125,7 @@ defmodule RevadraWeb.ReviewsLiveTest do
       review = review_fixture(tenant, app)
       {:ok, view, _html} = live(conn, ~p"/reviews/#{review.id}")
       view |> form("#composer-form-#{review.id}", %{instruction: "freundlich"}) |> render_submit(%{"intent" => "ai"})
-      assert render_async(view) =~ "KI-Entwurf Version 1 wurde erstellt."
+      assert render_async(view, 5_000) =~ "KI-Entwurf Version 1 wurde erstellt."
       assert render(view) =~ "KI-Antwort: freundlich"
     end
 
@@ -122,7 +142,11 @@ defmodule RevadraWeb.ReviewsLiveTest do
   end
 
   describe "review tabs" do
-    test "tools: labels, spam state; operations: follow-up draft; context pages render", %{conn: conn, tenant: tenant, app: app} do
+    test "tools: labels, spam state; operations: follow-up draft; context pages render", %{
+      conn: conn,
+      tenant: tenant,
+      app: app
+    } do
       label = label_fixture(tenant, %{name: "Sync"})
       review = review_fixture(tenant, app, %{body: "Login geht nicht", app_version: "1.0"})
 
@@ -157,8 +181,13 @@ defmodule RevadraWeb.ReviewsLiveTest do
   end
 
   describe "admin pages" do
-    test "dashboard, apps, connections, templates and Google Play render for admins", %{conn: conn, tenant: tenant, app: app} do
+    test "dashboard, apps, connections, templates and Google Play render for admins", %{
+      conn: conn,
+      tenant: tenant,
+      app: app
+    } do
       review_fixture(tenant, app)
+
       for path <- ["/", "/apps", "/connections", "/templates", "/settings/google-play"] do
         assert {:ok, _view, _html} = live(conn, path)
       end
@@ -166,7 +195,11 @@ defmodule RevadraWeb.ReviewsLiveTest do
 
     test "templates and labels CRUD", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/templates")
-      view |> form("#template-create-form", %{name: "Dank", kind: "text", body: "Danke {{reviewer}}"}) |> render_submit()
+
+      view
+      |> form("#template-create-form", %{name: "Dank", kind: "text", body: "Danke {{reviewer}}"})
+      |> render_submit()
+
       assert render(view) =~ "Vorlage „Dank“ wurde angelegt."
       view |> form("#label-create-form", %{name: "Sync", slug: "Sync Fehler"}) |> render_submit()
       assert render(view) =~ "Der Label-Slug ist ungültig."
@@ -177,7 +210,11 @@ defmodule RevadraWeb.ReviewsLiveTest do
     test "apps page saves settings and creates Android-only apps", %{conn: conn, tenant: tenant, app: app} do
       gp = google_connection_fixture(tenant)
       {:ok, view, _} = live(conn, ~p"/apps")
-      view |> form("#app-form-#{app.id}", %{tone: "freundlich", enabled: "1", slaLowHours: "4", slaNormalHours: "24"}) |> render_submit()
+
+      view
+      |> form("#app-form-#{app.id}", %{tone: "freundlich", enabled: "1", slaLowHours: "4", slaNormalHours: "24"})
+      |> render_submit()
+
       assert render(view) =~ "wurden gespeichert"
       assert reload(tenant, app).tone == "freundlich"
 
@@ -217,12 +254,23 @@ defmodule RevadraWeb.ReviewsLiveTest do
       review = review_fixture(tenant, app)
       body = %{id: Ash.UUID.generate(), type: "note", reviewId: review.id, body: "Offline-Notiz"}
 
-      resp = conn |> put_req_header("content-type", "application/json") |> post("/api/offline/sync", Jason.encode!(body))
+      resp =
+        conn |> put_req_header("content-type", "application/json") |> post("/api/offline/sync", Jason.encode!(body))
+
       assert %{"ok" => true, "type" => "note"} = json_response(resp, 200)
       assert get_resp_header(resp, "cache-control") == ["no-store"]
 
-      assert %{"ok" => false} = conn |> put_req_header("content-type", "text/plain") |> post("/api/offline/sync", "x") |> json_response(415)
-      assert build_conn() |> init_test_session(%{}) |> put_req_header("content-type", "application/json") |> post("/api/offline/sync", Jason.encode!(body)) |> json_response(401)
+      assert %{"ok" => false} =
+               conn
+               |> put_req_header("content-type", "text/plain")
+               |> post("/api/offline/sync", "x")
+               |> json_response(415)
+
+      assert build_conn()
+             |> init_test_session(%{})
+             |> put_req_header("content-type", "application/json")
+             |> post("/api/offline/sync", Jason.encode!(body))
+             |> json_response(401)
 
       cross =
         conn

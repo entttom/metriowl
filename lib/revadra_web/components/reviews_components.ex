@@ -110,10 +110,19 @@ defmodule RevadraWeb.ReviewComponents do
   attr :now, :any, required: true
 
   def sla_tag(assigns) do
-    assigns = assign(assigns, :sla, Display.sla(%{status: assigns.status, sla_due_at: assigns.sla_due_at}, assigns.now, assigns.locale))
+    assigns =
+      assign(
+        assigns,
+        :sla,
+        Display.sla(%{status: assigns.status, sla_due_at: assigns.sla_due_at}, assigns.now, assigns.locale)
+      )
 
     ~H"""
-    <span :if={@sla && @sla_due_at} class={"rrSla rrSla-#{@sla.tone}"} title={"SLA · #{Format.date_time(@sla_due_at, @locale)}"}>
+    <span
+      :if={@sla && @sla_due_at}
+      class={"rrSla rrSla-#{@sla.tone}"}
+      title={"SLA · #{Format.date_time(@sla_due_at, @locale)}"}
+    >
       <span aria-hidden="true" class="rrSlaIcon">◷</span>{@sla.label}
     </span>
     """
@@ -148,7 +157,12 @@ defmodule RevadraWeb.ReviewComponents do
     headline =
       Display.headline(review.title) ||
         if(review.reviewer_nickname,
-          do: RevadraWeb.I18n.tr(locale, "Review von #{review.reviewer_nickname}", "Review by #{review.reviewer_nickname}"),
+          do:
+            RevadraWeb.I18n.tr(
+              locale,
+              "Review von #{review.reviewer_nickname}",
+              "Review by #{review.reviewer_nickname}"
+            ),
           else: RevadraWeb.I18n.tr(locale, "Review ohne Titel", "Untitled review")
         )
 

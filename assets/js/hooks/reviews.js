@@ -408,4 +408,24 @@ const InboxZeroKeys = {
   destroyed() { window.removeEventListener("keydown", this.handler) },
 }
 
-export default {RowLink, BulkPageToggle, BulkBar, ComposerText, OfflineComposer, MentionTextarea, InboxZeroKeys}
+// App Store Connect .p8 key: read the selected file in the browser (≤ 64 KB, .p8) into the form's privateKey field.
+// The file input itself has no name, so only the key text is submitted and validated on the server.
+const P8File = {
+  mounted() {
+    const de = this.el.dataset.locale !== "en"
+    this.el.addEventListener("change", async () => {
+      const file = this.el.files?.[0]
+      if (!file) return
+      const target = this.el.form?.querySelector('textarea[name="privateKey"]')
+      const fail = (message) => { this.el.value = ""; this.el.setCustomValidity(message); this.el.reportValidity() }
+      this.el.setCustomValidity("")
+      if (file.size > 64 * 1024) return fail(de ? "Die hochgeladene .p8-Datei ist unerwartet groß. Apple-.p8-Schlüssel sind nur wenige KB groß." : "The uploaded .p8 file is unexpectedly large. Apple .p8 keys are only a few KB in size.")
+      if (file.name && !file.name.toLowerCase().endsWith(".p8")) return fail(de ? "Bitte eine Apple-.p8-Schlüsseldatei auswählen." : "Please select an Apple .p8 key file.")
+      if (!target) return
+      target.closest("details")?.setAttribute("open", "")
+      target.value = (await file.text()).trim()
+    })
+  },
+}
+
+export default {RowLink, BulkPageToggle, BulkBar, ComposerText, OfflineComposer, MentionTextarea, InboxZeroKeys, P8File}

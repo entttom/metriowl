@@ -5,8 +5,8 @@ defmodule Revadra.Reviews.WorkspaceTest do
   import Revadra.ReviewsFixtures
 
   alias Revadra.Reviews.{
-    AppSettings,
     Approvals,
+    AppSettings,
     Collaboration,
     Connections,
     DetailRequests,
@@ -49,26 +49,43 @@ defmodule Revadra.Reviews.WorkspaceTest do
 
   defp google_app(tenant) do
     gp = google_connection_fixture(tenant)
-    app_fixture(tenant, %{google_play_connection_id: gp.id, google_package_name: "com.example.gp#{unique()}", google_play_enabled: true})
+
+    app_fixture(tenant, %{
+      google_play_connection_id: gp.id,
+      google_package_name: "com.example.gp#{unique()}",
+      google_play_enabled: true
+    })
   end
 
   describe "manual drafts and notes" do
-    test "editors need the assignment; a stale edit version is rejected; the draft is versioned", %{tenant: tenant, app: app} do
+    test "editors need the assignment; a stale edit version is rejected; the draft is versioned", %{
+      tenant: tenant,
+      app: app
+    } do
       editor = user_fixture(tenant)
       review = review_fixture(tenant, app)
       actor = actor(tenant, editor)
 
       assert {:error, %{status: 409}} = Workspace.save_manual_draft(actor, review.id, 0, "Danke!")
-      {:ok, review} = Revadra.Reviews.Records.claim_version(tenant.id, review.id, review.edit_version, %{assigned_user_id: editor.id})
+
+      {:ok, review} =
+        Revadra.Reviews.Records.claim_version(tenant.id, review.id, review.edit_version, %{assigned_user_id: editor.id})
 
       assert {:error, %{text: {"Dieser Review wurde inzwischen von jemand anderem geändert." <> _, _}}} =
                Workspace.save_manual_draft(actor, review.id, review.edit_version - 1, "Danke!")
 
-      assert {:error, %{text: {"Bitte einen Antworttext eingeben.", _}}} = Workspace.save_manual_draft(actor, review.id, review.edit_version, "  ")
-      assert {:ok, %{data: %{version_number: 1}}} = Workspace.save_manual_draft(actor, review.id, review.edit_version, " Danke! ")
+      assert {:error, %{text: {"Bitte einen Antworttext eingeben.", _}}} =
+               Workspace.save_manual_draft(actor, review.id, review.edit_version, "  ")
+
+      assert {:ok, %{data: %{version_number: 1}}} =
+               Workspace.save_manual_draft(actor, review.id, review.edit_version, " Danke! ")
+
       reloaded = reload(tenant, review)
       assert reloaded.status == "draft_ready" and reloaded.edit_version == review.edit_version + 1
-      assert {:ok, %{data: %{version_number: 2}}} = Workspace.save_manual_draft(actor, review.id, reloaded.edit_version, "Zweite Version")
+
+      assert {:ok, %{data: %{version_number: 2}}} =
+               Workspace.save_manual_draft(actor, review.id, reloaded.edit_version, "Zweite Version")
+
       assert Collaboration.next_draft_version(tenant.id, review.id) == 3
       assert audit_exists?(tenant, "review.web_manual_draft_created", review.id, user_id: editor.id)
     end
@@ -78,18 +95,31 @@ defmodule Revadra.Reviews.WorkspaceTest do
       review = review_fixture(tenant, app)
 
       assert {:error, %{text: {"Der Antworttext ist zu lang.", _}, detail: {de, _}}} =
-               Workspace.save_manual_draft(actor(tenant, admin), review.id, review.edit_version, String.duplicate("a", 101))
+               Workspace.save_manual_draft(
+                 actor(tenant, admin),
+                 review.id,
+                 review.edit_version,
+                 String.duplicate("a", 101)
+               )
 
       assert de =~ "maximal 100 Zeichen"
     end
 
-    test "notes bump the edit version, are limited to 4000 characters and count mentions", %{tenant: tenant, app: app, admin: admin} do
+    test "notes bump the edit version, are limited to 4000 characters and count mentions", %{
+      tenant: tenant,
+      app: app,
+      admin: admin
+    } do
       mentioned = user_fixture(tenant, %{username: "maxi#{unique()}"})
       review = review_fixture(tenant, app)
       actor = actor(tenant, admin)
 
-      assert {:error, %{text: {"Die interne Notiz ist zu lang.", _}}} = Workspace.add_note(actor, review.id, String.duplicate("x", 4001))
-      assert {:ok, %{data: %{mentions: 1}}} = Workspace.add_note(actor, review.id, "Bitte prüfen @#{mentioned.username}")
+      assert {:error, %{text: {"Die interne Notiz ist zu lang.", _}}} =
+               Workspace.add_note(actor, review.id, String.duplicate("x", 4001))
+
+      assert {:ok, %{data: %{mentions: 1}}} =
+               Workspace.add_note(actor, review.id, "Bitte prüfen @#{mentioned.username}")
+
       assert reload(tenant, review).edit_version == review.edit_version + 1
       assert_received {:notify_mentions, _}
       assert audit_exists?(tenant, "review.note_added", review.id)
@@ -103,10 +133,17 @@ defmodule Revadra.Reviews.WorkspaceTest do
   end
 
   describe "AI drafts and templates" do
-    test "an AI draft is stored with source ai_web, notifies and can be deleted while still a draft", %{tenant: tenant, app: app, admin: admin} do
+    test "an AI draft is stored with source ai_web, notifies and can be deleted while still a draft", %{
+      tenant: tenant,
+      app: app,
+      admin: admin
+    } do
       review = review_fixture(tenant, app)
       actor = actor(tenant, admin)
-      assert {:ok, %{data: %{draft_id: draft_id}}} = Workspace.create_ai_draft(actor, review.id, review.edit_version, "kurz", false)
+
+      assert {:ok, %{data: %{draft_id: draft_id}}} =
+               Workspace.create_ai_draft(actor, review.id, review.edit_version, "kurz", false)
+
       draft = Ash.get!(Revadra.Reviews.ReviewDraft, draft_id, sys(tenant))
       assert draft.source == "ai_web" and draft.body == "KI-Antwort: kurz" and draft.human_instruction == "kurz"
       assert_received {:draft_ready, _}
@@ -133,23 +170,43 @@ defmodule Revadra.Reviews.WorkspaceTest do
       actor = actor(tenant, admin)
 
       assert {:ok, _} =
-               Templates.create(actor, %{"name" => "Dank", "kind" => "text", "body" => "Hallo {{ Reviewer }}, danke für {{rating}}★ – {{APP}} {{support_email}}"})
+               Templates.create(actor, %{
+                 "name" => "Dank",
+                 "kind" => "text",
+                 "body" => "Hallo {{ Reviewer }}, danke für {{rating}}★ – {{APP}} {{support_email}}"
+               })
 
       [template] = Templates.for_app(tenant.id, app.id)
-      assert {:ok, %{data: %{draft_id: id}}} = Workspace.apply_template(actor, review.id, review.edit_version, template.id)
+
+      assert {:ok, %{data: %{draft_id: id}}} =
+               Workspace.apply_template(actor, review.id, review.edit_version, template.id)
+
       draft = Ash.get!(Revadra.Reviews.ReviewDraft, id, sys(tenant))
       assert draft.body == "Hallo Ana, danke für 4★ – Meine App help@example.com"
       assert draft.source == "template_web"
-      assert {:error, {"Die Vorlage darf nicht leer sein.", _}} = Templates.create(actor, %{"name" => "X", "body" => " "})
+
+      assert {:error, {"Die Vorlage darf nicht leer sein.", _}} =
+               Templates.create(actor, %{"name" => "X", "body" => " "})
     end
   end
 
   describe "offline sync (/api/offline/sync)" do
-    test "manual draft with the queued edit version, idempotent per operation id, conflicts on stale versions", %{tenant: tenant, app: app, admin: admin} do
+    test "manual draft with the queued edit version, idempotent per operation id, conflicts on stale versions", %{
+      tenant: tenant,
+      app: app,
+      admin: admin
+    } do
       review = review_fixture(tenant, app)
       actor = actor(tenant, admin)
       op = Ash.UUID.generate()
-      input = %{"id" => op, "type" => "manual_draft", "reviewId" => review.id, "body" => "Offline", "expectedVersion" => review.edit_version}
+
+      input = %{
+        "id" => op,
+        "type" => "manual_draft",
+        "reviewId" => review.id,
+        "body" => "Offline",
+        "expectedVersion" => review.edit_version
+      }
 
       assert {200, %{ok: true, draftId: ^op}} = Workspace.offline_sync(actor, input, "de")
       assert {200, %{duplicate: true}} = Workspace.offline_sync(actor, input, "de")
@@ -166,14 +223,20 @@ defmodule Revadra.Reviews.WorkspaceTest do
   end
 
   describe "publishing" do
-    test "publishes a Google Play reply, records the attempt marker lifecycle and the audit event", %{tenant: tenant, admin: admin} do
+    test "publishes a Google Play reply, records the attempt marker lifecycle and the audit event", %{
+      tenant: tenant,
+      admin: admin
+    } do
       stub_google_reply()
       app = google_app(tenant)
       review = google_review(tenant, app)
       draft = draft_fixture(tenant, review, %{body: "Danke für dein Feedback!"})
 
       assert {:ok, %{data: %{state: "published"}}} =
-               Publishing.publish(tenant.id, actor(tenant, admin), review.id, draft.id, edit_version: review.edit_version, source: "web")
+               Publishing.publish(tenant.id, actor(tenant, admin), review.id, draft.id,
+                 edit_version: review.edit_version,
+                 source: "web"
+               )
 
       assert_received {:reply, %{"replyText" => "Danke für dein Feedback!"}}
       published = reload(tenant, review)
@@ -185,17 +248,27 @@ defmodule Revadra.Reviews.WorkspaceTest do
 
     test "a warning sends the user to the quality gate; acknowledging publishes", %{tenant: tenant, admin: admin} do
       stub_google_reply()
-      Process.put(:fake_gate_json, ~s({"status":"warning","issues":[{"severity":"warning","code":"tone","message":"Ton prüfen"}]}))
+
+      Process.put(
+        :fake_gate_json,
+        ~s({"status":"warning","issues":[{"severity":"warning","code":"tone","message":"Ton prüfen"}]})
+      )
+
       app = google_app(tenant)
       review = google_review(tenant, app)
       draft = draft_fixture(tenant, review)
       actor = actor(tenant, admin)
 
-      assert {:quality_gate, %{status: "warning"}} = Publishing.publish(tenant.id, actor, review.id, draft.id, edit_version: review.edit_version)
+      assert {:quality_gate, %{status: "warning"}} =
+               Publishing.publish(tenant.id, actor, review.id, draft.id, edit_version: review.edit_version)
+
       assert {:error, :quality_gate_warning} = Publishing.publish_draft(tenant.id, actor, review.id, draft.id)
 
       assert {:ok, _} =
-               Publishing.publish(tenant.id, actor, review.id, draft.id, edit_version: reload(tenant, review).edit_version, acknowledge_warning: true)
+               Publishing.publish(tenant.id, actor, review.id, draft.id,
+                 edit_version: reload(tenant, review).edit_version,
+                 acknowledge_warning: true
+               )
     end
 
     test "a block needs an admin override with a reason of at least 8 characters", %{tenant: tenant, admin: admin} do
@@ -205,13 +278,19 @@ defmodule Revadra.Reviews.WorkspaceTest do
       draft = draft_fixture(tenant, review, %{body: "Schreib an max@private.example für Hilfe"})
       actor = actor(tenant, admin)
 
-      assert {:quality_gate, %{status: "block", issues: issues}} = Publishing.publish(tenant.id, actor, review.id, draft.id)
+      assert {:quality_gate, %{status: "block", issues: issues}} =
+               Publishing.publish(tenant.id, actor, review.id, draft.id)
+
       assert Enum.any?(issues, &(&1.code == "public_personal_email"))
 
       assert {:error, %{text: {"Für die Übersteuerung ist eine Begründung mit mindestens 8 Zeichen erforderlich.", _}}} =
                Publishing.publish(tenant.id, actor, review.id, draft.id, override: true, override_reason: "kurz")
 
-      assert {:ok, _} = Publishing.publish(tenant.id, actor, review.id, draft.id, override_reason: "Adresse ist öffentlich bekannt")
+      assert {:ok, _} =
+               Publishing.publish(tenant.id, actor, review.id, draft.id,
+                 override_reason: "Adresse ist öffentlich bekannt"
+               )
+
       assert audit_exists?(tenant, "review.quality_gate_overridden", review.id)
     end
 
@@ -223,7 +302,9 @@ defmodule Revadra.Reviews.WorkspaceTest do
       draft = draft_fixture(tenant, review)
 
       assert {:ok, %{data: %{state: "awaiting_approval"}}} =
-               Publishing.publish(tenant.id, actor(tenant, editor), review.id, draft.id, edit_version: review.edit_version)
+               Publishing.publish(tenant.id, actor(tenant, editor), review.id, draft.id,
+                 edit_version: review.edit_version
+               )
 
       assert reload(tenant, review).status == "awaiting_approval"
       assert reload(tenant, draft).status == "awaiting_approval"
@@ -233,7 +314,10 @@ defmodule Revadra.Reviews.WorkspaceTest do
       refute Collaboration.user_can_work_on_review?(tenant.id, actor(tenant, editor), reload(tenant, review))
     end
 
-    test "store errors remove the attempt marker, notify and audit review.publish_failed", %{tenant: tenant, admin: admin} do
+    test "store errors remove the attempt marker, notify and audit review.publish_failed", %{
+      tenant: tenant,
+      admin: admin
+    } do
       Req.Test.stub(Revadra.ExternalHTTP, fn conn ->
         if conn.host == "oauth2.googleapis.com",
           do: Req.Test.json(conn, %{access_token: "tok", expires_in: 3600}),
@@ -255,8 +339,16 @@ defmodule Revadra.Reviews.WorkspaceTest do
   end
 
   describe "quality gate checks" do
-    test "deterministic checks: length, forbidden claims, phone numbers, identifiers and support email", %{tenant: tenant} do
-      app = app_fixture(tenant, %{response_max_chars: 120, forbidden_claims: "kostenlos für immer; x", support_email: "help@example.com"})
+    test "deterministic checks: length, forbidden claims, phone numbers, identifiers and support email", %{
+      tenant: tenant
+    } do
+      app =
+        app_fixture(tenant, %{
+          response_max_chars: 120,
+          forbidden_claims: "kostenlos für immer; x",
+          support_email: "help@example.com"
+        })
+
       codes = fn body -> tenant.id |> QualityGate.deterministic_issues(app, body) |> Enum.map(& &1.code) end
 
       assert codes.("") == ["empty_response"]
@@ -271,7 +363,10 @@ defmodule Revadra.Reviews.WorkspaceTest do
     test "invalid model output is a warning, not a crash", %{tenant: tenant, app: app} do
       Process.put(:fake_gate_json, "keine json antwort")
       review = review_fixture(tenant, app)
-      assert {:ok, %{status: "warning", issues: [%{code: "semantic_check_unavailable"}]}} = QualityGate.run(tenant.id, review, "Danke!")
+
+      assert {:ok, %{status: "warning", issues: [%{code: "semantic_check_unavailable"}]}} =
+               QualityGate.run(tenant.id, review, "Danke!")
+
       assert {:ok, %{"status" => "pass"}} = QualityGate.parse_json(~s(```json\n{"status":"pass"}\n```))
     end
   end
@@ -290,10 +385,25 @@ defmodule Revadra.Reviews.WorkspaceTest do
     end
 
     test "follow-up question picks the missing field and language", %{tenant: tenant, app: app} do
-      assert %{field: "app_version"} = DetailRequests.choose_question(%{title: nil, body: "x", detected_language: "de", source_locale: nil, territory: nil, app_version: nil})
+      assert %{field: "app_version"} =
+               DetailRequests.choose_question(%{
+                 title: nil,
+                 body: "x",
+                 detected_language: "de",
+                 source_locale: nil,
+                 territory: nil,
+                 app_version: nil
+               })
 
       assert %{field: "device_os", question: "Thanks for the report." <> _} =
-               DetailRequests.choose_question(%{title: "Crash", body: "It crashes", detected_language: "en", source_locale: nil, territory: "USA", app_version: "1.0"})
+               DetailRequests.choose_question(%{
+                 title: "Crash",
+                 body: "It crashes",
+                 detected_language: "en",
+                 source_locale: nil,
+                 territory: "USA",
+                 app_version: "1.0"
+               })
 
       review = review_fixture(tenant, app, %{app_version: "1.0", body: "Login geht nicht", territory: "AT"})
       result = DetailRequests.create(tenant.id, review, nil)
@@ -310,14 +420,23 @@ defmodule Revadra.Reviews.WorkspaceTest do
   end
 
   describe "admin modules" do
-    test "connections: PEM markers, team keys need an issuer, failed test stores last_error", %{tenant: tenant, admin: admin} do
-      Req.Test.stub(Revadra.ExternalHTTP, fn conn -> conn |> Plug.Conn.put_status(401) |> Req.Test.json(%{errors: [%{detail: "bad"}]}) end)
+    test "connections: PEM markers, team keys need an issuer, failed test stores last_error", %{
+      tenant: tenant,
+      admin: admin
+    } do
+      Req.Test.stub(Revadra.ExternalHTTP, fn conn ->
+        conn |> Plug.Conn.put_status(401) |> Req.Test.json(%{errors: [%{detail: "bad"}]})
+      end)
+
       actor = actor(tenant, admin)
       pem = ec_private_key_pem()
       base = %{"name" => "Firma", "keyType" => "team", "keyId" => "K1", "issuerId" => "I1", "privateKey" => pem}
 
-      assert {:error, {"Für einen Team API Key ist die Issuer ID erforderlich.", _}, _} = Connections.create(actor, Map.put(base, "issuerId", ""))
-      assert {:error, {"Die .p8-Datei enthält keinen gültigen privaten Schlüssel.", _}, _} = Connections.create(actor, Map.put(base, "privateKey", "nope"))
+      assert {:error, {"Für einen Team API Key ist die Issuer ID erforderlich.", _}, _} =
+               Connections.create(actor, Map.put(base, "issuerId", ""))
+
+      assert {:error, {"Die .p8-Datei enthält keinen gültigen privaten Schlüssel.", _}, _} =
+               Connections.create(actor, Map.put(base, "privateKey", "nope"))
 
       assert {:error, {"Die hochgeladene .p8-Datei ist unerwartet groß.", _}, _} =
                Connections.create(actor, base, %{name: "key.p8", size: 70_000, content: ""})
@@ -328,7 +447,9 @@ defmodule Revadra.Reviews.WorkspaceTest do
       refute connection.private_key_encrypted =~ "PRIVATE KEY"
 
       app_fixture(tenant, %{connection_id: connection.id, apple_id: "1"})
-      assert {:error, {"„Firma“ wird noch von 1 App(s) verwendet und kann nicht gelöscht werden.", _}, _} = Connections.delete(actor, connection.id)
+
+      assert {:error, {"„Firma“ wird noch von 1 App(s) verwendet und kann nicht gelöscht werden.", _}, _} =
+               Connections.delete(actor, connection.id)
     end
 
     test "app settings validation", %{tenant: tenant, admin: admin, app: app} do
@@ -339,7 +460,10 @@ defmodule Revadra.Reviews.WorkspaceTest do
       assert {:error, {"Die maximale Antwortlänge ist ungültig.", _}, _} = save.(%{"responseMaxChars" => "50"})
       assert {:error, {"Das SLA für 1–2 Sterne ist ungültig.", _}, _} = save.(%{"slaLowHours" => "721"})
       assert {:error, {"Das GitHub-Repository ist ungültig.", _}, _} = save.(%{"githubRepo" => "nope"})
-      assert {:ok, _} = save.(%{"supportEmail" => "Help@Example.com", "githubToken" => "ghp_secret", "slaEnabled" => "1"})
+
+      assert {:ok, _} =
+               save.(%{"supportEmail" => "Help@Example.com", "githubToken" => "ghp_secret", "slaEnabled" => "1"})
+
       saved = reload(tenant, app)
       assert saved.support_email == "help@example.com" and saved.sla_enabled
       assert saved.github_token_encrypted && saved.github_token_encrypted != "ghp_secret"
@@ -350,22 +474,44 @@ defmodule Revadra.Reviews.WorkspaceTest do
       refute entry.detail =~ "ghp_secret"
     end
 
-    test "Google Play connection: JSON is validated, encrypted and kept when blank; deletion only when unused", %{tenant: tenant, admin: admin} do
+    test "Google Play connection: JSON is validated, encrypted and kept when blank; deletion only when unused", %{
+      tenant: tenant,
+      admin: admin
+    } do
       actor = actor(tenant, admin)
       json = Jason.encode!(%{"client_email" => "svc@example.test", "private_key" => "-----BEGIN PRIVATE KEY-----x"})
-      assert {:error, {"Das Service-Account-JSON fehlt.", _}, _} = AppSettings.save_google_connection(actor, %{"name" => "GP"})
-      assert {:error, {"Die Google-Service-Account-Datei ist kein gültiges JSON.", _}, _} = AppSettings.save_google_connection(actor, %{"name" => "GP", "serviceAccountJson" => "{"})
-      assert {:ok, _} = AppSettings.save_google_connection(actor, %{"name" => "GP", "serviceAccountJson" => json, "enabled" => "1"})
+
+      assert {:error, {"Das Service-Account-JSON fehlt.", _}, _} =
+               AppSettings.save_google_connection(actor, %{"name" => "GP"})
+
+      assert {:error, {"Die Google-Service-Account-Datei ist kein gültiges JSON.", _}, _} =
+               AppSettings.save_google_connection(actor, %{"name" => "GP", "serviceAccountJson" => "{"})
+
+      assert {:ok, _} =
+               AppSettings.save_google_connection(actor, %{
+                 "name" => "GP",
+                 "serviceAccountJson" => json,
+                 "enabled" => "1"
+               })
+
       [connection] = AppSettings.google_connections(actor)
       assert {:ok, _} = AppSettings.save_google_connection(actor, %{"connectionId" => connection.id, "name" => "GP 2"})
       assert reload(tenant, connection).service_account_encrypted == connection.service_account_encrypted
 
       app = app_fixture(tenant, %{connection_id: nil, apple_id: nil})
 
-      assert {:error, {"Android-Apps ohne App Store brauchen eine Google-Play-Verbindung und einen Package-Namen.", _}, _} =
+      assert {:error, {"Android-Apps ohne App Store brauchen eine Google-Play-Verbindung und einen Package-Namen.", _},
+              _} =
                AppSettings.save_google_app(actor, %{"appId" => app.id})
 
-      assert {:ok, _} = AppSettings.save_google_app(actor, %{"appId" => app.id, "googleConnectionId" => connection.id, "packageName" => "com.a.b", "enabled" => "1"})
+      assert {:ok, _} =
+               AppSettings.save_google_app(actor, %{
+                 "appId" => app.id,
+                 "googleConnectionId" => connection.id,
+                 "packageName" => "com.a.b",
+                 "enabled" => "1"
+               })
+
       assert {:error, _, _} = AppSettings.delete_google_connection(actor, connection.id)
     end
 
@@ -380,7 +526,10 @@ defmodule Revadra.Reviews.WorkspaceTest do
       asc_connection_fixture(tenant)
 
       assert match?({:ok, []}, Ash.read(Revadra.Reviews.AppStoreConnection, Revadra.Tenancy.opts(actor))) or
-               match?({:error, %Ash.Error.Forbidden{}}, Ash.read(Revadra.Reviews.AppStoreConnection, Revadra.Tenancy.opts(actor)))
+               match?(
+                 {:error, %Ash.Error.Forbidden{}},
+                 Ash.read(Revadra.Reviews.AppStoreConnection, Revadra.Tenancy.opts(actor))
+               )
     end
   end
 end

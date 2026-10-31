@@ -52,7 +52,9 @@ defmodule Revadra.Reviews.Collaboration do
         :review_edited
 
       ReviewDraft
-      |> Ash.Query.filter(review_id == ^review_id and id != ^draft_id and status == "submitted" and updated_at > ^created_at)
+      |> Ash.Query.filter(
+        review_id == ^review_id and id != ^draft_id and status == "submitted" and updated_at > ^created_at
+      )
       |> Ash.exists?(opts) ->
         :newer_draft_submitted
 

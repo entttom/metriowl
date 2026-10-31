@@ -58,20 +58,36 @@ defmodule Revadra.Reviews.Tools do
     with :ok <-
            if(Access.can_edit_reviews?(actor),
              do: :ok,
-             else: Feedback.error({"Du hast keine Berechtigung, Reviews zu eskalieren.", "You are not allowed to escalate reviews."}, status: 403)
+             else:
+               Feedback.error(
+                 {"Du hast keine Berechtigung, Reviews zu eskalieren.", "You are not allowed to escalate reviews."},
+                 status: 403
+               )
            ),
          {:ok, review, _app} <- load(actor, review_id),
          :ok <-
-           work(actor, review, {"Dieser Review ist dir nicht zugewiesen.", "This review is not assigned to you."},
-             {"Nur der zugewiesene Bearbeiter oder ein Admin kann eskalieren.", "Only the assigned editor or an admin can escalate."}
+           work(
+             actor,
+             review,
+             {"Dieser Review ist dir nicht zugewiesen.", "This review is not assigned to you."},
+             {"Nur der zugewiesene Bearbeiter oder ein Admin kann eskalieren.",
+              "Only the assigned editor or an admin can escalate."}
            ),
-         :ok <- if(kind in ["support", "development"], do: :ok, else: Feedback.error({"Ungültige Eskalationsart.", "Invalid escalation type."})),
+         :ok <-
+           if(kind in ["support", "development"],
+             do: :ok,
+             else: Feedback.error({"Ungültige Eskalationsart.", "Invalid escalation type."})
+           ),
          :ok <-
            if(String.length(note) > 5000,
              do: Feedback.error({"Die Eskalationsnotiz ist zu lang.", "The escalation note is too long."}),
              else: :ok
            ) do
-      opts = [send_support_email: Map.get(params, "sendSupportEmail") == "1", create_github_issue: Map.get(params, "createGithubIssue") == "1"]
+      opts = [
+        send_support_email: Map.get(params, "sendSupportEmail") == "1",
+        create_github_issue: Map.get(params, "createGithubIssue") == "1"
+      ]
+
       mod = Deps.escalations()
 
       result =
@@ -84,7 +100,9 @@ defmodule Revadra.Reviews.Tools do
           details =
             [
               if(field(escalation, :support_email_sent_at), do: {"Support-Mail gesendet", "Support email sent"}),
-              if(n = field(escalation, :github_issue_number), do: {"GitHub-Issue ##{n} erstellt", "GitHub issue ##{n} created"})
+              if(n = field(escalation, :github_issue_number),
+                do: {"GitHub-Issue ##{n} erstellt", "GitHub issue ##{n} created"}
+              )
             ] ++ Enum.map(List.wrap(field(escalation, :delivery_errors)), &{to_string(&1), to_string(&1)})
 
           details = Enum.reject(details, &is_nil/1)
@@ -96,7 +114,9 @@ defmodule Revadra.Reviews.Tools do
 
           label = if kind == "support", do: {"Support", "Support"}, else: {"Entwicklungs", "Development"}
 
-          Feedback.ok({"#{elem(label, 0)}-Eskalation wurde angelegt.", "#{elem(label, 1)} escalation was created."}, detail: detail)
+          Feedback.ok({"#{elem(label, 0)}-Eskalation wurde angelegt.", "#{elem(label, 1)} escalation was created."},
+            detail: detail
+          )
 
         {:error, %UserError{} = error} ->
           Feedback.from_error(error)
@@ -117,11 +137,18 @@ defmodule Revadra.Reviews.Tools do
            if(Access.can_edit_reviews?(actor),
              do: :ok,
              else:
-               Feedback.error({"Du hast keine Berechtigung, Eskalationen abzuschließen.", "You are not allowed to resolve escalations."},
+               Feedback.error(
+                 {"Du hast keine Berechtigung, Eskalationen abzuschließen.",
+                  "You are not allowed to resolve escalations."},
                  status: 403
                )
            ),
-         :ok <- if(escalation, do: :ok, else: Feedback.error({"Die Eskalation wurde nicht gefunden.", "The escalation was not found."}, status: 404)),
+         :ok <-
+           if(escalation,
+             do: :ok,
+             else:
+               Feedback.error({"Die Eskalation wurde nicht gefunden.", "The escalation was not found."}, status: 404)
+           ),
          {:ok, review, _app} <- load(actor, escalation.review_id),
          :ok <- work(actor, review, {"Dieser Review ist dir nicht zugewiesen.", "This review is not assigned to you."}) do
       case Deps.escalations().resolve(actor.tenant_id, actor, escalation.id) do
@@ -149,7 +176,10 @@ defmodule Revadra.Reviews.Tools do
           Feedback.error({"Das ausgewählte Label ist nicht verfügbar.", "The selected label is not available."})
 
         {:error, _} ->
-          Feedback.error({"Nur der zugewiesene Bearbeiter oder ein Admin kann Labels ändern.", "Only the assigned editor or an admin can change labels."})
+          Feedback.error(
+            {"Nur der zugewiesene Bearbeiter oder ein Admin kann Labels ändern.",
+             "Only the assigned editor or an admin can change labels."}
+          )
       end
     end
   end
@@ -160,7 +190,8 @@ defmodule Revadra.Reviews.Tools do
            work(
              actor,
              review,
-             {"Nur der zugewiesene Bearbeiter oder ein Admin kann Labels per KI ändern.", "Only the assigned agent or an admin can change labels via AI."}
+             {"Nur der zugewiesene Bearbeiter oder ein Admin kann Labels per KI ändern.",
+              "Only the assigned agent or an admin can change labels via AI."}
            ) do
       case Deps.ai_drafts().classify(actor.tenant_id, review) do
         {:ok, slugs} when is_list(slugs) ->
@@ -169,7 +200,11 @@ defmodule Revadra.Reviews.Tools do
           audit(actor, "review.labels_ai_classified", review.id, %{slugs: slugs})
 
           if labels == [],
-            do: Feedback.ok({"KI-Kategorisierung abgeschlossen – kein passendes Label gefunden.", "AI classification complete – no matching label found."}),
+            do:
+              Feedback.ok(
+                {"KI-Kategorisierung abgeschlossen – kein passendes Label gefunden.",
+                 "AI classification complete – no matching label found."}
+              ),
             else:
               Feedback.ok(
                 {"KI-Kategorisierung abgeschlossen: #{Enum.map_join(labels, ", ", & &1.name)}",
@@ -213,13 +248,15 @@ defmodule Revadra.Reviews.Tools do
            work(
              actor,
              review,
-             {"Nur der zugewiesene Bearbeiter oder ein Admin darf diese Aktion ausführen.", "Only the assigned agent or an admin may perform this action."}
+             {"Nur der zugewiesene Bearbeiter oder ein Admin darf diese Aktion ausführen.",
+              "Only the assigned agent or an admin may perform this action."}
            ) do
       run_integration(actor, review, Map.get(params, "action"), params)
     end
   end
 
-  defp target_language(params), do: params |> Map.get("targetLanguage", "German") |> to_string() |> then(&if(&1 == "", do: "German", else: &1))
+  defp target_language(params),
+    do: params |> Map.get("targetLanguage", "German") |> to_string() |> then(&if(&1 == "", do: "German", else: &1))
 
   defp run_integration(actor, review, "translate_review", params) do
     case Deps.ai_drafts().translate_review(actor.tenant_id, review, target_language(params)) do
@@ -238,7 +275,9 @@ defmodule Revadra.Reviews.Tools do
         Feedback.error({"Entwurf nicht gefunden.", "Draft not found."})
 
       not function_exported?(mod, :backtranslate_draft, 3) ->
-        Feedback.error({"Die Rückübersetzung ist derzeit nicht verfügbar.", "Back-translation is currently unavailable."})
+        Feedback.error(
+          {"Die Rückübersetzung ist derzeit nicht verfügbar.", "Back-translation is currently unavailable."}
+        )
 
       true ->
         case mod.backtranslate_draft(actor.tenant_id, draft, target_language(params)) do
@@ -289,9 +328,13 @@ defmodule Revadra.Reviews.Tools do
   def operation(%Actor{} = actor, review_id, params) do
     with {:ok, review, _app} <- load(actor, review_id),
          :ok <-
-           if(Access.can_edit_reviews?(actor) and Collaboration.user_can_work_on_review?(actor.tenant_id, actor, review),
+           if(
+             Access.can_edit_reviews?(actor) and Collaboration.user_can_work_on_review?(actor.tenant_id, actor, review),
              do: :ok,
-             else: Feedback.error({"Du darfst diesen Review nicht bearbeiten.", "You are not allowed to edit this review."}, status: 403)
+             else:
+               Feedback.error({"Du darfst diesen Review nicht bearbeiten.", "You are not allowed to edit this review."},
+                 status: 403
+               )
            ) do
       run_operation(actor, review, Map.get(params, "action"), params)
     end
@@ -345,7 +388,11 @@ defmodule Revadra.Reviews.Tools do
 
   @doc "Creates a one-time support link. `{:ok, %{url, display_code}}` (shown once) or a Feedback error."
   def create_handoff(%Actor{} = actor, review_id, ttl_days) do
-    with :ok <- if(Access.can_edit_reviews?(actor), do: :ok, else: Feedback.error({"Keine Berechtigung.", "Not allowed."}, status: 403)),
+    with :ok <-
+           if(Access.can_edit_reviews?(actor),
+             do: :ok,
+             else: Feedback.error({"Keine Berechtigung.", "Not allowed."}, status: 403)
+           ),
          {:ok, review, _app} <- load(actor, review_id) do
       ttl = parse_ttl(ttl_days)
 

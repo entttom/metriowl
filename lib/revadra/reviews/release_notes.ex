@@ -49,7 +49,10 @@ defmodule Revadra.Reviews.ReleaseNotes do
               Map.update!(acc, :app_store, &(&1 + count))
 
             {:error, reason} ->
-              Logger.warning("[worker] App Store release-note sync failed for #{app.name}: #{AppStore.error_text(reason)}")
+              Logger.warning(
+                "[worker] App Store release-note sync failed for #{app.name}: #{AppStore.error_text(reason)}"
+              )
+
               Map.update!(acc, :failed, &(&1 + 1))
           end
 

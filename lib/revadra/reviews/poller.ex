@@ -71,14 +71,22 @@ defmodule Revadra.Reviews.Poller do
       claimed =
         Review
         |> Ash.Query.filter(id == ^review.id and status == "snoozed")
-        |> Ash.bulk_update(:update, %{status: "new", snoozed_until: nil},
+        |> Ash.bulk_update(
+          :update,
+          %{status: "new", snoozed_until: nil},
           Tenancy.system_opts(tenant_id, strategy: [:atomic], return_records?: true)
         )
 
       case claimed do
         %Ash.BulkResult{records: [claimed_review]} ->
           notify(tenant_id, claimed_review)
-          Revadra.Audit.log(tenant_id, "review.snooze_expired", entity_type: "review", entity_id: review.id, actor: "worker")
+
+          Revadra.Audit.log(tenant_id, "review.snooze_expired",
+            entity_type: "review",
+            entity_id: review.id,
+            actor: "worker"
+          )
+
           true
 
         _ ->
