@@ -281,6 +281,9 @@ Status: ⬜ offen · 🟡 teilweise (z. B. Ash-Resource generiert, Aktionen/Poli
 | route | src/app/api/reviews/operations/route.ts | ReviewsLive.Operations events | ⬜ |  |
 | lib | src/lib/dashboard.ts | Revadra.Reviews.Dashboard | ⬜ |  |
 | page | src/app/settings/google-play/page.tsx | RevadraWeb.SettingsLive.GooglePlay | ⬜ |  |
+| route | src/app/api/offline/sync/route.ts | RevadraWeb.OfflineSyncController | ⬜ |  |
+| lib | src/lib/offline-queue-client.ts | assets/js/hooks/offline_queue.js | ⬜ |  |
+| component | OfflineReviewComposer.tsx + offline queue | hook OfflineComposer | ⬜ |  |
 <!-- end:Reviews -->
 
 ### Notifications
@@ -574,7 +577,6 @@ Status: ⬜ offen · 🟡 teilweise (z. B. Ash-Resource generiert, Aktionen/Poli
 | page | src/app/help/[tenant]/[token]/page.tsx | RevadraWeb.PublicLive.Handoff (`/help/:tenant/:token`) | ⬜ |  |
 | route | src/app/api/live/route.ts | RevadraWeb.LiveRevisionController | ⬜ |  |
 | route | src/app/api/mcp/route.ts | RevadraWeb.MCPController | ⬜ |  |
-| route | src/app/api/offline/sync/route.ts | RevadraWeb.OfflineSyncController | ⬜ |  |
 | route | src/app/api/public/handoff/[tenant]/[token]/route.ts | RevadraWeb.Public.HandoffController :submit | ⬜ |  |
 | route | src/app/api/telemetry/ingest/[tenant]/[integrationId]/route.ts | RevadraWeb.TelemetryIngestController | ⬜ |  |
 | route | src/app/api/v1/analytics/route.ts | RevadraWeb.API.V1.AnalyticsController | ⬜ |  |
@@ -584,7 +586,6 @@ Status: ⬜ offen · 🟡 teilweise (z. B. Ash-Resource generiert, Aktionen/Poli
 | route | src/app/api/v1/reviews/route.ts | RevadraWeb.API.V1.ReviewsController | ⬜ |  |
 | route | src/app/share/evidence/[tenant]/[token]/route.ts (+ [tenant]/route.ts → 404) | RevadraWeb.Public.EvidenceShareController | ⬜ |  |
 | lib | src/lib/evidence-sharing.ts | Revadra.Public.EvidenceSharing | ⬜ |  |
-| lib | src/lib/offline-queue-client.ts | assets/js/hooks/offline_queue.js | ⬜ |  |
 | lib | src/lib/public-rate-limit.ts | Revadra.Public.RateLimit (+ PublicRateLimit resource) | ⬜ |  |
 | lib | src/lib/public-url.ts | RevadraWeb.PublicURL | ⬜ |  |
 | lib | src/lib/support-handoff.ts | Revadra.Public.SupportHandoffs | ⬜ |  |
@@ -597,7 +598,6 @@ Status: ⬜ offen · 🟡 teilweise (z. B. Ash-Resource generiert, Aktionen/Poli
 | table | review_telemetry_correlations | Revadra.Public.ReviewTelemetryCorrelation | 🟡 |  |
 | component | public/sw.js | priv/static/sw.js | ⬜ |  |
 | component | public/offline.js + offline.html | priv/static | ⬜ |  |
-| component | OfflineReviewComposer.tsx + offline queue | hook OfflineComposer | ⬜ |  |
 | component | LiveActions.tsx | PubSub + hook | ⬜ |  |
 <!-- end:Public -->
 
