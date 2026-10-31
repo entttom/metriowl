@@ -51,6 +51,12 @@ Status: ⬜ offen · 🟡 teilweise (z. B. Ash-Resource generiert, Aktionen/Poli
    FunctionArity 10, AliasUsage erst ab Verschachtelung > 2 und > 2 Aufrufen, MaxLineLength 130 statt 120 wegen der längeren Modulnamen nach der Umbenennung); alle anderen `--strict`-Checks aktiv.
 9. **Sobelow** läuft ohne Ausnahmen: Schemas werden über die geprüfte SQL-Funktion `rr_drop_tenant_schema()` gelöscht,
    Icons kommen aus `priv/static/icons.svg` statt aus Raw-HTML.
+10. **Sicherheits-Review (Phase 4)**, bewusste Abweichungen von der TS-App (Details und Tests:
+    `docs/reviews/security-review.md`): offene LiveViews prüfen die Sitzung bei jedem Event; Step-up zusätzlich für
+    ausgehende Ziele/Zugangsdaten und Server-Aktionen; X-Forwarded-* nur von vertrauenswürdigen Proxys
+    (`REVIEWRELAY_TRUSTED_PROXIES`); Rate-Limits für die Maschinen-API; OIDC verknüpft keine bestehenden Admins/2FA-Konten
+    und braucht erlaubte Domains; generische Meldung bei vergebener E-Mail; Webhooks zusätzlich mit
+    `X-ReviewRelay-Timestamp` + `X-ReviewRelay-Timestamp-Signature`; optional `REVIEWRELAY_SETUP_TOKEN` für `/setup`.
 
 ## Bereiche und Zuständigkeiten (Phase 2)
 
