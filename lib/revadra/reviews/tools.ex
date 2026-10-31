@@ -88,14 +88,7 @@ defmodule Revadra.Reviews.Tools do
         create_github_issue: Map.get(params, "createGithubIssue") == "1"
       ]
 
-      mod = Deps.escalations()
-
-      result =
-        if function_exported?(mod, :create, 6),
-          do: mod.create(actor.tenant_id, actor, review, kind, blank(note), opts),
-          else: mod.create(actor.tenant_id, actor, review, kind, blank(note))
-
-      case result do
+      case Deps.escalations().create(actor.tenant_id, actor, review, kind, blank(note), opts) do
         {:ok, escalation} ->
           details =
             [
@@ -259,7 +252,7 @@ defmodule Revadra.Reviews.Tools do
     do: params |> Map.get("targetLanguage", "German") |> to_string() |> then(&if(&1 == "", do: "German", else: &1))
 
   defp run_integration(actor, review, "translate_review", params) do
-    case Deps.ai_drafts().translate_review(actor.tenant_id, review, target_language(params)) do
+    case Deps.ai_drafts().translate_review_to(actor.tenant_id, review, target_language(params)) do
       {:ok, _} -> Feedback.ok({"Review-Übersetzung erstellt.", "Review translation created."})
       {:error, %UserError{} = error} -> Feedback.from_error(error)
       {:error, reason} -> upstream(reason, :openai)
@@ -268,23 +261,15 @@ defmodule Revadra.Reviews.Tools do
 
   defp run_integration(actor, review, "backtranslate_draft", params) do
     draft = Ash.get!(ReviewDraft, Map.get(params, "draftId", ""), Tenancy.system_opts(actor.tenant_id, error?: false))
-    mod = Deps.ai_drafts()
 
-    cond do
-      is_nil(draft) or draft.review_id != review.id ->
-        Feedback.error({"Entwurf nicht gefunden.", "Draft not found."})
-
-      not function_exported?(mod, :backtranslate_draft, 3) ->
-        Feedback.error(
-          {"Die Rückübersetzung ist derzeit nicht verfügbar.", "Back-translation is currently unavailable."}
-        )
-
-      true ->
-        case mod.backtranslate_draft(actor.tenant_id, draft, target_language(params)) do
-          {:ok, _} -> Feedback.ok({"Rückübersetzung des Entwurfs erstellt.", "Draft back-translation created."})
-          {:error, %UserError{} = error} -> Feedback.from_error(error)
-          {:error, reason} -> upstream(reason, :openai)
-        end
+    if is_nil(draft) or draft.review_id != review.id do
+      Feedback.error({"Entwurf nicht gefunden.", "Draft not found."})
+    else
+      case Deps.ai_drafts().backtranslate_draft(actor.tenant_id, draft, target_language(params)) do
+        {:ok, _} -> Feedback.ok({"Rückübersetzung des Entwurfs erstellt.", "Draft back-translation created."})
+        {:error, %UserError{} = error} -> Feedback.from_error(error)
+        {:error, reason} -> upstream(reason, :openai)
+      end
     end
   rescue
     _ -> Feedback.error({"Entwurf nicht gefunden.", "Draft not found."})

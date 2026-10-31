@@ -111,6 +111,8 @@ defmodule Revadra.ReviewsFakes do
       do: {:ok, %{body: "KI-Antwort: " <> (opts[:instruction] || "Danke!"), model: "fake"}}
 
     def translate_review(_tenant_id, _review, target), do: {:ok, %{title: nil, body: "Übersetzt", language: target}}
+    def translate_review_to(_tenant_id, _review, target), do: {:ok, %{body: "Übersetzt", target_language: target}}
+    def backtranslate_draft(_tenant_id, _draft, target), do: {:ok, %{body: "Back", target_language: target}}
     def classify(_tenant_id, _review), do: {:ok, Process.get(:fake_classify, [])}
     def store_draft_explanation(_tenant_id, _draft), do: :ok
   end

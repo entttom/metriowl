@@ -5,7 +5,7 @@ defmodule RevadraWeb.ReviewsLive.Similar do
   import RevadraWeb.ReviewComponents
   import RevadraWeb.ReviewsLive.Helpers
 
-  alias Revadra.Reviews.{Display, Similarity}
+  alias Revadra.Reviews.Display
   alias Revadra.Tenancy
 
   @impl true
@@ -22,8 +22,15 @@ defmodule RevadraWeb.ReviewsLive.Similar do
        app: app,
        now: DateTime.utc_now(),
        app_names: app_names,
-       matches: Similarity.similar_reviews(actor, review, 15),
-       memory: Similarity.similar_published_responses(actor.tenant_id, review, 8),
+       # Owners: `similarReviews` → Intelligence (access filter before ranking/LIMIT), `similarPublishedResponses` → AI.
+       matches:
+         Revadra.Intelligence.Analytics.similar_reviews(
+           actor.tenant_id,
+           review.id,
+           15,
+           if(actor.app_ids == :all, do: nil, else: actor.app_ids)
+         ),
+       memory: Revadra.AI.ResponseMemory.similar_published_responses(actor.tenant_id, review.id, 8),
        page_title: "Review"
      )}
   end
@@ -47,15 +54,15 @@ defmodule RevadraWeb.ReviewsLive.Similar do
         <div class="stack">
           <div :for={item <- @memory} class="noteCard">
             <div class="rdDraftHead">
-              <.stars rating={item.review.rating} locale={@locale} />
-              <strong :if={Display.headline(item.review.title)}>{Display.headline(item.review.title)}</strong>
+              <.stars rating={item.rating} locale={@locale} />
+              <strong :if={Display.headline(item.title)}>{Display.headline(item.title)}</strong>
               <span class="badge">{round(item.similarity * 100)}% {tx("ähnlich", "similar")}</span>
-              <.link navigate={"/reviews/#{item.review.id}"} style="margin-left: auto">{tx("Öffnen", "Open")} →</.link>
+              <.link navigate={"/reviews/#{item.id}"} style="margin-left: auto">{tx("Öffnen", "Open")} →</.link>
             </div>
-            <p class="reviewBody">{item.review.body || "—"}</p>
+            <p class="reviewBody">{item.body || "—"}</p>
             <div class="rdSection rdGood">
               <strong>{tx("Veröffentlichte Antwort", "Published response")}</strong><p>
-                {item.review.published_response_body}
+                {item.published_response_body}
               </p>
             </div>
           </div>
@@ -113,8 +120,12 @@ defmodule RevadraWeb.ReviewsLive.Journey do
   import RevadraWeb.ReviewComponents
   import RevadraWeb.ReviewsLive.Helpers
 
-  alias Revadra.Reviews.{Display, Similarity}
+  alias Revadra.Reviews.Display
   alias RevadraWeb.Format
+
+  @review_keys ~w(id rating title body status published_response_body source app_version apple_created_at created_at
+                  resolution_score)a
+  @revision_keys ~w(id previous_rating new_rating previous_body new_body detected_at)a
 
   @impl true
   def mount(%{"id" => id}, _session, socket) do
@@ -125,10 +136,29 @@ defmodule RevadraWeb.ReviewsLive.Journey do
        review: review,
        app: app,
        now: DateTime.utc_now(),
-       journey: Similarity.journey(tenant_id(socket), review),
+       journey: journey!(tenant_id(socket), review.id),
        page_title: "Review"
      )}
   end
+
+  # `reviewerJourney` belongs to Insights (`Revadra.Insights.Advanced.reviewer_journey/2`, stored reviewer key and
+  # resolution score of `review_insights`); its rows are SQL maps with string keys.
+  defp journey!(tenant_id, review_id) do
+    case Revadra.Insights.Advanced.reviewer_journey(tenant_id, review_id) do
+      nil ->
+        raise RevadraWeb.ReviewsLive.NotFoundError
+
+      journey ->
+        %{
+          reviewer_key: journey.reviewer_key,
+          reviews:
+            Enum.map(journey.reviews, &(&1 |> pick(@review_keys) |> Map.update!(:resolution_score, fn s -> s || 0 end))),
+          revisions: Enum.map(journey.revisions, &pick(&1, @revision_keys))
+        }
+    end
+  end
+
+  defp pick(row, keys), do: Map.new(keys, &{&1, Map.get(row, Atom.to_string(&1))})
 
   @impl true
   def render(assigns) do

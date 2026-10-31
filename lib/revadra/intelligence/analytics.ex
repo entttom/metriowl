@@ -233,6 +233,7 @@ defmodule Revadra.Intelligence.Analytics do
           body: r.body,
           status: r.status,
           territory: r.territory,
+          published_response_body: r.published_response_body,
           apple_created_at: r.apple_created_at,
           created_at: r.created_at
         }

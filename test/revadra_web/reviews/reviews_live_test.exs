@@ -166,6 +166,54 @@ defmodule RevadraWeb.ReviewsLiveTest do
       end
     end
 
+    test "integrations: stored translation and draft back-translation go through the AI contracts", %{
+      tenant: tenant,
+      app: app,
+      admin: admin
+    } do
+      review = review_fixture(tenant, app, %{body: "Sync kaputt"})
+      draft = draft_fixture(tenant, review)
+      actor = actor(tenant, admin)
+
+      assert {:ok, %{text: {"Review-Übersetzung erstellt.", _}}} =
+               Revadra.Reviews.Tools.integration(actor, review.id, %{"action" => "translate_review"})
+
+      assert {:ok, %{text: {"Rückübersetzung des Entwurfs erstellt.", _}}} =
+               Revadra.Reviews.Tools.integration(actor, review.id, %{
+                 "action" => "backtranslate_draft",
+                 "draftId" => draft.id
+               })
+
+      assert {:error, %{text: {"Entwurf nicht gefunden.", _}}} =
+               Revadra.Reviews.Tools.integration(actor, review.id, %{
+                 "action" => "backtranslate_draft",
+                 "draftId" => "x"
+               })
+    end
+
+    test "similar and journey pages use the Intelligence, AI and Insights functions", %{
+      conn: conn,
+      tenant: tenant,
+      app: app
+    } do
+      review = review_fixture(tenant, app, %{title: "Login Fehler", body: "Login Fehler nach Update", rating: 1})
+
+      review_fixture(tenant, app, %{
+        title: "Login Fehler",
+        body: "Login Fehler seit Update",
+        rating: 1,
+        status: "published",
+        published_response_body: "Wir arbeiten am Login."
+      })
+
+      {:ok, _, html} = live(conn, ~p"/reviews/#{review.id}/similar")
+      assert html =~ "Wir arbeiten am Login."
+      assert html =~ "ähnlich"
+
+      {:ok, _, html} = live(conn, ~p"/reviews/#{review.id}/journey")
+      assert html =~ "Aktueller Review"
+    end
+
     test "inbox zero decides and saved views are stored per user", %{conn: conn, tenant: tenant, app: app} do
       review = review_fixture(tenant, app, %{body: "Fokus"})
       {:ok, view, html} = live(conn, ~p"/reviews/inbox-zero")

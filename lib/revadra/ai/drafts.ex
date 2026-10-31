@@ -97,6 +97,25 @@ defmodule Revadra.AI.Drafts do
   defp check_length(_text, _max), do: :ok
 
   @doc """
+  Stored translation of a review (struct or id) into `target_language` ("German"/"English"), the
+  `/api/reviews/integrations` action `translate_review` (`translateReviewTo`). Reuses an existing translation.
+  Returns `{:ok, %Revadra.AI.ReviewTranslation{}}` or `{:error, %UserError{}}`.
+  """
+  def translate_review_to(tenant_id, review, target_language \\ "German"),
+    do: Revadra.AI.Enrichment.translate_review_to(tenant_id, record_id(review), target_language)
+
+  @doc """
+  Stored back-translation of a draft (struct or id) for an internal reviewer (`backtranslateDraft`, kind
+  `draft_backtranslation`). Reuses an existing one. Returns `{:ok, %Revadra.AI.ReviewTranslation{}}` or
+  `{:error, %UserError{}}`.
+  """
+  def backtranslate_draft(tenant_id, draft, target_language \\ "German"),
+    do: Revadra.AI.Enrichment.backtranslate_draft(tenant_id, record_id(draft), target_language)
+
+  defp record_id(%{id: id}), do: id
+  defp record_id(id), do: id
+
+  @doc """
   Translates a review (struct or id) into German (`"de"`) or English (`"en"`) without storing it (operation
   `translation`, used by Telegram). Returns `{:ok, %{title: nil, body, language}}`.
   """

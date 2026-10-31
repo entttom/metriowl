@@ -38,7 +38,7 @@ defmodule Revadra.AI.VocContext do
   """
   def format(%{context: context} = parts) do
     [
-      shared_issues(get(context, :known_issues) || []),
+      shared_issues(shared_known_issues(context)),
       outage(get(context, :outage)),
       guardrails(get(context, :guardrails)),
       metadata_text(parts[:metadata]),
@@ -47,6 +47,13 @@ defmodule Revadra.AI.VocContext do
     ]
     |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.join("\n\n")
+  end
+
+  # Intelligence delivers the linked issues of other apps as `shared_known_issues`; issues flagged `shared: true`
+  # inside `known_issues` are accepted as well.
+  defp shared_known_issues(context) do
+    Enum.map(get(context, :shared_known_issues) || [], &Map.put(&1, :shared, true)) ++
+      (get(context, :known_issues) || [])
   end
 
   defp shared_issues(issues) do

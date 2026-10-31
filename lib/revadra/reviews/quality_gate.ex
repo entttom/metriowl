@@ -8,7 +8,6 @@ defmodule Revadra.Reviews.QualityGate do
 
   require Ash.Query
 
-  alias Revadra.AI.BrandRule
   alias Revadra.Reviews.{Deps, QualityGateResult, Records, ReleaseNotes, ReviewDraft}
   alias Revadra.Tenancy
   alias Revadra.UserError
@@ -150,67 +149,28 @@ defmodule Revadra.Reviews.QualityGate do
     end)
   end
 
-  @doc "Enabled brand rules of an app (AI resource, read-only)."
-  def brand_rules(tenant_id, app_id) do
-    BrandRule
-    |> Ash.Query.filter(app_id == ^app_id and enabled == true)
-    |> Ash.Query.sort(kind: :asc, created_at: :asc)
-    |> Ash.read!(Tenancy.system_opts(tenant_id))
-  rescue
-    _ -> []
-  end
-
+  # Brand rules belong to the AI area: `violations/3` (forbidden terms block, preferred terms / required phrases warn)
+  # and `context/2` (prompt block).
   defp brand_issues(tenant_id, app_id, lower) do
-    for rule <- brand_rules(tenant_id, app_id), issue = brand_issue(rule, lower), issue != nil, do: issue
+    for v <- Revadra.AI.BrandRules.violations(tenant_id, app_id, lower),
+        do: issue(if(v.blocking, do: "block", else: "warning"), v.type, v.message)
   end
 
-  defp brand_issue(%{kind: "forbidden_term", source_text: term}, lower) when is_binary(term) and term != "" do
-    if String.contains?(lower, String.downcase(term)),
-      do: issue("block", "brand_forbidden_term", "Verbotener Begriff verwendet: #{term}")
-  end
+  defp brand_context(tenant_id, app_id), do: Revadra.AI.BrandRules.context(tenant_id, app_id)
 
-  defp brand_issue(%{kind: "preferred_term", source_text: from, replacement_text: to}, lower)
-       when is_binary(from) and from != "" and is_binary(to) and to != "" do
-    if String.contains?(lower, String.downcase(from)) and not String.contains?(lower, String.downcase(to)),
-      do: issue("warning", "brand_preferred_term", "Bevorzugte Terminologie: „#{to}“ statt „#{from}“.")
-  end
-
-  defp brand_issue(%{kind: "required_phrase", source_text: phrase}, lower) when is_binary(phrase) and phrase != "" do
-    unless String.contains?(lower, String.downcase(phrase)),
-      do: issue("warning", "brand_required_phrase", "Erforderliche Formulierung fehlt: #{phrase}")
-  end
-
-  defp brand_issue(_rule, _lower), do: nil
-
-  defp brand_context(tenant_id, app_id) do
-    case brand_rules(tenant_id, app_id) do
-      [] ->
-        ""
-
-      rules ->
-        "Brand voice and terminology rules:\n" <> Enum.map_join(rules, "\n", &brand_line/1)
-    end
-  end
-
-  defp brand_line(%{kind: "preferred_term"} = r),
-    do: "Terminology: use “#{r.replacement_text}” instead of “#{r.source_text}”."
-
-  defp brand_line(%{kind: "forbidden_term"} = r),
-    do: "Never use this term/phrase publicly: “#{r.source_text || r.instruction}”."
-
-  defp brand_line(%{kind: "required_phrase"} = r),
-    do: "Required public phrase when applicable: “#{r.source_text || r.instruction}”."
-
-  defp brand_line(%{kind: "tone_rule"} = r), do: "Brand voice rule: #{r.instruction || r.source_text}"
-  defp brand_line(r), do: "Verified app fact/rule: #{r.instruction || r.source_text}"
-
-  defp context(tenant_id, app_id) do
-    case Deps.intelligence().for_app(tenant_id, app_id) do
+  defp context(tenant_id, app_id, opts \\ []) do
+    case Deps.intelligence().for_app(tenant_id, app_id, opts) do
       %{} = context -> context
       _ -> %{}
     end
   rescue
     _ -> %{}
+  end
+
+  defp voc_context(tenant_id, review) do
+    Revadra.AI.VocContext.for_review(tenant_id, review)
+  rescue
+    _ -> nil
   end
 
   defp guardrail_issues(tenant_id, app_id, body, lower) do
@@ -279,27 +239,32 @@ defmodule Revadra.Reviews.QualityGate do
 
   defp custom_rule_issues(_rules, _lower), do: []
 
+  # Context as in `runQualityGate`: known issues (version-aware), release notes, VoC, guardrails and outage come from
+  # their owners (Intelligence `Context.for_app/3` texts, AI `VocContext.for_review/2`); review texts and the
+  # candidate are redacted with the tenant's AI privacy settings like `redactForAi`.
   defp semantic_check(tenant_id, review, app, body, issues) do
-    ctx = context(tenant_id, app.id)
+    ctx = context(tenant_id, app.id, app_version: review.app_version)
+    redact = &Revadra.AI.Privacy.redact_text(tenant_id, &1)
 
     input =
       [
         "App: #{app.name}",
         review.app_version && "App version: #{review.app_version}",
         "Review rating: #{review.rating}/5",
-        review.title && "Review title: #{review.title}",
-        "Review body: #{review.body || "(no written text)"}",
+        review.title && "Review title: #{redact.(review.title)}",
+        "Review body: #{redact.(review.body) || "(no written text)"}",
         app.support_email && "Configured support email: #{app.support_email}",
         app.support_url && "Configured support URL: #{app.support_url}",
         app.tone && "Configured tone: #{app.tone}",
         app.allowed_claims && "Explicitly allowed claims:\n#{app.allowed_claims}",
         app.forbidden_claims && "Explicitly forbidden claims:\n#{app.forbidden_claims}",
         brand_context(tenant_id, app.id),
-        context_text(Map.get(ctx, :known_issues)),
+        context_text(Map.get(ctx, :known_issue_context)),
         ReleaseNotes.context(tenant_id, app.id, review.app_version),
-        context_text(Map.get(ctx, :guardrails_text)),
-        context_text(Map.get(ctx, :outage)),
-        "Candidate public response (personal identifiers may be replaced with placeholders for privacy):\n#{body}"
+        voc_context(tenant_id, review),
+        context_text(Map.get(ctx, :guardrail_context)),
+        context_text(Map.get(ctx, :outage_context)),
+        "Candidate public response (personal identifiers may be replaced with placeholders for privacy):\n#{redact.(body)}"
       ]
       |> Enum.reject(&(&1 in [nil, "", false]))
       |> Enum.join("\n\n")
