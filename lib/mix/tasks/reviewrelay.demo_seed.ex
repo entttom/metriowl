@@ -1,4 +1,4 @@
-defmodule Mix.Tasks.ReviewRelay.DemoSeed do
+defmodule Mix.Tasks.Reviewrelay.DemoSeed do
   @shortdoc "Seeds the demo workspace with realistic sample data"
   @moduledoc """
   Seeds the demo workspace (see `ReviewRelay.DemoSeed`).

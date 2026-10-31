@@ -78,3 +78,10 @@ config :phoenix_live_view,
 
 # Disable swoosh api client as it is only required for production adapters.
 config :swoosh, :api_client, false
+
+# Local end-to-end checks without real vendors: REVIEWRELAY_DEV_MOCK_VENDORS=1 routes every outbound request
+# (OpenAI, App Store Connect) to ReviewRelayDev.VendorMock (dev/vendor_mock.ex). Never available outside dev.
+if System.get_env("REVIEWRELAY_DEV_MOCK_VENDORS") == "1" do
+  config :reviewrelay,
+    external_http_plug: ReviewRelayDev.VendorMock
+end

@@ -1,4 +1,4 @@
-defmodule Mix.Tasks.ReviewRelay.TenantRestore do
+defmodule Mix.Tasks.Reviewrelay.TenantRestore do
   @shortdoc "Restores an encrypted tenant backup (RVBK1)"
   @moduledoc """
   Restores an encrypted tenant backup (`.rvbk`, format `RVBK1`) into the tenant's schema.
