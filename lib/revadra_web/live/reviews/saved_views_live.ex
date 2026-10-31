@@ -33,7 +33,14 @@ defmodule RevadraWeb.ReviewsLive.SavedViews do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_actor={@current_actor} current_path={@current_path} locale={@locale} theme={@theme}>
+    <Layouts.app
+      flash={@flash}
+      current_actor={@current_actor}
+      nav_counts={@nav_counts}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+    >
       <.page_header
         back={%{href: "/reviews", label: tx("Zurück zur Liste", "Back to list")}}
         title={tx("Gespeicherte Ansichten", "Saved views")}

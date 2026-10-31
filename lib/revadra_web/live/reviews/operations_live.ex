@@ -61,7 +61,14 @@ defmodule RevadraWeb.ReviewsLive.Operations do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_actor={@current_actor} current_path={@current_path} locale={@locale} theme={@theme}>
+    <Layouts.app
+      flash={@flash}
+      current_actor={@current_actor}
+      nav_counts={@nav_counts}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+    >
       <.workspace_header review={@review} app_name={@app.name} locale={@locale} active="operations" now={@now} />
 
       <div class="grid cols2">
@@ -387,7 +394,14 @@ defmodule RevadraWeb.ReviewsLive.Handoff do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_actor={@current_actor} current_path={@current_path} locale={@locale} theme={@theme}>
+    <Layouts.app
+      flash={@flash}
+      current_actor={@current_actor}
+      nav_counts={@nav_counts}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+    >
       <.workspace_header review={@review} app_name={@app.name} locale={@locale} active="handoff" now={@now} />
 
       <div :if={@created} class="card" style="margin-bottom: 16px" role="status">

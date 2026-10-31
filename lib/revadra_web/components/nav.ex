@@ -12,13 +12,14 @@ defmodule RevadraWeb.Nav do
   attr :current_path, :string, default: "/"
   attr :locale, :string, default: "de"
   attr :theme, :string, default: "system"
+  attr :counts, :map, default: nil, doc: "`RevadraWeb.NavData.counts/1` (live from `RevadraWeb.LiveHooks`)"
 
   def tenant_nav(assigns) do
     actor = assigns.actor
     l = assigns.locale
     t = fn de, en -> tr(l, de, en) end
     admin = Actor.admin?(actor)
-    counts = RevadraWeb.NavData.counts(actor)
+    counts = assigns.counts || RevadraWeb.NavData.counts(actor)
     setup = if admin, do: counts.setup, else: nil
 
     work =

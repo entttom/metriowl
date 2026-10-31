@@ -387,7 +387,14 @@ defmodule RevadraWeb.InsightsLive.Analyst do
       )
 
     ~H"""
-    <Layouts.app flash={@flash} current_actor={@current_actor} current_path={@current_path} locale={@locale} theme={@theme}>
+    <Layouts.app
+      flash={@flash}
+      current_actor={@current_actor}
+      nav_counts={@nav_counts}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+    >
       <div class="ixPage">
         <.page_header
           title="Analyst"

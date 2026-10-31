@@ -53,12 +53,19 @@ defmodule RevadraWeb.Layouts do
   attr :locale, :string, default: "de"
   attr :theme, :string, default: "system"
   attr :main_class, :string, default: nil
+  attr :nav_counts, :map, default: nil, doc: "badge counts kept live by `RevadraWeb.LiveHooks` (nil: computed here)"
   slot :inner_block, required: true
 
   def app(assigns) do
     ~H"""
     <div class="shell">
-      <Nav.tenant_nav actor={@current_actor} current_path={@current_path} locale={@locale} theme={@theme} />
+      <Nav.tenant_nav
+        actor={@current_actor}
+        current_path={@current_path}
+        locale={@locale}
+        theme={@theme}
+        counts={@nav_counts}
+      />
       <main class={["main", @main_class]} id="main-content" tabindex="-1">
         {render_slot(@inner_block)}
       </main>
@@ -76,13 +83,20 @@ defmodule RevadraWeb.Layouts do
   attr :title, :string, required: true
   attr :description, :string, default: nil
   attr :wide, :boolean, default: false
+  attr :nav_counts, :map, default: nil, doc: "badge counts kept live by `RevadraWeb.LiveHooks` (nil: computed here)"
   slot :actions
   slot :inner_block, required: true
 
   def settings(assigns) do
     ~H"""
     <div class="shell">
-      <Nav.tenant_nav actor={@current_actor} current_path={@current_path} locale={@locale} theme={@theme} />
+      <Nav.tenant_nav
+        actor={@current_actor}
+        current_path={@current_path}
+        locale={@locale}
+        theme={@theme}
+        counts={@nav_counts}
+      />
       <main class="main admMain" id="main-content" tabindex="-1">
         <div class="admLayout">
           <SettingsNav.subnav current_path={@current_path} locale={@locale} />

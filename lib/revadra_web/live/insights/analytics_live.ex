@@ -180,7 +180,14 @@ defmodule RevadraWeb.InsightsLive.Analytics do
     assigns = assign(assigns, tabs: tab_items(assigns), periods: @periods)
 
     ~H"""
-    <Layouts.app flash={@flash} current_actor={@current_actor} current_path={@current_path} locale={@locale} theme={@theme}>
+    <Layouts.app
+      flash={@flash}
+      current_actor={@current_actor}
+      nav_counts={@nav_counts}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+    >
       <div class="ixPage">
         <.page_header
           title={dgettext("insights", "Analytics")}

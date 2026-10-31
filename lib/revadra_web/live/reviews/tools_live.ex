@@ -85,7 +85,14 @@ defmodule RevadraWeb.ReviewsLive.Tools do
   @impl true
   def render(assigns) do
     ~H"""
-    <Layouts.app flash={@flash} current_actor={@current_actor} current_path={@current_path} locale={@locale} theme={@theme}>
+    <Layouts.app
+      flash={@flash}
+      current_actor={@current_actor}
+      nav_counts={@nav_counts}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+    >
       <.workspace_header review={@review} app_name={@app.name} locale={@locale} active="tools" now={@now} />
 
       <h2 class="rdGroupTitle">{tx("Übergeben", "Escalate")}</h2>

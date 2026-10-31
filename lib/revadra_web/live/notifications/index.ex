@@ -12,9 +12,11 @@ defmodule RevadraWeb.NotificationsLive.Index do
 
   @impl true
   def mount(_params, _session, socket) do
-    actor = socket.assigns.current_actor
-    if connected?(socket), do: Inbox.subscribe(actor.tenant_id, actor.user_id)
-    {:ok, assign(socket, page_title: dgettext("notifications", "Notifications"))}
+    # `RevadraWeb.LiveHooks` subscribes to the notification topic and updates the nav badge; the inbox also reloads.
+    {:ok,
+     socket
+     |> RevadraWeb.LiveHooks.forward_notifications_changed()
+     |> assign(page_title: dgettext("notifications", "Notifications"))}
   end
 
   @impl true
@@ -106,6 +108,7 @@ defmodule RevadraWeb.NotificationsLive.Index do
     <Layouts.app
       flash={@flash}
       current_actor={@current_actor}
+      nav_counts={@nav_counts}
       current_path={@current_path}
       locale={@locale}
       theme={@theme}

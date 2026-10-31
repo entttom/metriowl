@@ -139,6 +139,7 @@ defmodule RevadraWeb.ActivityLive.Index do
     <Layouts.settings
       flash={@flash}
       current_actor={@current_actor}
+      nav_counts={@nav_counts}
       current_path={@current_path}
       locale={@locale}
       theme={@theme}
