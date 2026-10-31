@@ -4,6 +4,8 @@ defmodule RevadraWeb.ReviewsLiveTest do
 
   import Revadra.ReviewsFixtures
 
+  alias Revadra.Reviews.Tools
+
   setup %{conn: conn} do
     Revadra.ReviewsFakes.install()
     tenant = TestTenants.a()
@@ -176,16 +178,16 @@ defmodule RevadraWeb.ReviewsLiveTest do
       actor = actor(tenant, admin)
 
       assert {:ok, %{text: {"Review-Übersetzung erstellt.", _}}} =
-               Revadra.Reviews.Tools.integration(actor, review.id, %{"action" => "translate_review"})
+               Tools.integration(actor, review.id, %{"action" => "translate_review"})
 
       assert {:ok, %{text: {"Rückübersetzung des Entwurfs erstellt.", _}}} =
-               Revadra.Reviews.Tools.integration(actor, review.id, %{
+               Tools.integration(actor, review.id, %{
                  "action" => "backtranslate_draft",
                  "draftId" => draft.id
                })
 
       assert {:error, %{text: {"Entwurf nicht gefunden.", _}}} =
-               Revadra.Reviews.Tools.integration(actor, review.id, %{
+               Tools.integration(actor, review.id, %{
                  "action" => "backtranslate_draft",
                  "draftId" => "x"
                })
