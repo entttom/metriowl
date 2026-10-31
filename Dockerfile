@@ -33,7 +33,8 @@ RUN apt-get update -y \
     && useradd --system --uid 10001 --gid reviewrelay --home /app --shell /usr/sbin/nologin reviewrelay \
     && mkdir -p /data && chown reviewrelay:reviewrelay /data && chmod 700 /data
 ENV LANG=en_US.UTF-8 LANGUAGE=en_US:en LC_ALL=en_US.UTF-8 \
-    MIX_ENV=prod PORT=3100 REVIEWRELAY_DATA_DIR=/data HOME=/app
+    MIX_ENV=prod PORT=3100 REVIEWRELAY_DATA_DIR=/data HOME=/app \
+    RELEASE_DISTRIBUTION=none
 WORKDIR /app
 COPY --from=build --chown=reviewrelay:reviewrelay /app/_build/prod/rel/reviewrelay ./
 USER reviewrelay

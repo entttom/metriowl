@@ -42,6 +42,16 @@ if url = System.get_env("DATABASE_URL") do
     socket_options: maybe_ipv6
 end
 
+# Machine API rate limits per minute (REST v1, MCP, telemetry, Slack): per credential and per client IP.
+api_limits =
+  [credential: app_env.("API_RATE_LIMIT"), ip: app_env.("API_RATE_LIMIT_IP")]
+  |> Enum.flat_map(fn
+    {_key, nil} -> []
+    {key, value} -> [{key, value |> String.trim() |> String.to_integer() |> max(1)}]
+  end)
+
+if api_limits != [], do: config(:reviewrelay, ReviewRelayWeb.Plugs.MachineRateLimit, api_limits)
+
 if config_env() != :test do
   data_dir =
     app_env.("DATA_DIR") ||

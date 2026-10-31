@@ -55,6 +55,7 @@ Product settings use the prefix `REVIEWRELAY_` only.
 | `REVIEWRELAY_TENANT_ID` | limit all background work to one tenant (debugging) |
 | `REVIEWRELAY_WEBAUTHN_ORIGIN`, `REVIEWRELAY_WEBAUTHN_RP_ID` | override the passkey origin / RP ID |
 | `REVIEWRELAY_DEMO_MODE` | `1` turns on the public demo mode (see below) |
+| `REVIEWRELAY_API_RATE_LIMIT`, `REVIEWRELAY_API_RATE_LIMIT_IP` | machine API requests per minute per token/secret (default 120) and per client IP (default 300) |
 | `POLL_INTERVAL_SECONDS` | default store poll interval before one is saved under `/runtime` (≥ 60) |
 | `ALLOW_PRIVATE_INTEGRATION_URLS`, `ALLOW_INSECURE_INTEGRATION_URLS`, `ALLOW_CUSTOM_SMTP_PORTS` | operator overrides for integration targets |
 | `EXTERNAL_HTTP_TIMEOUT_MS` | timeout for outbound requests (default 15000) |
@@ -136,7 +137,42 @@ instance with `/setup`. Passwords, sessions and backups of the Node.js version a
   pinned to the checked address; redirects only within the same origin.
 * Integration secrets are encrypted at rest (AES-256-GCM, key per tenant).
 
-## Resource usage and benchmark
+## Resource usage and benchmark (2026-10-31)
 
-Measured on the same machine and dataset as the Node.js version — see the section below (filled in by the final
-benchmark run).
+Both versions as native production builds on the same machine (Apple M4, macOS 27, PostgreSQL 17 local), each
+with its own demo data set (Node: `npm run demo:seed`, Elixir: `mix reviewrelay.demo_seed`, ~200 reviews). Memory
+is the macOS *physical footprint* (includes compressed pages; plain RSS is misleading under memory compression),
+measured 60 s after start and one warm-up request per page. Load: ApacheBench, 1500 requests, keep-alive.
+
+| | Node.js (Next.js web + worker) | Elixir (one BEAM) |
+|---|---|---|
+| Start until `/api/health` = 200 | 2.1 s | 1.4 s ¹ |
+| Idle, 1 tenant | 276 MB (web 114 + worker 162) | 262 MB |
+| Idle, 5 tenants | 316 MB | 261 MB |
+| After the load run, 1 tenant | 237 MB | 310 MB |
+
+| Requests/s (mean / p95 latency) | Node c=10 | Elixir c=10 | Node c=50 | Elixir c=50 |
+|---|---|---|---|---|
+| `/api/health` | 3 140 (3 / 5 ms) | 4 527 (2 / 9 ms) | 4 098 (12 / 17 ms) | 13 832 (4 / 6 ms) |
+| `/login` | 676 (15 / 22 ms) | 10 215 (1 / 2 ms) | 764 (65 / 79 ms) | 12 119 (4 / 7 ms) |
+| `/reviews` (work queue) | 63 (159 / 182 ms) | 171 (58 / 131 ms) | 63 (788 / 834 ms) | 228 (219 / 336 ms) |
+| `/reviews/:id` | 134 (75 / 86 ms) | 330 (30 / 67 ms) | 133 (375 / 422 ms) | 339 (147 / 271 ms) |
+| `/analytics` | 103 (97 / 113 ms) | 318 (31 / 70 ms) | 100 (501 / 571 ms) | 330 (152 / 252 ms) |
+| `GET /api/v1/reviews?limit=50` ² | 2 323 (4 / 6 ms) | 510 (20 / 65 ms) | 1 954 (26 / 36 ms) | 746 (67 / 112 ms) |
+
+¹ With `RELEASE_DISTRIBUTION=none` (set in the Docker image; the app needs no Erlang distribution). With
+distribution enabled the release waited ~11 s for the macOS hostname lookup of the Erlang node.
+² The Elixir machine API is rate-limited (120 requests/min per token by default); for the measurement the limit was
+raised with `REVIEWRELAY_API_RATE_LIMIT`. Node reads its in-process SQLite file per request, Elixir authenticates the
+token, user and tenant in PostgreSQL and evaluates Ash policies on every call.
+
+Notes:
+
+* Pages render 2.5–3.5× faster and with lower tail latency on Elixir; the server-rendered pages are also about half
+  the size (e.g. `/reviews` 221 KB vs. 422 KB). Elixir memory does not grow with the number of idle tenants (one
+  scheduler process instead of per-tenant loops).
+* PostgreSQL is an additional service for the Elixir version (Node uses embedded SQLite). An idle `postgres:17`
+  container used ~81 MiB in the compose setup; per-connection memory grows with `POOL_SIZE` (default 10).
+* In the Linux container the BEAM shows a higher RSS than the native footprint (≈ 430–550 MB idle) although
+  `:erlang.memory()` reports ~65 MB in use: the VM keeps allocator carriers cached and the JIT maps its code area
+  twice. This memory is reserved, not leaking; `ERL_FLAGS="+MMmcs 0 +MBacul 0 +MHacul 0"` lowers it somewhat.

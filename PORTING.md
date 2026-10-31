@@ -13,8 +13,8 @@ Status: ⬜ offen · 🟡 teilweise (z. B. Ash-Resource generiert, Aktionen/Poli
 | 0 | Inventar (6 Explore-Agenten) → `docs/inventory/*.md`, Matrix unten | ✅ |
 | 1 | Fundament: Projekt, Repo, Schema pro Mandant, alle 127 Ash-Resources + Migrationen + Trigger, Crypto, Passwörter (Argon2id), Session/Auth-Plugs, Policy-Grundgerüst, zentrales HTTP-Modul mit SSRF-Schutz, Layout/Navigation/CSS/PWA/Gettext, Oban-Konfiguration, Health-Endpunkt, Testhilfen | ✅ |
 | 2 | Fachbereiche parallel (Auth, Reviews, Notifications, AI, Intelligence, Insights, Settings, Public), zusammengeführt und integriert (Abschnitt Integration) | ✅ |
-| 3 | Integration: Worker-Takte (Scheduler + Oban-Worker ✅), Demo-Seed + Demo-Modus ✅ (Abschnitt Demo), Docker/Compose ✅ (`/api/health` 200 verifiziert), Umbenennung → ReviewRelay, README | 🟡 |
-| 4 | Unabhängige Sicherheits- und Paritäts-Reviews (`docs/reviews/`), Fixes (Paritäts-Fixes: Abschnitt Integration → „Phase 4“), Abschlussprüfung | 🟡 |
+| 3 | Integration: Worker-Takte (Scheduler + Oban-Worker), Demo-Seed + Demo-Modus (Abschnitt Demo), Docker/Compose (`/api/health` 200 verifiziert), Umbenennung → ReviewRelay, README mit Benchmark | ✅ |
+| 4 | Unabhängige Sicherheits- und Paritäts-Reviews (`docs/reviews/`), alle Findings behoben (Paritäts-Fixes: Abschnitt Integration → „Phase 4“), Abschlussprüfung: alle Gates grün, Browser-E2E (Login → Review → KI-Entwurf → Veröffentlichen) mit Dev-Mocks, Docker Compose, Benchmark (README) | ✅ |
 
 ## Entscheidungen und Abweichungen
 
