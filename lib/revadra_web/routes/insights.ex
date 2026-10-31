@@ -29,7 +29,6 @@ defmodule RevadraWeb.Routes.Insights do
 
   defmacro browser do
     quote do
-      get "/insights", RevadraWeb.InsightsRedirectController, :show
     end
   end
 

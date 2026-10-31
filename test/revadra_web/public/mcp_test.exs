@@ -301,8 +301,13 @@ defmodule RevadraWeb.Public.MCPTest do
     assert app_id == app_a.id
   end
 
-  test "unconfigured Insights contract surfaces as a tool error", %{tenant: tenant, viewer_token: token} do
-    put_contracts(%{})
+  defmodule FailingAnalyst do
+    @moduledoc false
+    def search_reviews(_tenant_id, _actor, _query, _limit), do: {:error, :not_implemented}
+  end
+
+  test "a failing Insights contract surfaces as a tool error", %{tenant: tenant, viewer_token: token} do
+    put_contracts(%{analyst: FailingAnalyst})
 
     response =
       call(tenant, token, %{method: "tools/call", params: %{name: "reviews_search", arguments: %{query: "crash"}}})
