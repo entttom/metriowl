@@ -247,7 +247,9 @@ defmodule ReviewRelay.Telegram.Admin do
 
   # ------------------------------------------------------------------------------------------- targets
 
-  defp target_fields(actor, params) do
+  # The TS update route has no "select a bot" / "chat ID is missing" messages: there a blank bot is "not found" and a
+  # blank chat ID "invalid".
+  defp target_fields(actor, params, mode \\ :create) do
     bot_id = param(params, "botId")
     name = params |> text("name") |> String.slice(0, 100)
     chat_id = text(params, "chatId")
@@ -261,16 +263,16 @@ defmodule ReviewRelay.Telegram.Admin do
       |> Enum.reject(&(&1 == ""))
 
     cond do
-      bot_id in [nil, ""] ->
+      mode == :create and bot_id in [nil, ""] ->
         err("Bitte einen Telegram-Bot auswählen.", "Please select a Telegram bot.")
 
-      is_nil(get(TelegramBot, actor, bot_id)) ->
+      bot_id in [nil, ""] or is_nil(get(TelegramBot, actor, bot_id)) ->
         err("Der ausgewählte Telegram-Bot wurde nicht gefunden.", "The selected Telegram bot was not found.")
 
       name == "" ->
         err("Bitte einen Namen für das Telegram-Ziel eingeben.", "Please enter a name for the Telegram target.")
 
-      chat_id == "" ->
+      mode == :create and chat_id == "" ->
         err("Die Telegram-Chat-ID fehlt.", "The Telegram chat ID is missing.")
 
       not Regex.match?(~r/^-?\d+$/, chat_id) ->
@@ -338,7 +340,7 @@ defmodule ReviewRelay.Telegram.Admin do
   def create_target(%Actor{tenant_id: tenant_id} = actor, params) do
     with {:ok, fields} <- target_fields(actor, params),
          false <- duplicate?(actor, fields.bot_id, fields.chat_id, nil) do
-      ReviewRelay.Repo.transaction(fn ->
+      safe_transaction(fn ->
         if fields.is_default, do: clear_default(actor, nil)
 
         {target, _notifications} =
@@ -369,19 +371,17 @@ defmodule ReviewRelay.Telegram.Admin do
 
   def update_target(%Actor{tenant_id: tenant_id} = actor, params) do
     with {:target, %TelegramTarget{} = target} <- {:target, get(TelegramTarget, actor, param(params, "targetId"))},
-         {:ok, fields} <- target_fields(actor, params),
-         false <- duplicate?(actor, fields.bot_id, fields.chat_id, target.id) do
-      enabled = param(params, "enabled") == "1"
+         {:ok, fields} <- target_fields(actor, params, :update),
+         false <- duplicate?(actor, fields.bot_id, fields.chat_id, target.id),
+         enabled = param(params, "enabled") == "1",
+         {:ok, _} <-
+           safe_transaction(fn ->
+             if fields.is_default, do: clear_default(actor, target.id)
 
-      {:ok, _} =
-        ReviewRelay.Repo.transaction(fn ->
-          if fields.is_default, do: clear_default(actor, target.id)
-
-          target
-          |> Ash.Changeset.for_update(:edit, Map.put(fields, :enabled, enabled))
-          |> Ash.update!(Tenancy.opts(actor, return_notifications?: true))
-        end)
-
+             target
+             |> Ash.Changeset.for_update(:edit, Map.put(fields, :enabled, enabled))
+             |> Ash.update!(Tenancy.opts(actor, return_notifications?: true))
+           end) do
       ReviewRelay.Audit.log(tenant_id, "telegram.target_updated",
         entity_type: "telegram_target",
         entity_id: target.id,
@@ -401,8 +401,17 @@ defmodule ReviewRelay.Telegram.Admin do
     else
       {:target, _} -> err("Das Telegram-Ziel wurde nicht gefunden.", "The Telegram target was not found.")
       true -> duplicate_target()
-      error -> error
+      {:error, %UserError{}, _detail} = error -> error
+      # a concurrent duplicate (unique index) or another write error: a message instead of a crashed page
+      {:error, _} -> duplicate_target()
     end
+  end
+
+  # Repo.transaction that turns a raised write error into `{:error, exception}` (Ash.*! inside).
+  defp safe_transaction(fun) do
+    ReviewRelay.Repo.transaction(fun)
+  rescue
+    error -> {:error, error}
   end
 
   defp camelize(fields) do

@@ -44,7 +44,10 @@ defmodule ReviewRelay.Parity.DbSchemaTest do
       "Role CHECK"
     )
 
-    run!("INSERT INTO app_store_connections (id,name,key_id,private_key_encrypted) VALUES ('asc','ASC','key','encrypted')")
+    run!(
+      "INSERT INTO app_store_connections (id,name,key_id,private_key_encrypted) VALUES ('asc','ASC','key','encrypted')"
+    )
+
     run!("INSERT INTO apps (id,connection_id,apple_id,name) VALUES ('app','asc','123','App')")
 
     run!(
@@ -54,23 +57,40 @@ defmodule ReviewRelay.Parity.DbSchemaTest do
     assert_rejected("UPDATE reviews SET source='windows_store' WHERE id='review'", "Review source CHECK")
     assert_rejected("UPDATE reviews SET spam_state='maybe' WHERE id='review'", "Spam state CHECK")
 
-    run!("INSERT INTO known_issues (id,app_id,title,status,severity) VALUES ('known','app','Known','investigating','warning')")
+    run!(
+      "INSERT INTO known_issues (id,app_id,title,status,severity) VALUES ('known','app','Known','investigating','warning')"
+    )
 
     run!(
       "INSERT INTO incidents (id,app_id,incident_key,title,status,severity,review_count) VALUES ('incident','app','test','Incident','open','warning',1)"
     )
 
-    assert_rejected("UPDATE known_issues SET verification_status='maybe' WHERE id='known'", "Known issue verification CHECK")
+    assert_rejected(
+      "UPDATE known_issues SET verification_status='maybe' WHERE id='known'",
+      "Known issue verification CHECK"
+    )
+
     assert_rejected("UPDATE incidents SET severity='low' WHERE id='incident'", "Incident severity CHECK")
-    run!("INSERT INTO quality_gate_results (id,review_id,status,issues_json,checked_at) VALUES ('gate','review','pass','[]',now())")
+
+    run!(
+      "INSERT INTO quality_gate_results (id,review_id,status,issues_json,checked_at) VALUES ('gate','review','pass','[]',now())"
+    )
+
     assert_rejected("UPDATE quality_gate_results SET status='unsafe' WHERE id='gate'", "Quality gate CHECK")
 
     run!("INSERT INTO triage_rules (id,name,priority,route) VALUES ('triage','Triage','urgent','development')")
     assert_rejected("UPDATE triage_rules SET route='sales' WHERE id='triage'", "Triage route CHECK")
 
-    run!("INSERT INTO feature_requests (id,app_id,request_key,title,status) VALUES ('feature','app','watch','Watch','requested')")
+    run!(
+      "INSERT INTO feature_requests (id,app_id,request_key,title,status) VALUES ('feature','app','watch','Watch','requested')"
+    )
+
     assert_rejected("UPDATE feature_requests SET demand_score=101 WHERE id='feature'", "Feature demand CHECK")
-    run!("INSERT INTO known_issue_reviews (id,known_issue_id,review_id,source) VALUES ('kir','known','review','manual')")
+
+    run!(
+      "INSERT INTO known_issue_reviews (id,known_issue_id,review_id,source) VALUES ('kir','known','review','manual')"
+    )
+
     run!("INSERT INTO followup_campaigns (id,known_issue_id,app_id,status) VALUES ('campaign','known','app','pending')")
     assert_rejected("UPDATE followup_campaigns SET status='publishing' WHERE id='campaign'", "Follow-up status CHECK")
 
@@ -79,7 +99,11 @@ defmodule ReviewRelay.Parity.DbSchemaTest do
     )
 
     assert_rejected("UPDATE review_insights SET churn_risk=101 WHERE review_id='review'", "Churn CHECK")
-    run!("INSERT INTO outage_modes (id,app_id,title,status,sla_hours,started_at) VALUES ('outage','app','Outage','active',1,now())")
+
+    run!(
+      "INSERT INTO outage_modes (id,app_id,title,status,sla_hours,started_at) VALUES ('outage','app','Outage','active',1,now())"
+    )
+
     assert_rejected("UPDATE outage_modes SET status='paused' WHERE id='outage'", "Outage CHECK")
 
     run!(
@@ -117,13 +141,20 @@ defmodule ReviewRelay.Parity.DbSchemaTest do
     )
 
     assert_rejected("UPDATE response_audits SET stale_score=-1 WHERE review_id='review'", "Response audit CHECK")
-    run!("INSERT INTO review_drafts (id,review_id,body,status,source) VALUES ('draft','review','Body','draft','manual_web')")
+
+    run!(
+      "INSERT INTO review_drafts (id,review_id,body,status,source) VALUES ('draft','review','Body','draft','manual_web')"
+    )
 
     run!(
       "INSERT INTO draft_intelligence (draft_id,ai_confidence,fact_coverage,human_effort_score,edit_distance_ratio,prompt_quality_score,detail_json) VALUES ('draft',80,70,20,.2,85,'{}')"
     )
 
-    assert_rejected("UPDATE draft_intelligence SET edit_distance_ratio=2 WHERE draft_id='draft'", "Draft intelligence CHECK")
+    assert_rejected(
+      "UPDATE draft_intelligence SET edit_distance_ratio=2 WHERE draft_id='draft'",
+      "Draft intelligence CHECK"
+    )
+
     run!("INSERT INTO simulation_runs (id,simulation_type,config_json,result_json) VALUES ('sim','policy','{}','{}')")
     assert_rejected("UPDATE simulation_runs SET simulation_type='live' WHERE id='sim'", "Simulation CHECK")
 
@@ -131,7 +162,9 @@ defmodule ReviewRelay.Parity.DbSchemaTest do
       "INSERT INTO collaboration_channels (id,kind,name,webhook_encrypted,enabled) VALUES ('channel','slack','Slack','encrypted',true)"
     )
 
-    run!("INSERT INTO collaboration_user_links (id,channel_id,external_user_id,user_id) VALUES ('link','channel','U123','u')")
+    run!(
+      "INSERT INTO collaboration_user_links (id,channel_id,external_user_id,user_id) VALUES ('link','channel','U123','u')"
+    )
 
     assert_rejected(
       "INSERT INTO collaboration_user_links (id,channel_id,external_user_id,user_id) VALUES ('bad-link','missing','U999','u')",
@@ -150,7 +183,10 @@ defmodule ReviewRelay.Parity.DbSchemaTest do
   test "db-test.ts: Android-only apps, partial App Store uniqueness, connection FK and RESTRICT on app delete", %{
     prefix: prefix
   } do
-    run!("INSERT INTO app_store_connections (id,name,key_id,private_key_encrypted) VALUES ('asc','ASC','key','encrypted')")
+    run!(
+      "INSERT INTO app_store_connections (id,name,key_id,private_key_encrypted) VALUES ('asc','ASC','key','encrypted')"
+    )
+
     run!("INSERT INTO apps (id,connection_id,apple_id,name) VALUES ('app','asc','123','App')")
 
     run!(

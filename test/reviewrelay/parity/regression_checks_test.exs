@@ -23,6 +23,7 @@ defmodule ReviewRelay.Parity.RegressionChecksTest do
     )
 
     Repo.query!("INSERT INTO incident_reviews (id,incident_id,review_id) VALUES ('pl-ir','pl-incident',$1)", [review.id])
+
     {:ok, closed_at, 0} = DateTime.from_iso8601("2026-05-01T10:00:00.000000Z")
     Repo.query!("UPDATE incidents SET github_state='closed', updated_at=$1 WHERE id='pl-incident'", [closed_at])
 
@@ -39,7 +40,8 @@ defmodule ReviewRelay.Parity.RegressionChecksTest do
     ts = "COALESCE(r.apple_created_at, r.created_at)"
 
     expectations = [
-      {"trend windows", "SELECT r.app_id, COUNT(*) FROM reviews r WHERE #{ts} >= $1 GROUP BY r.app_id", [iso], "reviews_"},
+      {"trend windows", "SELECT r.app_id, COUNT(*) FROM reviews r WHERE #{ts} >= $1 GROUP BY r.app_id", [iso],
+       "reviews_"},
       {"first publish per review",
        "SELECT entity_id, MIN(created_at) FROM audit_logs WHERE event IN ('review.web_published','review.submitted','review.api_published') AND entity_type = 'review' AND entity_id IS NOT NULL GROUP BY entity_id",
        [], ~r/audit_logs_(event_)?entity_idx/},

@@ -17,7 +17,7 @@ defmodule ReviewRelayWeb.ReviewsLive.Tools do
   @impl true
   def mount(%{"id" => id}, _session, socket) do
     {review, app} = load_review!(socket, id)
-    {:ok, socket |> assign(review_id: review.id, page_title: "Review") |> load(review, app)}
+    {:ok, socket |> assign(review_id: review.id, page_title: "Review", form_nonce: 0) |> load(review, app)}
   end
 
   defp load(socket, review, app) do
@@ -58,7 +58,10 @@ defmodule ReviewRelayWeb.ReviewsLive.Tools do
 
   @impl true
   def handle_event("escalate", params, socket) do
-    {:noreply, socket |> feedback(Tools.escalate(actor(socket), socket.assigns.review_id, params)) |> reload()}
+    result = Tools.escalate(actor(socket), socket.assigns.review_id, params)
+    # a fresh, empty escalation form after a success (the TS form redirected)
+    socket = if match?({:ok, _}, result), do: Phoenix.Component.update(socket, :form_nonce, &(&1 + 1)), else: socket
+    {:noreply, socket |> feedback(result) |> reload()}
   end
 
   def handle_event("resolve_escalation", %{"escalation_id" => id}, socket) do
@@ -100,29 +103,31 @@ defmodule ReviewRelayWeb.ReviewsLive.Tools do
         <div class="card">
           <h3 class="rdCardTitle">{tx("An Support oder Entwicklung übergeben", "Escalate to support or development")}</h3>
           <%= if @can_work do %>
-            <form class="stack" phx-submit="escalate" id="escalate-form">
-              <label>
-                {tx("Ziel", "Destination")}
-                <select name="kind"><option value="support" selected>Support</option><option value="development">
-                  {tx("Entwicklung", "Development")}
-                </option></select>
-              </label>
-              <label>{tx("Interne Beschreibung", "Internal description")}<textarea name="note"></textarea></label>
-              <label class="checkRow"><input
-                type="checkbox"
-                name="sendSupportEmail"
-                value="1"
-                disabled={!@app.support_email}
-              /> {tx("Per E-Mail an den App-Support senden", "Send by email to app support")}{if @app.support_email,
-                do: " (#{@app.support_email})"}</label>
-              <label class="checkRow"><input
-                type="checkbox"
-                name="createGithubIssue"
-                value="1"
-                disabled={!@github_available}
-              /> {tx("GitHub-Issue erstellen", "Create GitHub issue")}</label>
-              <button class="button">{tx("Übergabe anlegen", "Create escalation")}</button>
-            </form>
+            <div id={"escalate-#{@form_nonce}"} style="display: contents">
+              <form class="stack" phx-submit="escalate" id="escalate-form">
+                <label>
+                  {tx("Ziel", "Destination")}
+                  <select name="kind"><option value="support" selected>Support</option><option value="development">
+                    {tx("Entwicklung", "Development")}
+                  </option></select>
+                </label>
+                <label>{tx("Interne Beschreibung", "Internal description")}<textarea name="note"></textarea></label>
+                <label class="checkRow"><input
+                  type="checkbox"
+                  name="sendSupportEmail"
+                  value="1"
+                  disabled={!@app.support_email}
+                /> {tx("Per E-Mail an den App-Support senden", "Send by email to app support")}{if @app.support_email,
+                  do: " (#{@app.support_email})"}</label>
+                <label class="checkRow"><input
+                  type="checkbox"
+                  name="createGithubIssue"
+                  value="1"
+                  disabled={!@github_available}
+                /> {tx("GitHub-Issue erstellen", "Create GitHub issue")}</label>
+                <button class="button">{tx("Übergabe anlegen", "Create escalation")}</button>
+              </form>
+            </div>
           <% else %>
             <div class="notice">
               {tx(

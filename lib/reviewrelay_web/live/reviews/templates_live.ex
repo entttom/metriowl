@@ -11,7 +11,10 @@ defmodule ReviewRelayWeb.TemplatesLive.Index do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(page_title: ReviewRelayWeb.I18n.tr(socket.assigns.locale, "Vorlagen & Labels", "Templates & labels"))
+     |> assign(
+       page_title: ReviewRelayWeb.I18n.tr(socket.assigns.locale, "Vorlagen & Labels", "Templates & labels"),
+       form_nonce: 0
+     )
      |> load()}
   end
 
@@ -30,16 +33,20 @@ defmodule ReviewRelayWeb.TemplatesLive.Index do
 
   @impl true
   def handle_event("create_template", params, socket),
-    do: {:noreply, socket |> result(Templates.create(actor(socket), params)) |> load()}
+    do: {:noreply, socket |> created(Templates.create(actor(socket), params)) |> load()}
 
   def handle_event("update_template", params, socket),
     do: {:noreply, socket |> result(Templates.update(actor(socket), params)) |> load()}
 
   def handle_event("create_label", params, socket),
-    do: {:noreply, socket |> result(Labels.create(actor(socket), params)) |> load()}
+    do: {:noreply, socket |> created(Labels.create(actor(socket), params)) |> load()}
 
   def handle_event("update_label", params, socket),
     do: {:noreply, socket |> result(Labels.update(actor(socket), params)) |> load()}
+
+  # Flash plus a fresh (empty) create form after a success.
+  defp created(socket, {:ok, _} = ok), do: socket |> result(ok) |> Phoenix.Component.update(:form_nonce, &(&1 + 1))
+  defp created(socket, error), do: result(socket, error)
 
   attr :value, :string, default: nil
   attr :apps, :list, required: true
@@ -172,27 +179,30 @@ defmodule ReviewRelayWeb.TemplatesLive.Index do
         <% end %>
       </.adm_section>
 
-      <form phx-submit="create_template" id="template-create-form">
-        <.adm_section title={tx("Vorlage anlegen", "Create template")}>
-          <.field label={tx("Name", "Name")} error={tx("Bitte einen Namen eingeben.", "Please enter a name.")}>
-            <input
-              name="name"
-              required
-              maxlength="120"
-              placeholder={tx("z. B. Support kontaktieren", "e.g. Contact support")}
-            />
-          </.field>
-          <div class="admGrid2"><.scope_select apps={@apps} locale={@locale} /><.kind_select locale={@locale} /></div>
-          <.field
-            label={tx("Inhalt", "Content")}
-            hint={@variables_hint}
-            error={tx("Bitte einen Inhalt eingeben.", "Please enter content.")}
-          >
-            <textarea name="body" required placeholder={tx("Text oder KI-Anweisung …", "Text or AI instruction …")}></textarea>
-          </.field>
-          <:footer><button class="button" type="submit">{tx("Vorlage anlegen", "Create template")}</button></:footer>
-        </.adm_section>
-      </form>
+      <%!-- keyed by form_nonce: after a successful create the form renders empty again (TS redirect) --%>
+      <div id={"template-create-#{@form_nonce}"} style="display: contents">
+        <form phx-submit="create_template" id="template-create-form">
+          <.adm_section title={tx("Vorlage anlegen", "Create template")}>
+            <.field label={tx("Name", "Name")} error={tx("Bitte einen Namen eingeben.", "Please enter a name.")}>
+              <input
+                name="name"
+                required
+                maxlength="120"
+                placeholder={tx("z. B. Support kontaktieren", "e.g. Contact support")}
+              />
+            </.field>
+            <div class="admGrid2"><.scope_select apps={@apps} locale={@locale} /><.kind_select locale={@locale} /></div>
+            <.field
+              label={tx("Inhalt", "Content")}
+              hint={@variables_hint}
+              error={tx("Bitte einen Inhalt eingeben.", "Please enter content.")}
+            >
+              <textarea name="body" required placeholder={tx("Text oder KI-Anweisung …", "Text or AI instruction …")}></textarea>
+            </.field>
+            <:footer><button class="button" type="submit">{tx("Vorlage anlegen", "Create template")}</button></:footer>
+          </.adm_section>
+        </form>
+      </div>
 
       <.adm_section
         flush
@@ -244,52 +254,57 @@ defmodule ReviewRelayWeb.TemplatesLive.Index do
         <% end %>
       </.adm_section>
 
-      <form phx-submit="create_label" id="label-create-form">
-        <.adm_section title={tx("Label anlegen", "Create label")}>
-          <div class="admGrid2">
-            <.field label={tx("Name", "Name")} error={tx("Bitte einen Namen eingeben.", "Please enter a name.")}>
-              <input name="name" required maxlength="80" placeholder={tx("z. B. Synchronisation", "e.g. Sync issues")} />
-            </.field>
+      <div id={"label-create-#{@form_nonce}"} style="display: contents">
+        <form phx-submit="create_label" id="label-create-form">
+          <.adm_section title={tx("Label anlegen", "Create label")}>
+            <div class="admGrid2">
+              <.field label={tx("Name", "Name")} error={tx("Bitte einen Namen eingeben.", "Please enter a name.")}>
+                <input name="name" required maxlength="80" placeholder={tx("z. B. Synchronisation", "e.g. Sync issues")} />
+              </.field>
+              <.field
+                label="Slug"
+                hint={
+                  tx(
+                    "2–64 Kleinbuchstaben, Zahlen oder Bindestriche. Nicht änderbar.",
+                    "2–64 lowercase letters, digits or hyphens. Cannot be changed later."
+                  )
+                }
+                error={
+                  tx(
+                    "Nur 2–64 Kleinbuchstaben, Zahlen oder Bindestriche.",
+                    "Only 2–64 lowercase letters, digits or hyphens."
+                  )
+                }
+              >
+                <input
+                  name="slug"
+                  required
+                  pattern="[a-z0-9\-]{2,64}"
+                  minlength="2"
+                  maxlength="64"
+                  placeholder="sync-issues"
+                  autocapitalize="none"
+                  spellcheck="false"
+                  class="admMono"
+                />
+              </.field>
+            </div>
             <.field
-              label="Slug"
+              label={tx("Beschreibung", "Description")}
+              optional={tx("empfohlen", "recommended")}
               hint={
                 tx(
-                  "2–64 Kleinbuchstaben, Zahlen oder Bindestriche. Nicht änderbar.",
-                  "2–64 lowercase letters, digits or hyphens. Cannot be changed later."
+                  "Wann soll dieses Label verwendet werden? Wird auch von der KI genutzt.",
+                  "When should this label be used? Also used by the AI."
                 )
               }
-              error={
-                tx("Nur 2–64 Kleinbuchstaben, Zahlen oder Bindestriche.", "Only 2–64 lowercase letters, digits or hyphens.")
-              }
             >
-              <input
-                name="slug"
-                required
-                pattern="[a-z0-9\-]{2,64}"
-                minlength="2"
-                maxlength="64"
-                placeholder="sync-issues"
-                autocapitalize="none"
-                spellcheck="false"
-                class="admMono"
-              />
+              <textarea name="description"></textarea>
             </.field>
-          </div>
-          <.field
-            label={tx("Beschreibung", "Description")}
-            optional={tx("empfohlen", "recommended")}
-            hint={
-              tx(
-                "Wann soll dieses Label verwendet werden? Wird auch von der KI genutzt.",
-                "When should this label be used? Also used by the AI."
-              )
-            }
-          >
-            <textarea name="description"></textarea>
-          </.field>
-          <:footer><button class="button" type="submit">{tx("Label anlegen", "Create label")}</button></:footer>
-        </.adm_section>
-      </form>
+            <:footer><button class="button" type="submit">{tx("Label anlegen", "Create label")}</button></:footer>
+          </.adm_section>
+        </form>
+      </div>
     </Layouts.settings>
     """
   end

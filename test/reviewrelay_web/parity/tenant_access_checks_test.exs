@@ -14,7 +14,8 @@ defmodule ReviewRelayWeb.Parity.TenantAccessChecksTest do
 
   describe "review-regression-test.ts:169-180: passkey options" do
     test "unknown tenant accounts get decoy options without ids; a tampered handle is rejected" do
-      payload = build_conn() |> json_post("/api/auth/passkey/options", %{email: "nobody@example.com"}) |> json_response(200)
+      payload =
+        build_conn() |> json_post("/api/auth/passkey/options", %{email: "nobody@example.com"}) |> json_response(200)
 
       assert is_binary(payload["options"]["challenge"])
       refute Map.has_key?(payload, "tenantId") or Map.has_key?(payload, "userId")

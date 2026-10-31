@@ -106,7 +106,8 @@ defmodule ReviewRelay.Tenants do
            tenant |> Ash.Changeset.for_update(:update, %{enabled: enabled}) |> Ash.update(@system) do
       ReviewRelay.ControlAudit.log(if(enabled, do: "tenant.enabled", else: "tenant.disabled"),
         server_admin_id: opts[:server_admin_id],
-        tenant_id: tenant.id
+        tenant_id: tenant.id,
+        detail: %{slug: to_string(tenant.slug)}
       )
 
       Phoenix.PubSub.broadcast(ReviewRelay.PubSub, "tenants", {:tenant_changed, tenant.id, enabled})

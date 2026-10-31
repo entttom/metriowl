@@ -56,7 +56,9 @@ defmodule ReviewRelayWeb.Parity.WebSecurityChecksTest do
            ),
            "http:// Origin was accepted behind an HTTPS reverse proxy"
 
-    assert blocked?(post("http://localhost:3100" <> path, %{"host" => "localhost:3100", "origin" => "https://localhost:3100"})),
+    assert blocked?(
+             post("http://localhost:3100" <> path, %{"host" => "localhost:3100", "origin" => "https://localhost:3100"})
+           ),
            "https:// Origin was accepted for a plain-HTTP request"
 
     assert passed?(
