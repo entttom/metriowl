@@ -92,6 +92,10 @@ defmodule Revadra.Tenants do
         :email_taken ->
           rollback(tenant)
           {:error, email_taken_error()}
+
+        :exit, reason ->
+          rollback(tenant)
+          exit(reason)
       end
     end
   end
