@@ -303,7 +303,7 @@ defmodule RevadraWeb.Public.MCPTest do
 
   defmodule FailingAnalyst do
     @moduledoc false
-    def search_reviews(_tenant_id, _actor, _query, _limit), do: {:error, :not_implemented}
+    def search_reviews(_tenant_id, _actor, _query, _limit), do: {:error, :upstream_failed}
   end
 
   test "a failing Insights contract surfaces as a tool error", %{tenant: tenant, viewer_token: token} do

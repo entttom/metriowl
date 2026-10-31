@@ -250,7 +250,6 @@ defmodule Revadra.Intelligence.Followups do
   end
 
   defp error_text(%UserError{de: de}), do: de
-  defp error_text(:not_implemented), do: "KI-Entwürfe sind nicht verfügbar."
   defp error_text(%{__exception__: true} = error), do: Exception.message(error)
   defp error_text(other), do: inspect(other)
 

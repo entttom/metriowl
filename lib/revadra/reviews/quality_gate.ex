@@ -287,8 +287,7 @@ defmodule Revadra.Reviews.QualityGate do
         {issues ++ [unavailable("OpenAI is not configured")], nil}
 
       {:error, reason} ->
-        {issues ++ [unavailable(if(reason == :not_implemented, do: "OpenAI is not configured", else: inspect(reason)))],
-         nil}
+        {issues ++ [unavailable(inspect(reason))], nil}
     end
   end
 

@@ -198,7 +198,6 @@ defmodule Revadra.Public.MCP do
 
   defp unwrap!({:ok, value}), do: value
   defp unwrap!({:error, %Revadra.UserError{} = error}), do: fail!(Revadra.UserError.localized(error, "en"))
-  defp unwrap!({:error, :not_implemented}), do: fail!("This tool is not available")
   defp unwrap!({:error, reason}) when is_atom(reason), do: fail!(to_string(reason))
   defp unwrap!({:error, reason}) when is_binary(reason), do: fail!(reason)
   defp unwrap!(_), do: fail!("Tool failed")
