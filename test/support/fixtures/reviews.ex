@@ -8,14 +8,16 @@ defmodule Revadra.ReviewsFixtures do
 
   def sys(tenant), do: Tenancy.system_opts(tenant.id)
 
+  @doc "A label (`ReviewLabel :create` accepts name/slug/description; `enabled: false` goes through `:update`)."
   def label_fixture(tenant, attrs \\ %{}) do
     n = Fixtures.unique()
+    attrs = Map.merge(%{name: "Label #{n}", slug: "label-#{n}"}, Map.new(attrs))
+    {enabled, create_attrs} = Map.pop(attrs, :enabled, true)
+    label = Fixtures.create!(tenant, Revadra.AI.ReviewLabel, create_attrs)
 
-    Fixtures.create!(
-      tenant,
-      Revadra.AI.ReviewLabel,
-      Map.merge(%{name: "Label #{n}", slug: "label-#{n}", enabled: true}, Map.new(attrs))
-    )
+    if enabled,
+      do: label,
+      else: label |> Ash.Changeset.for_update(:update, %{enabled: false}) |> Ash.update!(sys(tenant))
   end
 
   def draft_fixture(tenant, review, attrs \\ %{}) do

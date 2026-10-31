@@ -53,8 +53,6 @@ defmodule RevadraWeb.SettingsLive.Debug do
     Revadra.Audit.log(actor.tenant_id, event, Keyword.put(opts, :actor, actor))
   end
 
-  defp not_available(socket), do: Feedback.put_error(socket, Contracts.not_available())
-
   @impl true
   def handle_event("telegram_test", params, socket) do
     target_id = String.trim(to_string(params["targetId"] || ""))
@@ -75,9 +73,6 @@ defmodule RevadraWeb.SettingsLive.Debug do
 
       true ->
         case Contracts.call(:telegram_test, [tenant_id, target_id]) do
-          {:error, :not_implemented} ->
-            {:noreply, not_available(socket)}
-
           {:error, error} ->
             {:noreply, Feedback.put_error(socket, error, :telegram)}
 
@@ -107,9 +102,6 @@ defmodule RevadraWeb.SettingsLive.Debug do
            {"OpenAI-Test erfolgreich.", "OpenAI test successful."},
            {"Modell: #{model} · Antwort: #{snippet}", "Model: #{model} · Response: #{snippet}"}
          )}
-
-      {:error, :not_implemented} ->
-        {:noreply, not_available(socket)}
 
       {:error, error} ->
         {:noreply, Feedback.put_error(socket, error, :openai)}
@@ -144,28 +136,29 @@ defmodule RevadraWeb.SettingsLive.Debug do
              detail
            )}
 
-        {:error, :not_implemented} ->
-          {:noreply, not_available(socket)}
-
         {:error, error} ->
           {:noreply, Feedback.put_error(socket, error, :appstore)}
       end
     end
   end
 
+  # Same route as the delivery page (`/api/notifications/test-email`): same checks, audit and messages.
   def handle_event("test_email", params, socket) do
     actor = socket.assigns.current_actor
     to = String.trim(to_string(params["to"] || ""))
 
     case Contracts.call(:test_email, [actor.tenant_id, actor, to]) do
-      {:error, :not_implemented} ->
-        {:noreply, not_available(socket)}
+      {:ok, message, detail} ->
+        {:noreply, Feedback.put_success(socket, pair(message), pair(detail))}
+
+      {:error, %Revadra.UserError{} = message, detail} ->
+        {:noreply, Feedback.put_error_text(socket, pair(message), pair(detail))}
+
+      {:error, error, _detail} ->
+        {:noreply, Feedback.put_error(socket, error, :smtp)}
 
       {:error, error} ->
         {:noreply, Feedback.put_error(socket, error, :smtp)}
-
-      _ ->
-        {:noreply, Feedback.put_success(socket, {"Test-E-Mail wurde gesendet.", "Test email was sent."})}
     end
   end
 
@@ -243,13 +236,6 @@ defmodule RevadraWeb.SettingsLive.Debug do
 
             {:noreply, assign(socket, transcription: "#{model || "OpenAI"}: #{text}", transcription_error: nil)}
 
-          {:error, :not_implemented} ->
-            {:noreply,
-             assign(socket,
-               transcription: nil,
-               transcription_error: Revadra.UserError.message(Contracts.not_available())
-             )}
-
           {:error, error} ->
             friendly = Feedback.friendly_error(error, :openai, socket.assigns.locale)
             text = Enum.join(Enum.reject([friendly.message, friendly.detail], &is_nil/1), " ")
@@ -261,6 +247,10 @@ defmodule RevadraWeb.SettingsLive.Debug do
          assign(socket, transcription: nil, transcription_error: dgettext("settings", "Please select an audio file."))}
     end
   end
+
+  defp pair(nil), do: nil
+  defp pair(%Revadra.UserError{de: de, en: en}), do: {de, en}
+  defp pair(text) when is_binary(text), do: {text, text}
 
   defp upload_error(:too_large), do: dgettext("settings", "The audio file is larger than 25 MB.")
   defp upload_error(:not_accepted), do: dgettext("settings", "Please select an audio file.")

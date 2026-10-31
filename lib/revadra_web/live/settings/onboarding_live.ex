@@ -149,10 +149,11 @@ defmodule RevadraWeb.OnboardingLive do
     run_contract(socket, Contracts.call(key, [actor.tenant_id, actor, params]), context)
   end
 
+  # The owning area's success message (as the TS route's redirect feedback), then focus moves to the next step.
   defp run_contract(socket, result, context) do
     case result do
-      {:error, :not_implemented} -> {:noreply, Feedback.put_error(socket, Contracts.not_available())}
       {:error, error} -> {:noreply, socket |> Feedback.put_error(error, context) |> load()}
+      {:ok, {de, en}} -> {:noreply, socket |> Feedback.put_success({de, en}) |> after_action()}
       _ -> {:noreply, after_action(socket)}
     end
   end

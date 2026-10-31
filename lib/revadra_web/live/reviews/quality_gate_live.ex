@@ -26,7 +26,7 @@ defmodule RevadraWeb.ReviewsLive.QualityGate do
     draft_id = if is_binary(params["draftId"]), do: params["draftId"]
     tenant_id = tenant_id(socket)
     draft = draft_id && Ash.get!(ReviewDraft, draft_id, Tenancy.system_opts(tenant_id, error?: false))
-    if is_nil(draft) or draft.review_id != socket.assigns.review.id, do: raise(RevadraWeb.ReviewsLive.NotFound)
+    if is_nil(draft) or draft.review_id != socket.assigns.review.id, do: raise(RevadraWeb.ReviewsLive.NotFoundError)
 
     {:noreply,
      assign(socket,

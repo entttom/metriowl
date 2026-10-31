@@ -1,4 +1,4 @@
-defmodule RevadraWeb.ReviewsLive.NotFound do
+defmodule RevadraWeb.ReviewsLive.NotFoundError do
   @moduledoc "Raised when a review is missing or belongs to an app the user cannot access (renders 404)."
   defexception message: "not found", plug_status: 404
 end
@@ -38,7 +38,7 @@ defmodule RevadraWeb.ReviewsLive.Helpers do
   def load_review!(socket, id) do
     case Records.review_and_app(actor(socket), id) do
       {:ok, review, app} -> {review, app}
-      _ -> raise RevadraWeb.ReviewsLive.NotFound
+      _ -> raise RevadraWeb.ReviewsLive.NotFoundError
     end
   end
 

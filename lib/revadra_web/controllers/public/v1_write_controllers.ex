@@ -15,7 +15,7 @@ defmodule RevadraWeb.API.V1.NotesController do
 
   def create(conn, %{"id" => id}) do
     with {:auth, {:ok, actor}} <- {:auth, authenticate(conn, @scope)},
-         {:review, %{} = review} <- {:review, API.get_review(actor, id)},
+         {:review, %{} = review} <- {:review, API.find_review(actor, id)},
          {:access, true} <- {:access, Actor.can_access_app?(actor, review.app_id)},
          {:editor, true} <- {:editor, Actor.editor?(actor)},
          {:type, true} <- {:type, String.contains?(content_type(conn), "application/json")},
@@ -77,8 +77,8 @@ defmodule RevadraWeb.API.V1.ResponsesController do
   def create(conn, %{"id" => id}) do
     with {:auth, {:ok, actor}} <- {:auth, authenticate(conn, @scope)},
          {:admin, true} <- {:admin, Actor.admin?(actor)},
-         {:review, %Review{} = review} <- {:review, API.get_review(actor, id)},
-         app = API.get_app(actor, review.app_id),
+         {:review, %Review{} = review} <- {:review, API.find_review(actor, id)},
+         app = API.find_app(actor, review.app_id),
          {:access, true} <- {:access, not is_nil(app) and Actor.can_access_app?(actor, app.id)},
          {:type, true} <- {:type, String.contains?(content_type(conn), "application/json")},
          {:length, true} <- {:length, content_length(conn) <= 32_000},

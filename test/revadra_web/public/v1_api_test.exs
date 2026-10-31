@@ -11,6 +11,10 @@ defmodule RevadraWeb.Public.V1APITest do
   alias Revadra.Accounts.{AuditLog, UserAppAccess}
   alias Revadra.Reviews.{ReviewDraft, ReviewNote}
 
+  defmodule GatePass do
+    def run(_tenant_id, _review, _draft, _opts), do: {:ok, %{id: nil, status: "pass", issues: []}}
+  end
+
   defmodule GateWarning do
     def run(_tenant_id, _review, _draft, _opts), do: {:ok, %{id: nil, status: "warning", issues: [%{code: "tone"}]}}
   end
@@ -329,8 +333,23 @@ defmodule RevadraWeb.Public.V1APITest do
                |> Ash.read!(Revadra.Tenancy.system_opts(tenant.id))
     end
 
+    test "real quality gate without OpenAI warns (semantic_check_unavailable) like runQualityGate: 409, no draft",
+         %{tenant: tenant, admin_token: token, reviews: [review | _]} do
+      conn = build_conn() |> post_json(tenant, token, "/api/v1/reviews/#{review.id}/responses", %{body: "Thanks"})
+
+      assert %{"error" => "quality_gate_warning", "qualityGate" => %{"status" => "warning", "issues" => issues}} =
+               json_response(conn, 409)
+
+      assert Enum.any?(issues, &(&1["code"] == "semantic_check_unavailable"))
+
+      assert [] =
+               ReviewDraft
+               |> Ash.Query.filter(review_id == ^review.id)
+               |> Ash.read!(Revadra.Tenancy.system_opts(tenant.id))
+    end
+
     test "publishes: 201 with draft, approval and audit", %{tenant: tenant, admin_token: token, reviews: [review | _]} do
-      put_contracts(%{publishing: PublishOK})
+      put_contracts(%{publishing: PublishOK, quality_gate: GatePass})
 
       conn =
         build_conn()
@@ -372,7 +391,7 @@ defmodule RevadraWeb.Public.V1APITest do
     end
 
     test "store failure answers 502 publish_failed", %{tenant: tenant, admin_token: token, reviews: [review | _]} do
-      put_contracts(%{publishing: PublishFails})
+      put_contracts(%{publishing: PublishFails, quality_gate: GatePass})
       conn = build_conn() |> post_json(tenant, token, "/api/v1/reviews/#{review.id}/responses", %{body: "Thanks"})
 
       assert %{

@@ -136,8 +136,8 @@ defmodule RevadraWeb.ReviewsLiveTest do
       hidden = review_fixture(tenant, app)
       conn = log_in_user(build_conn(), tenant, restricted)
 
-      assert_raise RevadraWeb.ReviewsLive.NotFound, fn -> live(conn, ~p"/reviews/#{foreign.id}") end
-      assert_raise RevadraWeb.ReviewsLive.NotFound, fn -> live(conn, ~p"/reviews/#{hidden.id}") end
+      assert_raise RevadraWeb.ReviewsLive.NotFoundError, fn -> live(conn, ~p"/reviews/#{foreign.id}") end
+      assert_raise RevadraWeb.ReviewsLive.NotFoundError, fn -> live(conn, ~p"/reviews/#{hidden.id}") end
     end
   end
 

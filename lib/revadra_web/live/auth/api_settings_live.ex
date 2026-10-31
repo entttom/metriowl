@@ -194,9 +194,7 @@ defmodule RevadraWeb.SettingsLive.Api do
   end
 
   def handle_event("collab_test", %{"reviewId" => review_id}, socket) do
-    tenant_id = socket.assigns.current_actor.tenant_id
-
-    case send_collaboration_test(tenant_id, review_id) do
+    case Integrations.send_test_review(socket.assigns.current_actor, review_id) do
       {:ok, %{sent: sent, failed: failed}} ->
         {:noreply,
          Helpers.flash(
@@ -208,25 +206,15 @@ defmodule RevadraWeb.SettingsLive.Api do
            )
          )}
 
+      {:error, %UserError{} = error} ->
+        {:noreply, Helpers.flash(socket, :error, error)}
+
       _ ->
         {:noreply, Helpers.flash(socket, :error, failed())}
     end
   end
 
   def handle_event("dismiss_secret", _params, socket), do: {:noreply, assign(socket, :revealed, nil)}
-
-  # The single-review test send belongs to the Notifications area (`sendReviewToCollaboration`); it is called only
-  # when that area provides it (wish to the foundation: a documented contract function).
-  defp send_collaboration_test(tenant_id, review_id) do
-    module = Revadra.Notifications.Collaboration
-
-    if Code.ensure_loaded?(module) and function_exported?(module, :send_review, 2) do
-      send_review = Function.capture(module, :send_review, 2)
-      send_review.(tenant_id, review_id)
-    else
-      {:error, :not_implemented}
-    end
-  end
 
   defp step_up(actor, params, ip) do
     case StepUp.verify(actor, params, ip) do

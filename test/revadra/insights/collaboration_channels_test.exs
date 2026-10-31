@@ -80,8 +80,9 @@ defmodule Revadra.Insights.CollaborationChannelsTest do
   test "non-admins cannot write channels (resource policy)", %{tenant: tenant} do
     {_user, editor} = restricted_actor(tenant, [], "editor")
 
-    assert_raise Ash.Error.Forbidden, fn ->
-      CollaborationChannels.save(editor, %{name: "C", webhook: "https://hooks.slack.test/c"})
-    end
+    assert {:error, %Revadra.UserError{}} =
+             CollaborationChannels.save(editor, %{name: "C", webhook: "https://hooks.slack.test/c"})
+
+    assert value!(tenant, "SELECT COUNT(*) FROM collaboration_channels") == 0
   end
 end

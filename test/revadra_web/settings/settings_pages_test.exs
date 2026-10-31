@@ -125,7 +125,7 @@ defmodule RevadraWeb.Settings.SettingsPagesTest do
       assert Revadra.Settings.SupportTickets.list(a.id) == []
     end
 
-    test "issue and status sources are saved; telemetry save reports a missing contract", %{conn: conn, tenant: a} do
+    test "issue, status and telemetry sources are saved (telemetry through the Public area)", %{conn: conn, tenant: a} do
       app = app_fixture(a)
       {:ok, view, _} = live(conn, "/settings/support")
 
@@ -154,7 +154,15 @@ defmodule RevadraWeb.Settings.SettingsPagesTest do
 
       assert [_] = Revadra.Settings.ServiceStatus.list(a.id)
       html = view |> element("#telemetry-new") |> render_submit(%{"appId" => app.id, "name" => "Sentry"})
-      assert html =~ "verfügbar" or html =~ "available"
+      assert html =~ "Telemetry-Integration gespeichert."
+
+      html =
+        view
+        |> element("#telemetry-new")
+        |> render_submit(%{"appId" => app.id, "name" => "Own", "provider" => "generic"})
+
+      assert html =~ "/api/telemetry/ingest/"
+      assert Enum.count(audit_events(a), &(&1 == "operations.telemetry_saved")) == 2
     end
   end
 
@@ -201,24 +209,56 @@ defmodule RevadraWeb.Settings.SettingsPagesTest do
   end
 
   describe "diagnostics" do
-    test "test buttons call the owning areas; missing contracts are reported", %{conn: conn, tenant: a} do
-      connection = app_store_connection_fixture(a)
+    test "test buttons call the owning areas (App Store, Telegram, test email, poll)", %{conn: conn, tenant: a} do
+      connection =
+        app_store_connection_fixture(a, %{
+          issuer_id: "issuer",
+          private_key_encrypted: Revadra.Crypto.encrypt_secret(a.id, Revadra.ReviewsFixtures.ec_private_key_pem())
+        })
+
       {:ok, view, html} = live(conn, "/debug")
       assert html =~ "Telegram"
       assert html =~ connection.key_id
 
-      html = view |> element("#debug-appstore") |> render_submit(%{"connectionId" => connection.id})
-      assert html =~ "verfügbar" or html =~ "available"
+      stub_json(fn conn ->
+        cond do
+          conn.host == "api.appstoreconnect.apple.com" ->
+            {200, %{data: [%{id: "1", attributes: %{name: "Real Demo", bundleId: "x.y"}}]}}
 
-      contracts(%{appstore_test: {Revadra.SettingsFixtures.Contracts, :appstore_test}})
+          conn.host == "api.telegram.org" ->
+            {200, %{ok: true, result: %{message_id: 1, chat: %{id: 42}}}}
+        end
+      end)
+
       html = view |> element("#debug-appstore") |> render_submit(%{"connectionId" => connection.id})
-      assert html =~ "Demo App"
+      assert html =~ "Lesetest erfolgreich: Real Demo"
       assert "debug.appstore_test_completed" in audit_events(a)
 
       contracts(%{appstore_test: {Revadra.SettingsFixtures.Contracts, :failing}})
       html = view |> element("#debug-appstore") |> render_submit(%{"connectionId" => connection.id})
       assert html =~ "App Store Connect"
       refute html =~ "401 Unauthorized"
+
+      bot =
+        Revadra.Notifications.TelegramBot
+        |> Ash.Changeset.for_create(:register, %{name: "Bot", token: "123:abc", enabled: true})
+        |> Ash.create!(opts(a))
+
+      target =
+        Revadra.Fixtures.create!(a, Revadra.Notifications.TelegramTarget, %{
+          bot_id: bot.id,
+          name: "Team",
+          chat_id: "42",
+          enabled: true
+        })
+
+      {:ok, view, _} = live(conn, "/debug")
+      html = view |> element("#debug-telegram") |> render_submit(%{"targetId" => target.id})
+      assert html =~ "Telegram-Testnachricht wurde gesendet."
+      assert "debug.telegram_test_sent" in audit_events(a)
+
+      html = view |> element("#debug-email") |> render_submit(%{"to" => "not-an-address"})
+      assert html =~ "gültige Empfänger-E-Mail-Adresse"
 
       view |> element("#debug-poll") |> render_submit(%{})
       assert "debug.review_poll_completed" in audit_events(a)

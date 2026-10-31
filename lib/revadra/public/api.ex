@@ -193,6 +193,30 @@ defmodule Revadra.Public.API do
 
   def get_review(_actor, _review_id), do: nil
 
+  @doc """
+  Review by id in the actor's tenant **without** the per-app read policy (nil when missing). Only for the v1 write
+  routes, which then check `Actor.can_access_app?/2` themselves and answer 403 like the Node.js routes (an
+  inaccessible review is "forbidden", not "not found").
+  """
+  def find_review(%Actor{tenant_id: tenant_id}, review_id) when is_binary(review_id) and review_id != "" do
+    case Ash.get(Review, review_id, Tenancy.system_opts(tenant_id, not_found_error?: false)) do
+      {:ok, review} -> review
+      _ -> nil
+    end
+  end
+
+  def find_review(_actor, _review_id), do: nil
+
+  @doc "App by id without the per-app read policy (see `find_review/2`); nil when missing."
+  def find_app(%Actor{tenant_id: tenant_id}, app_id) when is_binary(app_id) and app_id != "" do
+    case Ash.get(App, app_id, Tenancy.system_opts(tenant_id, not_found_error?: false)) do
+      {:ok, app} -> app
+      _ -> nil
+    end
+  end
+
+  def find_app(_actor, _app_id), do: nil
+
   @doc "App by id (nil when missing)."
   def get_app(%Actor{} = actor, app_id) do
     case Ash.get(App, app_id, Tenancy.opts(actor, not_found_error?: false)) do

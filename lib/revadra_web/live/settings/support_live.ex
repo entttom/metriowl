@@ -145,18 +145,10 @@ defmodule RevadraWeb.SettingsLive.Support do
     }
 
     case Contracts.call(:telemetry_save, [actor.tenant_id, actor, input]) do
+      # `save_integration/2` writes the audit event `operations.telemetry_saved` itself.
       {:ok, result} ->
-        id = result[:id] || result["id"]
-
-        if id do
-          Revadra.Audit.log(actor.tenant_id, "operations.telemetry_saved",
-            entity_type: "telemetry_integration",
-            entity_id: id,
-            actor: actor
-          )
-        end
-
-        secret = result[:ingest_secret] || result["ingestSecret"]
+        id = result[:id]
+        secret = result[:ingest_secret]
         secret_info = secret && %{secret: secret, endpoint: "/api/telemetry/ingest/#{actor.tenant_slug}/#{id}"}
 
         {:noreply,
@@ -164,9 +156,6 @@ defmodule RevadraWeb.SettingsLive.Support do
          |> assign(:ingest_secret, secret_info)
          |> Feedback.put_success({"Telemetry-Integration gespeichert.", "Telemetry integration saved."})
          |> load()}
-
-      {:error, :not_implemented} ->
-        {:noreply, Feedback.put_error(socket, Contracts.not_available())}
 
       {:error, error} ->
         {:noreply, Feedback.put_error(socket, error)}

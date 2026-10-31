@@ -1,7 +1,8 @@
 defmodule Revadra.Telegram.Debug do
   @moduledoc """
-  Debug callbacks of the server debug page's Telegram test message (`processDebugTelegramCallback` of src/worker.ts):
-  `debug:ping` proves the long-polling return path, `debug:ai` runs the OpenAI connection test.
+  Telegram test of the debug page: `send_test/2` sends the demo message (`/api/debug/telegram`), and the debug
+  callbacks (`processDebugTelegramCallback` of src/worker.ts) answer its buttons: `debug:ping` proves the
+  long-polling return path, `debug:ai` runs the OpenAI connection test.
   """
 
   require Logger
@@ -19,6 +20,54 @@ defmodule Revadra.Telegram.Debug do
                 ],
                 "\n\n"
               )
+
+  @doc """
+  Sends the debug test message with the two test buttons to an enabled target (`/api/debug/telegram`).
+  Returns `:ok` or `{:error, %Revadra.UserError{}}`; the caller writes the audit event.
+  """
+  def send_test(tenant_id, target_id) do
+    target = Revadra.Telegram.ReviewMessages.enabled_target(tenant_id, target_id)
+    bot = target && Revadra.Telegram.ReviewMessages.bot_for_target(tenant_id, target)
+
+    cond do
+      is_nil(target) ->
+        {:error,
+         Revadra.UserError.new(
+           "Das ausgewählte Telegram-Ziel wurde nicht gefunden oder ist deaktiviert.",
+           "The selected Telegram target was not found or is disabled."
+         )}
+
+      is_nil(bot) ->
+        {:error, Revadra.UserError.new("Telegram-Bot nicht gefunden.", "Telegram bot not found.")}
+
+      true ->
+        text =
+          Enum.join(
+            [
+              "<b>Revadra Debug-Test</b>",
+              "",
+              "★★★★☆",
+              "<b>Testbewertung</b>",
+              "Das ist eine sichere Demo-Bewertung. Sie wurde nicht aus App Store Connect geladen und kann nicht veröffentlicht werden.",
+              "",
+              "Teste entweder nur den Telegram-Rückweg oder den kompletten Weg Telegram → Revadra → OpenAI → Telegram."
+            ],
+            "\n"
+          )
+
+        keyboard = %{
+          inline_keyboard: [
+            [%{text: "✅ Rückweg testen", callback_data: "debug:ping"}],
+            [%{text: "✨ AI-Demo testen", callback_data: "debug:ai"}]
+          ]
+        }
+
+        case API.send_message(tenant_id, bot, target.chat_id, text, keyboard) do
+          {:ok, _} -> :ok
+          {:error, _} = error -> error
+        end
+    end
+  end
 
   @doc "Handles debug callbacks; returns true when the update was one."
   def handle(tenant_id, bot, %{"callback_query" => %{"data" => data} = callback})
