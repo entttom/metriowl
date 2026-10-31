@@ -1,7 +1,14 @@
 defmodule RevadraWeb.DashboardLive do
   @moduledoc """
   Dashboard `/` (`src/app/page.tsx`): KPI tiles from the work-queue summary, "up next" (focus-mode order), active
-  incidents, app health strip, admin backup reminder and the admin "Fetch reviews" action (`/api/reviews/poll`).
+  incidents, app health strip, admin backup reminder with the backup download and the admin "Fetch reviews" action
+  (`/api/reviews/poll`).
+
+  Onboarding (Settings area): admins are redirected to `/onboarding` once while required steps are open
+  (`Revadra.Onboarding.claim_redirect/3`); without apps the full setup card replaces the overview, afterwards the
+  compact strip sits on top. Editors and viewers get the personal welcome card until they dismiss it
+  (`welcome_dismiss` → `Revadra.Onboarding.dismiss_welcome/2`). Admins also see the configuration warnings
+  (`Revadra.Settings.ConfigStatus.warnings/2`).
   """
   use RevadraWeb, :live_view
 
@@ -9,16 +16,24 @@ defmodule RevadraWeb.DashboardLive do
   import RevadraWeb.ReviewsLive.Helpers
 
   alias Revadra.Auth.Access
+  alias Revadra.Onboarding
   alias Revadra.Reviews.{Dashboard, Display, InboxZero, Poller, WorkQueue}
   alias Revadra.Tenancy
   alias RevadraWeb.{Format, UILabels}
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok,
-     socket
-     |> assign(page_title: RevadraWeb.I18n.tr(socket.assigns.locale, "Übersicht", "Overview"), polling: false)
-     |> load()}
+    actor = actor(socket)
+    setup = if actor.role == "admin", do: Onboarding.summary(actor.tenant_id, actor.user_id)
+
+    if setup && Onboarding.claim_redirect(actor.tenant_id, actor.user_id, setup) do
+      {:ok, push_navigate(socket, to: "/onboarding")}
+    else
+      {:ok,
+       socket
+       |> assign(page_title: RevadraWeb.I18n.tr(socket.assigns.locale, "Übersicht", "Overview"), polling: false)
+       |> load()}
+    end
   end
 
   defp load(socket) do
@@ -29,9 +44,21 @@ defmodule RevadraWeb.DashboardLive do
     any_apps = admin or Ash.exists?(Revadra.Reviews.App, Tenancy.system_opts(actor.tenant_id))
     has_apps = visible_apps != []
 
+    setup = if admin, do: Onboarding.summary(actor.tenant_id, actor.user_id)
+
+    welcome =
+      if not admin and not Onboarding.welcome_dismissed?(actor.tenant_id, actor.user_id),
+        do: %{secured: Onboarding.user_account_secured?(actor.tenant_id, actor.user_id)}
+
     assign(socket,
       admin: admin,
       can_edit: can_edit,
+      setup: setup,
+      setup_active: setup != nil and not setup.dismissed and not setup.required_complete,
+      store_connected: is_nil(setup) or match?([%{done: true} | _], setup.steps),
+      welcome: welcome,
+      warnings: if(admin, do: Revadra.Settings.ConfigStatus.warnings(actor.tenant_id, socket.assigns.locale), else: []),
+      step_up_active: admin and Revadra.Settings.Contracts.step_up_active?(actor),
       has_apps: has_apps,
       tenant_has_apps: any_apps,
       summary: WorkQueue.summary(actor),
@@ -44,6 +71,12 @@ defmodule RevadraWeb.DashboardLive do
   end
 
   @impl true
+  def handle_event("welcome_dismiss", _params, socket) do
+    actor = actor(socket)
+    Onboarding.dismiss_welcome(actor.tenant_id, actor.user_id)
+    {:noreply, assign(socket, welcome: nil)}
+  end
+
   def handle_event("poll_now", _params, socket) do
     if socket.assigns.admin do
       tenant_id = tenant_id(socket)
@@ -216,7 +249,7 @@ defmodule RevadraWeb.DashboardLive do
         }
       >
         <:actions :if={@has_apps}>
-          <button :if={@admin} class="button secondary" phx-click="poll_now" disabled={@polling}>{tx(
+          <button :if={@admin and @store_connected} class="button secondary" phx-click="poll_now" disabled={@polling}>{tx(
             "Reviews abrufen",
             "Fetch reviews"
           )}</button>
@@ -227,7 +260,37 @@ defmodule RevadraWeb.DashboardLive do
         </:actions>
       </.page_header>
 
-      <%= if !@has_apps do %>
+      <details :if={@warnings != []} class="dbConfig">
+        <summary>
+          <span aria-hidden="true">⚠</span>{if length(@warnings) == 1,
+            do: tx("1 Konfigurationshinweis", "1 configuration notice"),
+            else: tx("%{count} Konfigurationshinweise", "%{count} configuration notices", count: length(@warnings))}
+        </summary>
+        <div class="dbConfigBody">
+          <p>
+            {tx(
+              "Diese Einstellungen können zu Fehlern oder Datenverlust führen.",
+              "These settings may cause errors or data loss."
+            )}
+          </p>
+          <div :for={warning <- @warnings}><strong>{warning.title}</strong><span>{warning.detail}</span></div>
+        </div>
+      </details>
+
+      <RevadraWeb.SettingsComponents.welcome_card
+        :if={@welcome}
+        name={first_name(@current_user)}
+        role={if @current_actor.role == "editor", do: "editor", else: "viewer"}
+        secured={@welcome.secured}
+        has_apps={@has_apps}
+        tenant_has_apps={@tenant_has_apps}
+      />
+
+      <%= if @setup && @setup_active && !@has_apps do %>
+        <RevadraWeb.SettingsComponents.setup_card summary={@setup} />
+      <% end %>
+
+      <%= if !@has_apps and !(@setup && @setup_active) do %>
         <div class="card">
           <%= if @admin do %>
             <.empty_state
@@ -264,7 +327,11 @@ defmodule RevadraWeb.DashboardLive do
             />
           <% end %>
         </div>
-      <% else %>
+      <% end %>
+
+      <%= if @has_apps do %>
+        <RevadraWeb.SettingsComponents.setup_strip :if={@setup && Onboarding.visible?(@setup)} summary={@setup} />
+
         <section aria-labelledby="kpi-title" class="dbKpis">
           <h2 id="kpi-title" class="srOnly">{tx("Kennzahlen", "Key figures")}</h2>
           <.stat_grid>
@@ -471,10 +538,17 @@ defmodule RevadraWeb.DashboardLive do
             </p>
             <.link navigate="/settings/backups">{tx("Sicherungseinstellungen öffnen", "Open backup settings")} →</.link>
           </div>
+          <div class="dbBackupAction">
+            <RevadraWeb.SettingsComponents.backup_button step_up={!@step_up_active} />
+          </div>
         </section>
       <% end %>
     </Layouts.app>
     """
+  end
+
+  defp first_name(user) do
+    (user.display_name || to_string(user.username)) |> String.split(~r/\s+/, trim: true) |> List.first() || ""
   end
 
   defp review_count(count), do: tx("%{count} Reviews", "%{count} reviews", count: count)

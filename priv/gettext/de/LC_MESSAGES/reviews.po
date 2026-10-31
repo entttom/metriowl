@@ -1708,3 +1708,12 @@ msgstr "Zuständig"
 msgctxt "queue"
 msgid "No reviews yet"
 msgstr "Noch keine Reviews vorhanden"
+
+msgid "1 configuration notice"
+msgstr "1 Konfigurationshinweis"
+
+msgid "%{count} configuration notices"
+msgstr "%{count} Konfigurationshinweise"
+
+msgid "These settings may cause errors or data loss."
+msgstr "Diese Einstellungen können zu Fehlern oder Datenverlust führen."

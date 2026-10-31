@@ -237,14 +237,49 @@ defmodule RevadraWeb.ReviewsLiveTest do
       app: app
     } do
       review_fixture(tenant, app)
+      assert {:error, {:live_redirect, %{to: "/onboarding"}}} = live(conn, "/")
 
       for path <- ["/", "/apps", "/connections", "/templates", "/settings/google-play"] do
         assert {:ok, _view, _html} = live(conn, path)
       end
     end
 
+    test "dashboard onboarding (page.tsx): one-time redirect, setup strip with apps, backup download", %{
+      conn: conn,
+      tenant: tenant,
+      admin: admin,
+      app: app
+    } do
+      assert {:error, {:live_redirect, %{to: "/onboarding"}}} = live(conn, ~p"/")
+      review_fixture(tenant, app)
+      {:ok, _view, html} = live(conn, ~p"/")
+      assert html =~ "onbStrip"
+      assert html =~ "dbBackup"
+      assert html =~ "backup-download"
+
+      Revadra.Onboarding.dismiss(tenant.id, actor(tenant, admin))
+      {:ok, _view, html} = live(conn, ~p"/")
+      refute html =~ "onbStrip"
+    end
+
+    test "dashboard welcome card for editors is dismissed per user", %{tenant: tenant} do
+      editor = user_fixture(tenant, role: "editor")
+      conn = log_in_user(build_conn(), tenant, editor)
+      {:ok, view, html} = live(conn, ~p"/")
+      assert html =~ "onbWelcome"
+      refute html =~ "dbConfig"
+      view |> element(".onbWelcome button") |> render_click()
+      refute render(view) =~ "onbWelcome"
+      assert Revadra.Onboarding.welcome_dismissed?(tenant.id, editor.id)
+      {:ok, _view, html} = live(conn, ~p"/")
+      refute html =~ "onbWelcome"
+    end
+
     test "dashboard: admins fetch reviews of all stores (poll_now)", %{conn: conn, tenant: tenant, app: app} do
+      asc_connection_fixture(tenant)
       review_fixture(tenant, app, %{title: "Als nächstes"})
+      # The first visit may be the one-time onboarding redirect.
+      _ = live(conn, ~p"/")
       {:ok, view, html} = live(conn, ~p"/")
       assert html =~ "Als nächstes"
       view |> element("button[phx-click='poll_now']") |> render_click()
