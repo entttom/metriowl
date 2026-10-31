@@ -11,7 +11,7 @@ defmodule ReviewRelayWeb.SettingsLive.Github do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, socket |> assign(page_title: "GitHub") |> load()}
+    {:ok, socket |> assign(page_title: "GitHub") |> ReviewRelayWeb.StepUpGuard.assign_state() |> load()}
   end
 
   @impl true
@@ -53,6 +53,11 @@ defmodule ReviewRelayWeb.SettingsLive.Github do
           {:noreply, Feedback.put_error(socket, error)}
       end
     end
+  end
+
+  # Security review finding 4: creating the GitHub App needs a step-up window (the register link is a plain GET).
+  def handle_event("confirm_step_up", params, socket) do
+    ReviewRelayWeb.StepUpGuard.run(socket, params, fn socket -> {:noreply, socket} end)
   end
 
   def handle_event("remove", _params, socket) do
@@ -112,8 +117,14 @@ defmodule ReviewRelayWeb.SettingsLive.Github do
           {dgettext("settings", "Required permission"), "Issues: Read & Write"},
           {dgettext("settings", "Repository access"), dgettext("settings", "You choose during installation")}
         ]} />
+        <form :if={!@step_up_active} id="github-step-up" phx-submit="confirm_step_up">
+          <ReviewRelayWeb.SecurityComponents.step_up_fields actor={@current_actor} locale={@locale} active={false} />
+          <button class="button secondary" type="submit">{dgettext("auth", "Confirm with password or 2FA code")}</button>
+        </form>
         <:footer>
-          <a class="button" href="/api/github-app/register">{dgettext("settings", "Create GitHub App")}</a>
+          <a :if={@step_up_active} class="button" href="/api/github-app/register">
+            {dgettext("settings", "Create GitHub App")}
+          </a>
         </:footer>
       </.adm_section>
 

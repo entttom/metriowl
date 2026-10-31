@@ -11,6 +11,11 @@ defmodule ReviewRelay.Auth.StepUp do
   * Window actions (tenant admins): API token creation, OIDC settings, external backup settings, creating an admin,
     and user updates that change role, sign-in email or password or re-enable an admin. Per-action checks (no
     window): passkey registration/removal, TOTP setup/disable, password change and the server recovery kit.
+  * Security review finding 4 added (via `ReviewRelayWeb.StepUpGuard`): webhooks, SMTP, Telegram bots/targets,
+    Slack/Teams channels and user links, App Store Connect and Google Play credentials, a new OpenAI key and the
+    GitHub App (window), and server tenant create/enable/disable and runtime settings (per action).
+  * `verify/3` re-checks the stored account for tenant users (enabled admin of an enabled tenant), also inside the
+    window (finding 1), and audits every outcome (finding 8).
   """
 
   require Ash.Query

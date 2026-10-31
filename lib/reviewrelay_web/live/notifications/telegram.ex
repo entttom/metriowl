@@ -11,7 +11,7 @@ defmodule ReviewRelayWeb.SettingsLive.Telegram do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, socket |> assign(page_title: "Telegram") |> load()}
+    {:ok, socket |> assign(page_title: "Telegram") |> ReviewRelayWeb.StepUpGuard.assign_state() |> load()}
   end
 
   defp load(socket) do
@@ -41,8 +41,15 @@ defmodule ReviewRelayWeb.SettingsLive.Telegram do
   end
 
   @impl true
-  def handle_event(event, params, socket)
-      when event in ~w(create_bot update_bot delete_bot create_target update_target delete_target) do
+  def handle_event(event, params, socket) when event in ~w(create_bot update_bot create_target update_target) do
+    # Security review finding 4: bot tokens and target chats are outbound credentials/destinations.
+    ReviewRelayWeb.StepUpGuard.run(socket, params, &run_event(event, params, &1))
+  end
+
+  def handle_event(event, params, socket) when event in ~w(delete_bot delete_target),
+    do: run_event(event, params, socket)
+
+  defp run_event(event, params, socket) do
     actor = socket.assigns.current_actor
 
     result =
@@ -195,6 +202,11 @@ defmodule ReviewRelayWeb.SettingsLive.Telegram do
                   }
                   checked={bot.enabled}
                 />
+                <ReviewRelayWeb.SecurityComponents.step_up_fields
+                  actor={@current_actor}
+                  locale={@locale}
+                  active={@step_up_active}
+                />
                 <div class="admRowActions">
                   <button class="button" type="submit">{t(assigns, "Speichern", "Save")}</button>
                 </div>
@@ -275,6 +287,11 @@ defmodule ReviewRelayWeb.SettingsLive.Telegram do
               />
             </.field>
           </div>
+          <ReviewRelayWeb.SecurityComponents.step_up_fields
+            actor={@current_actor}
+            locale={@locale}
+            active={@step_up_active}
+          />
         </.adm_section>
       </form>
 
@@ -384,6 +401,11 @@ defmodule ReviewRelayWeb.SettingsLive.Telegram do
                     checked={target.enabled}
                   />
                 </div>
+                <ReviewRelayWeb.SecurityComponents.step_up_fields
+                  actor={@current_actor}
+                  locale={@locale}
+                  active={@step_up_active}
+                />
                 <div class="admRowActions">
                   <button class="button" type="submit">{t(assigns, "Speichern", "Save")}</button>
                 </div>
@@ -509,6 +531,11 @@ defmodule ReviewRelayWeb.SettingsLive.Telegram do
             name="isDefault"
             label={t(assigns, "Als Standardziel verwenden", "Use as default target")}
             description={t(assigns, "Apps ohne eigenes Ziel senden hierhin.", "Apps without their own target send here.")}
+          />
+          <ReviewRelayWeb.SecurityComponents.step_up_fields
+            actor={@current_actor}
+            locale={@locale}
+            active={@step_up_active}
           />
         </.adm_section>
       </form>

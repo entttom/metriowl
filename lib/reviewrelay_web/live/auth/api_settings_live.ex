@@ -101,87 +101,13 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
     end
   end
 
-  def handle_event("webhook_save", params, socket) do
-    input = %{
-      id: params["webhookId"],
-      app_id: params["appId"],
-      name: params["name"],
-      url: params["url"],
-      events: List.wrap(params["events"] || []),
-      enabled: params["enabled"] in ["1", "on", "true"],
-      secret: params["secret"]
-    }
-
-    case Integrations.save_webhook(socket.assigns.current_actor, input) do
-      {:ok, %{secret: secret}} when is_binary(secret) ->
-        {:noreply,
-         socket
-         |> assign(:revealed, %{title: dgettext("auth", "New webhook secret"), value: secret})
-         |> update(:nonce, &(&1 + 1))
-         |> load()}
-
-      {:ok, _} ->
-        {:noreply, socket |> Helpers.flash(:info, UserError.new("Webhook gespeichert.", "Webhook saved.")) |> load()}
-
-      {:error, %UserError{} = error} ->
-        {:noreply, Helpers.flash(socket, :error, error)}
-
-      _ ->
-        {:noreply, Helpers.flash(socket, :error, failed())}
-    end
+  def handle_event(event, params, socket) when event in ["webhook_save", "collab_save", "collab_link"] do
+    ReviewRelayWeb.StepUpGuard.run(socket, params, &guarded_event(event, params, &1))
   end
 
   def handle_event("webhook_delete", %{"webhookId" => id}, socket) do
     Integrations.delete_webhook(socket.assigns.current_actor, id)
     {:noreply, socket |> Helpers.flash(:info, UserError.new("Webhook gelöscht.", "Webhook deleted.")) |> load()}
-  end
-
-  def handle_event("collab_save", params, socket) do
-    input = %{
-      id: params["id"],
-      app_id: params["appId"],
-      kind: params["kind"],
-      name: params["name"],
-      webhook: params["webhook"],
-      signing_secret: params["signingSecret"],
-      enabled: params["enabled"] in ["1", "on", "true"]
-    }
-
-    case Integrations.save_channel(socket.assigns.current_actor, input) do
-      {:ok, _} ->
-        {:noreply,
-         socket
-         |> Helpers.flash(:info, UserError.new("Collaboration-Kanal gespeichert.", "Collaboration channel saved."))
-         |> update(:nonce, &(&1 + 1))
-         |> load()}
-
-      {:error, %UserError{} = error} ->
-        {:noreply, Helpers.flash(socket, :error, error)}
-
-      _ ->
-        {:noreply, Helpers.flash(socket, :error, failed())}
-    end
-  end
-
-  def handle_event("collab_link", params, socket) do
-    case Integrations.link_user(
-           socket.assigns.current_actor,
-           params["channelId"],
-           params["externalUserId"],
-           params["userId"]
-         ) do
-      :ok ->
-        {:noreply,
-         socket
-         |> Helpers.flash(:info, UserError.new("Externer Benutzer verknüpft.", "External user linked."))
-         |> load()}
-
-      {:error, %UserError{} = error} ->
-        {:noreply, Helpers.flash(socket, :error, error)}
-
-      _ ->
-        {:noreply, Helpers.flash(socket, :error, failed())}
-    end
   end
 
   def handle_event("collab_delete", %{"channelId" => id}, socket) do
@@ -215,6 +141,85 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
   end
 
   def handle_event("dismiss_secret", _params, socket), do: {:noreply, assign(socket, :revealed, nil)}
+
+  # Security review finding 4: outbound destinations (webhooks, Slack/Teams channels and user links) need a step-up.
+  defp guarded_event("webhook_save", params, socket) do
+    input = %{
+      id: params["webhookId"],
+      app_id: params["appId"],
+      name: params["name"],
+      url: params["url"],
+      events: List.wrap(params["events"] || []),
+      enabled: params["enabled"] in ["1", "on", "true"],
+      secret: params["secret"]
+    }
+
+    case Integrations.save_webhook(socket.assigns.current_actor, input) do
+      {:ok, %{secret: secret}} when is_binary(secret) ->
+        {:noreply,
+         socket
+         |> assign(:revealed, %{title: dgettext("auth", "New webhook secret"), value: secret})
+         |> update(:nonce, &(&1 + 1))
+         |> load()}
+
+      {:ok, _} ->
+        {:noreply, socket |> Helpers.flash(:info, UserError.new("Webhook gespeichert.", "Webhook saved.")) |> load()}
+
+      {:error, %UserError{} = error} ->
+        {:noreply, Helpers.flash(socket, :error, error)}
+
+      _ ->
+        {:noreply, Helpers.flash(socket, :error, failed())}
+    end
+  end
+
+  defp guarded_event("collab_save", params, socket) do
+    input = %{
+      id: params["id"],
+      app_id: params["appId"],
+      kind: params["kind"],
+      name: params["name"],
+      webhook: params["webhook"],
+      signing_secret: params["signingSecret"],
+      enabled: params["enabled"] in ["1", "on", "true"]
+    }
+
+    case Integrations.save_channel(socket.assigns.current_actor, input) do
+      {:ok, _} ->
+        {:noreply,
+         socket
+         |> Helpers.flash(:info, UserError.new("Collaboration-Kanal gespeichert.", "Collaboration channel saved."))
+         |> update(:nonce, &(&1 + 1))
+         |> load()}
+
+      {:error, %UserError{} = error} ->
+        {:noreply, Helpers.flash(socket, :error, error)}
+
+      _ ->
+        {:noreply, Helpers.flash(socket, :error, failed())}
+    end
+  end
+
+  defp guarded_event("collab_link", params, socket) do
+    case Integrations.link_user(
+           socket.assigns.current_actor,
+           params["channelId"],
+           params["externalUserId"],
+           params["userId"]
+         ) do
+      :ok ->
+        {:noreply,
+         socket
+         |> Helpers.flash(:info, UserError.new("Externer Benutzer verknüpft.", "External user linked."))
+         |> load()}
+
+      {:error, %UserError{} = error} ->
+        {:noreply, Helpers.flash(socket, :error, error)}
+
+      _ ->
+        {:noreply, Helpers.flash(socket, :error, failed())}
+    end
+  end
 
   defp step_up(actor, params, ip) do
     case StepUp.verify(actor, params, ip) do
@@ -533,6 +538,7 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
                 </div>
               </fieldset>
               <.check_field name="enabled" label={dgettext("auth", "Active")} checked />
+              <.step_up_fields actor={@current_actor} locale={@locale} active={@step_up_active} />
               <div class="admRowActions">
                 <button class="button" type="submit">{dgettext("auth", "Add webhook")}</button><span class="admHint">{dgettext(
                   "auth",
@@ -583,6 +589,7 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
                   <select name="userId" aria-label={dgettext("auth", "ReviewRelay user")}>
                     <option :for={user <- @users} value={user.id}>{user.display_name}</option>
                   </select>
+                  <.step_up_fields actor={@current_actor} locale={@locale} active={@step_up_active} />
                   <button class="button secondary sm" type="submit">{dgettext("auth", "Map user")}</button>
                 </form>
               </div>
@@ -645,6 +652,7 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
                 </.field>
               </div>
               <.check_field name="enabled" label={dgettext("auth", "Active")} checked />
+              <.step_up_fields actor={@current_actor} locale={@locale} active={@step_up_active} />
               <div class="admRowActions">
                 <button class="button" type="submit">{dgettext("auth", "Save channel")}</button>
               </div>

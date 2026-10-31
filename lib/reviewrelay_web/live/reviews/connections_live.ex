@@ -12,7 +12,7 @@ defmodule ReviewRelayWeb.ConnectionsLive.Index do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, socket |> assign(page_title: "App Store Connect") |> load()}
+    {:ok, socket |> assign(page_title: "App Store Connect") |> ReviewRelayWeb.StepUpGuard.assign_state() |> load()}
   end
 
   defp load(socket) do
@@ -27,12 +27,17 @@ defmodule ReviewRelayWeb.ConnectionsLive.Index do
   # The .p8 file is read in the browser (P8File hook, ≤ 64 KB, .p8 only) into the privateKey field; the server
   # validates the PEM markers exactly like a pasted key.
   @impl true
+  # Security review finding 4: store credentials need a step-up.
   def handle_event("create", params, socket) do
-    {:noreply, socket |> result(Connections.create(actor(socket), params)) |> load()}
+    ReviewRelayWeb.StepUpGuard.run(socket, params, fn socket ->
+      {:noreply, socket |> result(Connections.create(actor(socket), params)) |> load()}
+    end)
   end
 
   def handle_event("update", params, socket) do
-    {:noreply, socket |> result(Connections.update(actor(socket), params)) |> load()}
+    ReviewRelayWeb.StepUpGuard.run(socket, params, fn socket ->
+      {:noreply, socket |> result(Connections.update(actor(socket), params)) |> load()}
+    end)
   end
 
   def handle_event("sync", %{"connection_id" => id}, socket) do
@@ -195,6 +200,11 @@ defmodule ReviewRelayWeb.ConnectionsLive.Index do
                     }
                     checked={connection.enabled}
                   />
+                  <ReviewRelayWeb.SecurityComponents.step_up_fields
+                    actor={@current_actor}
+                    locale={@locale}
+                    active={@step_up_active}
+                  />
                   <div class="admRowActions">
                     <button class="button" type="submit">{tx("Speichern", "Save")}</button>
                     <span class="admHint">{tx(
@@ -344,6 +354,11 @@ defmodule ReviewRelayWeb.ConnectionsLive.Index do
               ></textarea>
             </.field>
           </fieldset>
+          <ReviewRelayWeb.SecurityComponents.step_up_fields
+            actor={@current_actor}
+            locale={@locale}
+            active={@step_up_active}
+          />
           <:footer>
             <span class="admFootNote">{tx(
               "Die Verbindung wird beim Speichern getestet.",

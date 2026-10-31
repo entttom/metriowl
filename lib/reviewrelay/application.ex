@@ -17,6 +17,7 @@ defmodule ReviewRelay.Application do
       {DynamicSupervisor, name: ReviewRelay.Telegram.BotSupervisor, strategy: :one_for_one},
       {Task.Supervisor, name: ReviewRelay.TaskSupervisor},
       ReviewRelay.Settings.TokenCache,
+      {ReviewRelay.MachineRateLimit, clean_period: :timer.minutes(5)},
       ReviewRelay.Workers.Scheduler,
       # Demo mode only: seeds the demo workspace once when it is missing (no-op otherwise).
       ReviewRelay.DemoMode.Bootstrap,

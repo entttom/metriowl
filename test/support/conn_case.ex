@@ -51,6 +51,24 @@ defmodule ReviewRelayWeb.ConnCase do
     |> Plug.Conn.put_session(:live_socket_id, Session.live_socket_id(session))
   end
 
+  @doc """
+  Opens the 10-minute step-up window for the tenant session of `conn` (as a successful inline confirmation would),
+  for tests of actions behind `ReviewRelay.Auth.StepUp` (security review finding 4).
+  """
+  def with_step_up(conn) do
+    %{"tenant_id" => tenant_id, "user_id" => user_id, "jti" => jti} = Plug.Conn.get_session(conn, "rr_session")
+
+    :ok =
+      ReviewRelay.Auth.StepUp.start_window(%ReviewRelay.Actor{
+        kind: :user,
+        tenant_id: tenant_id,
+        user_id: user_id,
+        session_jti: jti
+      })
+
+    conn
+  end
+
   @doc "Signs a server administrator in."
   def log_in_server_admin(conn, admin) do
     session = Session.new_server_session(admin.id)

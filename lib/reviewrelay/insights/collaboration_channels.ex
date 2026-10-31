@@ -6,7 +6,9 @@ defmodule ReviewRelay.Insights.CollaborationChannels do
   Validation, encryption and the policies live in the Notifications resources (`CollaborationChannel :save/:edit/
   :remove`, `CollaborationUserLink :link`), reached through `ReviewRelay.Notifications.Collaboration`. This module only
   adds what the TS route did on top: the kind defaults to Slack and a saved channel is audited
-  (`collaboration.channel_saved`; linking and deleting were not audited in the TS app).
+  (`collaboration.channel_saved`). Linking a user (`collaboration.user_linked`) and deleting a channel
+  (`collaboration.channel_deleted`) are audited as well (security review finding 8; the TS app did not). There is
+  no unlink action: a mapping is replaced by linking the external id again and removed with its channel.
   """
 
   alias ReviewRelay.Actor
@@ -34,8 +36,18 @@ defmodule ReviewRelay.Insights.CollaborationChannels do
   @doc "Deletes a channel (no-op when it does not exist). The resource policy (admin) applies."
   def delete(%Actor{} = actor, id) do
     case blank_nil(id) && Data.get(CollaborationChannel, actor.tenant_id, id) do
-      nil -> :ok
-      channel -> Ash.destroy!(channel, ReviewRelay.Tenancy.opts(actor, action: :remove))
+      nil ->
+        :ok
+
+      channel ->
+        Ash.destroy!(channel, ReviewRelay.Tenancy.opts(actor, action: :remove))
+
+        ReviewRelay.Audit.log(actor.tenant_id, "collaboration.channel_deleted",
+          entity_type: "collaboration_channel",
+          entity_id: channel.id,
+          actor: actor,
+          detail: %{kind: channel.kind, name: channel.name}
+        )
     end
 
     :ok
@@ -44,8 +56,18 @@ defmodule ReviewRelay.Insights.CollaborationChannels do
   @doc "Links an external Slack/Teams user id to an enabled user (upsert per channel + external id)."
   def link_user(%Actor{} = actor, channel_id, external_user_id, user_id) do
     case Collaboration.link_user(actor, to_string(channel_id || ""), external_user_id, to_string(user_id || "")) do
-      {:ok, _link} -> :ok
-      {:error, _} = error -> error
+      {:ok, link} ->
+        ReviewRelay.Audit.log(actor.tenant_id, "collaboration.user_linked",
+          entity_type: "collaboration_channel",
+          entity_id: link.channel_id,
+          actor: actor,
+          detail: %{externalUserId: link.external_user_id, userId: link.user_id}
+        )
+
+        :ok
+
+      {:error, _} = error ->
+        error
     end
   end
 

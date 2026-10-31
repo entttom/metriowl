@@ -12,7 +12,11 @@ defmodule ReviewRelayWeb.AILive.Settings do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, socket |> assign(:page_title, dgettext("ai", "AI & OpenAI")) |> load()}
+    {:ok,
+     socket
+     |> assign(:page_title, dgettext("ai", "AI & OpenAI"))
+     |> ReviewRelayWeb.StepUpGuard.assign_state()
+     |> load()}
   end
 
   defp load(socket) do
@@ -60,8 +64,14 @@ defmodule ReviewRelayWeb.AILive.Settings do
   # -- events ---------------------------------------------------------------------------------------------------------
 
   @impl true
-  def handle_event("save_openai", params, socket),
-    do: respond(socket, ReviewRelay.AI.Settings.save_openai(socket.assigns.current_actor, params))
+  # Security review finding 4: entering a new OpenAI key (a credential) needs a step-up.
+  def handle_event("save_openai", params, socket) do
+    save = fn socket -> respond(socket, ReviewRelay.AI.Settings.save_openai(socket.assigns.current_actor, params)) end
+
+    if String.trim(to_string(params["apiKey"] || "")) == "",
+      do: save.(socket),
+      else: ReviewRelayWeb.StepUpGuard.run(socket, params, save)
+  end
 
   def handle_event("privacy_save", params, socket) do
     case Privacy.save(socket.assigns.current_actor, params) do
@@ -380,6 +390,12 @@ defmodule ReviewRelayWeb.AILive.Settings do
           </div>
         </.section>
 
+        <ReviewRelayWeb.SecurityComponents.step_up_fields
+          actor={@current_actor}
+          locale={@locale}
+          active={@step_up_active}
+          hint={dgettext("ai", "Only needed when you enter a new API key; then valid for 10 minutes in this session.")}
+        />
         <div class="admSaveBar">
           <span class="admFootNote">{dgettext("ai", "Saves access, cost limit and system prompt.")}</span>
           <button class="button" type="submit">{dgettext("ai", "Save changes")}</button>

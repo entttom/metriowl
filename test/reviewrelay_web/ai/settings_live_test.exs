@@ -9,7 +9,7 @@ defmodule ReviewRelayWeb.AILive.SettingsTest do
   setup %{conn: conn} do
     tenant = TestTenants.a()
     admin = TestTenants.admin(tenant)
-    %{tenant: tenant, admin: admin, conn: log_in_user(conn, tenant, admin)}
+    %{tenant: tenant, admin: admin, conn: conn |> log_in_user(tenant, admin) |> with_step_up()}
   end
 
   test "editors are redirected away from /openai", %{conn: conn, tenant: tenant} do

@@ -13,7 +13,11 @@ defmodule ReviewRelayWeb.SettingsLive.Delivery do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, socket |> assign(page_title: dgettext("notifications", "Email & push")) |> load()}
+    {:ok,
+     socket
+     |> assign(page_title: dgettext("notifications", "Email & push"))
+     |> ReviewRelayWeb.StepUpGuard.assign_state()
+     |> load()}
   end
 
   defp load(socket) do
@@ -29,7 +33,10 @@ defmodule ReviewRelayWeb.SettingsLive.Delivery do
 
   @impl true
   def handle_event("save_smtp", params, socket) do
-    socket.assigns.current_actor |> SmtpSettings.save(params) |> respond(socket)
+    # Security review finding 4: the SMTP server is an outbound destination with credentials.
+    ReviewRelayWeb.StepUpGuard.run(socket, params, fn socket ->
+      socket.assigns.current_actor |> SmtpSettings.save(params) |> respond(socket)
+    end)
   end
 
   def handle_event("test_email", params, socket) do
@@ -300,6 +307,11 @@ defmodule ReviewRelayWeb.SettingsLive.Delivery do
               spellcheck="false"
             />
           </.field>
+          <ReviewRelayWeb.SecurityComponents.step_up_fields
+            actor={@current_actor}
+            locale={@locale}
+            active={@step_up_active}
+          />
         </.adm_collapsible>
       </form>
 

@@ -41,6 +41,10 @@ defmodule ReviewRelayWeb.Endpoint do
   # ReviewRelayWeb.Plugs.EarlyBodyLimit rejects by Content-Length before parsing; routes apply their own limits.
   plug ReviewRelayWeb.Plugs.EarlyBodyLimit
 
+  # Machine endpoints (REST v1, MCP, telemetry ingest, Slack callbacks): per-IP, per-credential and per-channel
+  # limits before any body is parsed or a credential is checked (security review finding 6).
+  plug ReviewRelayWeb.Plugs.MachineRateLimit
+
   plug Plug.Parsers,
     parsers: [:urlencoded, :multipart, ReviewRelayWeb.Public.LenientJSON],
     pass: ["*/*"],

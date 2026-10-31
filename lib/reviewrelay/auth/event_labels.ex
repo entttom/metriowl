@@ -99,6 +99,15 @@ defmodule ReviewRelay.Auth.EventLabels do
     "webhook.deleted" => {"Webhook gelöscht", "Webhook deleted"},
     "github_app.disconnected" => {"GitHub App getrennt", "GitHub App disconnected"},
     "collaboration.channel_saved" => {"Slack-/Teams-Kanal gespeichert", "Slack/Teams channel saved"},
+    # Security review finding 8 (not in the TS app).
+    "collaboration.channel_deleted" => {"Slack-/Teams-Kanal gelöscht", "Slack/Teams channel deleted"},
+    "collaboration.user_linked" => {"Slack-/Teams-Benutzer verknüpft", "Slack/Teams user linked"},
+    "user.login_failed" => {"Anmeldung fehlgeschlagen", "Sign-in failed"},
+    "user.mfa_failed" => {"2FA-Code falsch", "Wrong 2FA code"},
+    "user.logout" => {"Abmeldung", "Sign out"},
+    "user.step_up_succeeded" => {"Erneute Bestätigung erfolgreich", "Re-confirmation succeeded"},
+    "user.step_up_failed" => {"Erneute Bestätigung fehlgeschlagen", "Re-confirmation failed"},
+    "user.step_up_blocked" => {"Erneute Bestätigung gesperrt", "Re-confirmation locked"},
     "telegram.bot_created" => {"Telegram-Bot angelegt", "Telegram bot created"},
     "telegram.target_created" => {"Telegram-Ziel angelegt", "Telegram target created"},
     "telegram.authorization_denied" =>

@@ -62,3 +62,6 @@ config :reviewrelay,
 
 # No retry backoff for the OpenAI client in tests.
 config :reviewrelay, openai_retry_backoff_ms: 0
+
+# Machine API limits are exercised by their own tests with explicit values.
+config :reviewrelay, ReviewRelayWeb.Plugs.MachineRateLimit, ip: 1_000_000, credential: 1_000_000, slack: 1_000_000

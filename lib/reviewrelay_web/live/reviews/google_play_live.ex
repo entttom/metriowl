@@ -9,7 +9,8 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
   alias ReviewRelayWeb.Format
 
   @impl true
-  def mount(_params, _session, socket), do: {:ok, socket |> assign(page_title: "Google Play") |> load()}
+  def mount(_params, _session, socket),
+    do: {:ok, socket |> assign(page_title: "Google Play") |> ReviewRelayWeb.StepUpGuard.assign_state() |> load()}
 
   defp load(socket) do
     actor = actor(socket)
@@ -17,8 +18,11 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
   end
 
   @impl true
+  # Security review finding 4: the service-account key is a store credential.
   def handle_event("save_connection", params, socket) do
-    {:noreply, socket |> result(AppSettings.save_google_connection(actor(socket), params)) |> load()}
+    ReviewRelayWeb.StepUpGuard.run(socket, params, fn socket ->
+      {:noreply, socket |> result(AppSettings.save_google_connection(actor(socket), params)) |> load()}
+    end)
   end
 
   def handle_event("delete_connection", %{"connection_id" => id}, socket) do
@@ -133,6 +137,11 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
                     }
                     checked={c.enabled}
                   />
+                  <ReviewRelayWeb.SecurityComponents.step_up_fields
+                    actor={@current_actor}
+                    locale={@locale}
+                    active={@step_up_active}
+                  />
                   <div class="admRowActions"><button class="button" type="submit">{tx("Speichern", "Save")}</button></div>
                 </form>
                 <div class="admDangerRow admDangerInline">
@@ -204,6 +213,11 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
               ></textarea>
             </.field>
             <.check_field name="enabled" label={tx("Aktiv", "Active")} checked />
+            <ReviewRelayWeb.SecurityComponents.step_up_fields
+              actor={@current_actor}
+              locale={@locale}
+              active={@step_up_active}
+            />
             <div class="admRowActions">
               <button class="button" type="submit">{txc("button", "Verbindung anlegen", "Add connection")}</button>
             </div>

@@ -296,3 +296,6 @@ msgstr "Noch keine Stilvorschläge"
 
 msgid "Suggestions appear when team members repeatedly edit AI drafts in similar ways."
 msgstr "Vorschläge entstehen, wenn Teammitglieder KI-Entwürfe wiederholt ähnlich anpassen."
+
+msgid "Only needed when you enter a new API key; then valid for 10 minutes in this session."
+msgstr "Nur nötig, wenn du einen neuen API-Key einträgst; gilt danach 10 Minuten für diese Sitzung."

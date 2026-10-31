@@ -89,7 +89,8 @@ defmodule ReviewRelayWeb.ServerLive.Tenants do
   def handle_event(event, params, socket) when event in ["create", "toggle"] do
     case ReviewRelay.DemoMode.guard(:tenant_admin) do
       :ok ->
-        tenant_event(event, params, socket)
+        # Security review finding 4: creating, enabling and disabling tenants is confirmed per action.
+        ReviewRelayWeb.StepUpGuard.run(socket, params, &tenant_event(event, params, &1))
 
       {:error, error} ->
         {:noreply, Feedback.put_error_text(socket, {error.de, error.en}, {error.detail_de, error.detail_en})}
@@ -120,7 +121,8 @@ defmodule ReviewRelayWeb.ServerLive.Tenants do
       {:noreply, Feedback.put_error(socket, error)}
   end
 
-  defp tenant_event("toggle", %{"id" => id, "enabled" => enabled}, socket) do
+  defp tenant_event("toggle", %{"enabled" => enabled} = params, socket) do
+    id = to_string(params["tenantId"] || params["id"] || "")
     enabled = enabled == "1"
 
     case ReviewRelay.Tenants.get(id) do
@@ -378,14 +380,22 @@ defmodule ReviewRelayWeb.ServerLive.Tenants do
                   · {dgettext("settings", "Created")} {ReviewRelayWeb.Format.date(tenant.created_at, @locale)}
                 </span>
               </div>
-              <div class="admRowActions">
+              <form class="admRowActions" id={"tenant-toggle-#{tenant.id}"} phx-submit="toggle">
+                <input type="hidden" name="tenantId" value={tenant.id} />
+                <input type="hidden" name="enabled" value={if tenant.enabled, do: "0", else: "1"} />
+                <input
+                  type="password"
+                  name="stepUpPassword"
+                  autocomplete="current-password"
+                  maxlength="1024"
+                  required
+                  aria-label={dgettext("settings", "Current password")}
+                  placeholder={dgettext("settings", "Current password")}
+                />
                 <button
                   :if={tenant.enabled}
                   class="button danger"
-                  type="button"
-                  phx-click="toggle"
-                  phx-value-id={tenant.id}
-                  phx-value-enabled="0"
+                  type="submit"
                   data-confirm={
                     dgettext(
                       "settings",
@@ -396,17 +406,10 @@ defmodule ReviewRelayWeb.ServerLive.Tenants do
                 >
                   {dgettext("settings", "Disable")}
                 </button>
-                <button
-                  :if={!tenant.enabled}
-                  class="button secondary"
-                  type="button"
-                  phx-click="toggle"
-                  phx-value-id={tenant.id}
-                  phx-value-enabled="1"
-                >
+                <button :if={!tenant.enabled} class="button secondary" type="submit">
                   {dgettext("settings", "Enable")}
                 </button>
-              </div>
+              </form>
             </li>
           </ul>
           <.empty_state :if={@tenants == []} title={dgettext("settings", "No tenants yet")}>
@@ -487,6 +490,12 @@ defmodule ReviewRelayWeb.ServerLive.Tenants do
                 />
               </.field>
             </div>
+            <ReviewRelayWeb.SecurityComponents.step_up_fields
+              actor={@current_actor}
+              locale={@locale}
+              active={false}
+              hint={dgettext("settings", "Server changes are confirmed for every action.")}
+            />
             <:footer>
               <span class="admFootNote">
                 {dgettext("settings", "The administrator can sign in right away with email and password.")}

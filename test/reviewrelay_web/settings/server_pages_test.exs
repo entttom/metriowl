@@ -144,7 +144,8 @@ defmodule ReviewRelayWeb.Settings.ServerPagesTest do
           "adminDisplayName" => "Admin",
           "adminEmail" => "a@acme.test",
           "adminPassword" => @password,
-          "adminPasswordConfirm" => @password
+          "adminPasswordConfirm" => @password,
+          "stepUpPassword" => @password
         })
 
       assert html =~ "slug is invalid" or html =~ "Kürzel ist ungültig"
@@ -157,7 +158,8 @@ defmodule ReviewRelayWeb.Settings.ServerPagesTest do
         "adminDisplayName" => "Admin",
         "adminEmail" => "boss@acme.test",
         "adminPassword" => @password,
-        "adminPasswordConfirm" => @password
+        "adminPasswordConfirm" => @password,
+        "stepUpPassword" => @password
       })
 
       {:ok, tenant} = ReviewRelay.Tenants.get_by_slug("acme")
@@ -179,10 +181,11 @@ defmodule ReviewRelayWeb.Settings.ServerPagesTest do
     test "toggle disables and enables a tenant with audit entries", %{conn: conn} do
       b = TestTenants.b()
       {:ok, view, _} = live(conn, "/server/tenants")
-      html = view |> element("#tenant-#{b.id} button.danger") |> render_click()
+      step_up = %{"stepUpPassword" => @password}
+      html = view |> element("#tenant-#{b.id} form") |> render_submit(step_up)
       assert html =~ "deaktiviert"
       refute ReviewRelay.Tenants.enabled(b.id)
-      view |> element("#tenant-#{b.id} button.secondary") |> render_click()
+      view |> element("#tenant-#{b.id} form") |> render_submit(step_up)
       assert ReviewRelay.Tenants.enabled(b.id)
       assert "tenant.disabled" in audit_actions() and "tenant.enabled" in audit_actions()
     end
@@ -202,9 +205,19 @@ defmodule ReviewRelayWeb.Settings.ServerPagesTest do
     test "saves the poll interval with control audit; rejects out-of-range values", %{conn: conn} do
       {:ok, view, html} = live(conn, "/runtime")
       assert html =~ "pollIntervalSeconds"
-      html = view |> element("#runtime-form") |> render_submit(%{"pollIntervalSeconds" => "30"})
+
+      html =
+        view
+        |> element("#runtime-form")
+        |> render_submit(%{"pollIntervalSeconds" => "30", "stepUpPassword" => @password})
+
       assert html =~ "zwischen 60 und 86400"
-      html = view |> element("#runtime-form") |> render_submit(%{"pollIntervalSeconds" => "600"})
+
+      html =
+        view
+        |> element("#runtime-form")
+        |> render_submit(%{"pollIntervalSeconds" => "600", "stepUpPassword" => @password})
+
       assert html =~ "gespeichert"
       assert ReviewRelay.RuntimeConfig.poll_interval_seconds() == 600
       assert "runtime.settings_updated" in audit_actions()

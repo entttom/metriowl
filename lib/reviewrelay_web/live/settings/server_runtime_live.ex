@@ -19,6 +19,11 @@ defmodule ReviewRelayWeb.ServerLive.Runtime do
 
   @impl true
   def handle_event("save", params, socket) do
+    # Security review finding 4: server changes are confirmed with the password or 2FA code.
+    ReviewRelayWeb.StepUpGuard.run(socket, params, &save(params, &1))
+  end
+
+  defp save(params, socket) do
     case parse(params["pollIntervalSeconds"]) do
       {:ok, seconds} ->
         {:ok, setting} = ReviewRelay.RuntimeConfig.save_poll_interval(seconds)
@@ -98,6 +103,12 @@ defmodule ReviewRelayWeb.ServerLive.Runtime do
                 required
               />
             </.field>
+            <ReviewRelayWeb.SecurityComponents.step_up_fields
+              actor={@current_actor}
+              locale={@locale}
+              active={false}
+              hint={dgettext("settings", "Server changes are confirmed for every action.")}
+            />
             <:footer>
               <span class="admFootNote">
                 {dgettext("settings", "Stored in")} <span class="admMono">{RuntimeStatus.runtime_config_location()}</span>

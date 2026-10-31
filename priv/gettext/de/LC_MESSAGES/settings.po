@@ -1468,3 +1468,6 @@ msgid "every minute"
 msgid_plural "every %{count} minutes"
 msgstr[0] "jede Minute"
 msgstr[1] "alle %{count} Minuten"
+
+msgid "Server changes are confirmed for every action."
+msgstr "Änderungen am Server werden bei jeder Aktion bestätigt."

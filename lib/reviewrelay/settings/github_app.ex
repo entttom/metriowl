@@ -130,6 +130,29 @@ defmodule ReviewRelay.Settings.GithubApp do
 
   def verify_state(_, _, _, _), do: false
 
+  @doc """
+  Verifies the state and marks it as used (security review finding 13): a state is accepted once. The used nonce is
+  remembered in `revoked_sessions` (hashed, until the state would expire anyway); a second insert of the same key
+  fails on the primary key, so parallel callbacks cannot both pass.
+  """
+  def consume_state(token, tenant_id, user_id, now_ms \\ System.system_time(:millisecond)) do
+    with true <- verify_state(token, tenant_id, user_id, now_ms),
+         [payload, _] <- String.split(token, ".", parts: 2),
+         {:ok, json} <- Base.url_decode64(payload, padding: false),
+         {:ok, %{"nonce" => nonce, "exp" => exp}} <- Jason.decode(json),
+         {:ok, _} <-
+           ReviewRelay.Control.RevokedSession
+           |> Ash.Changeset.for_create(:create, %{
+             jti_hash: Crypto.sha256_hex("reviewrelay-github-state:" <> nonce),
+             expires_at: DateTime.from_unix!(exp, :millisecond)
+           })
+           |> Ash.create(actor: ReviewRelay.Actor.system()) do
+      true
+    else
+      _ -> false
+    end
+  end
+
   defp signature(payload),
     do: Crypto.session_hmac("github-app-manifest:v1:" <> payload) |> Base.url_encode64(padding: false)
 

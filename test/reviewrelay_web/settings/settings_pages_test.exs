@@ -168,7 +168,9 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
 
   describe "GitHub" do
     test "register renders the auto-submit manifest form with its own nonce CSP", %{conn: conn, tenant: a} do
-      conn = get(conn, "/api/github-app/register")
+      denied = get(conn, "/api/github-app/register")
+      assert redirected_to(denied, 303) == "/github"
+      conn = conn |> with_step_up() |> get("/api/github-app/register")
       html = html_response(conn, 200)
       [csp] = get_resp_header(conn, "content-security-policy")
       assert csp =~ "form-action https://github.com"

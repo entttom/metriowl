@@ -148,7 +148,7 @@ defmodule ReviewRelayWeb.Auth.LiveTest do
     end
 
     test "webhooks are validated and their secret is shown once", %{tenant: tenant, admin: admin} do
-      {:ok, view, _} = live(log_in_user(build_conn(), tenant, admin), "/settings/api")
+      {:ok, view, _} = live(build_conn() |> log_in_user(tenant, admin) |> with_step_up(), "/settings/api")
 
       html =
         view
@@ -176,7 +176,7 @@ defmodule ReviewRelayWeb.Auth.LiveTest do
     end
 
     test "collaboration channels are validated and saved", %{tenant: tenant, admin: admin} do
-      {:ok, view, _} = live(log_in_user(build_conn(), tenant, admin), "/settings/api")
+      {:ok, view, _} = live(build_conn() |> log_in_user(tenant, admin) |> with_step_up(), "/settings/api")
 
       html =
         view

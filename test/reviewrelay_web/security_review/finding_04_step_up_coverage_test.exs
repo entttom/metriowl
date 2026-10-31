@@ -1,0 +1,88 @@
+defmodule ReviewRelayWeb.SecurityReview.Finding04StepUpCoverageTest do
+  # Security review finding 4: outbound destinations, credentials and server changes need a step-up.
+  use ReviewRelayWeb.ConnCase, async: false
+
+  import ReviewRelay.Fixtures.Auth
+
+  @required "Bitte bestätige diese Aktion mit deinem Passwort oder 2FA-Code."
+
+  setup do
+    tenant = TestTenants.a()
+    admin = TestTenants.admin(tenant)
+    %{tenant: tenant, admin: admin, conn: log_in_user(build_conn(), tenant, admin)}
+  end
+
+  defp events(tenant), do: ReviewRelay.Accounts.AuditLog |> Ash.read!(as(tenant, TestTenants.admin(tenant)))
+
+  test "finding 4: tenant actions refuse without step-up and do not write", %{conn: conn, tenant: tenant} do
+    {:ok, view, _} = live(conn, "/settings/api")
+    hook = %{"name" => "Hook", "url" => "https://hooks.example.test/x", "events" => ["review.created"]}
+    assert render_submit(view, "webhook_save", hook) =~ @required
+
+    channel = %{"kind" => "slack", "name" => "C", "webhook" => "https://hooks.slack.com/services/T/B/X"}
+    assert render_submit(view, "collab_save", channel) =~ @required
+    assert render_submit(view, "collab_link", %{"channelId" => "x", "externalUserId" => "U1"}) =~ @required
+
+    {:ok, view, _} = live(conn, "/settings/delivery")
+    smtp = %{"enabled" => "1", "host" => "smtp.example.com", "port" => "587", "fromEmail" => "a@example.com"}
+    assert render_submit(view, "save_smtp", smtp) =~ @required
+    assert ReviewRelay.Notifications.Mailer.settings(tenant.id) == nil
+
+    {:ok, view, _} = live(conn, "/telegram")
+    assert render_submit(view, "create_bot", %{"name" => "Bot", "token" => "123:abc"}) =~ @required
+
+    {:ok, view, _} = live(conn, "/connections")
+    assert render_submit(view, "create", %{"name" => "ASC", "issuerId" => "x", "keyId" => "y"}) =~ @required
+
+    {:ok, view, _} = live(conn, "/settings/google-play")
+    assert render_submit(view, "save_connection", %{"name" => "GP", "serviceAccountJson" => "{}"}) =~ @required
+
+    {:ok, view, _} = live(conn, "/openai")
+    assert render_submit(view, "save_openai", %{"apiKey" => "sk-test", "model" => "gpt-4o-mini"}) =~ @required
+
+    assert redirected_to(get(conn, "/api/github-app/register"), 303) == "/github"
+
+    assert ReviewRelay.Auth.Integrations.list_webhooks(actor(tenant, TestTenants.admin(tenant))) == []
+    refute Enum.any?(events(tenant), &(&1.event in ["webhook.created", "collaboration.channel_saved"]))
+  end
+
+  test "finding 4: the inline password opens the window for the session", %{conn: conn, tenant: tenant} do
+    {:ok, view, _} = live(conn, "/settings/delivery")
+    assert render(view) =~ ~s(name="stepUpPassword")
+
+    smtp = %{
+      "enabled" => "1",
+      "host" => "smtp.example.com",
+      "port" => "587",
+      "fromName" => "Team",
+      "fromEmail" => "a@example.com",
+      "stepUpPassword" => TestTenants.password()
+    }
+
+    assert {:error, {:live_redirect, _}} = render_submit(view, "save_smtp", smtp)
+    assert %{host: "smtp.example.com"} = ReviewRelay.Notifications.Mailer.settings(tenant.id)
+
+    {:ok, view, html} = live(conn, "/github")
+    refute html =~ ~s(name="stepUpPassword")
+    assert render(view) =~ "/api/github-app/register"
+    assert Enum.any?(events(tenant), &(&1.event == "user.step_up_succeeded"))
+  end
+
+  test "finding 4: server tenant toggle and runtime need the password every time", %{tenant: tenant} do
+    admin = server_admin_fixture()
+    conn = log_in_server_admin(build_conn(), admin)
+
+    {:ok, view, _} = live(conn, "/server/tenants")
+    html = view |> element("#tenant-#{tenant.id} form") |> render_submit(%{"stepUpPassword" => "wrong"})
+    assert html =~ "Passwort oder 2FA-Code ist nicht korrekt."
+    assert ReviewRelay.Tenants.enabled(tenant.id)
+
+    {:ok, view, _} = live(conn, "/runtime")
+    assert render_submit(view, "save", %{"pollIntervalSeconds" => "600"}) =~ @required
+
+    refute Enum.any?(
+             Ash.read!(ReviewRelay.Control.ControlAuditLog, actor: ReviewRelay.Actor.system()),
+             &(&1.action in ["runtime.settings_updated", "tenant.disabled"])
+           )
+  end
+end

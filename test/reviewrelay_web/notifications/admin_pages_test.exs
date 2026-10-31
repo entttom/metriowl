@@ -10,7 +10,7 @@ defmodule ReviewRelayWeb.NotificationsAdminPagesTest do
   setup %{conn: conn} do
     tenant = TestTenants.a()
     admin = TestTenants.admin(tenant)
-    %{conn: log_in_user(conn, tenant, admin), tenant: tenant, admin: admin}
+    %{conn: conn |> log_in_user(tenant, admin) |> with_step_up(), tenant: tenant, admin: admin}
   end
 
   describe "delivery settings" do
