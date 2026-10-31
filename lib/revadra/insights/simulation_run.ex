@@ -28,6 +28,11 @@ defmodule Revadra.Insights.SimulationRun do
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    create :record do
+      description "Stores a policy or SLA what-if simulation (admins only)."
+      accept [:simulation_type, :app_id, :config_json, :result_json, :created_by_user_id]
+    end
   end
 
   policies do
@@ -36,7 +41,7 @@ defmodule Revadra.Insights.SimulationRun do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      authorize_if Revadra.Policies.Checks.TenantAdmin
     end
 
     policy action_type([:create, :update, :destroy]) do

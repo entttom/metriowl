@@ -40,7 +40,8 @@ defmodule Revadra.Insights.IncidentIntelligence do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      forbid_unless Revadra.Policies.Checks.TenantMember
+      authorize_if {Revadra.Insights.Checks.AccessibleApp, path: [:incident]}
     end
 
     policy action_type([:create, :update, :destroy]) do

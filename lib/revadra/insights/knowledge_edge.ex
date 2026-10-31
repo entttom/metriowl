@@ -39,7 +39,9 @@ defmodule Revadra.Insights.KnowledgeEdge do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      forbid_unless Revadra.Policies.Checks.TenantMember
+      forbid_unless {Revadra.Insights.Checks.AccessibleApp, path: [:from_node], global: true}
+      authorize_if {Revadra.Insights.Checks.AccessibleApp, path: [:to_node], global: true}
     end
 
     policy action_type([:create, :update, :destroy]) do
