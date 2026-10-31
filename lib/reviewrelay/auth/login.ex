@@ -61,8 +61,10 @@ defmodule ReviewRelay.Auth.Login do
         {:error, {:throttled, throttle.retry_after_seconds}}
 
       true ->
+        candidates = ReviewRelay.LoginDirectory.candidates(email)
+
         match =
-          case ReviewRelay.LoginDirectory.candidates(email) do
+          case candidates do
             [candidate] -> check_candidate(candidate, email, password)
             _ -> reject(password)
           end
@@ -71,9 +73,13 @@ defmodule ReviewRelay.Auth.Login do
           LoginThrottle.clear(@directory_scope, email)
           {:ok, match}
         else
-          LoginThrottle.record_failure(@directory_scope, email)
+          failed = LoginThrottle.record_failure(@directory_scope, email)
           IpThrottle.record("login", client_ip)
-          {:error, :invalid}
+
+          case candidates do
+            [candidate] -> {:failed, candidate, failed}
+            _ -> {:error, :invalid}
+          end
         end
     end
   end
@@ -98,6 +104,13 @@ defmodule ReviewRelay.Auth.Login do
     end
   end
 
+  # Security review finding 8: failed sign-ins of a known account are audited in its tenant (unknown emails are
+  # not: they belong to no tenant, and the per-IP throttle already limits them).
+  defp finish_tenant({:failed, %{tenant_id: tenant_id, user_id: user_id}, failed}) do
+    audit_tenant_failure(tenant_id, user_id, "user.login_failed", failed)
+    {:error, :invalid}
+  end
+
   defp finish_tenant({:error, _} = error), do: error
 
   @doc "Second step of a tenant login. `{:session, user}` or `{:error, reason}`."
@@ -105,22 +118,43 @@ defmodule ReviewRelay.Auth.Login do
     code = code |> to_string() |> String.trim()
     scope = "tenant:#{tenant_id}"
 
-    with {:ok, %User{enabled: true} = user} <-
-           Ash.get(User, user_id, Tenancy.system_opts(tenant_id, not_found_error?: false)),
-         throttle = LoginThrottle.status(scope, user.id),
-         false <- throttle.blocked && {:throttled, throttle.retry_after_seconds} do
-      if TOTP.verify({:tenant, tenant_id, user.id}, code) do
-        LoginThrottle.clear(scope, user.id)
+    # Status check → TOTP check → record run under the account and per-IP locks that step-up uses as well
+    # (security review finding 3): parallel guesses are serialized and every failure is counted before the next try.
+    result =
+      ReviewRelay.KeyLock.with_locks(["login-throttle:#{scope}:#{user_id}" | ip_keys("mfa", client_ip)], fn ->
+        ip_state = IpThrottle.status("mfa", client_ip)
+
+        with false <- ip_state.blocked && {:ip_blocked, ip_state.retry_after_seconds},
+             {:ok, %User{enabled: true} = user} <-
+               Ash.get(User, user_id, Tenancy.system_opts(tenant_id, not_found_error?: false)),
+             throttle = LoginThrottle.status(scope, user.id),
+             false <- throttle.blocked && {:throttled, throttle.retry_after_seconds} do
+          if TOTP.verify({:tenant, tenant_id, user.id}, code) do
+            LoginThrottle.clear(scope, user.id)
+            {:ok, user}
+          else
+            failed = LoginThrottle.record_failure(scope, user.id)
+            IpThrottle.record("mfa", client_ip)
+            {:failed, user, failed}
+          end
+        else
+          {:ip_blocked, seconds} -> {:error, {:ip_blocked, seconds}}
+          {:throttled, seconds} -> {:error, {:throttled, seconds}}
+          _ -> {:error, :invalid}
+        end
+      end)
+
+    case result do
+      {:ok, user} ->
         record_tenant_login(tenant_id, user, "web:#{user.username}", %{resolvedBy: "login_directory", mfa: true})
         {:session, user}
-      else
-        LoginThrottle.record_failure(scope, user.id)
-        IpThrottle.record("mfa", client_ip)
+
+      {:failed, user, failed} ->
+        audit_tenant_failure(tenant_id, user.id, "user.mfa_failed", failed)
         {:error, :wrong_code}
-      end
-    else
-      {:throttled, seconds} -> {:error, {:throttled, seconds}}
-      _ -> {:error, :invalid}
+
+      {:error, _} = error ->
+        error
     end
   end
 
@@ -187,9 +221,11 @@ defmodule ReviewRelay.Auth.Login do
           LoginThrottle.clear("server", admin.id)
           {:ok, admin}
         else
-          if admin && admin.enabled, do: LoginThrottle.record_failure("server", admin.id)
           IpThrottle.record("login", client_ip)
-          {:error, :invalid}
+
+          if admin && admin.enabled,
+            do: {:failed, admin, LoginThrottle.record_failure("server", admin.id)},
+            else: {:error, :invalid}
         end
     end
   end
@@ -204,34 +240,63 @@ defmodule ReviewRelay.Auth.Login do
     end
   end
 
+  defp finish_server({:failed, admin, failed}) do
+    ReviewRelay.ControlAudit.log("server_admin.login_failed", server_admin_id: admin.id, detail: failure_detail(failed))
+    {:error, :invalid}
+  end
+
   defp finish_server({:error, _} = error), do: error
 
   @doc "Second step of a server-admin login."
   def server_mfa(admin_id, code, client_ip) do
     code = code |> to_string() |> String.trim()
 
-    case ServerAdmins.get(admin_id) do
-      %{enabled: true} = admin ->
-        throttle = LoginThrottle.status("server", admin.id)
+    result =
+      ReviewRelay.KeyLock.with_locks(["login-throttle:server:#{admin_id}" | ip_keys("mfa", client_ip)], fn ->
+        ip_state = IpThrottle.status("mfa", client_ip)
 
-        cond do
-          throttle.blocked ->
-            {:error, {:throttled, throttle.retry_after_seconds}}
+        case ServerAdmins.get(admin_id) do
+          _ when ip_state.blocked ->
+            {:error, {:ip_blocked, ip_state.retry_after_seconds}}
 
-          TOTP.verify({:server, admin.id}, code) ->
-            LoginThrottle.clear("server", admin.id)
-            ServerAdmins.record_login(admin)
-            ReviewRelay.ControlAudit.log("server_admin.login", server_admin_id: admin.id, detail: %{mfa: true})
-            {:session, admin}
+          %{enabled: true} = admin ->
+            throttle = LoginThrottle.status("server", admin.id)
 
-          true ->
-            LoginThrottle.record_failure("server", admin.id)
-            IpThrottle.record("mfa", client_ip)
-            {:error, :wrong_code}
+            cond do
+              throttle.blocked ->
+                {:error, {:throttled, throttle.retry_after_seconds}}
+
+              TOTP.verify({:server, admin.id}, code) ->
+                LoginThrottle.clear("server", admin.id)
+                {:ok, admin}
+
+              true ->
+                failed = LoginThrottle.record_failure("server", admin.id)
+                IpThrottle.record("mfa", client_ip)
+                {:failed, admin, failed}
+            end
+
+          _ ->
+            {:error, :invalid}
         end
+      end)
 
-      _ ->
-        {:error, :invalid}
+    case result do
+      {:ok, admin} ->
+        ServerAdmins.record_login(admin)
+        ReviewRelay.ControlAudit.log("server_admin.login", server_admin_id: admin.id, detail: %{mfa: true})
+        {:session, admin}
+
+      {:failed, admin, failed} ->
+        ReviewRelay.ControlAudit.log("server_admin.mfa_failed",
+          server_admin_id: admin.id,
+          detail: failure_detail(failed)
+        )
+
+        {:error, :wrong_code}
+
+      {:error, _} = error ->
+        error
     end
   end
 
@@ -277,8 +342,19 @@ defmodule ReviewRelay.Auth.Login do
     nil
   end
 
-  defp ip_keys(_bucket, nil), do: []
-  defp ip_keys(bucket, ip), do: ["ip-throttle:#{bucket}:#{ip}"]
+  defp ip_keys(bucket, ip), do: ["ip-throttle:#{bucket}:#{ip || "unknown"}"]
+
+  defp audit_tenant_failure(tenant_id, user_id, event, failed) do
+    ReviewRelay.Audit.log(tenant_id, event,
+      entity_type: "user",
+      entity_id: user_id,
+      user_id: user_id,
+      actor: "auth",
+      detail: failure_detail(failed)
+    )
+  end
+
+  defp failure_detail(%{failures: failures, blocked: blocked}), do: %{failures: failures, locked: blocked}
 
   defp normalize(nil), do: ""
   defp normalize(value), do: value |> to_string() |> String.trim() |> String.downcase()

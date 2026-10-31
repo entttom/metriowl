@@ -109,10 +109,19 @@ defmodule ReviewRelay.Tenants do
         tenant_id: tenant.id
       )
 
-      Phoenix.PubSub.broadcast(ReviewRelay.PubSub, "tenants", {:tenant_changed, tenant.id, enabled})
+      message = {:tenant_changed, tenant.id, enabled}
+      Phoenix.PubSub.broadcast(ReviewRelay.PubSub, "tenants", message)
+      # Open LiveViews of the tenant's users (`ReviewRelayWeb.UserAuth`) end at once (security review finding 1).
+      Phoenix.PubSub.broadcast(ReviewRelay.PubSub, status_topic(tenant.id), message)
       {:ok, tenant}
     end
   end
+
+  @doc "Subscribes the caller to `{:tenant_changed, tenant_id, enabled}` of one tenant."
+  def subscribe_status(tenant_id) when is_binary(tenant_id),
+    do: Phoenix.PubSub.subscribe(ReviewRelay.PubSub, status_topic(tenant_id))
+
+  defp status_topic(tenant_id), do: "tenant_status:" <> tenant_id
 
   def username_from_email(email) do
     email

@@ -157,6 +157,9 @@ defmodule ReviewRelayWeb.SessionController do
   defp login_error(conn, path, :missing), do: AuthFeedback.error(conn, path, Login.missing_error())
   defp login_error(conn, path, _), do: AuthFeedback.error(conn, path, Login.invalid_error())
 
+  defp mfa_error(conn, verify_path, _login_path, {:ip_blocked, seconds}),
+    do: ThrottleResponses.ip_blocked_redirect(conn, verify_path, seconds)
+
   defp mfa_error(conn, verify_path, _login_path, {:throttled, seconds}),
     do: AuthFeedback.error(conn, verify_path, Login.mfa_throttled_error(), LoginThrottle.retry_detail(seconds))
 

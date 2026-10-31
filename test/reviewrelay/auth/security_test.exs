@@ -76,9 +76,9 @@ defmodule ReviewRelay.Auth.SecurityTest do
       refute IpThrottle.status("mfa", "203.0.113.50").blocked
     end
 
-    test "unknown client address never shares one bucket" do
-      for _ <- 1..(IpThrottle.limit("login").max + 5), do: IpThrottle.record("login", nil)
-      refute IpThrottle.status("login", nil).blocked
+    test "security review finding 2: an unknown client address is never unlimited (shared bucket)" do
+      for _ <- 1..IpThrottle.limit("login").max, do: IpThrottle.record("login", nil)
+      assert IpThrottle.status("login", nil).blocked
     end
 
     test "request-counted bucket counts every request" do

@@ -160,6 +160,8 @@ defmodule ReviewRelay.Auth.Users do
         {:error, :login_email_already_exists} -> throw(:email_taken)
       end
 
+      previous_app_ids = app_ids_of(tenant_id, target.id)
+
       attrs =
         %{display_name: display_name, email: email, role: role, enabled: enabled, access_all_apps: access_all}
         |> then(&if(password_hash, do: Map.put(&1, :password_hash, password_hash), else: &1))
@@ -192,6 +194,15 @@ defmodule ReviewRelay.Auth.Users do
             }
           )
 
+          notify_sessions(tenant_id, target, %{
+            role: role,
+            enabled: enabled,
+            password_changed: new_password != "",
+            access_all: access_all,
+            app_ids: app_ids,
+            previous_app_ids: previous_app_ids
+          })
+
           {:ok, UserError.new("Benutzer #{display_name} wurde aktualisiert.", "User #{display_name} was updated.")}
 
         {:error, _} ->
@@ -204,6 +215,32 @@ defmodule ReviewRelay.Auth.Users do
     end
   catch
     :email_taken -> email_taken()
+  end
+
+  # Security review finding 1: a role change, a password reset or disabling ends every session of the account
+  # (epoch bump; open LiveViews are redirected to the login). A pure app-access change reloads the open LiveViews,
+  # so they pick up the new access at once.
+  defp notify_sessions(tenant_id, target, next) do
+    account = "tenant:#{tenant_id}:#{target.id}"
+
+    cond do
+      next.role != target.role or not next.enabled or next.password_changed ->
+        ReviewRelay.Auth.Session.bump_epoch(account)
+
+      next.access_all != target.access_all_apps or MapSet.new(next.app_ids) != MapSet.new(next.previous_app_ids) ->
+        Phoenix.PubSub.broadcast(ReviewRelay.PubSub, "account:" <> account, :access_changed)
+
+      true ->
+        :ok
+    end
+  end
+
+  defp app_ids_of(tenant_id, user_id) do
+    UserAppAccess
+    |> Ash.Query.filter(user_id == ^user_id)
+    |> Ash.Query.select([:app_id])
+    |> Ash.read!(Tenancy.system_opts(tenant_id))
+    |> Enum.map(& &1.app_id)
   end
 
   defp last_admin_guard(tenant_id, target, enabled, role) do

@@ -135,52 +135,64 @@ defmodule ReviewRelay.Public.Telemetry do
   `{:error, :invalid_secret}` (unknown, disabled or non-generic integration, or wrong secret).
   """
   def ingest(tenant_id, integration_id, secret, signals) when is_list(signals) do
-    opts = Tenancy.system_opts(tenant_id)
+    case authenticate_ingest(tenant_id, integration_id, secret) do
+      {:ok, integration} -> ingest_authenticated(tenant_id, integration, signals)
+      error -> error
+    end
+  end
 
+  @doc """
+  Checks the ingest secret of a generic integration before the request body is read (security review finding 6).
+  `{:ok, integration}` or `{:error, :invalid_secret}`.
+  """
+  def authenticate_ingest(tenant_id, integration_id, secret) do
     integration =
       if is_binary(integration_id) and integration_id != "" and byte_size(integration_id) <= 200 do
         TelemetryIntegration
         |> Ash.Query.filter(id == ^integration_id and enabled == true and provider == "generic")
-        |> Ash.read_one!(opts)
+        |> Ash.read_one!(Tenancy.system_opts(tenant_id))
       end
 
     if integration && integration.ingest_secret_hash &&
          ReviewRelay.Crypto.secure_compare(
            integration.ingest_secret_hash,
            ReviewRelay.Crypto.sha256_hex(to_string(secret))
-         ) do
-      accepted =
-        signals
-        |> Enum.take(@max_signals)
-        |> Enum.reduce(0, fn signal, count ->
-          title = text(signal["title"], 1000)
+         ),
+       do: {:ok, integration},
+       else: {:error, :invalid_secret}
+  end
 
-          if title == "" do
-            count
-          else
-            upsert_signal(tenant_id, integration, %{
-              external_id: text(signal["id"] || signal["externalId"], 500),
-              kind: text(signal["kind"] || "issue", 80),
-              title: title,
-              fingerprint: text(signal["fingerprint"], 1000),
-              app_version: text(signal["appVersion"] || signal["version"], 120),
-              severity: text(signal["severity"], 80),
-              event_count: count_value(truthy(signal["eventCount"]) || signal["count"]),
-              affected_users: if(is_nil(signal["affectedUsers"]), do: nil, else: count_value(signal["affectedUsers"])),
-              first_seen_at: text(signal["firstSeenAt"], 80),
-              last_seen_at: text(signal["lastSeenAt"], 80),
-              raw_url: text(signal["url"], 2048)
-            })
+  @doc "Stores the signals of an integration returned by `authenticate_ingest/3`."
+  def ingest_authenticated(tenant_id, integration, signals) when is_list(signals) do
+    accepted =
+      signals
+      |> Enum.take(@max_signals)
+      |> Enum.reduce(0, fn signal, count ->
+        title = text(signal["title"], 1000)
 
-            count + 1
-          end
-        end)
+        if title == "" do
+          count
+        else
+          upsert_signal(tenant_id, integration, %{
+            external_id: text(signal["id"] || signal["externalId"], 500),
+            kind: text(signal["kind"] || "issue", 80),
+            title: title,
+            fingerprint: text(signal["fingerprint"], 1000),
+            app_version: text(signal["appVersion"] || signal["version"], 120),
+            severity: text(signal["severity"], 80),
+            event_count: count_value(truthy(signal["eventCount"]) || signal["count"]),
+            affected_users: if(is_nil(signal["affectedUsers"]), do: nil, else: count_value(signal["affectedUsers"])),
+            first_seen_at: text(signal["firstSeenAt"], 80),
+            last_seen_at: text(signal["lastSeenAt"], 80),
+            raw_url: text(signal["url"], 2048)
+          })
 
-      correlate(tenant_id)
-      {:ok, %{accepted: accepted}}
-    else
-      {:error, :invalid_secret}
-    end
+          count + 1
+        end
+      end)
+
+    correlate(tenant_id)
+    {:ok, %{accepted: accepted}}
   end
 
   defp truthy(value) when value in [nil, false, 0, ""], do: nil

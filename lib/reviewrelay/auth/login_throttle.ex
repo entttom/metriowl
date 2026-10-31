@@ -53,35 +53,30 @@ defmodule ReviewRelay.Auth.LoginThrottle do
   @doc "Counts a failure; the tenth within the window blocks. Returns `%{failures, blocked, retry_after_seconds}`."
   def record_failure(scope, account) do
     key = key_hash(scope, account)
-    now = DateTime.utc_now()
+    now = NaiveDateTime.utc_now()
+    window_cutoff = NaiveDateTime.add(now, -@window_ms, :millisecond)
+    block_until = NaiveDateTime.add(now, @block_ms, :millisecond)
 
-    {failures, window_started} =
-      case get(key) do
-        %{} = row ->
-          if DateTime.diff(now, row.window_started_at, :millisecond) <= @window_ms,
-            do: {(row.failures || 0) + 1, row.window_started_at},
-            else: {1, now}
-
-        nil ->
-          {1, now}
-      end
-
-    blocked_until = if failures >= @max_failures, do: DateTime.add(now, @block_ms, :millisecond)
-
-    Row
-    |> Ash.Changeset.for_create(:create, %{
-      key_hash: key,
-      failures: failures,
-      window_started_at: window_started,
-      blocked_until: blocked_until,
-      updated_at: now
-    })
-    |> Ash.create!(
-      Keyword.merge(@system,
-        upsert?: true,
-        upsert_fields: [:failures, :window_started_at, :blocked_until, :updated_at]
+    # One atomic upsert (security review finding 3): parallel failures cannot read the same count and overwrite
+    # each other, so every failed attempt is counted even outside the advisory locks.
+    %{rows: [[failures, blocked_until]]} =
+      ReviewRelay.Repo.query!(
+        """
+        INSERT INTO login_throttles AS t (key_hash, failures, window_started_at, blocked_until, updated_at)
+        VALUES ($1, 1, $2::timestamp, CASE WHEN 1 >= $5::bigint THEN $4::timestamp END, $2::timestamp)
+        ON CONFLICT (key_hash) DO UPDATE SET
+          failures = CASE WHEN t.window_started_at >= $3::timestamp THEN t.failures + 1 ELSE 1 END,
+          window_started_at = CASE WHEN t.window_started_at >= $3::timestamp THEN t.window_started_at ELSE $2 END,
+          blocked_until =
+            CASE
+              WHEN (CASE WHEN t.window_started_at >= $3::timestamp THEN t.failures + 1 ELSE 1 END) >= $5::bigint
+              THEN $4::timestamp
+            END,
+          updated_at = $2::timestamp
+        RETURNING failures, blocked_until
+        """,
+        [key, now, window_cutoff, block_until, @max_failures]
       )
-    )
 
     %{
       failures: failures,

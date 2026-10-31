@@ -21,6 +21,7 @@ defmodule ReviewRelayWeb.UserAuth do
   alias ReviewRelay.Auth.{Access, Session}
 
   @session_key "rr_session"
+  @protected_hooks [:require_user, :require_editor, :require_admin, :require_server_admin]
 
   # --------------------------------------------------------------------------------------------- plugs
 
@@ -129,11 +130,26 @@ defmodule ReviewRelayWeb.UserAuth do
     session = get_session(conn, @session_key)
 
     if session do
+      audit_logout(conn)
       Session.revoke(session)
       ReviewRelayWeb.Endpoint.broadcast(Session.live_socket_id(session), "disconnect", %{})
     end
 
     conn |> configure_session(renew: true) |> clear_session()
+  end
+
+  # Security review finding 8: sign-outs of a valid session are audited.
+  defp audit_logout(conn) do
+    case conn.assigns[:current_actor] do
+      %Actor{kind: :user, tenant_id: tenant_id, user_id: user_id} = actor when is_binary(tenant_id) ->
+        ReviewRelay.Audit.log(tenant_id, "user.logout", entity_type: "user", entity_id: user_id, actor: actor)
+
+      %Actor{kind: :server_admin, server_admin_id: admin_id} ->
+        ReviewRelay.ControlAudit.log("server_admin.logout", server_admin_id: admin_id)
+
+      _ ->
+        :ok
+    end
   end
 
   @doc "Path to continue after login (stored return_to or the default)."
@@ -163,41 +179,64 @@ defmodule ReviewRelayWeb.UserAuth do
       Phoenix.PubSub.subscribe(ReviewRelay.PubSub, "account:" <> Session.account_key(session[@session_key]))
     end
 
-    actor = socket.assigns.current_actor
+    case check(hook, socket.assigns.current_actor) do
+      :cont when hook in @protected_hooks -> {:cont, watch_access(socket, hook)}
+      :cont -> {:cont, socket}
+      {:redirect, path} -> {:halt, Phoenix.LiveView.redirect(socket, to: path)}
+    end
+  end
 
-    case {hook, actor} do
-      {:mount_current, _} ->
-        {:cont, socket}
+  defp check(:mount_current, _), do: :cont
+  defp check(:require_user, %Actor{kind: :user}), do: :cont
+  defp check(:require_editor, %Actor{kind: :user, role: role}) when role in ["admin", "editor"], do: :cont
+  defp check(:require_admin, %Actor{kind: :user, role: "admin"}), do: :cont
+  defp check(:require_server_admin, %Actor{kind: :server_admin}), do: :cont
+  defp check(:redirect_if_authenticated, %Actor{kind: :user}), do: {:redirect, "/"}
+  defp check(:redirect_if_authenticated, %Actor{kind: :server_admin}), do: {:redirect, "/server/tenants"}
+  defp check(:redirect_if_authenticated, _), do: :cont
+  defp check(:require_server_admin, _), do: {:redirect, "/server/login"}
+  defp check(hook, %Actor{kind: :user}) when hook in [:require_editor, :require_admin], do: {:redirect, "/"}
+  defp check(_, _), do: {:redirect, "/login"}
 
-      {:require_user, %Actor{kind: :user}} ->
-        {:cont, socket}
+  # Security review finding 1: an open LiveView must not keep a role, app access or tenant it lost after mount.
+  # * every event re-validates the session (version digest, revocation, enabled user and tenant) and refreshes the
+  #   actor (role, app access) before the view handles it;
+  # * `:access_changed` on the account topic (sent by `ReviewRelay.Auth.Users.update/3`) reloads the page;
+  # * disabling the tenant (`ReviewRelay.Tenants.set_enabled/3`) ends its open views at once.
+  defp watch_access(socket, hook) do
+    if Phoenix.LiveView.connected?(socket) do
+      case socket.assigns.current_actor do
+        %Actor{kind: :user, tenant_id: tenant_id} -> ReviewRelay.Tenants.subscribe_status(tenant_id)
+        _ -> :ok
+      end
+    end
 
-      {:require_editor, %Actor{kind: :user, role: role}} when role in ["admin", "editor"] ->
-        {:cont, socket}
+    socket
+    |> Phoenix.LiveView.attach_hook(:rr_reverify, :handle_event, fn _event, _params, socket ->
+      reverify(socket, hook)
+    end)
+    |> Phoenix.LiveView.attach_hook(:rr_access, :handle_info, fn
+      :access_changed, socket ->
+        {:halt, Phoenix.LiveView.redirect(socket, to: socket.assigns[:current_path] || "/")}
 
-      {:require_admin, %Actor{kind: :user, role: "admin"}} ->
-        {:cont, socket}
-
-      {:require_server_admin, %Actor{kind: :server_admin}} ->
-        {:cont, socket}
-
-      {:redirect_if_authenticated, %Actor{kind: :user}} ->
-        {:halt, Phoenix.LiveView.redirect(socket, to: "/")}
-
-      {:redirect_if_authenticated, %Actor{kind: :server_admin}} ->
-        {:halt, Phoenix.LiveView.redirect(socket, to: "/server/tenants")}
-
-      {:redirect_if_authenticated, _} ->
-        {:cont, socket}
-
-      {:require_server_admin, _} ->
-        {:halt, Phoenix.LiveView.redirect(socket, to: "/server/login")}
-
-      {hook, %Actor{kind: :user}} when hook in [:require_editor, :require_admin] ->
-        {:halt, Phoenix.LiveView.redirect(socket, to: "/")}
-
-      {_, _} ->
+      {:tenant_changed, tenant_id, false}, %{assigns: %{current_actor: %Actor{tenant_id: tenant_id}}} = socket ->
         {:halt, Phoenix.LiveView.redirect(socket, to: "/login")}
+
+      _message, socket ->
+        {:cont, socket}
+    end)
+  end
+
+  @doc false
+  def reverify(socket, hook) do
+    login = if hook == :require_server_admin, do: "/server/login", else: "/login"
+
+    with {:ok, assigns} <- resolve(socket.assigns[:rr_session], nil),
+         :cont <- check(hook, Keyword.fetch!(assigns, :current_actor)) do
+      {:cont, Phoenix.Component.assign(socket, assigns)}
+    else
+      {:redirect, path} -> {:halt, Phoenix.LiveView.redirect(socket, to: path)}
+      :error -> {:halt, Phoenix.LiveView.redirect(socket, to: login)}
     end
   end
 

@@ -20,35 +20,34 @@ defmodule ReviewRelayWeb.SettingsLive.Helpers do
   @doc """
   Passes inside the step-up window; otherwise verifies the inline `stepUpPassword` / `stepUpCode` fields
   (`ReviewRelay.Auth.StepUp.verify/3` opens the window). Returns `:ok` or `{:error, %UserError{}}`.
+
+  Always goes through `StepUp.verify/3`, also inside the window, so the stored role is re-checked (security review
+  finding 1). Server administrators confirm every action (no window).
   """
   def require_step_up(actor, params, client_ip) do
     password = to_string(params["stepUpPassword"] || "")
     code = String.trim(to_string(params["stepUpCode"] || ""))
 
-    cond do
-      step_up_active?(actor) ->
+    case ReviewRelay.Settings.Contracts.step_up_verify(
+           actor,
+           %{"stepUpPassword" => password, "stepUpCode" => code},
+           client_ip
+         ) do
+      :ok ->
         :ok
 
-      password == "" and code == "" ->
+      {:error, %UserError{} = error} ->
+        {:error, error}
+
+      {:error, _} when password == "" and code == "" ->
         {:error,
          UserError.new(
            "Bitte bestätige diese Aktion mit deinem Passwort oder 2FA-Code.",
            "Please confirm this action with your password or 2FA code."
          )}
 
-      true ->
-        case ReviewRelay.Settings.Contracts.step_up_verify(
-               actor,
-               %{"stepUpPassword" => password, "stepUpCode" => code},
-               client_ip
-             ) do
-          :ok ->
-            :ok
-
-          {:error, _} ->
-            {:error,
-             UserError.new("Passwort oder 2FA-Code ist nicht korrekt.", "The password or 2FA code is incorrect.")}
-        end
+      {:error, _} ->
+        {:error, UserError.new("Passwort oder 2FA-Code ist nicht korrekt.", "The password or 2FA code is incorrect.")}
     end
   end
 

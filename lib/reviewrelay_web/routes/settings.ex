@@ -46,7 +46,6 @@ defmodule ReviewRelayWeb.Routes.Settings do
 
   defmacro session_api do
     quote do
-      get "/backup/database", ReviewRelayWeb.BackupController, :download
       post "/backup/database", ReviewRelayWeb.BackupController, :download
       post "/server/recovery/export", ReviewRelayWeb.ServerRecoveryController, :export
       get "/github-app/register", ReviewRelayWeb.GithubAppController, :register

@@ -16,12 +16,17 @@ defmodule ReviewRelayWeb.Public.LenientJSON do
 
   @lenient_prefixes ["/api/mcp", "/api/v1/", "/api/telemetry/ingest/"]
 
+  # Read and decoded by the controller only after the ingest secret was verified (security review finding 6).
+  @unparsed_prefixes ["/api/telemetry/ingest/"]
+
   @impl true
   def init(opts), do: Plug.Parsers.JSON.init(opts)
 
   @impl true
   def parse(conn, type, subtype, headers, opts) do
-    Plug.Parsers.JSON.parse(conn, type, subtype, headers, opts)
+    if Enum.any?(@unparsed_prefixes, &String.starts_with?(conn.request_path, &1)),
+      do: {:next, conn},
+      else: Plug.Parsers.JSON.parse(conn, type, subtype, headers, opts)
   rescue
     error in Plug.Parsers.ParseError ->
       if lenient?(conn.request_path), do: {:ok, %{}, conn}, else: reraise(error, __STACKTRACE__)

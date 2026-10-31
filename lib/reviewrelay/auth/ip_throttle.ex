@@ -4,8 +4,9 @@ defmodule ReviewRelay.Auth.IpThrottle do
 
   Fixed 10-minute windows keyed by `sha256_hex("reviewrelay-ip:<bucket>:<ip>")`. Failure-counted buckets (`login`, `mfa`,
   `passkey`, `step-up`) only count failed attempts; request-counted buckets (`passkey-options`, `oidc-start`) count
-  every request (`consume/2`). An unknown client address (`nil`) is never limited: a shared "unknown" bucket would let
-  one client lock everybody out.
+  every request (`consume/2`). An unknown client address (`nil`, only possible without any peer address, since
+  `ReviewRelay.Auth.ClientIP` falls back to the TCP peer) shares the bucket `unknown` and is never unlimited
+  (security review finding 2). Counting is one atomic upsert (finding 3).
   """
 
   require Ash.Query
@@ -27,7 +28,7 @@ defmodule ReviewRelay.Auth.IpThrottle do
   def key_hash(bucket, ip), do: ReviewRelay.Crypto.sha256_hex("reviewrelay-ip:#{bucket}:#{ip}")
 
   @doc "`%{blocked: boolean, retry_after_seconds: integer}` for a bucket and client address."
-  def status(_bucket, nil), do: %{blocked: false, retry_after_seconds: 0}
+  def status(bucket, nil), do: status(bucket, "unknown")
 
   def status(bucket, ip) do
     %{max: max, window_ms: window} = limit(bucket)
@@ -48,28 +49,24 @@ defmodule ReviewRelay.Auth.IpThrottle do
   end
 
   @doc "Counts one attempt (a failure, or a request for request-counted buckets)."
-  def record(_bucket, nil), do: :ok
+  def record(bucket, nil), do: record(bucket, "unknown")
 
   def record(bucket, ip) do
     %{window_ms: window} = limit(bucket)
-    key = key_hash(bucket, ip)
+    now = NaiveDateTime.utc_now()
+    cutoff = NaiveDateTime.add(now, -window, :millisecond)
 
-    ReviewRelay.KeyLock.with_lock("ip-throttle-row:" <> key, fn ->
-      now = DateTime.utc_now()
-
-      {hits, started} =
-        case get(key) do
-          %{hits: hits, window_started_at: started} ->
-            if DateTime.diff(now, started, :millisecond) >= window, do: {1, now}, else: {hits + 1, started}
-
-          nil ->
-            {1, now}
-        end
-
-      Row
-      |> Ash.Changeset.for_create(:create, %{key_hash: key, hits: hits, window_started_at: started, updated_at: now})
-      |> Ash.create!(Keyword.merge(@system, upsert?: true, upsert_fields: [:hits, :window_started_at, :updated_at]))
-    end)
+    ReviewRelay.Repo.query!(
+      """
+      INSERT INTO ip_throttles AS t (key_hash, hits, window_started_at, updated_at)
+      VALUES ($1, 1, $2::timestamp, $2::timestamp)
+      ON CONFLICT (key_hash) DO UPDATE SET
+        hits = CASE WHEN t.window_started_at > $3::timestamp THEN t.hits + 1 ELSE 1 END,
+        window_started_at = CASE WHEN t.window_started_at > $3::timestamp THEN t.window_started_at ELSE $2::timestamp END,
+        updated_at = $2::timestamp
+      """,
+      [key_hash(bucket, ip), now, cutoff]
+    )
 
     :ok
   end

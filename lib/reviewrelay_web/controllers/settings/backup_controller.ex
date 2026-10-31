@@ -1,11 +1,13 @@
 defmodule ReviewRelayWeb.BackupController do
   @moduledoc """
-  `GET|POST /api/backup/database` (port of `src/app/api/backup/database/route.ts`): tenant admins download an
+  `POST /api/backup/database` (port of `src/app/api/backup/database/route.ts`): tenant admins download an
   encrypted logical backup of their tenant schema (`RVBK1`, see `ReviewRelay.Settings.TenantExport`).
 
   * A recent step-up is required: inside the 10-minute window, or inline with `stepUpPassword` / `stepUpCode`
     (`ReviewRelay.Auth.StepUp`). Otherwise 403 `{error, detail, stepUpRequired: true}` (the BackupButton hook then shows
     the confirmation fields).
+  * POST only (security review finding 5): a GET variant would carry the step-up secrets and the passphrase in
+    the query string (logs, history) and skip the Origin check of the `:session_api` pipeline.
   * `backupPassphrase` (≥ 16 characters) encrypts the download – new compared to the Node.js version, which
     handed out the raw SQLite file.
   * Audit `backup.database_downloaded` with file name and size.
@@ -87,8 +89,12 @@ defmodule ReviewRelayWeb.BackupController do
     code = String.trim(to_string(params["stepUpCode"] || ""))
 
     cond do
+      # Inside the window StepUp.verify/3 still re-checks the stored role (security review finding 1).
       ReviewRelay.Settings.Contracts.step_up_active?(actor) ->
-        :ok
+        case ReviewRelay.Settings.Contracts.step_up_verify(actor, %{}, client_ip(conn)) do
+          :ok -> :ok
+          {:error, error} -> {:error, 403, %{error: ReviewRelayWeb.I18n.error_message(error, locale(conn))}}
+        end
 
       password == "" and code == "" ->
         {:error, 403,

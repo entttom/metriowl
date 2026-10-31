@@ -23,20 +23,19 @@ defmodule ReviewRelayWeb.TelemetryIngestController do
          {:type, true} <- {:type, type == "" or String.contains?(type, "application/json")},
          {:tenant, %{id: tenant_id}} <- {:tenant, enabled_tenant(slug)},
          {:secret, secret} when secret != "" and byte_size(secret) <= 512 <- {:secret, secret(conn)},
+         {:auth, {:ok, integration}} <- {:auth, Telemetry.authenticate_ingest(tenant_id, integration_id, secret)},
          {:json, {:ok, body, conn}} <- {:json, json_body(conn, @max_body)},
          raw_signals = raw_signals(body),
          {:count, true} <- {:count, length(raw_signals) <= @max_signals} do
       signals = raw_signals |> Enum.map(&sanitize/1) |> Enum.filter(&(&1["title"] != ""))
-
-      case Telemetry.ingest(tenant_id, integration_id, secret, signals) do
-        {:ok, result} -> json_resp(conn, 200, result)
-        {:error, :invalid_secret} -> text_resp(conn, 401, "Unauthorized")
-      end
+      {:ok, result} = Telemetry.ingest_authenticated(tenant_id, integration, signals)
+      json_resp(conn, 200, result)
     else
       {:length, _} -> text_resp(conn, 413, "Payload too large")
       {:type, _} -> text_resp(conn, 415, "Unsupported media type")
       {:tenant, _} -> text_resp(conn, 404, "Not found")
       {:secret, _} -> text_resp(conn, 401, "Unauthorized")
+      {:auth, _} -> text_resp(conn, 401, "Unauthorized")
       {:json, {:error, :too_large, conn}} -> text_resp(conn, 413, "Payload too large")
       {:json, {:error, _, conn}} -> text_resp(conn, 400, "Bad request")
       {:count, _} -> text_resp(conn, 413, "Too many signals")

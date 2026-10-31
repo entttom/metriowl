@@ -63,23 +63,17 @@ defmodule ReviewRelay.Auth.StepUp do
 
   def verify(%Actor{kind: :user, tenant_id: tid, user_id: uid, session_jti: jti} = actor, params, client_ip)
       when is_binary(tid) and is_binary(uid) and is_binary(jti) and jti != "" do
-    if active?(actor) do
-      :ok
-    else
-      password = to_string(param(params, "stepUpPassword") || "")
-      code = params |> param("stepUpCode") |> to_string() |> String.trim()
+    cond do
+      # Security review finding 1: every step-up action is a tenant-admin action. The actor of an open LiveView may
+      # be stale, so the stored account must still be an enabled admin, also inside the window.
+      not current_admin?(tid, uid) ->
+        {:error, forbidden_error()}
 
-      cond do
-        password == "" and code == "" ->
-          {:error, required_error()}
+      active?(actor) ->
+        :ok
 
-        verify_tenant(tid, uid, %{password: password, code: code}, client_ip) == :ok ->
-          start_window(actor)
-          :ok
-
-        true ->
-          {:error, incorrect_error()}
-      end
+      true ->
+        verify_inline(actor, tid, uid, params, client_ip)
     end
   end
 
@@ -95,6 +89,27 @@ defmodule ReviewRelay.Auth.StepUp do
   end
 
   def verify(_actor, _params, _client_ip), do: {:error, required_error()}
+
+  defp current_admin?(tenant_id, user_id) do
+    match?(%User{role: "admin"}, load_user(tenant_id, user_id)) and ReviewRelay.Tenants.enabled(tenant_id) != nil
+  end
+
+  defp verify_inline(actor, tid, uid, params, client_ip) do
+    password = to_string(param(params, "stepUpPassword") || "")
+    code = params |> param("stepUpCode") |> to_string() |> String.trim()
+
+    cond do
+      password == "" and code == "" ->
+        {:error, required_error()}
+
+      verify_tenant(tid, uid, %{password: password, code: code}, client_ip) == :ok ->
+        start_window(actor)
+        :ok
+
+      true ->
+        {:error, incorrect_error()}
+    end
+  end
 
   # ------------------------------------------------------------------------------------------- checks
 
@@ -165,24 +180,62 @@ defmodule ReviewRelay.Auth.StepUp do
   end
 
   defp throttled(scope, account, client_ip, check) do
-    keys = ["login-throttle:#{scope}:#{account}"] ++ if(client_ip, do: ["ip-throttle:step-up:#{client_ip}"], else: [])
+    keys = ["login-throttle:#{scope}:#{account}", "ip-throttle:step-up:#{client_ip || "unknown"}"]
 
-    ReviewRelay.KeyLock.with_locks(keys, fn ->
-      cond do
-        LoginThrottle.status(scope, account).blocked or IpThrottle.status("step-up", client_ip).blocked ->
-          {:error, :reauth_required}
+    result =
+      ReviewRelay.KeyLock.with_locks(keys, fn ->
+        cond do
+          LoginThrottle.status(scope, account).blocked or IpThrottle.status("step-up", client_ip).blocked ->
+            {:blocked, nil}
 
-        check.() ->
-          LoginThrottle.clear(scope, account)
-          :ok
+          check.() ->
+            LoginThrottle.clear(scope, account)
+            {:ok, nil}
 
-        true ->
-          LoginThrottle.record_failure(scope, account)
-          IpThrottle.record("step-up", client_ip)
-          {:error, :reauth_required}
-      end
-    end)
+          true ->
+            failed = LoginThrottle.record_failure(scope, account)
+            IpThrottle.record("step-up", client_ip)
+            {:failed, failed}
+        end
+      end)
+
+    audit(scope, account, result)
+
+    case result do
+      {:ok, _} -> :ok
+      _ -> {:error, :reauth_required}
+    end
   end
+
+  # Security review finding 8: every step-up outcome is audited (success, failure with the lockout flag, and
+  # attempts refused while the account or address is locked).
+  defp audit(scope, account, {outcome, failed}) do
+    {suffix, detail} =
+      case outcome do
+        :ok -> {"step_up_succeeded", nil}
+        :failed -> {"step_up_failed", %{failures: failed.failures, locked: failed.blocked}}
+        _ -> {"step_up_blocked", %{locked: true}}
+      end
+
+    case scope do
+      "tenant:" <> tenant_id ->
+        ReviewRelay.Audit.log(tenant_id, "user." <> suffix,
+          entity_type: "user",
+          entity_id: account,
+          user_id: account,
+          actor: "auth",
+          detail: detail
+        )
+
+      "server" ->
+        ReviewRelay.ControlAudit.log("server_admin." <> suffix, server_admin_id: account, detail: detail)
+
+      _ ->
+        :ok
+    end
+  end
+
+  defp audit(_scope, _account, _result), do: :ok
 
   # ------------------------------------------------------------------------------------------- window
 
@@ -266,6 +319,13 @@ defmodule ReviewRelay.Auth.StepUp do
 
   def incorrect_error,
     do: UserError.new("Passwort oder 2FA-Code ist nicht korrekt.", "The password or 2FA code is incorrect.")
+
+  def forbidden_error,
+    do:
+      UserError.new(
+        "Für diese Aktion fehlt die Berechtigung. Bitte lade die Seite neu.",
+        "You are not allowed to perform this action. Please reload the page."
+      )
 
   @doc "Second line shown under a step-up error (`detailText` of the Node.js version)."
   def detail(%UserError{} = error) do
