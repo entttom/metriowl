@@ -28,7 +28,8 @@ defmodule ReviewRelay.DemoSeed do
     triage, incidents with intelligence, feature requests with demand, release risk/gates, insight reports,
     knowledge graph, executive briefs, board packs, app health; then product decisions (incident promoted to a
     known issue, outage mode, roadmap, follow-up campaign, evidence pack, support hand-off, in-app notifications,
-    audit activity) through the areas' domain functions (`ReviewRelay.DemoSeed.Derived`), and a second pass.
+    audit activity) through the areas' domain functions (`ReviewRelay.DemoSeed.Derived`), a second pass, and a
+    disabled example status source with events plus anomaly signals.
 
   OpenAI is not configured: AI-dependent results (translations, AI usage, style suggestions) are stored as
   plausible results. No external calls are made.

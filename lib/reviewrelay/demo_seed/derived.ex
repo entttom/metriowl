@@ -40,8 +40,8 @@ defmodule ReviewRelay.DemoSeed.Derived do
     :ok
   end
 
-  # Store-status tab: a status source with one active and one resolved event, and abuse/anomaly signals. Added after
-  # the processing passes because the source would be polled (never in demo mode, see ReviewRelay.DemoMode).
+  # Store-status tab: a (disabled) example status source with one active and one resolved event, and abuse/anomaly
+  # signals, added after the processing passes.
   defp status_and_anomalies(ctx) do
     integration = Ash.UUID.generate()
     created = R.ago(ctx.now, 60 * @day)
@@ -55,7 +55,8 @@ defmodule ReviewRelay.DemoSeed.Derived do
           name: "Bankdienstleister (Statuspage)",
           provider: "statuspage",
           url: "https://status.example.com/api/v2/summary.json",
-          enabled: true,
+          # Example source: never polled (the URL is a placeholder).
+          enabled: false,
           created_at: created,
           updated_at: created
         }
