@@ -502,70 +502,139 @@ Status: ⬜ offen · 🟡 teilweise (z. B. Ash-Resource generiert, Aktionen/Poli
 
 <!-- section:Settings – nur der zuständige Bereich bearbeitet diesen Abschnitt -->
 
+Tests: **T1** `test/revadra/settings/backups_test.exs` · **T2** `test/revadra/settings/onboarding_test.exs` ·
+**T3** `test/revadra/settings/integrations_test.exs` · **T4** `test/revadra/settings/policies_runtime_test.exs` ·
+**W1** `test/revadra_web/settings/server_pages_test.exs` · **W2** `test/revadra_web/settings/settings_pages_test.exs` ·
+**W3** `test/revadra_web/settings/components_test.exs`
+
 | Art | TS-Quelle | Elixir-Ziel | Status | Tests |
 |---|---|---|---|---|
-| route | src/app/api/debug/telegram/route.ts | RevadraWeb.DebugLive "telegram_test" | ⬜ |  |
-| page | src/app/onboarding/page.tsx | RevadraWeb.OnboardingLive | ⬜ |  |
-| route | src/app/api/debug/openai/route.ts | SettingsLive.Debug "openai_test" | ⬜ |  |
-| route | src/app/api/onboarding/route.ts | OnboardingLive events | ⬜ |  |
-| lib | src/lib/http-feedback.ts | RevadraWeb.Feedback (friendly_error) | ⬜ |  |
-| lib | src/lib/onboarding.ts | Revadra.Onboarding | ⬜ |  |
-| table | onboarding_flags | Revadra.Settings.OnboardingFlag | 🟡 |  |
-| page | src/app/debug/page.tsx | RevadraWeb.SettingsLive.Debug | ⬜ |  |
-| page | src/app/github/page.tsx | RevadraWeb.SettingsLive.Github | ⬜ |  |
-| page | src/app/runtime/page.tsx | RevadraWeb.ServerLive.Runtime | ⬜ |  |
-| page | src/app/server/tenants/page.tsx | RevadraWeb.ServerLive.Tenants | ⬜ |  |
-| page | src/app/settings/backups/page.tsx | RevadraWeb.SettingsLive.Backups | ⬜ |  |
-| page | src/app/settings/page.tsx | RevadraWeb.SettingsLive.Index | ⬜ |  |
-| page | src/app/settings/support/page.tsx | RevadraWeb.SettingsLive.Support | ⬜ |  |
-| page | src/app/setup/page.tsx | RevadraWeb.SetupLive | ⬜ |  |
-| route | src/app/api/backup/database/route.ts | RevadraWeb.BackupController :download | ⬜ |  |
-| route | src/app/api/debug/appstore/route.ts | SettingsLive.Debug "test_appstore" | ⬜ |  |
-| route | src/app/api/debug/poll/route.ts | SettingsLive.Debug "poll_now" | ⬜ |  |
-| route | src/app/api/debug/transcription/route.ts | SettingsLive.Debug upload "transcribe" | ⬜ |  |
-| route | src/app/api/github-app/manifest/callback/route.ts | RevadraWeb.GithubAppController :callback | ⬜ |  |
-| route | src/app/api/github-app/register/route.ts | RevadraWeb.GithubAppController :register | ⬜ |  |
-| route | src/app/api/github-app/remove/route.ts | SettingsLive.Github "remove" | ⬜ |  |
-| route | src/app/api/github-app/test/route.ts | SettingsLive.Github "test_repo" | ⬜ |  |
-| route | src/app/api/runtime/route.ts | ServerLive.Runtime "save" | ⬜ |  |
-| route | src/app/api/server/recovery/export/route.ts | RevadraWeb.ServerRecoveryController :export | ⬜ |  |
-| route | src/app/api/server/tenants/create/route.ts | ServerLive.Tenants "create" | ⬜ |  |
-| route | src/app/api/server/tenants/toggle/route.ts | ServerLive.Tenants "toggle" | ⬜ |  |
-| route | src/app/api/setup/route.ts | SetupLive + SessionController | ⬜ |  |
-| lib | src/lib/backup-format.ts | RRBK3/RRSRK3 nicht übernommen (keine Kompatibilität nötig, Nutzer 2026-10-31); eigenes Format im Settings-Bereich | ✅ |  |
-| lib | src/lib/config-status.ts | Revadra.ConfigStatus | ⬜ |  |
-| lib | src/lib/control-db.ts | Revadra.Control domain | ⬜ |  |
-| lib | src/lib/extension-automation.ts | Revadra.Workers.ExtensionAutomation | ⬜ |  |
-| lib | src/lib/external-backup.ts | Revadra.Backup.External | ⬜ |  |
-| lib | src/lib/github-app.ts | Revadra.GithubApp + Settings.GithubAppConfig | ⬜ |  |
-| lib | src/lib/issue-sync.ts | Revadra.IssueSync | ⬜ |  |
-| lib | src/lib/release-gates.ts | Revadra.ReleaseGates | ⬜ |  |
-| lib | src/lib/restore-drill.ts | Revadra.Backup.RestoreDrill | ⬜ |  |
-| lib | src/lib/runtime-config.ts | Revadra.RuntimeConfig | ⬜ |  |
-| lib | src/lib/server-recovery.ts | Revadra.Backup.ServerRecovery | ⬜ |  |
-| lib | src/lib/service-status.ts | Revadra.ServiceStatus | ⬜ |  |
-| lib | src/lib/support-tickets.ts | Revadra.SupportTickets | ⬜ |  |
+| route | src/app/api/debug/telegram/route.ts | RevadraWeb.SettingsLive.Debug "telegram_test" → `Revadra.Settings.Contracts` `:telegram_test` | ✅ | W2 |
+| page | src/app/onboarding/page.tsx | RevadraWeb.OnboardingLive (`/onboarding`) | ✅ | W2, T2 |
+| route | src/app/api/debug/openai/route.ts | SettingsLive.Debug "openai_test" → Contracts `:openai_test` | ✅ | W2 |
+| route | src/app/api/onboarding/route.ts | OnboardingLive events skip/resume/dismiss/restore; `welcome_dismiss` → `Revadra.Onboarding.dismiss_welcome/2` (dashboard) | ✅ | W2, T2 |
+| lib | src/lib/http-feedback.ts | RevadraWeb.Feedback (`friendly_error/3`, `put_error/4`, `put_success/3`) | ✅ | T4 |
+| lib | src/lib/onboarding.ts | Revadra.Onboarding (facts, evaluate, summary, flags, claim_redirect, safe_return_to, `nav_summary/1`) | ✅ | T2 |
+| table | onboarding_flags | Revadra.Settings.OnboardingFlag (Policies: lesen Mitglied, persönliche Flags selbst, Mandanten-Flags Admin) | ✅ | T2 |
+| page | src/app/debug/page.tsx | RevadraWeb.SettingsLive.Debug (`/debug`, DB-Status via Revadra.Settings.DbStatus) | ✅ | W2, T4 |
+| page | src/app/github/page.tsx | RevadraWeb.SettingsLive.Github (`/github`) | ✅ | W2 |
+| page | src/app/runtime/page.tsx | RevadraWeb.ServerLive.Runtime (`/runtime`) | ✅ | W1, T4 |
+| page | src/app/server/tenants/page.tsx | RevadraWeb.ServerLive.Tenants (`/server/tenants`, Hand-off 24 h, Willkommen, 2FA-Hinweis) | ✅ | W1 |
+| page | src/app/settings/backups/page.tsx | RevadraWeb.SettingsLive.Backups (+ `backup_save`/`backup_run`/`backup_test`/`restore_drill`) | ✅ | W2, T1 |
+| page | src/app/settings/page.tsx | RevadraWeb.SettingsLive.Index (`/settings`) | ✅ | W2 |
+| page | src/app/settings/support/page.tsx | RevadraWeb.SettingsLive.Support (+ `support_save/delete`, `issue_save/sync`, `telemetry_save/sync`, `status_save`) | ✅ | W2, T3 |
+| page | src/app/setup/page.tsx | RevadraWeb.SetupLive (`/setup`) | ✅ | W1 |
+| route | src/app/api/backup/database/route.ts | RevadraWeb.BackupController :download (`GET/POST /api/backup/database`, RVBK1) | ✅ | W2 |
+| route | src/app/api/debug/appstore/route.ts | SettingsLive.Debug "appstore_test" → Contracts `:appstore_test` | ✅ | W2 |
+| route | src/app/api/debug/poll/route.ts | SettingsLive.Debug "poll_now" → `Revadra.Reviews.Poller.poll_tenant/2` | ✅ | W2 |
+| route | src/app/api/debug/transcription/route.ts | SettingsLive.Debug upload "transcribe" (25 MB) → Contracts `:transcribe` | ✅ | W2 |
+| route | src/app/api/github-app/manifest/callback/route.ts | RevadraWeb.GithubAppController :callback | ✅ | W2 |
+| route | src/app/api/github-app/register/route.ts | RevadraWeb.GithubAppController :register (eigene Nonce-CSP) | ✅ | W2 |
+| route | src/app/api/github-app/remove/route.ts | SettingsLive.Github "remove" | ✅ | W2 |
+| route | src/app/api/github-app/test/route.ts | SettingsLive.Github "test_repo" | ✅ | W2 |
+| route | src/app/api/runtime/route.ts | ServerLive.Runtime "save" | ✅ | W1 |
+| route | src/app/api/server/recovery/export/route.ts | RevadraWeb.ServerRecoveryController :export (RVSRK1) | ✅ | W1, T1 |
+| route | src/app/api/server/tenants/create/route.ts | ServerLive.Tenants "create" (`Revadra.Tenants.create/2`) | ✅ | W1 |
+| route | src/app/api/server/tenants/toggle/route.ts | ServerLive.Tenants "toggle" (`Revadra.Tenants.set_enabled/3`) | ✅ | W1 |
+| route | src/app/api/setup/route.ts | RevadraWeb.SetupController (`POST /setup`, Revadra.Settings.Setup) | ✅ | W1 |
+| lib | src/lib/backup-format.ts | Revadra.Settings.BackupFormat (RVBK1/RVSRK1, neues Format; RRBK3/RRSRK3 nicht übernommen) | ✅ | T1 |
+| lib | src/lib/config-status.ts | Revadra.Settings.ConfigStatus | ✅ | T4 |
+| lib | src/lib/control-db.ts | Revadra.Control (Fundament: Revadra.Tenants, LoginDirectory, ControlAudit); Snapshot der Control-Tabellen in Revadra.Settings.ServerRecovery | ✅ | W1, T1, T4 |
+| lib | src/lib/extension-automation.ts | Revadra.Settings.Processing.run_tenant/2 (`clocks`) | ✅ | T3 |
+| lib | src/lib/external-backup.ts | Revadra.Settings.ExternalBackup (WebDAV, S3 SigV4) | ✅ | T1 |
+| lib | src/lib/github-app.ts | Revadra.Settings.GithubApp + Revadra.Settings.TokenCache; Vertrag Revadra.Settings.Integrations.github_token/3 | ✅ | T3, W2 |
+| lib | src/lib/issue-sync.ts | Revadra.Settings.IssueSync; Vertrag Integrations.create_issue/4 | ✅ | T3 |
+| lib | src/lib/release-gates.ts | Revadra.Settings.ReleaseGates | ✅ | T3 |
+| lib | src/lib/restore-drill.ts | Revadra.Settings.RestoreDrills (+ TenantExport, TenantRestore, `mix revadra.tenant_restore`) | ✅ | T1 |
+| lib | src/lib/runtime-config.ts | Revadra.RuntimeConfig (Fundament) + Revadra.Settings.RuntimeStatus | ✅ | T4 |
+| lib | src/lib/server-recovery.ts | Revadra.Settings.ServerRecovery | ✅ | T1, W1 |
+| lib | src/lib/service-status.ts | Revadra.Settings.ServiceStatus | ✅ | T3 |
+| lib | src/lib/support-tickets.ts | Revadra.Settings.SupportTickets; Vertrag Integrations.create_support_ticket/4 | ✅ | T3 |
 | table | schema_version | obsolete | ✅ |  |
-| table | support_integrations | Revadra.Settings.SupportIntegration | 🟡 |  |
-| table | restore_drills | Revadra.Settings.RestoreDrill | 🟡 |  |
-| table | external_backup_settings | Revadra.Settings.ExternalBackupSetting | 🟡 |  |
-| table | issue_integrations | Revadra.Settings.IssueIntegration | 🟡 |  |
-| table | issue_links | Revadra.Settings.IssueLink | 🟡 |  |
-| table | release_gates | Revadra.Settings.ReleaseGate | 🟡 |  |
-| table | service_status_integrations | Revadra.Settings.ServiceStatusIntegration | 🟡 |  |
-| table | service_status_events | Revadra.Settings.ServiceStatusEvent | 🟡 |  |
-| table | tenants | Revadra.Control.Tenant | 🟡 |  |
-| table (lazy) | github_app_config (github-app.ts) | Revadra.Settings.GithubAppConfig | 🟡 |  |
-| component | src/components/BackupButton.tsx | backup button + hook | ⬜ |  |
-| component | src/components/TranscriptionDebugForm.tsx | SettingsLive.Debug | ⬜ |  |
-| component | src/components/onboarding/CopyButton.tsx | CopyButton hook | ⬜ |  |
-| component | src/components/onboarding/HashFocus.tsx | HashFocus hook | ⬜ |  |
-| component | src/components/onboarding/FocusTargetLink.tsx | FocusTargetLink hook | ⬜ |  |
-| component | src/components/onboarding/SetupCard.tsx | Onboarding components | ⬜ |  |
-| component | src/components/onboarding/WelcomeCard.tsx | Onboarding components | ⬜ |  |
-| component | src/components/onboarding/copy.ts | RevadraWeb.OnboardingCopy | ⬜ |  |
-| component | src/app/settings/_components/LegacyPlatformHash.tsx | hook | ⬜ |  |
-| component | src/app/settings/_components/labels.ts | RevadraWeb.SettingsLabels | ⬜ |  |
+| table | support_integrations | Revadra.Settings.SupportIntegration (lesen: Mitglied + App-Zugriff, schreiben: Admin) | ✅ | T3, T4 |
+| table | restore_drills | Revadra.Settings.RestoreDrill (nur Admin) | ✅ | T1, T4 |
+| table | external_backup_settings | Revadra.Settings.ExternalBackupSetting (nur Admin) | ✅ | T1, T4 |
+| table | issue_integrations | Revadra.Settings.IssueIntegration (lesen: Mitglied + App-Zugriff, schreiben: Admin) | ✅ | T3, T4 |
+| table | issue_links | Revadra.Settings.IssueLink (lesen: Mitglied, anlegen: Editor, ändern: Admin) | ✅ | T3 |
+| table | release_gates | Revadra.Settings.ReleaseGate (lesen: Mitglied + App-Zugriff, schreiben: Admin) | ✅ | T3, T4 |
+| table | service_status_integrations | Revadra.Settings.ServiceStatusIntegration (lesen: Mitglied, schreiben: Admin) | ✅ | T3, T4 |
+| table | service_status_events | Revadra.Settings.ServiceStatusEvent (lesen: Mitglied, schreiben: Admin) | ✅ | T3 |
+| table | tenants | Revadra.Control.Tenant (Server-Admin + System) | ✅ | T4, W1 |
+| table (lazy) | github_app_config (github-app.ts) | Revadra.Settings.GithubAppConfig (nur Admin) | ✅ | T3, T4, W2 |
+| component | src/components/BackupButton.tsx | SettingsComponents.backup_button/1 + Hook `BackupButton` | ✅ | W2 |
+| component | src/components/TranscriptionDebugForm.tsx | SettingsLive.Debug (LiveView-Upload) | ✅ | W2 |
+| component | src/components/onboarding/CopyButton.tsx | SettingsComponents.copy_button/1 + Hook `CopyButton` | ✅ | W3, W1 |
+| component | src/components/onboarding/HashFocus.tsx | Hook `HashFocus` (+ `onb:focus`-Event) | ✅ | W1, W2 |
+| component | src/components/onboarding/FocusTargetLink.tsx | SettingsComponents.focus_link/1 + Hook `FocusTargetLink` | ✅ | W1 |
+| component | src/components/onboarding/SetupCard.tsx | SettingsComponents.setup_card/1, setup_strip/1, setup_return_bar/1 | ✅ | W3 |
+| component | src/components/onboarding/WelcomeCard.tsx | SettingsComponents.welcome_card/1 (Event `welcome_dismiss`) | ✅ | W3 |
+| component | src/components/onboarding/copy.ts | RevadraWeb.OnboardingCopy | ✅ | W3 |
+| component | src/app/settings/_components/LegacyPlatformHash.tsx | Hook `LegacyPlatformHash` | ✅ | W2 |
+| component | src/app/settings/_components/labels.ts | RevadraWeb.SettingsLabels | ✅ | W3 |
+
+**Portierte TS-Testfälle:** `runtime-test.ts` (Laufzeitkonfiguration persistent/idempotent, Secret-Quellen) → T4;
+`tenancy-test.ts` (Backup-Bundles → RVBK1: Roundtrip, starke KDF, begrenzte Parameter, falsche Passphrase, zu große
+Backups, Restore baut Login-Verzeichnis neu auf, Abbruch bei mandantenübergreifender E-Mail ohne Änderung) → T1;
+`security-test.ts` (Recovery-Kit: enthält Master-Key und Control-Tabellen, nie das Session-Secret, falsche Passphrase und
+überhöhte KDF-Parameter abgelehnt) → T1, W1; `web-security-test.ts` (Setup-Route: CSRF/Origin, Größenlimit, Rückmeldung per
+Flash statt URL) → W1; `review-regression-test.ts` (Release-Gate-Bestätigung, zweisprachige Support-Ticket-Fehler,
+Support-Integration bearbeiten/leeren/Löschsperre, Onboarding komplett inkl. returnTo-Whitelist) → T2, T3.
+
+**Entscheidungen / Abweichungen des Bereichs**
+
+1. **Backup-Format RVBK1/RVSRK1** (`Revadra.Settings.BackupFormat`): JSON-Hülle `{format, kdf: "pbkdf2-sha256",
+   kdfParams: {iterations: 600000}, salt(16), iv(12), tag(16), ciphertext}` (Base64), AES-256-GCM mit dem Formatnamen als
+   AAD über gzip(Payload). Beim Lesen 100 000–5 000 000 Iterationen, Hülle und entpackte Nutzlast je ≤ 256 MiB.
+   Mandanten-Payload `revadra-tenant-backup-v1` = JSON Lines (Header mit tenantId, createdAt, Key-Fingerprint, Migrationen,
+   Zeilenzahlen; danach pro Tabelle Kopfzeile + eine JSON-Array-Zeile je Datensatz; alle Tabellen des Schemas außer
+   `schema_migrations`, gelesen per Ecto mit `prefix:` in einer REPEATABLE-READ-Transaktion). Recovery-Payload
+   `revadra-server-recovery-v1` = Header (Master-Key hex + Fingerprint) + Blöcke der Control-Tabellen.
+2. **Datenbank-Download** ist jetzt verschlüsselt: das BackupButton-Formular hat ein Pflichtfeld „Backup-Passphrase“
+   (≥ 16 Zeichen); Dateiname `revadra-backup-<Zeit>.rvbk`. Restore mit `mix revadra.tenant_restore --file … --confirm-restore`
+   (Passphrase aus `REVADRA_BACKUP_PASSPHRASE`).
+3. **Restore-Drill** prüft statt SQLite `quick_check`: Export → RVBK1-Roundtrip → Import in ein temporäres Schema →
+   Zeilenzahlen je Tabelle vergleichen → Schema löschen. `quick_check` = `ok · <Tabellen> tables · <Zeilen> rows`,
+   `schema_version` = Anzahl der Mandanten-Migrationen. Der wöchentliche externe Restore-Test macht dasselbe mit dem
+   heruntergeladenen Backup. Externe Objektnamen enden auf `.rvbk`.
+4. **Setup** postet an `POST /setup` (Browser-Pipeline mit CSRF-Token) statt `/api/setup`; Fehler kommen als Flash zurück.
+5. **Laufzeit-Seite**: Speicherort „runtime_settings (PostgreSQL)“ statt `reviewrelay-runtime.json`; der Debug-Abschnitt
+   „Datenbank“ zeigt Migrationen/Tabellen/Trigger/PostgreSQL-Version statt SQLite-Pragmas.
+6. **Querverweise auf andere Bereiche ohne Vertrags-Stub** (Debug-Tests App Store/OpenAI/Transkription/Telegram/Testmail,
+   Inline-Formulare der Einrichtung, Telemetrie-Quelle speichern) laufen über `Revadra.Settings.Contracts.call/2`: sie
+   rufen die unten erbetenen Funktionen auf, sobald es sie gibt, und zeigen bis dahin „Diese Funktion ist in dieser
+   Installation noch nicht verfügbar.“ Dokumentierte Verträge (Poller, Insights.Processing, Public.Handoffs.sync_telemetry,
+   Auth.StepUp) werden über `apply/3` aufgerufen, damit der Compiler nicht auf die Stub-Rückgabewerte spezialisiert.
+7. Texte „ReviewRelay“ → „Revadra“, Coolify-spezifische Hinweise in `RevadraWeb.Feedback` neutral formuliert.
+   `Processing.run_tenant/2`: `clocks` = Map Schritt → letzte Ausführung (Unix-ms), Rückgabe `{:ok, %{…, clocks: neu}}`;
+   enthält zusätzlich den täglichen Restore-Drill (`runScheduledRestoreDrill`).
+
+**Wünsche an das Fundament**
+
+1. `router.ex`: in den Pipelines `:browser` und `:session_api` fehlt `plug :fetch_session` direkt nach
+   `RevadraWeb.Plugs.Session` – anonyme Requests (Setup, Login, öffentliche Seiten, `/api/backup/database` ohne Session)
+   scheitern sonst mit „session not fetched“ (die Tests umgehen das mit `init_test_session/2`).
+2. `Revadra.Tenants.create/2`: `rescue` fängt keine `exit`s (z. B. Timeout von `AshPostgres.MigrationCompileCache` beim
+   ersten Kompilieren der Mandanten-Migration unter Last) – dann bleibt eine Mandantenzeile ohne Schema/Admin zurück.
+   Bitte zusätzlich `catch :exit, reason -> rollback(tenant); exit(reason)`. Ebenso `test/test_helper.exs`: die
+   Mandanten-Migrationen vor `TestTenants.ensure!/0` ohne 5-s-Timeout vorkompilieren
+   (`Revadra.SettingsFixtures.warm_tenant_migrations!/0` zeigt wie).
+3. `Layouts.settings/1`: die „Zurück zur Einrichtung“-Leiste (`RevadraWeb.SettingsComponents.setup_return_bar/1` mit
+   `Revadra.Onboarding.nav_summary/1`) gehört wie in `SettingsLayout` vor den Seitenkopf; derzeit rendern die
+   Settings-Seiten sie selbst unter dem Kopf.
+4. `application.ex`: `Revadra.Settings.TokenCache` (ETS-Besitzer für GitHub-Installation-Tokens) unter die Supervision
+   stellen; derzeit startet er sich bei der ersten Nutzung selbst als unverlinkter Prozess.
+5. Vertrags-Stubs für Funktionen anderer Bereiche, die Debug- und Einrichtungsseite brauchen (Signaturen wie in
+   `Revadra.Settings.Contracts` dokumentiert): `Revadra.Reviews.AppStore.test_connection/2`,
+   `Revadra.Reviews.Connections.create/3` und `sync_apps/3`, `Revadra.Reviews.GooglePlay.save_connection/3`,
+   `Revadra.Reviews.Apps.create_android/3`, `Revadra.AI.OpenAI.test_connection/1` und `transcribe/2`,
+   `Revadra.AI.Settings.save/3`, `Revadra.Notifications.Telegram.send_debug_test/2`,
+   `Revadra.Notifications.Email.send_test/3`, `Revadra.Public.Telemetry.save_integration/3`.
+6. Credo `--strict` meldet im Fundament „More than 3 quotes“ in den Stub-Moduldocs `lib/revadra/auth/step_up.ex`,
+   `lib/revadra/notifications/core.ex`, `lib/revadra/reviews/quality_gate.ex` (`~s(...)` verwenden); außerdem
+   `unused require Ash.Query` in `test/revadra/tenancy_test.exs`.
+7. Dashboard (Reviews): `SettingsComponents.setup_card/1` bzw. `setup_strip/1` und `welcome_card/1` einbinden; das Event
+   `welcome_dismiss` mit `Revadra.Onboarding.dismiss_welcome(tenant_id, user_id)` behandeln und die einmalige Weiterleitung
+   mit `Revadra.Onboarding.claim_redirect/3`.
 <!-- end:Settings -->
 
 ### Public

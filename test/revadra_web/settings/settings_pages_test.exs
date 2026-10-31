@@ -225,6 +225,49 @@ defmodule RevadraWeb.Settings.SettingsPagesTest do
     end
   end
 
+  describe "diagnostics transcription and GitHub repository test" do
+    test "transcription upload calls the AI area and shows the text", %{conn: conn, tenant: a} do
+      Revadra.Fixtures.create!(a, Revadra.AI.OpenaiSetting, %{
+        id: 1,
+        api_key_encrypted: "enc",
+        model: "gpt-test",
+        system_prompt: "p"
+      })
+
+      contracts(%{transcribe: {Revadra.SettingsFixtures.Contracts, :transcribe}})
+      {:ok, view, _} = live(conn, "/debug")
+
+      audio =
+        file_input(view, "#debug-transcription", :audio, [
+          %{name: "hello.webm", content: String.duplicate("a", 1000), type: "audio/webm"}
+        ])
+
+      render_upload(audio, "hello.webm")
+      html = view |> element("#debug-transcription") |> render_submit(%{})
+      assert html =~ "whisper-test: heard 1000 bytes"
+      assert "debug.transcription_test_completed" in audit_events(a)
+    end
+
+    test "test_repo verifies access through the installation token", %{conn: conn, tenant: a} do
+      pem = X509.PrivateKey.new_rsa(2048) |> X509.PrivateKey.to_pem()
+      {:ok, _} = GithubApp.save_config(a.id, %{app_id: 1, client_id: "Iv1.t", slug: "rv", private_key_pem: pem})
+
+      stub_json(fn conn ->
+        cond do
+          String.ends_with?(conn.request_path, "/installation") -> {200, %{id: 5}}
+          String.ends_with?(conn.request_path, "/access_tokens") -> {201, %{token: "ghs_t"}}
+          conn.request_path == "/repos/octo/app" -> {200, %{full_name: "octo/app", private: true}}
+        end
+      end)
+
+      {:ok, view, _} = live(conn, "/github")
+      html = view |> element("#github-test") |> render_submit(%{"repo" => "octo/app"})
+      assert html =~ "octo/app (privat)"
+      html = view |> element("#github-test") |> render_submit(%{"repo" => "../x"})
+      assert html =~ "Ungültiges GitHub-Repository"
+    end
+  end
+
   describe "onboarding" do
     test "skip, resume, dismiss and restore from the page", %{conn: conn, tenant: a} do
       {:ok, view, html} = live(conn, "/onboarding")
