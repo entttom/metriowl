@@ -27,7 +27,7 @@ defmodule ReviewRelayWeb.API.V1.NotesController do
       note = API.add_note!(actor, review, text, "api:#{actor.token_id}")
 
       json_resp(conn, 201, %{
-        data: %{id: note.id, reviewId: review.id, body: text, createdAt: DateTime.to_iso8601(note.created_at)}
+        data: %{id: note.id, reviewId: review.id, body: text, createdAt: ReviewRelay.Public.API.iso(note.created_at)}
       })
     else
       {:auth, _} -> unauthorized(conn, @scope)

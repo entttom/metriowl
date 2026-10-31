@@ -219,7 +219,9 @@ defmodule ReviewRelayWeb.ApprovalsLive.Index do
               <span class="approvalPaneLabel">{t(assigns, "Vorgeschlagene Antwort", "Proposed response")}</span>
               <p class="reviewBody">{draft.body}</p>
               <ul :if={gate && gate.issues != []} class="muted" style="margin: 8px 0 0; padding-left: 18px">
-                <li :for={issue <- Enum.take(gate.issues, 3)}>{issue_message(issue)}</li>
+                <li :for={issue <- Enum.take(gate.issues, 3)}>
+                  {ReviewRelayWeb.IntelI18n.text(issue_message(issue), @locale)}
+                </li>
               </ul>
             </section>
           </div>

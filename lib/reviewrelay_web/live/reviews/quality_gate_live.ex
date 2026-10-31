@@ -169,7 +169,9 @@ defmodule ReviewRelayWeb.ReviewsLive.QualityGate do
         <%= if @gate && @gate.issues != [] do %>
           <div class="stack">
             <div :for={issue <- @gate.issues} class="notice">
-              <strong>{UILabels.severity_label(issue.severity, @locale)}</strong><p>{issue.message}</p>
+              <strong>{UILabels.severity_label(issue.severity, @locale)}</strong><p>
+                {ReviewRelayWeb.IntelI18n.text(issue.message, @locale)}
+              </p>
             </div>
           </div>
         <% else %>

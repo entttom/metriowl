@@ -154,6 +154,14 @@ const ComposerText = {
       this.el.focus({preventScroll: true})
     })
     this.handleEvent("composer:clear", () => { this.el.value = ""; this.count() })
+    // After an AI draft (ReviewComposer.tsx): clear the AI instruction and "include notes"; the composer text stays.
+    this.handleEvent("composer:ai-done", () => {
+      const form = this.el.closest("form")
+      const instruction = form?.querySelector('textarea[name="instruction"]')
+      if (instruction) instruction.value = ""
+      const notes = form?.querySelector('input[name="includeNotes"]')
+      if (notes) notes.checked = false
+    })
     const template = this.el.closest("form")?.querySelector("[data-confirm-unsaved]")
     template?.addEventListener("click", (event) => {
       if (this.el.value.trim() && !window.confirm(template.dataset.confirmUnsaved)) event.preventDefault()

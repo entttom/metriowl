@@ -87,7 +87,7 @@ Status: ⬜ offen · 🟡 teilweise (z. B. Ash-Resource generiert, Aktionen/Poli
 | lib | src/lib/db.ts | obsolete | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
 | lib | src/lib/db/busy-retry.ts | obsolete | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
 | lib | src/lib/db/connection.ts | obsolete → ReviewRelay.Tenancy | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
-| lib | src/lib/db/integrity.ts | ReviewRelay.DBCheck | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
+| lib | src/lib/db/integrity.ts | ReviewRelay.Settings.DbStatus (Diagnose-Seite) + ReviewRelay.Settings.DbCheck (`bin/db-check`, Phase 4) | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
 | lib | src/lib/db/performance-indexes.ts | obsolete → tenant migration indexes | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
 | lib | src/lib/db/schema-v1.ts | obsolete → Ash resources + tenant migrations | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
 | lib | src/lib/db/seed.ts | ReviewRelay.Tenancy.Seeds | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
@@ -96,7 +96,7 @@ Status: ⬜ offen · 🟡 teilweise (z. B. Ash-Resource generiert, Aktionen/Poli
 | lib | src/lib/flash.ts | obsolete | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
 | lib | src/lib/format.ts | ReviewRelayWeb.Format | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
 | lib | src/lib/i18n.ts | Gettext + ReviewRelayWeb.Plugs.Locale | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
-| lib | src/lib/runtime-secrets.ts | ReviewRelay.RuntimeSecrets | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
+| lib | src/lib/runtime-secrets.ts | ReviewRelay.RuntimeSecrets (von `config/runtime.exs` aufgerufen, Phase 4) | ✅ | test/reviewrelay/runtime_secrets_test.exs |
 | lib | src/lib/schema.ts | obsolete | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
 | lib | src/lib/settings-nav.ts | ReviewRelayWeb.SettingsNav | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
 | lib | src/lib/tenant-context.ts | obsolete → Ash tenant + on_mount | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
@@ -825,7 +825,7 @@ Testdateien (Kurzform in der Tabelle): `RT` = `test/reviewrelay/insights/regress
 |---|---|---|---|---|
 | table | response_audits | ReviewRelay.Insights.ResponseAudit | ✅ | PO, PL |
 | page | src/app/analytics/page.tsx | ReviewRelayWeb.InsightsLive.Analytics (`/analytics`, Tabs overview/reports/team, Event `insights_run`) | ✅ | AL |
-| page | src/app/insights/page.tsx | ReviewRelayWeb.InsightsRedirectController (308 → `/analytics?…&tab=reports`, Query bleibt) | ✅ | AL |
+| page | src/app/insights/page.tsx | ReviewRelayWeb.IntelligenceRedirectController.insights (308 → `/analytics?…&tab=reports`, `tab=team`/`overview` und Query bleiben; Route in `routes/intelligence.ex`) | ✅ | test/reviewrelay_web/intelligence/intelligence_live_test.exs (legacy redirects) |
 | page | src/app/intelligence/analyst/page.tsx | ReviewRelayWeb.InsightsLive.Analyst (`/intelligence/analyst`) | ✅ | AY |
 | route | src/app/api/intelligence/analyst/route.ts | InsightsLive.Analyst-Events refresh, fact_save, fact_reject, policy_sim, sla_sim, share (share_create/share_revoke) über ReviewRelay.Insights.AnalystActions; collab_save/collab_link/collab_delete/collab_test über ReviewRelay.Insights.CollaborationChannels (Formulare auf `/settings/api`, `ReviewRelayWeb.SettingsLive.Api` → `ReviewRelay.Auth.Integrations`) | ✅ | AY, AN, CC, test/reviewrelay_web/auth/live_test.exs |
 | route | src/app/api/platform/route.ts (nur `insights_run`) | InsightsLive.Analytics "insights_run" (Admin, Flash, Patch auf `?tab=reports`) | ✅ | AL |

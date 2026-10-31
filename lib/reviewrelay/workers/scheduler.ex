@@ -70,7 +70,16 @@ defmodule ReviewRelay.Workers.Scheduler do
   def handle_call({:tick, now}, _from, state), do: {:reply, :ok, safe_tick(state, now)}
 
   defp safe_tick(state, now) do
-    run_tick(state, now)
+    if leader?() do
+      run_tick(state, now)
+    else
+      # Several nodes: only Oban's leader schedules and runs the Telegram pollers (two long polls of one bot would
+      # conflict at Telegram). Pollers left over from an earlier leadership are stopped.
+      if ReviewRelay.Telegram.Bots.running() != [],
+        do: safe(&ReviewRelay.Telegram.Bots.stop_all/0, "telegram stop (not leader)")
+
+      %{state | tenants: %{}, telegram_at: 0}
+    end
   rescue
     error ->
       Logger.error("[scheduler] tick failed: #{Exception.message(error)}")
@@ -163,6 +172,17 @@ defmodule ReviewRelay.Workers.Scheduler do
     error ->
       Logger.error("[scheduler] enqueue #{changeset.changes[:worker]} failed: #{Exception.message(error)}")
       false
+  end
+
+  # Oban's peer election (Postgres) picks one leader per cluster; a single node is always the leader. In Oban's
+  # testing modes there is no election, so the scheduler acts as leader.
+  defp leader? do
+    case Oban.config(Oban) do
+      %{testing: testing} when testing in [:manual, :inline] -> true
+      _ -> Oban.Peer.leader?(Oban)
+    end
+  rescue
+    _ -> false
   end
 
   defp enabled_tenants do

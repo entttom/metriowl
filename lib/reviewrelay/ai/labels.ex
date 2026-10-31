@@ -32,7 +32,7 @@ defmodule ReviewRelay.AI.Labels do
   def create(%ReviewRelay.Actor{} = actor, params) do
     name = params |> param("name") |> String.trim()
     slug = params |> param("slug") |> String.trim() |> String.downcase()
-    description = params |> param("description") |> String.trim()
+    description = params |> param("description") |> String.trim() |> then(&if(&1 == "", do: nil, else: &1))
 
     cond do
       name == "" ->
@@ -71,7 +71,7 @@ defmodule ReviewRelay.AI.Labels do
   def update(%ReviewRelay.Actor{} = actor, params) do
     label_id = param(params, "labelId")
     name = params |> param("name") |> String.trim()
-    description = params |> param("description") |> String.trim()
+    description = params |> param("description") |> String.trim() |> then(&if(&1 == "", do: nil, else: &1))
 
     with {:ok, label} <- fetch(actor, label_id),
          :ok <-
