@@ -208,7 +208,7 @@ defmodule Revadra.Telegram.Poller do
   end
 
   defp store_error(state, bot, error) do
-    text = Feedback.text(error, :telegram)
+    text = error |> Handler.telegram_error() |> Feedback.text(:telegram)
 
     Logger.error(
       "[worker:#{state.tenant_id}] Telegram poll failed for #{bot_label(bot)}: #{Feedback.raw_message(error) |> String.slice(0, 300)}"

@@ -28,7 +28,12 @@ defmodule Revadra.Telegram.AccessTest do
     assert reason =~ "nicht als aktives Ziel"
   end
 
-  test "authorizeTelegramUpdate: disabled target and allowed user ids", %{tenant: tenant, bot: bot, target: target, app: app} do
+  test "authorizeTelegramUpdate: disabled target and allowed user ids", %{
+    tenant: tenant,
+    bot: bot,
+    target: target,
+    app: app
+  } do
     review = review_fixture(tenant, app)
     user_fixture(tenant, %{role: "admin", telegram_user_id: "501"})
     Data.update!(tenant.id, target, %{allowed_user_ids: "777, 888"})
@@ -44,7 +49,12 @@ defmodule Revadra.Telegram.AccessTest do
              Access.authorize_update(tenant.id, bot.id, callback_update(chat(target), 501, "draft:#{review.id}"))
   end
 
-  test "unlinked Telegram users are rejected once the tenant has users", %{tenant: tenant, bot: bot, target: target, app: app} do
+  test "unlinked Telegram users are rejected once the tenant has users", %{
+    tenant: tenant,
+    bot: bot,
+    target: target,
+    app: app
+  } do
     review = review_fixture(tenant, app)
 
     assert %{allowed: false, reason: reason} =
@@ -61,7 +71,9 @@ defmodule Revadra.Telegram.AccessTest do
              Access.authorize_update(tenant.id, bot.id, callback_update(chat(target), 502, "draft:#{review.id}"))
 
     assert reason =~ "Leser"
-    assert %{allowed: true} = Access.authorize_update(tenant.id, bot.id, callback_update(chat(target), 502, "details:#{review.id}"))
+
+    assert %{allowed: true} =
+             Access.authorize_update(tenant.id, bot.id, callback_update(chat(target), 502, "details:#{review.id}"))
   end
 
   test "editor working on an unassigned review claims it and gets an assignment notification", %{

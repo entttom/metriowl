@@ -48,8 +48,16 @@ defmodule Revadra.Telegram.Handler do
     if detail, do: message_text <> "\n" <> API.escape(Revadra.UserError.localized(detail, "de")), else: message_text
   end
 
+  defp unwrap(%Failure{error: error, context: :telegram}), do: telegram_error(error)
   defp unwrap(%Failure{error: error}), do: error
   defp unwrap(error), do: error
+
+  @doc """
+  Telegram API errors arrive as `%Revadra.UserError{}` holding Telegram's own (sanitized) description; they are
+  classified like the raw error message in the Node.js version instead of being shown verbatim.
+  """
+  def telegram_error(%Revadra.UserError{de: de}), do: de
+  def telegram_error(error), do: error
 
   @doc "Target/allowed-user check for a chat (`telegramActorAllowed`)."
   def actor_allowed?(tenant_id, bot_id, chat_id, user_id) do

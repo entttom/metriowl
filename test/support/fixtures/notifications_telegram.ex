@@ -127,8 +127,10 @@ defmodule Revadra.Fixtures.NotificationsTelegram do
 
   defmodule FakeDrafts do
     @moduledoc false
+    alias Revadra.Fixtures.NotificationsTelegram, as: Fakes
+
     def generate(_tenant_id, review, opts) do
-      send(Revadra.Fixtures.NotificationsTelegram.fake_config().pid, {:generate, review.id, opts})
+      send(Fakes.fake_config().pid, {:generate, review.id, opts})
       {:ok, %{body: "KI-Antwort für #{review.id}", model: "test-model"}}
     end
 
@@ -138,35 +140,55 @@ defmodule Revadra.Fixtures.NotificationsTelegram do
 
   defmodule FakePublishing do
     @moduledoc false
+    alias Revadra.Fixtures.NotificationsTelegram, as: Fakes
+
     def publish_draft(_tenant_id, actor, review_id, draft_id, opts) do
-      send(Revadra.Fixtures.NotificationsTelegram.fake_config().pid, {:publish, actor, review_id, draft_id, opts})
-      Map.get(Revadra.Fixtures.NotificationsTelegram.fake_config(), :publish, {:ok, %{state: "PUBLISHED", response_id: "resp-1"}})
+      send(Fakes.fake_config().pid, {:publish, actor, review_id, draft_id, opts})
+
+      Map.get(
+        Fakes.fake_config(),
+        :publish,
+        {:ok, %{state: "PUBLISHED", response_id: "resp-1"}}
+      )
     end
   end
 
   defmodule FakeQualityGate do
     @moduledoc false
+    alias Revadra.Fixtures.NotificationsTelegram, as: Fakes
+
     def run(_tenant_id, _review, _draft, _opts),
-      do: {:ok, %{id: "gate-1", status: Revadra.Fixtures.NotificationsTelegram.fake_config().gate, issues: [%{message: "Hinweis"}]}}
+      do:
+        {:ok,
+         %{
+           id: "gate-1",
+           status: Fakes.fake_config().gate,
+           issues: [%{message: "Hinweis"}]
+         }}
   end
 
   defmodule FakeCollaboration do
     @moduledoc false
-    def draft_stale_reason(_tenant_id, _review, _draft), do: Revadra.Fixtures.NotificationsTelegram.fake_config().stale
+    alias Revadra.Fixtures.NotificationsTelegram, as: Fakes
+    def draft_stale_reason(_tenant_id, _review, _draft), do: Fakes.fake_config().stale
     def next_draft_version(_tenant_id, _review_id), do: 1
     def user_can_work_on_review?(_tenant_id, _user, _review), do: true
   end
 
   defmodule FakePoller do
     @moduledoc false
+    alias Revadra.Fixtures.NotificationsTelegram, as: Fakes
+
     def poll_tenant(tenant_id, _opts) do
-      send(Revadra.Fixtures.NotificationsTelegram.fake_config().pid, {:poll_tenant, tenant_id})
+      send(Fakes.fake_config().pid, {:poll_tenant, tenant_id})
       {:ok, %{}}
     end
   end
 
   defmodule FakeOpenAI do
     @moduledoc false
-    def respond(_tenant_id, operation, _params, _opts), do: {:ok, %{text: "Demo #{operation}", model: "test-model", usage: %{}}}
+
+    def respond(_tenant_id, operation, _params, _opts),
+      do: {:ok, %{text: "Demo #{operation}", model: "test-model", usage: %{}}}
   end
 end

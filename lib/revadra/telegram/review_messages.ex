@@ -47,8 +47,7 @@ defmodule Revadra.Telegram.ReviewMessages do
         "Create an AI draft, reply directly, or handle it later."
       )
     ]
-    |> Enum.reject(&(&1 in [nil]))
-    |> Enum.reject(&(&1 == ""))
+    |> Enum.reject(&(&1 in [nil, ""]))
     |> Enum.join("\n")
   end
 
@@ -311,7 +310,8 @@ defmodule Revadra.Telegram.ReviewMessages do
         :ok
 
       {:error, error} ->
-        %{message: message, detail: detail} = Feedback.friendly(error, :telegram)
+        %{message: message, detail: detail} =
+          Feedback.friendly(Revadra.Telegram.Handler.telegram_error(error), :telegram)
 
         text = fn locale ->
           Enum.join(
