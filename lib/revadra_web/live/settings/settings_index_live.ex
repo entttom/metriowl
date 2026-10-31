@@ -156,7 +156,6 @@ defmodule RevadraWeb.SettingsLive.Index do
         )
       }
     >
-      <RevadraWeb.SettingsComponents.setup_return_bar summary={@summary} />
       <div id="legacy-platform-hash" phx-hook="LegacyPlatformHash" hidden></div>
       <div class="admHub">
         <section :for={group <- @groups} class="admHubGroup" aria-labelledby={"hub-#{group.id}"}>

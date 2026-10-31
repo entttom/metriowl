@@ -90,7 +90,6 @@ defmodule RevadraWeb.SettingsLive.Github do
           {if @config, do: dgettext("settings", "Connected"), else: dgettext("settings", "Not configured")}
         </.status_pill>
       </:actions>
-      <RevadraWeb.SettingsComponents.setup_return_bar summary={@summary} />
 
       <div :if={@github_setup} class="notice good" role="status">
         <strong>{dgettext("settings", "GitHub installation completed")}</strong>

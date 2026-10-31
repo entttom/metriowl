@@ -89,17 +89,25 @@ defmodule RevadraWeb.SettingsComponents do
     """
   end
 
-  @doc "While the tenant setup is open, settings pages offer a way back to /onboarding (`SetupReturnBar`)."
+  @doc """
+  While the tenant setup is open, settings pages offer a way back to /onboarding (`SetupReturnBar`). `summary` is
+  `Revadra.Onboarding.summary/2` or the navigation summary `Revadra.Onboarding.nav_summary/1` (`visible` key); the
+  settings layout renders it from the live navigation counts.
+  """
   attr :summary, :map, default: nil
 
   def setup_return_bar(assigns) do
     ~H"""
-    <div :if={@summary && Revadra.Onboarding.visible?(@summary)} class="notice info admSetupReturn">
+    <div :if={return_bar_visible?(@summary)} class="notice info admSetupReturn">
       <span>{dgettext("settings", "Setup: %{done} of %{total} done", done: @summary.settled, total: @summary.total)}</span>
       <.link class="link" navigate="/onboarding#next">{dgettext("settings", "Back to setup")} →</.link>
     </div>
     """
   end
+
+  defp return_bar_visible?(nil), do: false
+  defp return_bar_visible?(%{visible: visible}), do: visible == true
+  defp return_bar_visible?(summary), do: Revadra.Onboarding.visible?(summary)
 
   attr :summary, :map, required: true
 

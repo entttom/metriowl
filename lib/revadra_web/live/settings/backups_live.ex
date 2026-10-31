@@ -142,7 +142,6 @@ defmodule RevadraWeb.SettingsLive.Backups do
         )
       }
     >
-      <.setup_return_bar summary={@summary} />
       <.adm_section
         id="download"
         title={dgettext("settings", "Download backup")}

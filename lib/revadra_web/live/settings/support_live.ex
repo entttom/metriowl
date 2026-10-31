@@ -202,8 +202,6 @@ defmodule RevadraWeb.SettingsLive.Support do
         )
       }
     >
-      <RevadraWeb.SettingsComponents.setup_return_bar summary={@summary} />
-
       <%!-- Support tickets --%>
       <.section
         id="support"

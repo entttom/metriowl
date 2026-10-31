@@ -101,6 +101,7 @@ defmodule RevadraWeb.Layouts do
         <div class="admLayout">
           <SettingsNav.subnav current_path={@current_path} locale={@locale} />
           <div class={["admContent", @wide && "admContentWide"]}>
+            <RevadraWeb.SettingsComponents.setup_return_bar summary={@nav_counts && @nav_counts.setup} />
             <.page_header class="admPageHeader" title={@title} description={@description}>
               <:actions :if={@actions != []}>{render_slot(@actions)}</:actions>
             </.page_header>

@@ -269,7 +269,6 @@ defmodule RevadraWeb.SettingsLive.Debug do
       title={dgettext("settings", "Diagnostics & tests")}
       description={dgettext("settings", "Test individual integrations without publishing a real response.")}
     >
-      <RevadraWeb.SettingsComponents.setup_return_bar summary={@summary} />
       <div class="notice info">
         <strong>{dgettext("settings", "Safe test mode")}</strong>
         <p>
