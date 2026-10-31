@@ -403,13 +403,12 @@ defmodule Revadra.Reviews.Workspace do
 
   defp do_delete(actor, review, draft, expected) do
     tenant_id = actor.tenant_id
-    sys = Tenancy.system_opts(tenant_id)
 
     result =
       Revadra.Repo.transaction(fn ->
         with {:ok, _} <- Records.claim_version(tenant_id, review.id, expected),
              _ <- delete_explanations(tenant_id, draft.id),
-             :ok <- Ash.destroy(draft, sys) do
+             :ok <- destroy_open_draft(tenant_id, draft.id) do
           final_status(tenant_id, review, expected)
         else
           _ -> Revadra.Repo.rollback(:conflict)
@@ -430,10 +429,33 @@ defmodule Revadra.Reviews.Workspace do
     end
   end
 
+  defp destroy_open_draft(tenant_id, draft_id) do
+    ReviewDraft
+    |> Ash.Query.filter(id == ^draft_id and status == "draft")
+    |> Ash.bulk_destroy(
+      :destroy,
+      %{},
+      Tenancy.system_opts(tenant_id,
+        strategy: [:atomic, :stream],
+        return_records?: true,
+        return_errors?: true,
+        return_notifications?: true
+      )
+    )
+    |> case do
+      %Ash.BulkResult{status: :success, records: [_]} -> :ok
+      _ -> :conflict
+    end
+  end
+
   defp delete_explanations(tenant_id, draft_id) do
     AiDraftExplanation
     |> Ash.Query.filter(draft_id == ^draft_id)
-    |> Ash.bulk_destroy!(:destroy, %{}, Tenancy.system_opts(tenant_id, strategy: [:atomic, :stream], return_errors?: true))
+    |> Ash.bulk_destroy!(
+      :destroy,
+      %{},
+      Tenancy.system_opts(tenant_id, strategy: [:atomic, :stream], return_errors?: true, return_notifications?: true)
+    )
   end
 
   defp final_status(tenant_id, review, expected) do

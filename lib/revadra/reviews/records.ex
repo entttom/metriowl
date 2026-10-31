@@ -74,7 +74,8 @@ defmodule Revadra.Reviews.Records do
       Tenancy.system_opts(tenant_id,
         strategy: [:atomic, :stream],
         return_records?: true,
-        return_errors?: true
+        return_errors?: true,
+        return_notifications?: true
       )
     )
     |> case do
@@ -94,7 +95,8 @@ defmodule Revadra.Reviews.Records do
         strategy: [:atomic],
         atomic_update: %{edit_version: Ash.Expr.expr(edit_version + 1)},
         return_records?: true,
-        return_errors?: true
+        return_errors?: true,
+        return_notifications?: true
       )
     )
     |> case do
@@ -104,23 +106,26 @@ defmodule Revadra.Reviews.Records do
   end
 
   @doc "Plain update of a review as the system (the DB trigger bumps edit_version for status/assignment changes)."
-  def update_review!(tenant_id, %Review{} = review, attrs) do
-    review
-    |> Ash.Changeset.for_update(:update, Map.new(attrs))
-    |> Ash.update!(Tenancy.system_opts(tenant_id))
-  end
+  def update_review!(tenant_id, %Review{} = review, attrs), do: update!(tenant_id, review, attrs)
 
   @doc "Creates a row of `resource` as the system."
   def create!(tenant_id, resource, attrs) do
-    resource
-    |> Ash.Changeset.for_create(:create, Map.new(attrs))
-    |> Ash.create!(Tenancy.system_opts(tenant_id))
+    # Notifications are discarded: these resources have no notifiers and the writes often run inside transactions.
+    {record, _notifications} =
+      resource
+      |> Ash.Changeset.for_create(:create, Map.new(attrs))
+      |> Ash.create!(Tenancy.system_opts(tenant_id, return_notifications?: true))
+
+    record
   end
 
   def update!(tenant_id, record, attrs) do
+    {record, _notifications} =
+      record
+      |> Ash.Changeset.for_update(:update, Map.new(attrs))
+      |> Ash.update!(Tenancy.system_opts(tenant_id, return_notifications?: true))
+
     record
-    |> Ash.Changeset.for_update(:update, Map.new(attrs))
-    |> Ash.update!(Tenancy.system_opts(tenant_id))
   end
 
   @doc "Actor label for audit rows (`web:<username>` like the Node.js version)."
