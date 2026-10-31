@@ -37,7 +37,10 @@ defmodule ReviewRelay.ExternalHTTPTest do
 
   test "rejects hosts that resolve to private addresses (DNS rebinding guard)" do
     ReviewRelay.TestDNS.put("evil.example.com", [{93, 184, 216, 34}, {10, 0, 0, 5}])
-    assert {:error, %ReviewRelay.UserError{}} = ExternalHTTP.assert_external_http_target("https://evil.example.com/hook")
+
+    assert {:error, %ReviewRelay.UserError{}} =
+             ExternalHTTP.assert_external_http_target("https://evil.example.com/hook")
+
     assert {:error, _} = ExternalHTTP.request(:post, "https://evil.example.com/hook", body: "x")
   end
 
@@ -69,7 +72,10 @@ defmodule ReviewRelay.ExternalHTTPTest do
 
   test "enforces the response size limit" do
     Req.Test.stub(ReviewRelay.ExternalHTTP, fn conn -> Plug.Conn.send_resp(conn, 200, String.duplicate("a", 5000)) end)
-    assert {:error, %ReviewRelay.UserError{}} = ExternalHTTP.request(:get, "https://hooks.example.com/big", max_body: 1024)
+
+    assert {:error, %ReviewRelay.UserError{}} =
+             ExternalHTTP.request(:get, "https://hooks.example.com/big", max_body: 1024)
+
     assert {:ok, %{body: body}} = ExternalHTTP.request(:get, "https://hooks.example.com/big", max_body: 10_000)
     assert byte_size(body) == 5000
   end

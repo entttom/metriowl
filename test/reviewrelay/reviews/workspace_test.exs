@@ -69,7 +69,9 @@ defmodule ReviewRelay.Reviews.WorkspaceTest do
       assert {:error, %{status: 409}} = Workspace.save_manual_draft(actor, review.id, 0, "Danke!")
 
       {:ok, review} =
-        ReviewRelay.Reviews.Records.claim_version(tenant.id, review.id, review.edit_version, %{assigned_user_id: editor.id})
+        ReviewRelay.Reviews.Records.claim_version(tenant.id, review.id, review.edit_version, %{
+          assigned_user_id: editor.id
+        })
 
       assert {:error, %{text: {"Dieser Review wurde inzwischen von jemand anderem geändert." <> _, _}}} =
                Workspace.save_manual_draft(actor, review.id, review.edit_version - 1, "Danke!")

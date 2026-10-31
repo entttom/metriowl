@@ -46,7 +46,10 @@ defmodule ReviewRelayWeb.SetupController do
 
       {:error, :already_completed} ->
         conn
-        |> put_flash(:error, text(conn, "ReviewRelay wurde bereits eingerichtet.", "ReviewRelay has already been set up."))
+        |> put_flash(
+          :error,
+          text(conn, "ReviewRelay wurde bereits eingerichtet.", "ReviewRelay has already been set up.")
+        )
         |> see_other("/server/login")
 
       {:error, %UserError{} = error, locale} ->

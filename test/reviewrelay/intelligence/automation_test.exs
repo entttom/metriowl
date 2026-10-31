@@ -180,7 +180,9 @@ defmodule ReviewRelay.Intelligence.AutomationTest do
       assert {:error, %{en: "Follow-up campaigns are only possible once the known issue is marked as fixed."}} =
                Followups.create_campaign(tenant.id, issue.id, actor)
 
-      :ok = ReviewRelay.Intelligence.ProductIntelligence.update_known_issue(tenant.id, issue.id, %{status: "fixed"}, actor)
+      :ok =
+        ReviewRelay.Intelligence.ProductIntelligence.update_known_issue(tenant.id, issue.id, %{status: "fixed"}, actor)
+
       {:ok, campaign_id} = Followups.create_campaign(tenant.id, issue.id, actor)
 
       assert {:error, %{en: "An active follow-up campaign already exists for this known issue."}} =

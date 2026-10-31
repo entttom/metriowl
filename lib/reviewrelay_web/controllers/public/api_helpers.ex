@@ -16,8 +16,11 @@ defmodule ReviewRelayWeb.Public.APIHelpers do
   @doc "`{:ok, %ReviewRelay.Actor{kind: :api_token}}` or `:error`."
   def authenticate(conn, scope) do
     case authenticator().authenticate(conn.req_headers, scope) do
-      {:ok, %ReviewRelay.Actor{kind: :api_token, tenant_id: tenant_id} = actor} when is_binary(tenant_id) -> {:ok, actor}
-      _ -> :error
+      {:ok, %ReviewRelay.Actor{kind: :api_token, tenant_id: tenant_id} = actor} when is_binary(tenant_id) ->
+        {:ok, actor}
+
+      _ ->
+        :error
     end
   end
 

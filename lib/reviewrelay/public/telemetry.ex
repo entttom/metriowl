@@ -145,7 +145,10 @@ defmodule ReviewRelay.Public.Telemetry do
       end
 
     if integration && integration.ingest_secret_hash &&
-         ReviewRelay.Crypto.secure_compare(integration.ingest_secret_hash, ReviewRelay.Crypto.sha256_hex(to_string(secret))) do
+         ReviewRelay.Crypto.secure_compare(
+           integration.ingest_secret_hash,
+           ReviewRelay.Crypto.sha256_hex(to_string(secret))
+         ) do
       accepted =
         signals
         |> Enum.take(@max_signals)

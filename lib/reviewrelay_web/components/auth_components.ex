@@ -256,7 +256,8 @@ defmodule ReviewRelayWeb.AuthComponents do
               <span class="admRowTitle">{passkey.device_name || default_name(@scope)}</span>
               <span class="admRowMeta">
                 {dgettext("auth", "Added")} {ReviewRelayWeb.Format.date_time(passkey.created_at, @locale)}{if passkey.last_used_at,
-                  do: " · #{dgettext("auth", "Last used")} #{ReviewRelayWeb.Format.date_time(passkey.last_used_at, @locale)}",
+                  do:
+                    " · #{dgettext("auth", "Last used")} #{ReviewRelayWeb.Format.date_time(passkey.last_used_at, @locale)}",
                   else: " · #{dgettext("auth", "Never used")}"}
               </span>
             </span>

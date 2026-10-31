@@ -8,7 +8,9 @@ defmodule ReviewRelayWeb.SettingsLabels do
 
   def drill_label("passed"), do: dgettext("settings", "Passed")
   def drill_label("failed"), do: dgettext("settings", "Failed")
-  def drill_label(status), do: ReviewRelayWeb.UILabels.workflow_state_label(status, Gettext.get_locale(ReviewRelayWeb.Gettext))
+
+  def drill_label(status),
+    do: ReviewRelayWeb.UILabels.workflow_state_label(status, Gettext.get_locale(ReviewRelayWeb.Gettext))
 
   def drill_tone("passed"), do: "good"
   def drill_tone("failed"), do: "bad"

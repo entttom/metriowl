@@ -70,6 +70,7 @@ defmodule ReviewRelay.Notifications.SecurityTest do
 
     test "Mailer sends through the pinned configuration", %{tenant: tenant} do
       smtp_fixture(tenant, %{username: "mailer", password_encrypted: ReviewRelay.Crypto.encrypt_secret(tenant.id, "pw")})
+
       fake_smtp()
 
       assert :ok = Mailer.deliver(tenant.id, %{to: "a@example.com", subject: String.duplicate("x", 600), text: "t"})

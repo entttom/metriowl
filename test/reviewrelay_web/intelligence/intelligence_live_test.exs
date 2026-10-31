@@ -101,7 +101,9 @@ defmodule ReviewRelayWeb.Intelligence.IntelligenceLiveTest do
 
       events =
         tenant.id
-        |> ReviewRelay.Intelligence.Util.all(from(l in "audit_logs", where: l.entity_id == ^incident.id, select: l.event))
+        |> ReviewRelay.Intelligence.Util.all(
+          from(l in "audit_logs", where: l.entity_id == ^incident.id, select: l.event)
+        )
 
       assert "incident.status_changed" in events
       assert "incident.promoted_to_known_issue" in events

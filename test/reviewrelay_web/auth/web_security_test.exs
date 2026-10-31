@@ -92,7 +92,8 @@ defmodule ReviewRelayWeb.Auth.WebSecurityTest do
     Application.put_env(:reviewrelay, :secure_cookies, true)
 
     https =
-      Plug.Conn.put_private(build_conn(), :phoenix_endpoint, ReviewRelayWeb.Endpoint) |> AuthCookies.put_oidc_state("s1")
+      Plug.Conn.put_private(build_conn(), :phoenix_endpoint, ReviewRelayWeb.Endpoint)
+      |> AuthCookies.put_oidc_state("s1")
 
     https_cookie = https.resp_cookies["__Host-reviewrelay_oidc_state"]
     assert https_cookie.path == "/" and https_cookie.secure

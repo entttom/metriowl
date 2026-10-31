@@ -45,7 +45,9 @@ defmodule ReviewRelayWeb.Auth.SecurityControllerTest do
     assert :error = Session.verify(other)
     assert Passwords.verify("new-password-456", reload_user(tenant, user).password_hash)
 
-    events = ReviewRelay.Accounts.AuditLog |> Ash.read!(ReviewRelay.Tenancy.system_opts(tenant.id)) |> Enum.map(& &1.event)
+    events =
+      ReviewRelay.Accounts.AuditLog |> Ash.read!(ReviewRelay.Tenancy.system_opts(tenant.id)) |> Enum.map(& &1.event)
+
     assert "user.password_changed" in events
   end
 

@@ -3,7 +3,13 @@ defmodule ReviewRelayWeb.CollaborationControllerTest do
   # and the "Slack callback exempt from CSRF/origin/session" check of src/scripts/web-security-test.ts.
   use ReviewRelayWeb.ConnCase, async: true
 
-  alias ReviewRelay.Notifications.{Collaboration, CollaborationAction, CollaborationChannel, CollaborationUserLink, Data}
+  alias ReviewRelay.Notifications.{
+    Collaboration,
+    CollaborationAction,
+    CollaborationChannel,
+    CollaborationUserLink,
+    Data
+  }
 
   setup do
     tenant = TestTenants.a()

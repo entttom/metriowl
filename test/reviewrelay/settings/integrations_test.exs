@@ -363,7 +363,12 @@ defmodule ReviewRelay.Settings.IntegrationsTest do
     test "PAT fallback and not_configured" do
       t = TestTenants.a()
       assert {:error, :not_configured} = Integrations.github_token(t.id, "octo", "none")
-      app_fixture(t, %{github_repo: "octo/pat", github_token_encrypted: ReviewRelay.Crypto.encrypt_secret(t.id, "ghp_pat")})
+
+      app_fixture(t, %{
+        github_repo: "octo/pat",
+        github_token_encrypted: ReviewRelay.Crypto.encrypt_secret(t.id, "ghp_pat")
+      })
+
       assert {:ok, "ghp_pat"} = Integrations.github_token(t.id, "octo", "pat")
     end
   end

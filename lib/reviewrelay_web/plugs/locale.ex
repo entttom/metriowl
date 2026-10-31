@@ -10,7 +10,10 @@ defmodule ReviewRelayWeb.Plugs.Locale do
   def call(conn, _opts) do
     conn = fetch_cookies(conn)
     locale = if conn.cookies["reviewrelay_locale"] == "en", do: "en", else: "de"
-    theme = if conn.cookies["reviewrelay_theme"] in ["light", "dark"], do: conn.cookies["reviewrelay_theme"], else: "system"
+
+    theme =
+      if conn.cookies["reviewrelay_theme"] in ["light", "dark"], do: conn.cookies["reviewrelay_theme"], else: "system"
+
     Gettext.put_locale(ReviewRelayWeb.Gettext, locale)
 
     conn

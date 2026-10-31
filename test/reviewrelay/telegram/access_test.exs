@@ -133,7 +133,11 @@ defmodule ReviewRelay.Telegram.AccessTest do
     user_fixture(tenant, %{role: "editor", access_all_apps: false, telegram_user_id: "507"})
 
     assert %{allowed: false, reason: reason} =
-             Access.authorize_update(tenant.id, bot.id, message_update(chat(target), 507, "/pending@reviewrelay_test_bot"))
+             Access.authorize_update(
+               tenant.id,
+               bot.id,
+               message_update(chat(target), 507, "/pending@reviewrelay_test_bot")
+             )
 
     assert reason =~ "Sammelansicht"
     assert %{allowed: true} = Access.authorize_update(tenant.id, bot.id, message_update(chat(target), 507, "/help"))

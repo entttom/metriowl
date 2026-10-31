@@ -78,7 +78,9 @@ defmodule ReviewRelay.Telegram.ReviewMessagesTest do
     end)
 
     bot = bot_fixture(tenant)
-    assert {:error, %ReviewRelay.UserError{de: "Bad Request: chat not found"}} = API.send_message(tenant.id, bot, "1", "x")
+
+    assert {:error, %ReviewRelay.UserError{de: "Bad Request: chat not found"}} =
+             API.send_message(tenant.id, bot, "1", "x")
 
     assert {:ok, []} = API.get_updates(tenant.id, bot, 42, 30)
 

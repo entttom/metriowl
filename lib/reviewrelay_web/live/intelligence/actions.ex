@@ -477,7 +477,8 @@ defmodule ReviewRelayWeb.IntelligenceLive.Actions do
 
   # Release gates and service status belong to Settings (`release-gates.ts`, `service-status.ts`).
   defp operations("gate_ack", params, actor) do
-    with {:ok, _gate} <- Util.contract(ReviewRelay.Settings.ReleaseGates).acknowledge(tid(actor), actor, text(params, "id")),
+    with {:ok, _gate} <-
+           Util.contract(ReviewRelay.Settings.ReleaseGates).acknowledge(tid(actor), actor, text(params, "id")),
          do: ok("Release Gate bestätigt.", "Release gate acknowledged.")
   end
 

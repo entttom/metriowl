@@ -23,7 +23,9 @@ defmodule ReviewRelayWeb.GithubAppController do
           |> Feedback.put_error_text({"GitHub App ist bereits eingerichtet.", "The GitHub App is already set up."})
           |> see_other("/github")
         else
-          origin = ReviewRelay.Env.app_env("BASE_URL", ReviewRelayWeb.RequestInfo.origin(conn)) |> String.trim_trailing("/")
+          origin =
+            ReviewRelay.Env.app_env("BASE_URL", ReviewRelayWeb.RequestInfo.origin(conn)) |> String.trim_trailing("/")
+
           state = GithubApp.create_state(actor.tenant_id, actor.user_id)
           manifest = GithubApp.manifest(actor.tenant_id, origin)
           nonce = Base.encode64(:crypto.strong_rand_bytes(16))

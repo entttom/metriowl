@@ -121,7 +121,10 @@ defmodule ReviewRelay.AI.OpenAITest do
     assert [%{entity_type: "openai"}] = audit_events(tenant, "debug.openai_test_completed")
 
     assert {:ok,
-            %ReviewRelay.AI.Feedback{message: %UserError{de: "OpenAI-Test erfolgreich."}, detail: %UserError{en: detail}}} =
+            %ReviewRelay.AI.Feedback{
+              message: %UserError{de: "OpenAI-Test erfolgreich."},
+              detail: %UserError{en: detail}
+            }} =
              OpenAI.test_connection_feedback(tenant.id, actor(tenant, admin))
 
     assert detail == "Model: gpt-5.6-luna · Response: Danke für dein Feedback!"

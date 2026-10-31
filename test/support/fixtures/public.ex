@@ -66,7 +66,10 @@ defmodule ReviewRelay.PublicFixtures do
            {:ok, scopes} when is_list(scopes) <- Jason.decode(token.scopes_json),
            true <- scope in scopes do
         token |> Ash.Changeset.for_update(:update, %{last_used_at: DateTime.utc_now()}) |> Ash.update!(opts(tenant.id))
-        actor = ReviewRelay.Auth.Access.actor_for_user(tenant, user, kind: :api_token, scopes: scopes, token_id: token.id)
+
+        actor =
+          ReviewRelay.Auth.Access.actor_for_user(tenant, user, kind: :api_token, scopes: scopes, token_id: token.id)
+
         {:ok, actor}
       else
         _ -> :error

@@ -16,5 +16,9 @@ config :logger, level: :info
 config :reviewrelay, ReviewRelayWeb.Endpoint,
   force_ssl: [
     rewrite_on: [:x_forwarded_proto],
-    exclude: [hosts: ["localhost", "127.0.0.1"], paths: ["/api/health"], conn: {ReviewRelayWeb.SSLPolicy, :exclude?, []}]
+    exclude: [
+      hosts: ["localhost", "127.0.0.1"],
+      paths: ["/api/health"],
+      conn: {ReviewRelayWeb.SSLPolicy, :exclude?, []}
+    ]
   ]

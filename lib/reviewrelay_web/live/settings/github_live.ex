@@ -62,7 +62,8 @@ defmodule ReviewRelayWeb.SettingsLive.Github do
     {:noreply,
      socket
      |> Feedback.put_success(
-       {"GitHub-App-Zugangsdaten wurden aus ReviewRelay entfernt.", "GitHub App credentials were removed from ReviewRelay."}
+       {"GitHub-App-Zugangsdaten wurden aus ReviewRelay entfernt.",
+        "GitHub App credentials were removed from ReviewRelay."}
      )
      |> load()}
   end

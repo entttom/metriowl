@@ -115,7 +115,8 @@ defmodule ReviewRelayWeb.ServerLive.Tenants do
 
     case ReviewRelay.Tenants.get(id) do
       {:ok, %{} = tenant} ->
-        {:ok, _} = ReviewRelay.Tenants.set_enabled(tenant, enabled, server_admin_id: socket.assigns.current_server_admin.id)
+        {:ok, _} =
+          ReviewRelay.Tenants.set_enabled(tenant, enabled, server_admin_id: socket.assigns.current_server_admin.id)
 
         message =
           if enabled,

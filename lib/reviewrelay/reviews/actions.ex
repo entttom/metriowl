@@ -155,7 +155,9 @@ defmodule ReviewRelay.Reviews.Actions do
               })
             end
 
-            ReviewRelay.Audit.log(tenant_id, if(mode == :remove, do: "review.label_removed", else: "review.label_added"),
+            ReviewRelay.Audit.log(
+              tenant_id,
+              if(mode == :remove, do: "review.label_removed", else: "review.label_added"),
               entity_type: "review",
               entity_id: review.id,
               user_id: actor.user_id,

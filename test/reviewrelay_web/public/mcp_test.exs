@@ -69,7 +69,11 @@ defmodule ReviewRelayWeb.Public.MCPTest do
       result = call(tenant, token, %{method: "initialize"})["result"]
       assert result["protocolVersion"] == "2025-06-18"
       assert result["capabilities"] == %{"tools" => %{}}
-      assert result["serverInfo"] == %{"name" => "ReviewRelay", "version" => to_string(Application.spec(:reviewrelay, :vsn))}
+
+      assert result["serverInfo"] == %{
+               "name" => "ReviewRelay",
+               "version" => to_string(Application.spec(:reviewrelay, :vsn))
+             }
     end
 
     test "tools/list shows only tools the token can call",

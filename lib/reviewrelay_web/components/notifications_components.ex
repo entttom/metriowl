@@ -182,7 +182,11 @@ defmodule ReviewRelayWeb.NotificationsComponents do
     assigns = assign(assigns, :sla, sla(assigns.status, assigns.due, assigns.now, assigns.locale))
 
     ~H"""
-    <span :if={@sla} class={"rrSla rrSla-#{elem(@sla, 0)}"} title={"SLA · #{ReviewRelayWeb.Format.date_time(@due, @locale)}"}>
+    <span
+      :if={@sla}
+      class={"rrSla rrSla-#{elem(@sla, 0)}"}
+      title={"SLA · #{ReviewRelayWeb.Format.date_time(@due, @locale)}"}
+    >
       <span aria-hidden="true" class="rrSlaIcon">◷</span>{elem(@sla, 1)}
     </span>
     """

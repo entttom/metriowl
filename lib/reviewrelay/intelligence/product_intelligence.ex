@@ -486,7 +486,11 @@ defmodule ReviewRelay.Intelligence.ProductIntelligence do
 
   defp issue_payload(tenant_id, type, entity, app) do
     label = if type == :incident, do: "Incident", else: "Known Issue"
-    %{title: String.slice("[ReviewRelay #{label}] #{entity.title}", 0, 220), body: issue_body(tenant_id, type, entity, app)}
+
+    %{
+      title: String.slice("[ReviewRelay #{label}] #{entity.title}", 0, 220),
+      body: issue_body(tenant_id, type, entity, app)
+    }
   end
 
   defp issue_body(tenant_id, :incident, incident, app) do

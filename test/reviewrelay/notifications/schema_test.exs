@@ -59,9 +59,12 @@ defmodule ReviewRelay.Notifications.SchemaTest do
     tenant: tenant
   } do
     %{rows: rows} =
-      ReviewRelay.Repo.query!("SELECT indexname FROM pg_indexes WHERE schemaname = $1 AND tablename = 'notifications'", [
-        ReviewRelay.Tenancy.prefix(tenant.id)
-      ])
+      ReviewRelay.Repo.query!(
+        "SELECT indexname FROM pg_indexes WHERE schemaname = $1 AND tablename = 'notifications'",
+        [
+          ReviewRelay.Tenancy.prefix(tenant.id)
+        ]
+      )
 
     names = List.flatten(rows)
     assert "notifications_review_type_idx" in names

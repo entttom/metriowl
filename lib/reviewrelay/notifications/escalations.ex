@@ -121,7 +121,8 @@ defmodule ReviewRelay.Notifications.Escalations do
     with true <- Regex.match?(~r/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/, repo) || :no_repo,
          [owner, name] = String.split(repo, "/"),
          {:ok, token} <- Ext.call(ReviewRelay.Settings.Integrations, :github_token, [tenant_id, owner, name]) do
-      title = "[ReviewRelay] #{review.rating}★ #{review.title || review.body || "App Store Review"}" |> String.slice(0, 220)
+      title =
+        "[ReviewRelay] #{review.rating}★ #{review.title || review.body || "App Store Review"}" |> String.slice(0, 220)
 
       case ReviewRelay.ExternalHTTP.vendor_request(:post, "https://api.github.com/repos/#{repo}/issues",
              headers: [

@@ -19,7 +19,9 @@ defmodule Mix.Tasks.ReviewRelay.TenantRestore do
     {opts, _, _} = OptionParser.parse(argv, strict: @switches)
     file = opts[:file] || Mix.raise("--file is required")
     unless opts[:confirm_restore], do: Mix.raise("Add --confirm-restore: the restore replaces all data of the tenant.")
-    passphrase = System.get_env("REVIEWRELAY_BACKUP_PASSPHRASE") || Mix.raise("REVIEWRELAY_BACKUP_PASSPHRASE is not set")
+
+    passphrase =
+      System.get_env("REVIEWRELAY_BACKUP_PASSPHRASE") || Mix.raise("REVIEWRELAY_BACKUP_PASSPHRASE is not set")
 
     Mix.Task.run("app.start")
 

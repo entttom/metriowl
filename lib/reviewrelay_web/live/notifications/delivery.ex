@@ -122,7 +122,11 @@ defmodule ReviewRelayWeb.SettingsLive.Delivery do
   defp respond({:error, message, detail}, socket, _navigate),
     do:
       {:noreply,
-       put_flash(socket, :error, ReviewRelayWeb.NotificationsLive.Settings.flash(message, detail, socket.assigns.locale))}
+       put_flash(
+         socket,
+         :error,
+         ReviewRelayWeb.NotificationsLive.Settings.flash(message, detail, socket.assigns.locale)
+       )}
 
   defp t(assigns, de, en), do: I18n.tr(assigns.locale, de, en)
 

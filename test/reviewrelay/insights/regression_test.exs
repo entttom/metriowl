@@ -88,7 +88,12 @@ defmodule ReviewRelay.Insights.RegressionTest do
       [at]
     )
 
-    ReviewRelay.Audit.log(tenant.id, "incident.detected", entity_type: "incident", entity_id: "gov-inc", actor: "worker")
+    ReviewRelay.Audit.log(tenant.id, "incident.detected",
+      entity_type: "incident",
+      entity_id: "gov-inc",
+      actor: "worker"
+    )
+
     # setIncidentStatus("gov-inc","monitoring","web:regression",…)
     sql!(tenant, "UPDATE incidents SET status='monitoring' WHERE id='gov-inc'")
 
@@ -120,7 +125,11 @@ defmodule ReviewRelay.Insights.RegressionTest do
       [at]
     )
 
-    ReviewRelay.Audit.log(tenant.id, "incident.detected", entity_type: "incident", entity_id: "auto-inc", actor: "worker")
+    ReviewRelay.Audit.log(tenant.id, "incident.detected",
+      entity_type: "incident",
+      entity_id: "auto-inc",
+      actor: "worker"
+    )
 
     assert %{changed: 1} = Governance.apply_adaptive_incident_governance(tenant.id)
     assert value!(tenant, "SELECT status FROM incidents WHERE id='auto-inc'") == "monitoring"
@@ -169,7 +178,10 @@ defmodule ReviewRelay.Insights.RegressionTest do
     assert fact == "Known Issue „Crash“: behoben in Version 9.1."
     assert ReviewRelayWeb.IntelI18n.text(fact, "en") == "Known issue “Crash”: fixed in version 9.1."
 
-    assert ReviewRelayWeb.IntelI18n.text("6 negative Reviews in den letzten 7 Tagen · Ø 1,33 Sterne · Version 4.0.0.", "en") ==
+    assert ReviewRelayWeb.IntelI18n.text(
+             "6 negative Reviews in den letzten 7 Tagen · Ø 1,33 Sterne · Version 4.0.0.",
+             "en"
+           ) ==
              "6 negative reviews in the last 7 days · avg 1.33 stars · version 4.0.0."
 
     assert ReviewRelayWeb.IntelI18n.text("Adaptiver Schwellenwert: 6 Reviews in 7 Tagen", "en") ==

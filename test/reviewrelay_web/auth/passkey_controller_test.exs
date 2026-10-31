@@ -45,7 +45,10 @@ defmodule ReviewRelayWeb.Auth.PasskeyControllerTest do
     assert %{"error" => "Passwort oder gültiger TOTP-/Recovery-Code erforderlich."} = json_response(denied, 400)
 
     register_passkey(tenant, user)
-    events = ReviewRelay.Accounts.AuditLog |> Ash.read!(ReviewRelay.Tenancy.system_opts(tenant.id)) |> Enum.map(& &1.event)
+
+    events =
+      ReviewRelay.Accounts.AuditLog |> Ash.read!(ReviewRelay.Tenancy.system_opts(tenant.id)) |> Enum.map(& &1.event)
+
     assert "user.passkey_registered" in events
 
     unauthenticated = json_post(build_conn(), "/api/security/passkeys/register/options", %{password: "x"})

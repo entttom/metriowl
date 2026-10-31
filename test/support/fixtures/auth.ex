@@ -34,8 +34,12 @@ defmodule ReviewRelay.Fixtures.Auth do
   def server_actor(admin) do
     session = Session.new_server_session(admin.id)
 
-    {%ReviewRelay.Actor{kind: :server_admin, server_admin_id: admin.id, server_admin: admin, session_jti: session["jti"]},
-     session}
+    {%ReviewRelay.Actor{
+       kind: :server_admin,
+       server_admin_id: admin.id,
+       server_admin: admin,
+       session_jti: session["jti"]
+     }, session}
   end
 
   @doc "Current TOTP code for a base32 secret, shifted by `steps` periods."
@@ -48,7 +52,8 @@ defmodule ReviewRelay.Fixtures.Auth do
     {secret, codes}
   end
 
-  def reload_user(tenant, user), do: Ash.get!(ReviewRelay.Accounts.User, user.id, ReviewRelay.Tenancy.system_opts(tenant.id))
+  def reload_user(tenant, user),
+    do: Ash.get!(ReviewRelay.Accounts.User, user.id, ReviewRelay.Tenancy.system_opts(tenant.id))
 end
 
 defmodule ReviewRelay.Fixtures.SoftAuthenticator do

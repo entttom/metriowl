@@ -258,7 +258,9 @@ defmodule ReviewRelay.Notifications.DeliveryTest do
     for key <- [:sla, :drafts, :bridge, :push, :telegram, :digests, :webhooks],
         do: assert(Map.has_key?(summary, key))
 
-    rows = Notification |> Ash.Query.filter(type == "new_review") |> Ash.read!(ReviewRelay.Tenancy.system_opts(tenant.id))
+    rows =
+      Notification |> Ash.Query.filter(type == "new_review") |> Ash.read!(ReviewRelay.Tenancy.system_opts(tenant.id))
+
     assert rows != []
     assert {:ok, again} = Delivery.run_tenant(tenant.id)
     assert again.new_reviews == 0

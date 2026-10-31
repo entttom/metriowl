@@ -202,7 +202,10 @@ defmodule ReviewRelay.Settings.BackupsTest do
         })
 
       settings = ExternalBackup.get(a.id)
-      assert {:ok, "backup-passphrase-123"} = ReviewRelay.Crypto.decrypt_secret(a.id, settings.backup_passphrase_encrypted)
+
+      assert {:ok, "backup-passphrase-123"} =
+               ReviewRelay.Crypto.decrypt_secret(a.id, settings.backup_passphrase_encrypted)
+
       assert {:ok, "dav-user"} = ReviewRelay.Crypto.decrypt_secret(a.id, settings.username_encrypted)
     end
 

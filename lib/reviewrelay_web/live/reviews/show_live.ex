@@ -135,7 +135,9 @@ defmodule ReviewRelayWeb.ReviewsLive.Show do
       mention_candidates: Workspace.mention_candidates(tenant_id, app.id, actor.user_id),
       labels: WorkQueue.label_names(review),
       translation:
-        tenant_id |> ReviewRelay.Reviews.Context.translations(review.id) |> Enum.find(&(&1.kind == "review_translation")),
+        tenant_id
+        |> ReviewRelay.Reviews.Context.translations(review.id)
+        |> Enum.find(&(&1.kind == "review_translation")),
       templates: if(can_respond, do: Templates.for_app(tenant_id, app.id), else: []),
       store: Display.review_store_name(review),
       max_chars: Workspace.max_chars(app)

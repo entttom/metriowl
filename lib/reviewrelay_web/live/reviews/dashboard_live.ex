@@ -57,7 +57,8 @@ defmodule ReviewRelayWeb.DashboardLive do
       setup_active: setup != nil and not setup.dismissed and not setup.required_complete,
       store_connected: is_nil(setup) or match?([%{done: true} | _], setup.steps),
       welcome: welcome,
-      warnings: if(admin, do: ReviewRelay.Settings.ConfigStatus.warnings(actor.tenant_id, socket.assigns.locale), else: []),
+      warnings:
+        if(admin, do: ReviewRelay.Settings.ConfigStatus.warnings(actor.tenant_id, socket.assigns.locale), else: []),
       step_up_active: admin and ReviewRelay.Settings.Contracts.step_up_active?(actor),
       has_apps: has_apps,
       tenant_has_apps: any_apps,

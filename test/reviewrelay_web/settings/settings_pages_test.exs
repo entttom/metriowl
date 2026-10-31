@@ -191,7 +191,16 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
 
       stub_json(fn conn ->
         assert conn.request_path == "/app-manifests/abc/conversions"
-        {201, %{id: 7, client_id: "Iv1.x", slug: "reviewrelay-abc", name: "ReviewRelay-abc", pem: pem, owner: %{login: "octo"}}}
+
+        {201,
+         %{
+           id: 7,
+           client_id: "Iv1.x",
+           slug: "reviewrelay-abc",
+           name: "ReviewRelay-abc",
+           pem: pem,
+           owner: %{login: "octo"}
+         }}
       end)
 
       state = GithubApp.create_state(a.id, admin.id)
@@ -213,7 +222,8 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
       connection =
         app_store_connection_fixture(a, %{
           issuer_id: "issuer",
-          private_key_encrypted: ReviewRelay.Crypto.encrypt_secret(a.id, ReviewRelay.ReviewsFixtures.ec_private_key_pem())
+          private_key_encrypted:
+            ReviewRelay.Crypto.encrypt_secret(a.id, ReviewRelay.ReviewsFixtures.ec_private_key_pem())
         })
 
       {:ok, view, html} = live(conn, "/debug")

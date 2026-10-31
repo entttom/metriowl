@@ -101,7 +101,8 @@ defmodule ReviewRelay.Settings.BackupFormat do
       )
 
   def error_text(_),
-    do: UserError.new("Die Datei ist keine gültige ReviewRelay-Sicherung.", "The file is not a valid ReviewRelay backup.")
+    do:
+      UserError.new("Die Datei ist keine gültige ReviewRelay-Sicherung.", "The file is not a valid ReviewRelay backup.")
 
   defp derive_key(passphrase, salt, iterations),
     do: :crypto.pbkdf2_hmac(:sha256, passphrase, salt, iterations, 32)

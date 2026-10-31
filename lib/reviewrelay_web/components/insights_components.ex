@@ -1079,7 +1079,9 @@ defmodule ReviewRelayWeb.InsightsComponents do
 
   def team(assigns) do
     assigns =
-      assign(assigns, body: assigns.team.report && ReviewRelay.Insights.SQL.decode(assigns.team.report["body_json"], %{}))
+      assign(assigns,
+        body: assigns.team.report && ReviewRelay.Insights.SQL.decode(assigns.team.report["body_json"], %{})
+      )
 
     ~H"""
     <div class="ixSplit even">

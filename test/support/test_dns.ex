@@ -13,7 +13,12 @@ defmodule ReviewRelay.TestDNS do
   end
 
   def put(host, ips),
-    do: Application.put_env(:reviewrelay, :test_dns, Map.put(Application.get_env(:reviewrelay, :test_dns, %{}), host, ips))
+    do:
+      Application.put_env(
+        :reviewrelay,
+        :test_dns,
+        Map.put(Application.get_env(:reviewrelay, :test_dns, %{}), host, ips)
+      )
 
   def reset, do: Application.put_env(:reviewrelay, :test_dns, %{})
 end

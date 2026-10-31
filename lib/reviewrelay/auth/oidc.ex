@@ -263,7 +263,10 @@ defmodule ReviewRelay.Auth.OIDC do
         {:ok, user}
       else
         {:error,
-         UserError.new("Dieses ReviewRelay-Benutzerkonto ist deaktiviert.", "This ReviewRelay user account is disabled.")}
+         UserError.new(
+           "Dieses ReviewRelay-Benutzerkonto ist deaktiviert.",
+           "This ReviewRelay user account is disabled."
+         )}
       end
     end
   end

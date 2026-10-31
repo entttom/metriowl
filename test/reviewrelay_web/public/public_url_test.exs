@@ -7,7 +7,10 @@ defmodule ReviewRelayWeb.PublicURLTest do
 
   test "configured base URL: http(s) only, no credentials, trailing slashes removed" do
     assert PublicURL.configured_base_url("https://Reviews.Example.com/") == "https://reviews.example.com"
-    assert PublicURL.configured_base_url("https://example.com:8443/reviewrelay//") == "https://example.com:8443/reviewrelay"
+
+    assert PublicURL.configured_base_url("https://example.com:8443/reviewrelay//") ==
+             "https://example.com:8443/reviewrelay"
+
     assert PublicURL.configured_base_url("https://example.com:443") == "https://example.com"
     assert PublicURL.configured_base_url("ftp://example.com") == nil
     assert PublicURL.configured_base_url("https://user:pw@example.com") == nil

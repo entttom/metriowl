@@ -713,7 +713,8 @@ defmodule ReviewRelayWeb.OnboardingLive do
   end
 
   defp step_content(%{step: "ai"} = assigns) do
-    assigns = assign(assigns, models: ReviewRelay.AI.Models.suggestions(), default_model: ReviewRelay.AI.Models.default_model())
+    assigns =
+      assign(assigns, models: ReviewRelay.AI.Models.suggestions(), default_model: ReviewRelay.AI.Models.default_model())
 
     ~H"""
     <form id="onb-ai" phx-submit="openai_save" class="admForm">
@@ -752,7 +753,9 @@ defmodule ReviewRelayWeb.OnboardingLive do
       <.field
         label={dgettext("settings", "Monthly cost limit in USD")}
         optional={dgettext("settings", "recommended")}
-        hint={dgettext("settings", "When reached, ReviewRelay pauses AI calls until the end of the month. Blank = no limit.")}
+        hint={
+          dgettext("settings", "When reached, ReviewRelay pauses AI calls until the end of the month. Blank = no limit.")
+        }
       >
         <input
           name="monthlyBudgetUsd"

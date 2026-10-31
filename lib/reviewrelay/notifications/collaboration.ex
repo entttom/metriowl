@@ -207,7 +207,8 @@ defmodule ReviewRelay.Notifications.Collaboration do
       end
 
     with {:ok, webhook} <- ReviewRelay.Crypto.decrypt_secret(tenant_id, channel.webhook_encrypted) |> decrypt_error(),
-         {:ok, response} <- ReviewRelay.ExternalHTTP.request(:post, webhook, json: payload, label: label) |> http_error() do
+         {:ok, response} <-
+           ReviewRelay.ExternalHTTP.request(:post, webhook, json: payload, label: label) |> http_error() do
       if response.status in 200..299,
         do: :ok,
         else: {:error, "#{response.status} #{ReviewRelay.ExternalHTTP.sanitize_upstream_text(response.body, 500)}"}

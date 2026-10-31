@@ -20,7 +20,11 @@ defmodule ReviewRelay.RuntimeConfig do
   def save_poll_interval(seconds) when is_integer(seconds) do
     RuntimeSetting
     |> Ash.Changeset.for_create(:create, %{id: 1, poll_interval_seconds: clamp(seconds)})
-    |> Ash.create(actor: ReviewRelay.Actor.system(), upsert?: true, upsert_fields: [:poll_interval_seconds, :updated_at])
+    |> Ash.create(
+      actor: ReviewRelay.Actor.system(),
+      upsert?: true,
+      upsert_fields: [:poll_interval_seconds, :updated_at]
+    )
   end
 
   def clamp(value) when is_integer(value), do: value |> max(@min) |> min(@max)

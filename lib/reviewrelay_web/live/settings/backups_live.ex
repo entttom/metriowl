@@ -111,7 +111,8 @@ defmodule ReviewRelayWeb.SettingsLive.Backups do
         {:noreply,
          socket
          |> put_flash(:error, %{
-           message: ReviewRelayWeb.I18n.tr(socket.assigns.locale, "Restore-Drill fehlgeschlagen.", "Restore drill failed."),
+           message:
+             ReviewRelayWeb.I18n.tr(socket.assigns.locale, "Restore-Drill fehlgeschlagen.", "Restore drill failed."),
            detail: result.error
          })
          |> load()}
@@ -327,7 +328,9 @@ defmodule ReviewRelayWeb.SettingsLive.Backups do
               </thead>
               <tbody>
                 <tr :for={d <- @drills} id={"drill-#{d.id}"}>
-                  <td data-label={dgettext("settings", "Time")}>{ReviewRelayWeb.Format.date_time(d.checked_at, @locale)}</td>
+                  <td data-label={dgettext("settings", "Time")}>
+                    {ReviewRelayWeb.Format.date_time(d.checked_at, @locale)}
+                  </td>
                   <td data-label={dgettext("settings", "Status")}>
                     <.status_pill tone={SettingsLabels.drill_tone(d.status)}>
                       {SettingsLabels.drill_label(d.status)}

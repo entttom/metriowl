@@ -51,7 +51,11 @@ defmodule ReviewRelay.Settings.Contracts do
 
   @doc false
   def transcribe(tenant_id, %{data: data} = upload),
-    do: ReviewRelay.AI.OpenAI.transcribe(tenant_id, data, filename: upload[:filename], content_type: upload[:content_type])
+    do:
+      ReviewRelay.AI.OpenAI.transcribe(tenant_id, data,
+        filename: upload[:filename],
+        content_type: upload[:content_type]
+      )
 
   @doc false
   def telegram_test(tenant_id, target_id), do: ReviewRelay.Telegram.Debug.send_test(tenant_id, target_id)

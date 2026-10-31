@@ -8,7 +8,8 @@ defmodule ReviewRelay.Notifications.CollaborationTest do
 
   defmodule FailingDrafts do
     @moduledoc false
-    def generate(_tenant_id, _review, _opts), do: {:error, ReviewRelay.UserError.new("OpenAI fehlt.", "OpenAI missing.")}
+    def generate(_tenant_id, _review, _opts),
+      do: {:error, ReviewRelay.UserError.new("OpenAI fehlt.", "OpenAI missing.")}
   end
 
   defmodule OkPublishing do

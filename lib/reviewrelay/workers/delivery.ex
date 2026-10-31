@@ -14,6 +14,7 @@ defmodule ReviewRelay.Workers.Delivery do
   def perform(%Oban.Job{args: %{"tenant_id" => tenant_id}}) do
     TenantJob.with_enabled_tenant(tenant_id, fn tenant ->
       TenantJob.step(tenant, "notification delivery", fn -> ReviewRelay.Notifications.Delivery.run_tenant(tenant.id) end)
+
       :ok
     end)
   end

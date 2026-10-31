@@ -14,8 +14,10 @@ defmodule ReviewRelay.AI.DraftExplanations do
   def facts_for_review(tenant_id, review_id) do
     opts = Tenancy.system_opts(tenant_id)
 
-    with {:ok, %{} = review} <- Ash.get(ReviewRelay.Reviews.Review, review_id, Keyword.put(opts, :not_found_error?, false)),
-         {:ok, %{} = app} <- Ash.get(ReviewRelay.Reviews.App, review.app_id, Keyword.put(opts, :not_found_error?, false)) do
+    with {:ok, %{} = review} <-
+           Ash.get(ReviewRelay.Reviews.Review, review_id, Keyword.put(opts, :not_found_error?, false)),
+         {:ok, %{} = app} <-
+           Ash.get(ReviewRelay.Reviews.App, review.app_id, Keyword.put(opts, :not_found_error?, false)) do
       [
         fact(
           "review",

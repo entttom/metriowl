@@ -148,7 +148,9 @@ defmodule ReviewRelay.Auth.OIDCTest do
 
     {_url, query} = begin(a)
     stub(id_token(jwk, %{"nonce" => query["nonce"]}), jwks)
-    assert {:error, %{en: "No ReviewRelay user exists for this SSO account yet."}} = OIDC.complete(a, query["state"], "c")
+
+    assert {:error, %{en: "No ReviewRelay user exists for this SSO account yet."}} =
+             OIDC.complete(a, query["state"], "c")
 
     existing = user_fixture(a, %{email: "sso.person@corp.example"})
     {_url, query} = begin(a)
@@ -161,12 +163,17 @@ defmodule ReviewRelay.Auth.OIDCTest do
     configure(a, %{auto_provision: true, allowed_domains: "other.example"})
     {_url, query} = begin(a)
     stub(id_token(jwk, %{"nonce" => query["nonce"]}), jwks)
-    assert {:error, %{en: "This email domain is not allowed for ReviewRelay SSO."}} = OIDC.complete(a, query["state"], "c")
+
+    assert {:error, %{en: "This email domain is not allowed for ReviewRelay SSO."}} =
+             OIDC.complete(a, query["state"], "c")
   end
 
   test "settings: issuer must be HTTPS, secret kept/cleared, admin-only, domain index", %{a: a} do
     admin = TestTenants.admin(a)
-    assert {:error, %ReviewRelay.UserError{}} = OIDC.save_settings(actor(a, admin), %{issuer: "http://idp.example.test"})
+
+    assert {:error, %ReviewRelay.UserError{}} =
+             OIDC.save_settings(actor(a, admin), %{issuer: "http://idp.example.test"})
+
     configure(a, %{auto_provision: true, allowed_domains: "corp.example, Corp2.example"})
     stored = OIDC.settings(a.id)
     assert "v2t." <> _ = stored.client_secret_encrypted

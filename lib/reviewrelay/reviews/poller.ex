@@ -10,7 +10,18 @@ defmodule ReviewRelay.Reviews.Poller do
   require Ash.Query
   require Logger
 
-  alias ReviewRelay.Reviews.{App, AppStore, AppStoreConnection, Deps, GooglePlay, Publishing, Records, ReleaseNotes, Review}
+  alias ReviewRelay.Reviews.{
+    App,
+    AppStore,
+    AppStoreConnection,
+    Deps,
+    GooglePlay,
+    Publishing,
+    Records,
+    ReleaseNotes,
+    Review
+  }
+
   alias ReviewRelay.Tenancy
 
   @doc """

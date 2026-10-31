@@ -20,7 +20,9 @@ defmodule ReviewRelay.Workers.StorePoll do
       if clocks[:release_notes],
         do: TenantJob.step(tenant, "release notes", fn -> ReviewRelay.Reviews.Poller.sync_release_notes(tenant.id) end)
 
-      if Map.get(args, "process", true), do: ReviewRelay.Workers.Processing.run(tenant, Map.delete(clocks, :release_notes))
+      if Map.get(args, "process", true),
+        do: ReviewRelay.Workers.Processing.run(tenant, Map.delete(clocks, :release_notes))
+
       :ok
     end)
   end
