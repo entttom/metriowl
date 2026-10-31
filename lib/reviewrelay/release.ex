@@ -6,6 +6,8 @@ defmodule ReviewRelay.Release do
   * `restore_server/2` – `bin/restore-server <kit.rvsrk> --confirm-restore` (port of `server-recovery-restore.ts`)
   * `restore_tenant/2` – `bin/restore-tenant <backup.rvbk> --confirm-restore [--tenant <id>]`
     (port of `tenant-backup-restore.ts`)
+  * `import_sqlite/2` – `bin/import-sqlite --data-dir <path> [--source-key <hex>]`: imports the SQLite data
+    directory of the Node.js version (`ReviewRelay.SQLiteImport`, also `mix reviewrelay.import_sqlite`)
   * `check/0` – `bin/db-check` (port of `db-check.ts`): migration status of every schema and login-directory
     consistency; the script exits with 1 when something is wrong
 
@@ -122,6 +124,58 @@ defmodule ReviewRelay.Release do
   defp report_tenant(error, _opts), do: failed(error)
 
   @doc """
+  Imports the SQLite data directory of the Node.js version (`argv`: `["--data-dir", path]`, optional
+  `"--source-key", hex`; the key may also come from `REVIEWRELAY_IMPORT_SOURCE_KEY` or the data directory's
+  `*encryption.key`). Prints the per-table row counts and returns `:ok` or `{:error, message}`. Idempotent; run the
+  migrations first and keep ReviewRelay stopped. See `ReviewRelay.SQLiteImport`.
+  """
+  def import_sqlite(argv, opts \\ []) when is_list(argv) do
+    usage = "Usage: import-sqlite --data-dir <path> [--source-key <64 hex characters>]"
+
+    result =
+      with {flags, [], []} <- OptionParser.parse(argv, strict: [data_dir: :string, source_key: :string]),
+           data_dir when is_binary(data_dir) <- flags[:data_dir] do
+        key = flags[:source_key] || System.get_env(ReviewRelay.SQLiteImport.key_env())
+        # The import prints its own progress and counts; migration and query logs would bury them.
+        level = Logger.level()
+        Logger.configure(level: :warning)
+
+        try do
+          opts
+          |> run(fn ->
+            ReviewRelay.SQLiteImport.run(
+              data_dir: data_dir,
+              source_key: key,
+              log: &say(opts, &1),
+              warn: &say(opts, "Warning: " <> &1)
+            )
+          end)
+          |> report_import(opts)
+        after
+          Logger.configure(level: level)
+        end
+      else
+        _ -> {:error, usage}
+      end
+
+    finish(result, opts)
+  end
+
+  defp report_import({:ok, report}, opts) do
+    rows = report.inserted |> Map.values() |> Enum.sum()
+
+    say(
+      opts,
+      "Import finished: #{length(report.tenants)} tenant(s), #{length(report.counts)} tables, all row counts match " <>
+        "(#{rows} rows inserted in this run). Start ReviewRelay and run bin/db-check."
+    )
+
+    :ok
+  end
+
+  defp report_import({:error, message}, _opts), do: {:error, message}
+
+  @doc """
   Database check (`bin/db-check`): prints one JSON report per scope and returns `true` when everything is
   consistent (the script exits with 1 otherwise). See `ReviewRelay.Settings.DbCheck`.
   """
@@ -135,13 +189,14 @@ defmodule ReviewRelay.Release do
   Entry point of the overlay scripts: reads the script arguments from `REVIEWRELAY_RELEASE_ARGV` (one per line, set
   by the script) and stops the VM with exit status 0 or 1.
   """
-  def cli(command) when command in [:restore_server, :restore_tenant, :check] do
+  def cli(command) when command in [:restore_server, :restore_tenant, :import_sqlite, :check] do
     argv = (System.get_env("REVIEWRELAY_RELEASE_ARGV") || "") |> String.split("\n", trim: true)
 
     ok? =
       case command do
         :restore_server -> restore_server(argv) == :ok
         :restore_tenant -> restore_tenant(argv) == :ok
+        :import_sqlite -> import_sqlite(argv) == :ok
         :check -> check()
       end
 

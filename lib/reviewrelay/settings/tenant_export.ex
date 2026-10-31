@@ -312,6 +312,9 @@ defmodule ReviewRelay.Settings.TenantExport do
       )
 
     self_refs = for [child, column, parent] <- rows, child == parent, into: %{}, do: {child, column}
+    # Only parents inside `tables` count (the SQLite import orders a subset of the schema's tables).
+    known = MapSet.new(tables)
+    rows = Enum.filter(rows, fn [_child, _column, parent] -> MapSet.member?(known, parent) end)
     deps = Enum.reduce(rows, Map.new(tables, &{&1, MapSet.new()}), &add_dep/2)
     {topo(Enum.sort(tables), deps, MapSet.new(), []), self_refs}
   end

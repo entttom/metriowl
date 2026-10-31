@@ -36,6 +36,17 @@ defmodule ReviewRelay.Crypto do
   def decrypt_control_secret(value) when is_binary(value),
     do: decrypt_with_key(value, derive_key("control"), "v2c")
 
+  @doc """
+  Decrypts a secret that was encrypted with another master key (`mix reviewrelay.import_sqlite`: secrets of the
+  Node.js data directory). `scope` is `{:tenant, tenant_id}` (`v2t.`) or `:control` (`v2c.`).
+  """
+  def decrypt_with_master_key(<<_::binary-size(32)>> = master, {:tenant, tenant_id}, value)
+      when is_binary(tenant_id) and tenant_id != "" and is_binary(value),
+      do: decrypt_with_key(value, :crypto.mac(:hmac, :sha256, master, "reviewrelay:tenant:" <> tenant_id), "v2t")
+
+  def decrypt_with_master_key(<<_::binary-size(32)>> = master, :control, value) when is_binary(value),
+    do: decrypt_with_key(value, :crypto.mac(:hmac, :sha256, master, "reviewrelay:control"), "v2c")
+
   @doc "Random webhook secret: 32 random bytes, base64url without padding."
   def random_webhook_secret, do: Base.url_encode64(:crypto.strong_rand_bytes(32), padding: false)
 
