@@ -206,7 +206,13 @@ defmodule ReviewRelayWeb.Auth.LiveTest do
     test "saving needs a step-up; the redirect URI is shown", %{tenant: tenant, admin: admin} do
       {:ok, view, html} = live(log_in_user(build_conn(), tenant, admin), "/settings/sso")
       assert html =~ "/api/auth/oidc/callback"
-      fields = %{"issuer" => "https://idp.example.test", "clientId" => "rr", "enabled" => "1"}
+
+      fields = %{
+        "issuer" => "https://idp.example.test",
+        "clientId" => "rr",
+        "enabled" => "1",
+        "allowedDomains" => "corp.example"
+      }
 
       html = view |> form("#sso-form", fields) |> render_submit()
       assert html =~ "Bitte bestätige diese Aktion"

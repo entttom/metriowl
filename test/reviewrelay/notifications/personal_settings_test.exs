@@ -66,7 +66,7 @@ defmodule ReviewRelay.Notifications.PersonalSettingsTest do
     other = user_fixture(TestTenants.b(), %{email: "taken#{unique()}@example.test"})
 
     assert error_de(save(actor, user, %{"email" => other.email, "currentPassword" => "correct-password"})) ==
-             "Diese E-Mail-Adresse wird bereits von einem anderen Benutzer verwendet."
+             "Diese E-Mail-Adresse kann nicht verwendet werden."
 
     assert {:ok, _, _} = save(actor, user, %{"email" => new_email, "currentPassword" => "correct-password"})
     assert Data.user(tenant.id, user.id).email == new_email

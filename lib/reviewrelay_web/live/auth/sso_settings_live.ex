@@ -188,8 +188,7 @@ defmodule ReviewRelayWeb.SettingsLive.Sso do
         >
           <.field
             label={dgettext("auth", "Allowed email domains")}
-            optional={dgettext("auth", "optional")}
-            hint={dgettext("auth", "Comma-separated. Blank = any domain.")}
+            hint={dgettext("auth", "Comma-separated. Required while SSO is enabled.")}
           >
             <input
               name="allowedDomains"

@@ -391,17 +391,16 @@ defmodule ReviewRelay.Auth.Users do
     end
   end
 
-  defp email_taken,
-    do:
-      {:error,
-       UserError.new(
-         "Diese E-Mail-Adresse wird bereits von einem anderen Benutzer verwendet.",
-         "This email address is already used by another user."
-       ),
-       UserError.new(
-         "Eine E-Mail-Adresse kann serverweit nur einem einzigen Benutzer zugeordnet sein.",
-         "An email address can only be assigned to a single user across the whole server."
-       )}
+  # Security review finding 11: the answer does not reveal whether (or where on the server) the address exists, so a
+  # tenant admin cannot probe the sign-in emails of other tenants.
+  defp email_taken, do: {:error, email_unavailable_error(), email_unavailable_detail()}
+
+  @doc "Generic answer when a sign-in email cannot be used (finding 11)."
+  def email_unavailable_error,
+    do: UserError.new("Diese E-Mail-Adresse kann nicht verwendet werden.", "This email address cannot be used.")
+
+  def email_unavailable_detail,
+    do: UserError.new("Bitte eine andere E-Mail-Adresse wählen.", "Please choose a different email address.")
 
   defp generic_error,
     do:

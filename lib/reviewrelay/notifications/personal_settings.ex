@@ -147,10 +147,9 @@ defmodule ReviewRelay.Notifications.PersonalSettings do
             :ok
 
           {:error, :login_email_already_exists} ->
-            err(
-              "Diese E-Mail-Adresse wird bereits von einem anderen Benutzer verwendet.",
-              "This email address is already used by another user."
-            )
+            # Security review finding 11: no hint that the address exists elsewhere on the server.
+            {:error, ReviewRelay.Auth.Users.email_unavailable_error(),
+             ReviewRelay.Auth.Users.email_unavailable_detail()}
 
           {:error, _} ->
             err("Die Datenbankoperation ist fehlgeschlagen.", "The database operation failed.")

@@ -28,6 +28,7 @@ defmodule ReviewRelay.Auth.OIDCTest do
             issuer: @issuer <> "/",
             client_id: "reviewrelay",
             client_secret: "s3cret",
+            allowed_domains: "corp.example",
             auto_provision: false
           },
           attrs
@@ -159,6 +160,38 @@ defmodule ReviewRelay.Auth.OIDCTest do
     assert id == existing.id
   end
 
+  test "security review finding 7: admins and 2FA accounts are never auto-linked; domains are required",
+       %{a: a, jwk: jwk, jwks: jwks} do
+    configure(a)
+
+    for attrs <- [%{role: "admin"}, %{role: "editor"}] do
+      user = user_fixture(a, Map.put(attrs, :email, "sso.person@corp.example"))
+      if attrs.role == "editor", do: ReviewRelay.Fixtures.Auth.enable_totp!({:tenant, a.id, user.id})
+
+      {_url, query} = begin(a)
+      stub(id_token(jwk, %{"nonce" => query["nonce"]}), jwks)
+
+      assert {:error, %{en: "This existing account cannot be linked to SSO automatically."}} =
+               OIDC.complete(a, query["state"], "c")
+
+      assert Ash.read!(OidcIdentity, Tenancy.system_opts(a.id)) == []
+      Ash.destroy!(user, Tenancy.system_opts(a.id))
+      ReviewRelay.LoginDirectory.remove(a.id, user.id)
+    end
+
+    admin = TestTenants.admin(a)
+
+    assert {:error, %{en: "Please enter at least one allowed email domain."}} =
+             OIDC.save_settings(actor(a, admin), %{
+               enabled: true,
+               issuer: @issuer,
+               client_id: "rr",
+               allowed_domains: " "
+             })
+
+    assert {:ok, _} = OIDC.save_settings(actor(a, admin), %{enabled: false, issuer: @issuer, client_id: "rr"})
+  end
+
   test "complete: disallowed domains are rejected", %{a: a, jwk: jwk, jwks: jwks} do
     configure(a, %{auto_provision: true, allowed_domains: "other.example"})
     {_url, query} = begin(a)
@@ -191,7 +224,13 @@ defmodule ReviewRelay.Auth.OIDCTest do
     assert OIDC.settings(a.id).client_secret_encrypted == stored.client_secret_encrypted
 
     {:ok, _} =
-      OIDC.save_settings(actor(a, admin), %{enabled: true, issuer: @issuer, client_id: "reviewrelay", client_secret: ""})
+      OIDC.save_settings(actor(a, admin), %{
+        enabled: true,
+        issuer: @issuer,
+        client_id: "reviewrelay",
+        client_secret: "",
+        allowed_domains: "corp.example"
+      })
 
     assert is_nil(OIDC.settings(a.id).client_secret_encrypted)
 

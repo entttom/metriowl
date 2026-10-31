@@ -208,7 +208,17 @@ defmodule ReviewRelayWeb.PasskeyController do
   # ------------------------------------------------------------------------------------------- helpers
 
   @doc false
-  def relying_party(conn), do: WebAuthn.relying_party(ReviewRelayWeb.RequestInfo.origin(conn))
+  # Security review finding 9: the origin comes from REVIEWRELAY_BASE_URL when set (REVIEWRELAY_WEBAUTHN_ORIGIN still
+  # wins), the request origin (forwarded headers only from trusted proxies) is the fallback.
+  def relying_party(conn) do
+    origin =
+      case ReviewRelayWeb.OidcController.configured_base_url() do
+        nil -> ReviewRelayWeb.RequestInfo.origin(conn)
+        url -> WebAuthn.origin_of(url)
+      end
+
+    WebAuthn.relying_party(origin)
+  end
 
   @doc false
   def too_large?(conn, max) do

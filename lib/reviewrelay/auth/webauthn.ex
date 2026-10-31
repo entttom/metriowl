@@ -3,8 +3,9 @@ defmodule ReviewRelay.Auth.WebAuthn do
   WebAuthn building blocks shared by tenant and server passkeys (`src/lib/passkeys.ts`, `server-passkeys.ts`),
   implemented with `wax_`.
 
-  * Relying party: origin = REVIEWRELAY_WEBAUTHN_ORIGIN or the origin the browser addressed; rpID =
-    REVIEWRELAY_WEBAUTHN_RP_ID or the origin's hostname. Both are stored with the challenge.
+  * Relying party: origin = REVIEWRELAY_WEBAUTHN_ORIGIN, else the origin of REVIEWRELAY_BASE_URL, else the origin the
+    browser addressed (forwarded headers only from trusted proxies); rpID = REVIEWRELAY_WEBAUTHN_RP_ID or the
+    origin's hostname. Both are stored with the challenge.
   * User verification required, resident key preferred, attestation "none", algorithms ES256 (-7) and RS256 (-257).
   * Challenges live 5 minutes; options and responses use the JSON shapes of the WebAuthn Level 3 `toJSON()`
     (base64url fields), so the browser hook can pass them through unchanged.
@@ -24,6 +25,13 @@ defmodule ReviewRelay.Auth.WebAuthn do
     rp_id = if rp_id != "", do: rp_id, else: URI.parse(origin).host
 
     if is_binary(rp_id) and rp_id != "", do: {:ok, %{origin: origin, rp_id: rp_id}}, else: {:error, :rp_id_required}
+  end
+
+  @doc "Origin (`scheme://host[:port]`) of a URL such as REVIEWRELAY_BASE_URL."
+  def origin_of(url) do
+    uri = URI.parse(url)
+    port = if uri.port && uri.port != URI.default_port(uri.scheme), do: ":#{uri.port}", else: ""
+    "#{uri.scheme}://#{uri.host}#{port}"
   end
 
   @doc "Stable WebAuthn user handle (sha256 of a label and the account id), base64url."

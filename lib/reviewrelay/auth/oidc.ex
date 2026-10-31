@@ -60,7 +60,8 @@ defmodule ReviewRelay.Auth.OIDC do
     issuer = input[:issuer] |> to_string() |> String.trim() |> String.trim_trailing("/")
     issuer = if issuer == "", do: nil, else: issuer
 
-    with :ok <- validate_issuer(issuer) do
+    with :ok <- validate_issuer(issuer),
+         :ok <- validate_domains(input[:enabled] == true, input[:allowed_domains]) do
       client_id = input[:client_id] |> to_string() |> String.trim()
       role = if input[:default_role] in ["admin", "editor"], do: input[:default_role], else: "viewer"
       scopes = input[:scopes] |> to_string() |> String.trim()
@@ -99,6 +100,21 @@ defmodule ReviewRelay.Auth.OIDC do
       end
     end
   end
+
+  defp validate_domains(true, raw) do
+    if domain_list(raw) == [],
+      do:
+        {:error,
+         UserError.new(
+           "Bitte mindestens eine erlaubte E-Mail-Domain angeben.",
+           "Please enter at least one allowed email domain.",
+           "Nur Konten dieser Domains können sich über SSO anmelden.",
+           "Only accounts of these domains can sign in via SSO."
+         )},
+      else: :ok
+  end
+
+  defp validate_domains(false, _raw), do: :ok
 
   defp validate_issuer(nil), do: :ok
 
@@ -173,9 +189,10 @@ defmodule ReviewRelay.Auth.OIDC do
     |> Enum.reject(&(&1 == ""))
   end
 
+  # Security review finding 7: an empty list allows nothing (fail closed); enabling SSO requires a domain list.
   defp allowed_domain?(email, raw) do
     case domain_list(raw) do
-      [] -> true
+      [] -> false
       domains -> (email |> String.split("@") |> Enum.at(1, "") |> String.downcase()) in domains
     end
   end
@@ -511,6 +528,19 @@ defmodule ReviewRelay.Auth.OIDC do
       end
     end
   end
+
+  # Security review finding 7: an existing administrator or an account with two-factor sign-in is never linked
+  # automatically (SSO would bypass its second factor); they keep signing in with password and 2FA.
+  defp existing_or_provision(_tenant_id, _config, _identity, _claims, %User{} = user)
+       when user.role == "admin" or user.totp_enabled,
+       do:
+         {:error,
+          UserError.new(
+            "Dieses bestehende Konto kann nicht automatisch mit SSO verknüpft werden.",
+            "This existing account cannot be linked to SSO automatically.",
+            "Administratoren und Konten mit Zwei-Faktor-Anmeldung melden sich mit Passwort und 2FA an.",
+            "Administrators and accounts with two-factor sign-in use their password and 2FA."
+          )}
 
   defp existing_or_provision(_tenant_id, _config, _identity, _claims, %User{} = user), do: {:ok, user}
 

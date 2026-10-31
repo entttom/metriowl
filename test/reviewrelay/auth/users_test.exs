@@ -44,7 +44,7 @@ defmodule ReviewRelay.Auth.UsersTest do
     taken = user_fixture(b, %{email: "taken@example.test"})
     assert taken
 
-    assert {:error, %{en: "This email address is already used by another user."}, %{}} =
+    assert {:error, %{en: "This email address cannot be used."}, %{}} =
              Users.create(actor, params(%{"email" => "Taken@Example.test"}), nil)
 
     app = app_fixture(a)

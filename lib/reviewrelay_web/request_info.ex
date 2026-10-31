@@ -1,22 +1,29 @@
 defmodule ReviewRelayWeb.RequestInfo do
   @moduledoc """
   Scheme, host and origin the client addressed (`src/lib/request-origin.ts`). X-Forwarded-Proto/-Host are read the
-  same way everywhere (first value of a comma-separated list).
+  same way everywhere (first value of a comma-separated list), and only when the TCP peer is a trusted proxy
+  (`ReviewRelay.Auth.ClientIP.trusted_proxy?/1`, security review finding 9): a client that reaches the app directly
+  cannot choose the origin used for WebAuthn, OIDC redirect URIs or the Origin check.
   """
   import Plug.Conn
 
   defp first_value(nil), do: ""
   defp first_value(value), do: value |> String.split(",") |> hd() |> String.trim() |> String.downcase()
 
+  defp forwarded(conn, name) do
+    peer = conn.remote_ip && conn.remote_ip |> :inet.ntoa() |> to_string()
+    if ReviewRelay.Auth.ClientIP.trusted_proxy?(peer), do: get_req_header(conn, name) |> List.first(), else: nil
+  end
+
   def https?(conn) do
-    case first_value(get_req_header(conn, "x-forwarded-proto") |> List.first()) do
+    case first_value(forwarded(conn, "x-forwarded-proto")) do
       "" -> conn.scheme == :https
       proto -> proto == "https"
     end
   end
 
   def host(conn) do
-    forwarded = first_value(get_req_header(conn, "x-forwarded-host") |> List.first())
+    forwarded = first_value(forwarded(conn, "x-forwarded-host"))
     host = first_value(get_req_header(conn, "host") |> List.first())
 
     cond do

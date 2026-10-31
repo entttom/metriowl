@@ -935,3 +935,6 @@ msgstr "Server-Administration:"
 
 msgid "Admin"
 msgstr "Admin"
+
+msgid "Comma-separated. Required while SSO is enabled."
+msgstr "Kommagetrennt. Pflicht, solange SSO aktiv ist."
