@@ -23,7 +23,8 @@ defmodule Revadra.Intelligence.CompetitorApp do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      forbid_unless Revadra.Policies.Checks.TenantMember
+      authorize_if Revadra.Intelligence.Checks.AllApps
     end
 
     policy action_type([:create, :update, :destroy]) do

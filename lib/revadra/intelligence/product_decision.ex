@@ -42,7 +42,11 @@ defmodule Revadra.Intelligence.ProductDecision do
       authorize_if Revadra.Policies.Checks.TenantMember
     end
 
-    policy action_type([:create, :update, :destroy]) do
+    policy action_type(:create) do
+      authorize_if Revadra.Policies.Checks.TenantEditor
+    end
+
+    policy action_type([:update, :destroy]) do
       authorize_if Revadra.Policies.Checks.TenantAdmin
     end
   end

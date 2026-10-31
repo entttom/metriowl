@@ -31,7 +31,8 @@ defmodule Revadra.Intelligence.FeatureRoadmapLink do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      forbid_unless Revadra.Policies.Checks.TenantMember
+      authorize_if {Revadra.Intelligence.Checks.AppAccess, path: [:feature_request]}
     end
 
     policy action_type([:create, :update, :destroy]) do
