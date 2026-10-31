@@ -1140,7 +1140,7 @@ defmodule Revadra.Insights.Predictive do
     pub = published_at(r["id"])
 
     {stale, issues} =
-      if (pub && latest && SQL.ms(latest) - SQL.ms(pub) > 120 * SQL.day_ms()) and
+      if pub != nil and latest != nil and SQL.ms(latest) - SQL.ms(pub) > 120 * SQL.day_ms() and
            Regex.match?(~r/\b(version|release|fixed|behoben|update)\b/iu, body),
          do:
            {max(stale, 40),

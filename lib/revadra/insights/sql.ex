@@ -27,10 +27,12 @@ defmodule Revadra.Insights.SQL do
             previous_prefix = Process.put(:revadra_insights_prefix, prefix)
             Repo.query!("SELECT set_config('search_path', $1, true)", [prefix <> ", public"])
 
+            # On an exception the transaction (or sandbox savepoint) rolls back, which also undoes SET LOCAL.
             try do
-              fun.()
-            after
+              result = fun.()
               Repo.query!("SELECT set_config('search_path', $1, true)", [previous])
+              result
+            after
               restore_prefix(previous_prefix)
             end
           end,
@@ -116,11 +118,13 @@ defmodule Revadra.Insights.SQL do
   @doc "`Date#toISOString()` (millisecond precision, `Z`)."
   def js_iso(nil), do: nil
 
-  def js_iso(%NaiveDateTime{} = n),
-    do: n |> DateTime.from_naive!("Etc/UTC") |> DateTime.truncate(:millisecond) |> DateTime.to_iso8601()
+  def js_iso(%NaiveDateTime{} = n), do: n |> DateTime.from_naive!("Etc/UTC") |> js_iso()
 
-  def js_iso(%DateTime{} = dt),
-    do: dt |> DateTime.shift_zone!("Etc/UTC") |> DateTime.truncate(:millisecond) |> DateTime.to_iso8601()
+  def js_iso(%DateTime{} = dt) do
+    dt = DateTime.shift_zone!(dt, "Etc/UTC")
+    {us, _} = dt.microsecond
+    DateTime.to_iso8601(%{dt | microsecond: {div(us, 1000) * 1000, 3}})
+  end
 
   def js_iso(value) when is_binary(value), do: value
 
