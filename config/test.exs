@@ -59,3 +59,6 @@ config :revadra,
   scheduler_enabled: false,
   external_http_plug: {Req.Test, Revadra.ExternalHTTP},
   dns_resolver: Revadra.TestDNS
+
+# No retry backoff for the OpenAI client in tests.
+config :revadra, openai_retry_backoff_ms: 0
