@@ -1,7 +1,20 @@
 ## German translations of the "notifications" area. msgid = English text, msgstr = German text.
 ## Owned by the notifications area; edit by hand (do not run a global gettext.extract --merge).
+## Most page texts are German/English pairs (RevadraWeb.I18n.tr/3) ported 1:1 from the TSX pages.
 msgid ""
 msgstr ""
 "Language: de\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "Notifications"
+msgstr "Benachrichtigungen"
+
+msgid "My notifications"
+msgstr "Meine Benachrichtigungen"
+
+msgid "Email & push"
+msgstr "E-Mail & Push"
+
+msgid "Approvals"
+msgstr "Freigaben"
