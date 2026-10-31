@@ -120,8 +120,37 @@ Restore commands (release, inside the container): see `bin/restore-tenant`, `bin
 
 ## Migration from the Node.js version
 
-There are no existing installations, so no data migration is provided (decision of 2026-10-31): set up a new
-instance with `/setup`. Passwords, sessions and backups of the Node.js version are not compatible.
+`mix reviewrelay.import_sqlite` (in a release: `bin/import-sqlite`) copies the complete data directory of the
+Node.js version into PostgreSQL: the control database (`*control.db`) and every tenant database
+(`tenants/<tenant_id>.db`). The SQLite files are opened read-only.
+
+```
+# development / from the source tree
+DATABASE_URL=ecto://… mix ecto.migrate
+DATABASE_URL=ecto://… mix reviewrelay.import_sqlite --data-dir /path/to/node/data
+
+# release / container (both versions stopped, a copy of the Node.js data directory mounted, e.g. at /import)
+bin/migrate
+bin/import-sqlite --data-dir /import
+```
+
+* **Keys.** Secrets of the Node.js version are encrypted with its master key. The import reads it from
+  `<data-dir>/*encryption.key` (or `REVIEWRELAY_IMPORT_SOURCE_KEY` / `--source-key` when the Node.js installation used
+  `APP_ENCRYPTION_KEY` from the environment), decrypts every `v2t.`/`v2c.` value and encrypts it again with this
+  installation's `APP_ENCRYPTION_KEY`; with the same key the values are copied unchanged. The login directory is
+  rebuilt with the current key. The session secret is not imported: everyone signs in once after the migration.
+* **Passwords.** The scrypt hashes of the Node.js version keep working (verified by a small Rust NIF); after the
+  first successful password sign-in they are replaced by Argon2id. Share-link passwords of evidence packs keep
+  working too.
+* **Ids and data.** Tenant ids and all primary keys are kept, so links and API tokens stay valid. Each tenant is
+  imported in one transaction with its triggers disabled, so imported rows are stored exactly as they were; a new
+  tenant is only enabled after its data is complete.
+* **Idempotent and checked.** Rows are inserted with `ON CONFLICT DO NOTHING`, so running the import again after an
+  interruption completes it and otherwise changes nothing. At the end it prints the row count of every table
+  (SQLite vs. PostgreSQL; for the shared control tables the imported rows) and fails on any difference. Import into
+  a freshly migrated database and run it before ReviewRelay is used: rows written by the running application
+  afterwards show up as differences in a later run.
+* Sessions, backups (`RRBK3`/`RRSRK3`) and the runtime settings file of the Node.js version are not imported.
 
 ## Security notes
 

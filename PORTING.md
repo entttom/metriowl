@@ -18,12 +18,29 @@ Status: ⬜ offen · 🟡 teilweise (z. B. Ash-Resource generiert, Aktionen/Poli
 
 ## Entscheidungen und Abweichungen
 
-1. **Keine Kompatibilität zur Node-Version, keine Migration** (Vorgabe des Nutzers am 2026-10-31: „Es gibt noch keine
-   Installationen. Keine Migrationen notwendig“). Folgen:
-   * Passwörter nur Argon2id, keine scrypt-NIF (spart die Rust-Toolchain im Docker-Build).
-   * Kein `mix reviewrelay.import_sqlite`. Demo- und Testdaten kommen aus `mix reviewrelay.demo_seed` (Phase 3).
-   * Keine Wiederherstellung von RRBK3/RRSRK3; Backups nur im neuen, eigenen Format.
-   * Sessions, API-Tokens usw. werden neu ausgestellt.
+1. **Datenübernahme aus der Node-Version per Import** (ursprünglich „keine Migration“, revidiert durch das Projekt-Briefing):
+   `mix reviewrelay.import_sqlite --data-dir <pfad>` bzw. im Release `bin/import-sqlite`
+   (`ReviewRelay.Release.import_sqlite/1`, Kern `ReviewRelay.SQLiteImport`) übernimmt Kontroll-DB und alle
+   Mandanten-DBs vollständig (Abschnitt „Import“ der Matrix). Folgen:
+   * Tabellen/Spalten 1:1 (gleicher Generator), Typen pro Postgres-Spalte (0/1 → boolean, ISO-Text → timestamp UTC);
+     Mandanten-IDs und alle Primärschlüssel bleiben (API-Tokens, Links gelten weiter). Mandantenzeile erst deaktiviert,
+     nach dem Datenimport wie in der Quelle aktiviert; Mandantenschema über `Tenancy.create_schema!/1` ohne Seeds.
+   * Je Mandant eine Transaktion mit deaktivierten User-Triggern (`rr_set_tenant_user_triggers/2`, Migration
+     `20261031160000_import_helper_functions.exs`), FK-Reihenfolge per topologischer Sortierung, Selbstreferenzen
+     erst NULL, dann gesetzt; `ON CONFLICT (<PK>) DO NOTHING` macht den Import idempotent. Am Ende Zeilenzählung je
+     Tabelle (Kontrolltabellen: vorhandene Quellzeilen per PK, weil dort schon andere Mandanten liegen können).
+   * Secrets (`v2t.`/`v2c.`, auch eingebettet in JSON wie `recovery_codes_json`) werden mit dem Quellschlüssel
+     entschlüsselt und mit dem aktuellen `APP_ENCRYPTION_KEY` neu verschlüsselt; `login_directory.email_digest`
+     wird neu berechnet.
+   * Passwörter: neue Hashes nur Argon2id; importierte scrypt-Hashes (`scrypt2$…`, Legacy `scrypt$…`) prüft eine
+     Rust-NIF (`native/rr_scrypt`, Dirty-CPU-Scheduler, max. 2 parallel FIFO, Parametergrenzen wie
+     `validScryptParams`), nach erfolgreichem Passwort-Login (Mandant und Server-Admin) Rehash auf Argon2id. Kein
+     Rehash bei Step-up/Passwortprüfungen in laufenden Sitzungen: der neue Hash würde die Session-Version und damit
+     die laufende Sitzung beenden (die TS-App rehasht ebenfalls nur beim Login). Der Docker-Build-Stage installiert
+     dafür eine Rust-Toolchain (rustup, gepinnt 1.88.0); das Laufzeit-Image enthält nur die `.so`.
+   * Passwortgeschützte Evidence-Share-Links der Node-Version (scrypt mit Salt-String) werden weiter geprüft.
+   * Keine Wiederherstellung von RRBK3/RRSRK3; Backups nur im neuen, eigenen Format. Sessions werden neu ausgestellt
+     (Session-Secret der Quelle wird nicht übernommen).
 2. **Name ReviewRelay** (Vorgabe des Nutzers am 2026-10-31, öffentliche Adresse `https://app.reviewrelay.org`):
    OTP-App `:reviewrelay`, Module `ReviewRelay`/`ReviewRelayWeb`, Mix-Tasks `reviewrelay.*`, Cookies `reviewrelay_*`,
    Header `X-ReviewRelay-*`. Umgebungsvariablen nur mit Präfix `REVIEWRELAY_` (kein Fallback auf `REVADRA_`), dazu
@@ -107,7 +124,7 @@ Status: ⬜ offen · 🟡 teilweise (z. B. Ash-Resource generiert, Aktionen/Poli
 | lib | src/lib/request-limits.ts | ReviewRelayWeb.Plugs.BodyLimit | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
 | lib | src/lib/request-origin.ts | ReviewRelayWeb.Plugs.RequestOrigin | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
 | lib | src/lib/return-to.ts | ReviewRelayWeb.ReturnTo | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
-| lib | src/lib/scrypt-params.ts | ReviewRelay.Auth.Scrypt | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
+| lib | src/lib/scrypt-params.ts | ReviewRelay.Auth.Scrypt (Rust-NIF `native/rr_scrypt`, Dirty-CPU, `Scrypt.Limiter`: max. 2 parallel, FIFO; Grenzen wie `validScryptParams`) | ✅ | test/reviewrelay/auth/scrypt_test.exs |
 | lib | src/lib/user-error.ts | ReviewRelay.UserError | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
 | lib | src/lib/ui-labels.ts | ReviewRelayWeb.UILabels | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
 | lib | src/lib/action-response.ts | obsolete | ✅ | test/reviewrelay/crypto_test.exs, test/reviewrelay/external_http_test.exs, test/reviewrelay/tenancy_test.exs, test/reviewrelay_web/foundation_web_test.exs |
@@ -196,7 +213,7 @@ Bereichsfunktionen direkt auf. `ReviewRelay.Settings.TokenCache` läuft unter de
 | lib | src/lib/oidc.ts | ReviewRelay.Auth.OIDC | ✅ | test/reviewrelay/auth/oidc_test.exs, test/reviewrelay_web/auth/web_security_test.exs |
 | lib | src/lib/passkeys.ts | ReviewRelay.Auth.Passkeys + ReviewRelay.Auth.WebAuthn (wax_) | ✅ | test/reviewrelay/auth/passkeys_test.exs, test/reviewrelay_web/auth/passkey_controller_test.exs |
 | lib | src/lib/password-change.ts | ReviewRelay.Auth.PasswordChange | ✅ | test/reviewrelay/auth/regression_test.exs, test/reviewrelay_web/auth/security_controller_test.exs |
-| lib | src/lib/passwords.ts | ReviewRelay.Auth.Passwords (Argon2id, kein scrypt/Rehash) | ✅ | test/reviewrelay/auth/regression_test.exs, test/reviewrelay_web/auth/session_controller_test.exs |
+| lib | src/lib/passwords.ts | ReviewRelay.Auth.Passwords (neue Hashes Argon2id; verifiziert importierte `scrypt2$`/`scrypt$`-Hashes, Rehash auf Argon2id beim Login in `Auth.Login`) | ✅ | test/reviewrelay/auth/scrypt_test.exs, test/reviewrelay/sqlite_import_test.exs, test/reviewrelay/auth/regression_test.exs, test/reviewrelay_web/auth/session_controller_test.exs |
 | lib | src/lib/security-step-up.ts | ReviewRelay.Auth.StepUp (+ SecurityComponents.step_up_fields/1) | ✅ | test/reviewrelay/auth/regression_test.exs, test/reviewrelay/auth/users_test.exs, test/reviewrelay_web/auth/live_test.exs |
 | lib | src/lib/server-passkeys.ts | ReviewRelay.Auth.ServerPasskeys | ✅ | test/reviewrelay/auth/passkeys_test.exs, test/reviewrelay_web/auth/passkey_controller_test.exs |
 | lib | src/lib/session-revocation.ts | ReviewRelay.Auth.Session (revoke/bump_epoch/revoked?) | ✅ | test/reviewrelay/auth/regression_test.exs, test/reviewrelay_web/auth/security_controller_test.exs |
@@ -1114,7 +1131,7 @@ Eigentümers. Telemetrie speichern schreibt das Audit nur noch einmal (in `Revie
 | route | src/app/api/v1/reviews/[id]/responses/route.ts | ReviewRelayWeb.API.V1.ResponsesController | ✅ | test/reviewrelay_web/public/v1_api_test.exs |
 | route | src/app/api/v1/reviews/route.ts | ReviewRelayWeb.API.V1.ReviewsController + `ReviewRelay.Public.API` | ✅ | test/reviewrelay_web/public/v1_api_test.exs |
 | route | src/app/share/evidence/[tenant]/[token]/route.ts (+ [tenant]/route.ts → 404) | ReviewRelayWeb.Public.EvidenceShareController + EvidenceShareHTML | ✅ | test/reviewrelay_web/public/evidence_share_test.exs |
-| lib | src/lib/evidence-sharing.ts | ReviewRelay.Public.EvidenceSharing (Argon2id statt scrypt) | ✅ | test/reviewrelay_web/public/evidence_share_test.exs |
+| lib | src/lib/evidence-sharing.ts | ReviewRelay.Public.EvidenceSharing (neue Links Argon2id; importierte scrypt-Links werden verifiziert) | ✅ | test/reviewrelay_web/public/evidence_share_test.exs, test/reviewrelay/auth/scrypt_test.exs |
 | lib | src/lib/public-rate-limit.ts | ReviewRelay.Public.RateLimit (+ PublicRateLimit resource) | ✅ | test/reviewrelay/public/rate_limit_test.exs |
 | lib | src/lib/public-url.ts | ReviewRelayWeb.PublicURL | ✅ | test/reviewrelay_web/public/public_url_test.exs |
 | lib | src/lib/support-handoff.ts | ReviewRelay.Public.SupportHandoffs + Vertrag `ReviewRelay.Public.Handoffs.create_link/4` | ✅ | test/reviewrelay_web/public/handoff_test.exs |
@@ -1252,6 +1269,21 @@ Tests: **SCH** `test/reviewrelay/workers/scheduler_test.exs` · **ND** `test/rev
 | P3 | Mandanten-Umschalter (Slug im Audit, kein Crash, leeres Formular); Formulare nach Erfolg leer (Eskalation, Vorlage/Label, Feedback/Quelle); Erwähnungs-Muster; Approval-Audit-Form; Gate-Meldungen über `IntelI18n`; Composer `required` + KI-Hinweis-Reset; Sprachnamen (E. 10); Tagesgrenzen UTC (E. 11); Label-Beschreibung `NULL`; Aktivitätslink ohne Titel; Status-Filter-Reihenfolge; Klassifizierung nur aktive Labels (E. 13); Telegram-Ziel-Meldungen + kein Crash; leeres Laufzeit-Intervall; `ReturnTo` löst Punkt-Segmente auf; `:machine_api` ohne 406; Offline-`expectedVersion` als Zahl-String; v1-Zeitstempel/Cursor (E. 16); Schrittfolge (E. 12); Leader-Knoten (E. 14); Demo-Seed-Test ohne Debug-Ausgabe (geprüft); `/insights`-Zeile korrigiert. OIDC-Domain-Cache beim Umschalten: Sicherheits-Agent | `test/reviewrelay_web/parity/p3_parity_test.exs`, `test/reviewrelay/runtime_secrets_test.exs` |
 | TS-Prüfungen ohne ExUnit | `db-test` → `test/reviewrelay/parity/db_schema_test.exs`; `runtime-test` → `runtime_secrets_test.exs` (`ReviewRelay.RuntimeSecrets` aus `runtime.exs` extrahiert); `security-test` :46/:52-58/:136-141 → `test/reviewrelay/parity/security_checks_test.exs`, :199-218 → `release_restore_test.exs`; `tenancy-test` :122-135 → `release_restore_test.exs`; `web-security-test` :33-44/:102 → `test/reviewrelay_web/parity/web_security_checks_test.exs`; `review-regression-test` :169-180/:317-327 → `test/reviewrelay_web/parity/tenant_access_checks_test.exs`, :438-443/:600-610 → `test/reviewrelay/parity/regression_checks_test.exs`; Worker-Takte/Überlappung → `scheduler_test.exs`. Chunked Bodies: Sicherheits-Agent | siehe Spalte links |
 <!-- end:Integration -->
+
+### Import
+
+<!-- section:Import – Datenübernahme aus der Node-Version (Entscheidung 1) -->
+
+Tests: **IMP** `test/reviewrelay/sqlite_import_test.exs` (SQLite-Fixtures mit exqlite, Hashes/Secrets aus den
+Node-Algorithmen) · **SCR** `test/reviewrelay/auth/scrypt_test.exs`
+
+| Art | TS-Quelle | Elixir-Ziel | Status | Tests |
+|---|---|---|---|---|
+| script | Datenverzeichnis der Node-Version (`npm run demo:seed`, Produktion) | `mix reviewrelay.import_sqlite --data-dir <pfad> [--source-key <hex>]` → `ReviewRelay.SQLiteImport` (Kontroll-DB + `tenants/<id>.db`, Typabbildung pro Postgres-Spalte, FK-Reihenfolge, Selbstreferenzen, Trigger aus, idempotent, Zeilenzählung mit Fehlschlag bei Abweichung) | ✅ | IMP (Import, Zählungen, zweiter Lauf idempotent, Secrets mit neuem Key lesbar, Trigger unverändert, Mandantenisolation, Abweichung → Fehler, Schlüsselquellen); Ende-zu-Ende mit echten `demo:seed`-Daten (e54ca92) geprüft |
+| script | – (Produktion läuft als Release) | `ReviewRelay.Release.import_sqlite/2` + `rel/overlays/bin/import-sqlite` (`REVIEWRELAY_IMPORT_SOURCE_KEY`) | ✅ | IMP (Release-Befehl) |
+| lib | src/lib/crypto.ts (Schlüsselwechsel) | `ReviewRelay.Crypto.decrypt_with_master_key/3` (Secrets der Quelle), Neuverschlüsselung im Import | ✅ | IMP |
+| lib | src/lib/passwords.ts, src/lib/scrypt-params.ts | scrypt-NIF `native/rr_scrypt` (Crate `scrypt` 0.11, `rustler` =0.36.2) + `ReviewRelay.Auth.Scrypt` + Rehash beim Login (`Auth.Login`) | ✅ | SCR (Node-Vektoren, RFC-7914-Vektor, Parametergrenzen auch in der NIF, FIFO max. 2, abgebrochene Aufrufer), IMP (Login mit scrypt2/Legacy, Server-Admin, Rehash auf Argon2id) |
+<!-- end:Import -->
 
 ## Demo
 
