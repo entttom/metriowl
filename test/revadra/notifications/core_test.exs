@@ -63,6 +63,15 @@ defmodule Revadra.Notifications.CoreTest do
     assert Inbox.unread_count(actor) == 1
   end
 
+  test "creating and reading notifications broadcasts a change for the user's badge/inbox", %{tenant: tenant} do
+    user = user_fixture(tenant)
+    Inbox.subscribe(tenant.id, user.id)
+    {:ok, id} = Core.create(tenant.id, user.id, "assigned", title: "T", body: "B")
+    assert_receive :notifications_changed
+    {:ok, _} = Inbox.mark_read(actor(tenant, user), id)
+    assert_receive :notifications_changed
+  end
+
   test "matrix save writes all 40 cells; missing cells are disabled", %{tenant: tenant} do
     user = user_fixture(tenant)
     actor = actor(tenant, user)

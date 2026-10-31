@@ -12,8 +12,14 @@ defmodule RevadraWeb.NotificationsLive.Index do
 
   @impl true
   def mount(_params, _session, socket) do
+    actor = socket.assigns.current_actor
+    if connected?(socket), do: Inbox.subscribe(actor.tenant_id, actor.user_id)
     {:ok, assign(socket, page_title: dgettext("notifications", "Notifications"))}
   end
+
+  @impl true
+  def handle_info(:notifications_changed, socket), do: {:noreply, load(socket)}
+  def handle_info(_message, socket), do: {:noreply, socket}
 
   @impl true
   def handle_params(params, _url, socket) do

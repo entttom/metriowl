@@ -11,6 +11,17 @@ defmodule Revadra.Notifications.Inbox do
 
   @limit 250
 
+  @doc """
+  PubSub topic of a user's notifications. `:notifications_changed` is broadcast when a notification is created or
+  marked read, so open inboxes (and a navigation badge that subscribes) can refresh.
+  """
+  def topic(tenant_id, user_id), do: "notifications:#{tenant_id}:#{user_id}"
+
+  def subscribe(tenant_id, user_id), do: Phoenix.PubSub.subscribe(Revadra.PubSub, topic(tenant_id, user_id))
+
+  def broadcast_changed(tenant_id, user_id),
+    do: Phoenix.PubSub.broadcast(Revadra.PubSub, topic(tenant_id, user_id), :notifications_changed)
+
   @doc "Unread notifications of the actor whose web channel is enabled (navigation badge)."
   def unread_count(%Actor{kind: :user, tenant_id: tenant_id, user_id: user_id} = actor)
       when is_binary(tenant_id) and is_binary(user_id) do
@@ -65,6 +76,8 @@ defmodule Revadra.Notifications.Inbox do
     |> Ash.read!(Tenancy.opts(actor))
     |> Enum.each(&(&1 |> Ash.Changeset.for_update(:mark_read, %{}) |> Ash.update!(Tenancy.opts(actor))))
 
+    broadcast_changed(actor.tenant_id, actor.user_id)
+
     {:ok,
      UserError.new(
        "Alle Benachrichtigungen wurden als gelesen markiert.",
@@ -79,6 +92,7 @@ defmodule Revadra.Notifications.Inbox do
 
       row ->
         row |> Ash.Changeset.for_update(:mark_read, %{}) |> Ash.update!(Tenancy.opts(actor))
+        broadcast_changed(actor.tenant_id, actor.user_id)
 
         {:ok, UserError.new("Benachrichtigung wurde als gelesen markiert.", "The notification was marked as read.")}
     end

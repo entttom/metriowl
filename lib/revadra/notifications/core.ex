@@ -49,6 +49,7 @@ defmodule Revadra.Notifications.Core do
             telegram_status: if(telegram, do: "pending", else: "skipped")
           })
 
+        Revadra.Notifications.Inbox.broadcast_changed(tenant_id, user.id)
         {:ok, notification.id}
       else
         :skipped
