@@ -395,5 +395,21 @@ defmodule ReviewRelay.Settings.IntegrationsTest do
       assert Map.has_key?(third, :release_gates) and Map.has_key?(third, :status)
       refute Map.has_key?(third, :issues)
     end
+
+    test "the worker pass passes the scheduler's due clocks (scheduler: true): only due steps run" do
+      t = TestTenants.a()
+
+      {:ok, none} = Processing.run_tenant(t.id, %{scheduler: true})
+      assert Map.has_key?(none, :support_tickets)
+
+      for step <- [:issues, :release_gates, :status, :backup, :restore_test, :restore_drill],
+          do: refute(Map.has_key?(none, step))
+
+      {:ok, due} =
+        Processing.run_tenant(t.id, %{scheduler: true, release_gates: true, service_status: true, restore_check: true})
+
+      assert Map.has_key?(due, :release_gates) and Map.has_key?(due, :status) and Map.has_key?(due, :restore_drill)
+      refute Map.has_key?(due, :issues) or Map.has_key?(due, :backup)
+    end
   end
 end

@@ -29,7 +29,10 @@ defmodule ReviewRelay.Workers.Processing do
     TenantJob.step(tenant, "ai processing", fn -> ReviewRelay.AI.Processing.run_tenant(id, clocks) end)
     TenantJob.step(tenant, "intelligence processing", fn -> ReviewRelay.Intelligence.Processing.run_base(id) end)
     TenantJob.step(tenant, "trend alerts", fn -> ReviewRelay.Notifications.Delivery.run_trend_alerts(id) end)
-    TenantJob.step(tenant, "settings automation", fn -> ReviewRelay.Settings.Processing.run_tenant(id, clocks) end)
+
+    TenantJob.step(tenant, "settings automation", fn ->
+      ReviewRelay.Settings.Processing.run_tenant(id, Map.put(clocks, :scheduler, true))
+    end)
 
     if clocks[:telemetry],
       do: TenantJob.step(tenant, "telemetry sync", fn -> ReviewRelay.Public.Handoffs.sync_telemetry(id) end)

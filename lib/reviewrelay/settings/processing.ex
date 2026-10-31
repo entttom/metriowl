@@ -6,7 +6,8 @@ defmodule ReviewRelay.Settings.Processing do
   `run_tenant(tenant_id, clocks)` runs one processing pass for a tenant. `clocks` is a map of the last run time
   (Unix milliseconds) per periodic step; a missing key means "due". The scheduler keeps the returned `:clocks` map
   per tenant and passes it to the next call (one clock per tenant, as in the Node.js version). `clocks[:now]`
-  (milliseconds) may override the current time (tests).
+  (milliseconds) may override the current time (tests). With `scheduler: true` the map is the scheduler's due-clock
+  map instead (`ReviewRelay.Workers.Processing`).
 
   | step | interval |
   |---|---|
@@ -37,7 +38,7 @@ defmodule ReviewRelay.Settings.Processing do
   @doc "Support tickets, issue links, release gates, service status, external backup, restore check (`clocks` tells which are due)."
   def run_tenant(tenant_id, clocks \\ %{}) do
     now = Map.get(clocks, :now) || System.system_time(:millisecond)
-    clocks = Map.delete(clocks, :now)
+    clocks = clocks |> Map.delete(:now) |> from_scheduler(now)
 
     result = %{support_tickets: safe(fn -> SupportTickets.sync(tenant_id, 20) end)}
 
@@ -51,6 +52,26 @@ defmodule ReviewRelay.Settings.Processing do
       end)
 
     {:ok, Map.put(result, :clocks, clocks)}
+  end
+
+  # The worker pass (`ReviewRelay.Workers.Processing`) passes the scheduler's clock map (`%{release_gates: true, …}`:
+  # which periodic steps are due now) with `scheduler: true` instead of last-run times. Translate it: a due clock
+  # means "run now", a missing clock means "not due in this pass".
+  @scheduler_clocks [
+    issues: :issue_links,
+    release_gates: :release_gates,
+    status: :service_status,
+    backup: :external_backup,
+    restore_test: :restore_check,
+    restore_drill: :restore_check
+  ]
+
+  defp from_scheduler(clocks, now) do
+    if Map.get(clocks, :scheduler) == true do
+      Map.new(@scheduler_clocks, fn {step, clock} -> {step, if(clocks[clock] == true, do: 0, else: now)} end)
+    else
+      clocks
+    end
   end
 
   defp run_step(:issues, tenant_id, _now), do: IssueSync.sync(tenant_id)
