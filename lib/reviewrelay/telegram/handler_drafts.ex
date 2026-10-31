@@ -63,7 +63,14 @@ defmodule ReviewRelay.Telegram.HandlerDrafts do
       ctx.tenant_id,
       ReviewDraft,
       Map.merge(
-        %{id: draft_id, review_id: review.id, body: body, human_instruction: instruction, status: "draft"},
+        %{
+          id: draft_id,
+          review_id: review.id,
+          body: body,
+          human_instruction: instruction,
+          status: "draft",
+          created_by_user_id: linked_user_id(ctx)
+        },
         telegram_ids(sent)
       )
     )
@@ -74,11 +81,11 @@ defmodule ReviewRelay.Telegram.HandlerDrafts do
       error: nil
     })
 
-    ReviewRelay.Audit.log(ctx.tenant_id, "review.draft_created",
-      entity_type: "review",
-      entity_id: review.id,
-      actor: "telegram",
-      user_id: linked_user_id(ctx)
+    ReviewRelay.Audit.log(
+      ctx.tenant_id,
+      "review.draft_created",
+      [entity_type: "review", entity_id: review.id] ++
+        Authorization.audit_identity(ctx.tenant_id, ctx[:telegram_user_id])
     )
 
     draft_id
@@ -131,7 +138,14 @@ defmodule ReviewRelay.Telegram.HandlerDrafts do
       ctx.tenant_id,
       ReviewDraft,
       Map.merge(
-        %{id: draft_id, review_id: review_id, body: body, human_instruction: "manual", status: "draft"},
+        %{
+          id: draft_id,
+          review_id: review_id,
+          body: body,
+          human_instruction: "manual",
+          status: "draft",
+          created_by_user_id: linked_user_id(ctx)
+        },
         telegram_ids(sent)
       )
     )
@@ -141,11 +155,11 @@ defmodule ReviewRelay.Telegram.HandlerDrafts do
       review -> Data.update!(ctx.tenant_id, review, %{status: "draft_ready", snoozed_until: nil, error: nil})
     end
 
-    ReviewRelay.Audit.log(ctx.tenant_id, "review.manual_draft_created",
-      entity_type: "review",
-      entity_id: review_id,
-      actor: "telegram",
-      user_id: linked_user_id(ctx)
+    ReviewRelay.Audit.log(
+      ctx.tenant_id,
+      "review.manual_draft_created",
+      [entity_type: "review", entity_id: review_id] ++
+        Authorization.audit_identity(ctx.tenant_id, ctx[:telegram_user_id])
     )
   end
 

@@ -113,7 +113,8 @@ defmodule ReviewRelay.Telegram.HandlerTest do
       tenant: tenant,
       bot: bot,
       app: app,
-      chat: chat
+      chat: chat,
+      admin: admin
     } do
       review = review_fixture(tenant, app, %{status: "notified"})
       Handler.process(tenant.id, bot, callback_update(chat, 900, "draft:#{review.id}"))
@@ -128,7 +129,11 @@ defmodule ReviewRelay.Telegram.HandlerTest do
       assert publish["callback_data"] == "publish:#{draft.id}"
       assert draft.telegram_chat_id == to_string(chat)
       assert Data.review(tenant.id, review.id).status == "draft_ready"
-      assert [_] = audits(tenant, "review.draft_created")
+      # TS audit(): actor "telegram" inside the update context becomes telegram:<id> plus the linked user
+      assert [audit] = audits(tenant, "review.draft_created")
+      assert audit.actor == "telegram:900"
+      assert audit.user_id == admin.id
+      assert draft.created_by_user_id == admin.id
     end
 
     test "discard sets the draft discarded and the review back to notified", %{

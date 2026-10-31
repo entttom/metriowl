@@ -103,8 +103,14 @@ const BulkBar = {
     const de = this.el.dataset.locale !== "en"
     const all = () => this.el.querySelector('input[name="selectAll"]')
     this.update = () => {
-      const checked = rowBoxes(formId).filter((box) => box.checked).length
+      const boxes = rowBoxes(formId)
+      const checked = boxes.filter((box) => box.checked).length
       const matched = Number(this.el.dataset.matched || 0)
+      // BulkBarStatus (ReviewBulkSelection.tsx): "select all N matching" appears once the whole page is selected and
+      // the filter matches more reviews than the page shows (CSS hides .rqBulkAll unless data-page-full="1").
+      const pageFull = boxes.length > 0 && checked === boxes.length
+      this.el.dataset.pageFull = pageFull && matched > boxes.length ? "1" : "0"
+      if (!pageFull && all()?.checked) all().checked = false
       const capped = Math.min(matched, Number(this.el.dataset.max || 500))
       const allMatching = Boolean(all()?.checked)
       const count = this.el.querySelector("[data-bulk-count]")

@@ -195,15 +195,20 @@ defmodule ReviewRelay.Telegram.Poller do
     if chat_id != "",
       do: API.send_message(tenant_id, bot, chat_id, "<b>Aktion nicht erlaubt</b>\n#{API.escape(reason)}")
 
-    ReviewRelay.Audit.log(tenant_id, "telegram.authorization_denied",
-      entity_type: "telegram_bot",
-      entity_id: bot.id,
-      actor: "telegram",
-      detail: %{
-        chatId: if(chat_id == "", do: nil, else: chat_id),
-        reason: reason,
-        callbackData: callback && callback["data"]
-      }
+    from_id = get_in(update, ["callback_query", "from", "id"]) || get_in(update, ["message", "from", "id"])
+
+    ReviewRelay.Audit.log(
+      tenant_id,
+      "telegram.authorization_denied",
+      [
+        entity_type: "telegram_bot",
+        entity_id: bot.id,
+        detail: %{
+          chatId: if(chat_id == "", do: nil, else: chat_id),
+          reason: reason,
+          callbackData: callback && callback["data"]
+        }
+      ] ++ ReviewRelay.Telegram.Authorization.audit_identity(tenant_id, from_id && to_string(from_id))
     )
   end
 

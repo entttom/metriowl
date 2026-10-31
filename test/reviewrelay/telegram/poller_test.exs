@@ -123,6 +123,25 @@ defmodule ReviewRelay.Telegram.PollerTest do
     wait_until(fn -> Bots.running() == [] end)
   end
 
+  test "a transient error while reading a tenant's bots keeps its running pollers" do
+    key = {:telegram_poller, "not-a-tenant id", "bot-x"}
+    name = {:via, Registry, {ReviewRelay.Registry, key}}
+
+    {:ok, pid} =
+      DynamicSupervisor.start_child(ReviewRelay.Telegram.BotSupervisor, %{
+        id: :fake_poller,
+        start: {Agent, :start_link, [fn -> nil end, [name: name]]}
+      })
+
+    assert [{"not-a-tenant id", "bot-x", ^pid}] = Bots.running()
+    ExUnit.CaptureLog.capture_log(fn -> :ok = Bots.reconcile(["not-a-tenant id"], opts()) end)
+    assert Process.alive?(pid)
+
+    # without the tenant in the list (disabled), the poller is stopped as before
+    :ok = Bots.reconcile([], opts())
+    refute Process.alive?(pid)
+  end
+
   test "cross-tenant: reconcile for tenant A never starts pollers for tenant B's bots", %{tenant: tenant} do
     stub_updates([])
     bot_b = bot_fixture(TestTenants.b())

@@ -17,15 +17,17 @@ defmodule ReviewRelay.Telegram.Bots do
 
   @doc "Like `reconcile/1`; `poller_opts` are passed to newly started pollers (tests use short timeouts)."
   def reconcile(tenant_ids, poller_opts) do
-    wanted =
-      tenant_ids
-      |> List.wrap()
-      |> Enum.flat_map(&enabled_bot_keys/1)
-      |> MapSet.new()
+    discovered = tenant_ids |> List.wrap() |> Enum.map(&{&1, enabled_bot_keys(&1)})
+    # A transient error while reading a tenant's bots keeps its running pollers (TS ensureTelegramLoops only starts
+    # loops; a failed discovery must not stop the ones that already run).
+    failed = for {tenant_id, :error} <- discovered, into: MapSet.new(), do: tenant_id
+    wanted = for {_tenant_id, {:ok, keys}} <- discovered, key <- keys, into: MapSet.new(), do: key
 
     running = running()
 
-    for {tenant_id, bot_id, pid} <- running, not MapSet.member?(wanted, {tenant_id, bot_id}) do
+    for {tenant_id, bot_id, pid} <- running,
+        not MapSet.member?(failed, tenant_id),
+        not MapSet.member?(wanted, {tenant_id, bot_id}) do
       _ = DynamicSupervisor.terminate_child(ReviewRelay.Telegram.BotSupervisor, pid)
     end
 
@@ -48,15 +50,16 @@ defmodule ReviewRelay.Telegram.Bots do
   end
 
   defp enabled_bot_keys(tenant_id) do
-    TelegramBot
-    |> Ash.Query.filter(enabled == true)
-    |> Ash.Query.select([:id])
-    |> Ash.read!(Data.opts(tenant_id))
-    |> Enum.map(&{tenant_id, &1.id})
+    {:ok,
+     TelegramBot
+     |> Ash.Query.filter(enabled == true)
+     |> Ash.Query.select([:id])
+     |> Ash.read!(Data.opts(tenant_id))
+     |> Enum.map(&{tenant_id, &1.id})}
   rescue
     error ->
       Logger.error("[worker:#{tenant_id}] Telegram loop discovery failed: #{Exception.message(error)}")
-      []
+      :error
   end
 
   @doc "Running pollers as `{tenant_id, bot_id, pid}`."

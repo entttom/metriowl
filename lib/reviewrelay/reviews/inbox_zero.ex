@@ -80,12 +80,20 @@ defmodule ReviewRelay.Reviews.InboxZero do
   Options: `:snooze_hours`, `:actor_label`, `:detail` (extra audit detail).
   """
   def apply(tenant_id, %Actor{} = actor, review_id, action, opts \\ []) do
-    with :ok <- valid_action(action),
+    with :ok <- can_edit(actor),
+         :ok <- valid_action(action),
          {:ok, review} <- Records.review_for(actor, review_id),
          :ok <- check_blocker(review, action),
          :ok <- check_permission(actor, review, action) do
       do_apply(tenant_id, actor, review, action, opts)
     end
+  end
+
+  # TS /api/reviews/inbox-zero: canEditReviews(user) before any action (viewers get 403 "Keine Berechtigung.").
+  defp can_edit(actor) do
+    if ReviewRelay.Auth.Access.can_edit_reviews?(actor),
+      do: :ok,
+      else: {:error, UserError.new("Keine Berechtigung.", "No permission.")}
   end
 
   defp valid_action(action) when action in @actions, do: :ok
