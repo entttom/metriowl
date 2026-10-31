@@ -21,7 +21,7 @@ defmodule RevadraWeb.SettingsLive.Debug do
      socket
      |> assign(page_title: dgettext("settings", "Diagnostics & tests"), transcription: nil, transcription_error: nil)
      |> allow_upload(:audio,
-       accept: ~w(audio/* .mp3 .mp4 .mpeg .mpga .m4a .wav .webm),
+       accept: ~w(audio/* .mp3 .mp4 .mpeg .wav .webm),
        max_entries: 1,
        max_file_size: @max_audio
      )

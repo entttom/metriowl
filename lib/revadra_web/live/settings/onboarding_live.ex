@@ -17,7 +17,7 @@ defmodule RevadraWeb.OnboardingLive do
     {:ok,
      socket
      |> assign(page_title: dgettext("settings", "Setup"), focus_next: false)
-     |> allow_upload(:private_key_file, accept: ~w(.p8 .pem .txt), max_entries: 1, max_file_size: 64 * 1024)
+     |> allow_upload(:private_key_file, accept: :any, max_entries: 1, max_file_size: 64 * 1024)
      |> load()}
   end
 

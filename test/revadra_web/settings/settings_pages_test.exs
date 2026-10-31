@@ -1,0 +1,219 @@
+defmodule RevadraWeb.Settings.SettingsPagesTest do
+  # Tenant settings pages of the Settings area: hub, backups (+ download controller), support, GitHub
+  # (+ manifest controller), diagnostics and onboarding.
+  use RevadraWeb.ConnCase, async: false
+
+  import Revadra.SettingsFixtures
+
+  setup_all do
+    warm_tenant_migrations!()
+  end
+
+  setup do
+    on_exit(fn -> Application.delete_env(:revadra, Revadra.Settings.Contracts) end)
+    a = TestTenants.a()
+    admin = TestTenants.admin(a)
+    conn = log_in_user(build_conn(), a, admin)
+    {:ok, conn: conn, tenant: a, admin: admin}
+  end
+
+  defp contracts(map), do: Application.put_env(:revadra, Revadra.Settings.Contracts, map)
+
+  defp audit_events(tenant) do
+    Revadra.Accounts.AuditLog |> Ash.read!(opts(tenant)) |> Enum.map(& &1.event)
+  end
+
+  test "only tenant admins reach the settings pages", %{tenant: a} do
+    editor = user_fixture(a, %{role: "editor"})
+    conn = log_in_user(build_conn(), a, editor)
+
+    for path <- ~w(/settings /settings/backups /settings/support /github /debug /onboarding) do
+      assert {:error, {:redirect, %{to: "/"}}} = live(conn, path)
+    end
+  end
+
+  test "settings hub shows every group with status pills", %{conn: conn, tenant: a} do
+    app_fixture(a)
+    {:ok, _view, html} = live(conn, "/settings")
+    assert html =~ "admHubCard"
+    assert html =~ ~s(href="/settings/backups")
+    assert html =~ "LegacyPlatformHash"
+    assert html =~ "badge"
+  end
+
+  describe "backups" do
+    test "saving an external target needs a step-up; restore drill runs from the page", %{conn: conn, tenant: a} do
+      {:ok, view, html} = live(conn, "/settings/backups")
+      assert html =~ "backupButtonForm"
+      assert html =~ "stepUpPassword"
+
+      params = %{
+        "enabled" => "1",
+        "provider" => "webdav",
+        "endpoint" => "https://dav.example.com/x",
+        "backupPassphrase" => "backup-passphrase-123"
+      }
+
+      view |> element("#backup-settings") |> render_submit(params)
+      assert Revadra.Settings.ExternalBackup.get(a.id) == nil
+
+      contracts(%{{Revadra.Auth.StepUp, :verify} => {Revadra.SettingsFixtures.StepUpOk, :verify}})
+      view |> element("#backup-settings") |> render_submit(Map.put(params, "stepUpPassword", "correct-password"))
+      assert Revadra.Settings.ExternalBackup.get(a.id).enabled
+      assert "backup.external_settings_saved" in audit_events(a)
+
+      html = view |> element("button[phx-click=restore_drill]") |> render_click()
+      assert html =~ "drill-"
+    end
+
+    test "download: step-up required (403 stepUpRequired), passphrase >= 16, encrypted RVBK1 file + audit",
+         %{conn: conn, tenant: a} do
+      forbidden = post(conn, "/api/backup/database", %{"backupPassphrase" => "backup-passphrase-123"})
+      assert %{"stepUpRequired" => true} = json_response(forbidden, 403)
+
+      contracts(%{{Revadra.Auth.StepUp, :verify} => {Revadra.SettingsFixtures.StepUpOk, :verify}})
+
+      short = post(conn, "/api/backup/database", %{"stepUpPassword" => "correct-password", "backupPassphrase" => "short"})
+      assert json_response(short, 400)["error"] =~ "16"
+
+      ok = post(conn, "/api/backup/database", %{"stepUpPassword" => "correct-password", "backupPassphrase" => "backup-passphrase-123"})
+      assert ok.status == 200
+      assert [disposition] = get_resp_header(ok, "content-disposition")
+      assert disposition =~ ~r/revadra-backup-.*\.rvbk/
+      assert {:ok, %{header: %{"tenantId" => tid}}} = Revadra.Settings.TenantExport.open_bundle(ok.resp_body, "backup-passphrase-123")
+      assert tid == a.id
+      assert "backup.database_downloaded" in audit_events(a)
+
+      editor = user_fixture(a, %{role: "editor"})
+      denied = a |> then(&log_in_user(build_conn(), &1, editor)) |> post("/api/backup/database", %{})
+      assert json_response(denied, 403)["error"]
+    end
+  end
+
+  describe "support" do
+    test "support integrations are created, listed and deleted from the page", %{conn: conn, tenant: a} do
+      app = app_fixture(a, %{name: "Support App"})
+      {:ok, view, html} = live(conn, "/settings/support")
+      assert html =~ "support-new"
+
+      view
+      |> element("#support-new")
+      |> render_submit(%{"appId" => app.id, "name" => "Desk", "endpoint" => "https://desk.example.com/api", "enabled" => "1"})
+
+      [integration] = Revadra.Settings.SupportTickets.list(a.id)
+      html = render(view)
+      assert html =~ "Desk"
+      refute html =~ "desk.example.com/api"
+
+      view |> element("#support-#{integration.id} button.danger") |> render_click()
+      assert Revadra.Settings.SupportTickets.list(a.id) == []
+    end
+
+    test "issue and status sources are saved; telemetry save reports a missing contract", %{conn: conn, tenant: a} do
+      app = app_fixture(a)
+      {:ok, view, _} = live(conn, "/settings/support")
+
+      view
+      |> element("#issue-new")
+      |> render_submit(%{
+        "appId" => app.id,
+        "provider" => "jira",
+        "name" => "Jira",
+        "baseUrl" => "https://jira.example.com",
+        "projectKey" => "APP",
+        "token" => "tok",
+        "enabled" => "1"
+      })
+
+      assert [_] = Revadra.Settings.IssueSync.list(a.id)
+
+      view
+      |> element("#status-new")
+      |> render_submit(%{"appId" => "", "provider" => "statuspage", "name" => "Vendor", "url" => "https://status.example.com"})
+
+      assert [_] = Revadra.Settings.ServiceStatus.list(a.id)
+      html = view |> element("#telemetry-new") |> render_submit(%{"appId" => app.id, "name" => "Sentry"})
+      assert html =~ "verfügbar" or html =~ "available"
+    end
+  end
+
+  describe "GitHub" do
+    test "register renders the auto-submit manifest form with its own nonce CSP", %{conn: conn, tenant: a} do
+      conn = get(conn, "/api/github-app/register")
+      html = html_response(conn, 200)
+      [csp] = get_resp_header(conn, "content-security-policy")
+      assert csp =~ "form-action https://github.com"
+      [_, nonce] = Regex.run(~r/script-src 'nonce-([^']+)'/, csp)
+      assert html =~ ~s(nonce="#{nonce}")
+      assert html =~ "https://github.com/settings/apps/new?state="
+      assert html =~ "Revadra-" <> String.slice(String.replace(a.id, "-", ""), 0, 8)
+    end
+
+    test "callback rejects a forged state; valid state stores the app and redirects to the installation", %{conn: conn, tenant: a, admin: admin} do
+      bad = get(conn, "/api/github-app/manifest/callback?code=abc&state=forged.state")
+      assert redirected_to(bad, 303) == "/github"
+      assert Revadra.Settings.GithubApp.get_config(a.id) == nil
+
+      pem = X509.PrivateKey.new_rsa(2048) |> X509.PrivateKey.to_pem()
+      stub_json(fn conn ->
+        assert conn.request_path == "/app-manifests/abc/conversions"
+        {201, %{id: 7, client_id: "Iv1.x", slug: "revadra-abc", name: "Revadra-abc", pem: pem, owner: %{login: "octo"}}}
+      end)
+
+      state = Revadra.Settings.GithubApp.create_state(a.id, admin.id)
+      ok = get(conn, "/api/github-app/manifest/callback?code=abc&state=#{URI.encode_www_form(state)}")
+      assert redirected_to(ok, 303) == "https://github.com/apps/revadra-abc/installations/new"
+      assert Revadra.Settings.GithubApp.get_config(a.id).owner_login == "octo"
+
+      {:ok, view, html} = live(conn, "/github")
+      assert html =~ "revadra-abc"
+      refute html =~ "BEGIN"
+      view |> element("button.danger") |> render_click()
+      assert Revadra.Settings.GithubApp.get_config(a.id) == nil
+      assert "github_app.disconnected" in audit_events(a)
+    end
+  end
+
+  describe "diagnostics" do
+    test "test buttons call the owning areas; missing contracts are reported", %{conn: conn, tenant: a} do
+      connection = app_store_connection_fixture(a)
+      {:ok, view, html} = live(conn, "/debug")
+      assert html =~ "Telegram"
+      assert html =~ connection.key_id
+
+      html = view |> element("#debug-appstore") |> render_submit(%{"connectionId" => connection.id})
+      assert html =~ "verfügbar" or html =~ "available"
+
+      contracts(%{appstore_test: {Revadra.SettingsFixtures.Contracts, :appstore_test}})
+      html = view |> element("#debug-appstore") |> render_submit(%{"connectionId" => connection.id})
+      assert html =~ "Demo App"
+      assert "debug.appstore_test_completed" in audit_events(a)
+
+      contracts(%{appstore_test: {Revadra.SettingsFixtures.Contracts, :failing}})
+      html = view |> element("#debug-appstore") |> render_submit(%{"connectionId" => connection.id})
+      assert html =~ "App Store Connect"
+      refute html =~ "401 Unauthorized"
+
+      view |> element("#debug-poll") |> render_submit(%{})
+      assert "debug.review_poll_completed" in audit_events(a)
+    end
+  end
+
+  describe "onboarding" do
+    test "skip, resume, dismiss and restore from the page", %{conn: conn, tenant: a} do
+      {:ok, view, html} = live(conn, "/onboarding")
+      assert html =~ "onbSteps"
+      assert html =~ ~s(data-status="next")
+
+      view |> element("#step-ai .onbStepSide button[phx-click=skip]") |> render_click()
+      assert Revadra.Onboarding.tenant_flags(a.id).skipped |> MapSet.member?("ai")
+      view |> element("#step-ai button[phx-click=resume]") |> render_click()
+      refute Revadra.Onboarding.tenant_flags(a.id).skipped |> MapSet.member?("ai")
+
+      view |> element(".onbFooter button") |> render_click()
+      assert Revadra.Onboarding.tenant_flags(a.id).dismissed
+      view |> element(".onbNotice button") |> render_click()
+      refute Revadra.Onboarding.tenant_flags(a.id).dismissed
+    end
+  end
+end

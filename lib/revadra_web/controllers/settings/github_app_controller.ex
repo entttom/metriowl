@@ -34,6 +34,7 @@ defmodule RevadraWeb.GithubAppController do
             "content-security-policy",
             "default-src 'none'; script-src 'nonce-#{nonce}'; form-action https://github.com; base-uri 'none'; frame-ancestors 'none'"
           )
+          |> put_format("html")
           |> put_root_layout(false)
           |> put_layout(false)
           |> put_view(html: RevadraWeb.GithubAppHTML)
