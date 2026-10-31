@@ -10,13 +10,29 @@ defmodule RevadraWeb.Routes.Insights do
     * `browser/0` – controllers in the :browser pipeline (HTML, session, CSRF token)
     * `session_api/0` – controllers in the :session_api pipeline (JSON, session, origin check, under /api)
     * `machine_api/0` – controllers in the :machine_api pipeline (JSON, no session/CSRF; token/signature auth)
+
+  Insights pages: `/analytics` (Auswertung) and `/intelligence/analyst`; `/insights` redirects permanently. The admin
+  actions of the former `POST /api/intelligence/analyst` and `insights_run` of `POST /api/platform` are LiveView events.
   """
 
   defmacro public_live, do: quote(do: nil)
-  defmacro tenant_live, do: quote(do: nil)
+
+  defmacro tenant_live do
+    quote do
+      live "/analytics", RevadraWeb.InsightsLive.Analytics, :index
+      live "/intelligence/analyst", RevadraWeb.InsightsLive.Analyst, :index
+    end
+  end
+
   defmacro tenant_admin_live, do: quote(do: nil)
   defmacro server_live, do: quote(do: nil)
-  defmacro browser, do: quote(do: nil)
+
+  defmacro browser do
+    quote do
+      get "/insights", RevadraWeb.InsightsRedirectController, :show
+    end
+  end
+
   defmacro session_api, do: quote(do: nil)
   defmacro machine_api, do: quote(do: nil)
 end

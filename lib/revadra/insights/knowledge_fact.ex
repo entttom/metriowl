@@ -37,6 +37,12 @@ defmodule Revadra.Insights.KnowledgeFact do
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    update :reject do
+      description "A human marks the fact invalid; syncs with an unchanged value keep it rejected."
+      accept []
+      change set_attribute(:status, "rejected")
+    end
   end
 
   policies do
@@ -45,7 +51,8 @@ defmodule Revadra.Insights.KnowledgeFact do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      forbid_unless Revadra.Policies.Checks.TenantMember
+      authorize_if {Revadra.Insights.Checks.AccessibleApp, global: true}
     end
 
     policy action_type([:create, :update, :destroy]) do
