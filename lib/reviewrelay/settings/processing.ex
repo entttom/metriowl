@@ -62,7 +62,7 @@ defmodule ReviewRelay.Settings.Processing do
     release_gates: :release_gates,
     status: :service_status,
     backup: :external_backup,
-    restore_test: :restore_check,
+    restore_test: :restore_test,
     restore_drill: :restore_check
   ]
 

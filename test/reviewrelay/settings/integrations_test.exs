@@ -409,7 +409,20 @@ defmodule ReviewRelay.Settings.IntegrationsTest do
         Processing.run_tenant(t.id, %{scheduler: true, release_gates: true, service_status: true, restore_check: true})
 
       assert Map.has_key?(due, :release_gates) and Map.has_key?(due, :status) and Map.has_key?(due, :restore_drill)
-      refute Map.has_key?(due, :issues) or Map.has_key?(due, :backup)
+      refute Map.has_key?(due, :issues) or Map.has_key?(due, :backup) or Map.has_key?(due, :restore_test)
+
+      {:ok, test_due} = Processing.run_tenant(t.id, %{scheduler: true, restore_test: true})
+      assert Map.has_key?(test_due, :restore_test)
+      refute Map.has_key?(test_due, :restore_drill)
+    end
+
+    test "extension-automation.ts clocks: restore test checked every 6 h, restore drill hourly (scheduler clocks)" do
+      intervals = ReviewRelay.Workers.Scheduler.clock_intervals()
+      assert intervals.restore_test == 6 * 3600
+      assert intervals.restore_check == 3600
+      assert intervals.external_backup == 3600
+      assert intervals.release_gates == 600 and intervals.service_status == 600
+      assert intervals.issue_links == 900
     end
   end
 end

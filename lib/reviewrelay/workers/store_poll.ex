@@ -2,12 +2,20 @@ defmodule ReviewRelay.Workers.StorePoll do
   @moduledoc """
   Store poll of one tenant when the runtime poll interval is due (App Store, Google Play, version mapping; release
   notes every 6 h), followed by the processing pass so new reviews are triaged right away.
-  Also enqueued by "poll now" buttons.
+
+  StorePoll and `ReviewRelay.Workers.Processing` share one uniqueness lane per tenant (`lane: "processing"` in the
+  args, unique on `[:tenant_id, :lane]` across both workers), so at most one poll/processing pass of a tenant is
+  queued or running at a time – the `processingRunning` flag of `src/worker.ts`.
   """
   use Oban.Worker,
     queue: :polling,
     max_attempts: 1,
-    unique: [keys: [:tenant_id], states: [:available, :scheduled, :executing, :retryable], period: :infinity]
+    unique: [
+      fields: [:args],
+      keys: [:tenant_id, :lane],
+      states: [:available, :scheduled, :executing, :retryable],
+      period: :infinity
+    ]
 
   alias ReviewRelay.Workers.TenantJob
 
@@ -27,6 +35,9 @@ defmodule ReviewRelay.Workers.StorePoll do
     end)
   end
 
-  @doc "Enqueues a poll for a tenant right now (\"poll now\")."
-  def enqueue_now(tenant_id), do: %{tenant_id: tenant_id, clocks: %{}} |> new() |> Oban.insert()
+  @doc "Job changeset for a tenant poll with the due `clocks` (in the shared processing lane)."
+  def job(tenant_id, clocks \\ %{}), do: new(TenantJob.lane_args(tenant_id, clocks))
+
+  @doc "Enqueues a poll for a tenant right now (\"poll now\"); a conflict means a pass is already queued or running."
+  def enqueue_now(tenant_id), do: tenant_id |> job() |> Oban.insert()
 end

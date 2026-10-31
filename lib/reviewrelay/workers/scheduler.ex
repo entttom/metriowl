@@ -9,8 +9,9 @@ defmodule ReviewRelay.Workers.Scheduler do
   * every 10 s: Telegram pollers are reconciled with the enabled bots of all enabled tenants
   * tenants are re-read on every tick, so disabled tenants stop at once and new tenants start at the next tick
 
-  Jobs are unique per tenant while queued or running, so a slow tenant never piles up work and cannot hold up the
-  others beyond its own queue slot. Periodic steps inside a pass (style learning, advanced intelligence, hourly
+  Jobs are unique per tenant while queued or running (store poll and processing share one lane, see
+  `ReviewRelay.Workers.TenantJob.lane_args/2`), so a slow tenant never piles up work, never runs two passes at once
+  and cannot hold up the others beyond its own queue slot. Clocks only advance when a job was actually inserted. Periodic steps inside a pass (style learning, advanced intelligence, hourly
   insights, collaboration notifications, restore check …) are driven by the `clocks` map computed here.
   REVIEWRELAY_TENANT_ID limits all work to one tenant (debugging). In demo mode (`ReviewRelay.DemoMode`) no store
   polls are enqueued and no Telegram pollers are started.
@@ -30,6 +31,7 @@ defmodule ReviewRelay.Workers.Scheduler do
     hourly: 3600,
     collaboration: 300,
     restore_check: 3600,
+    restore_test: 6 * 3600,
     abuse: 600,
     release_gates: 600,
     service_status: 600,
@@ -102,14 +104,15 @@ defmodule ReviewRelay.Workers.Scheduler do
     %{delivery_at: 0, processing_at: 0, poll_at: 0, clocks: Map.new(@clocks, fn {k, _} -> {k, 0} end)}
   end
 
+  # Clocks, `poll_at` and the pass times only advance when the job was really inserted: a job dropped as a duplicate
+  # (the tenant's pass is still queued or running) or a failed insert leaves everything due for the next tick, so no
+  # due step is skipped for a whole interval (TS: the timestamps advance inside the pass that actually runs).
   defp schedule_tenant(tenant_id, runtime, now) do
     runtime =
-      if now - runtime.delivery_at >= @delivery_s do
-        enqueue(ReviewRelay.Workers.Delivery, %{tenant_id: tenant_id})
-        %{runtime | delivery_at: now}
-      else
-        runtime
-      end
+      if now - runtime.delivery_at >= @delivery_s and
+           enqueue(ReviewRelay.Workers.Delivery.new(%{tenant_id: tenant_id})),
+         do: %{runtime | delivery_at: now},
+         else: runtime
 
     if now - runtime.processing_at >= @processing_s do
       {due, clocks} = due_clocks(runtime.clocks, now)
@@ -118,12 +121,17 @@ defmodule ReviewRelay.Workers.Scheduler do
         ReviewRelay.DemoMode.outbound_allowed?() and
           now - runtime.poll_at >= ReviewRelay.RuntimeConfig.poll_interval_seconds()
 
-      if poll_due do
-        enqueue(ReviewRelay.Workers.StorePoll, %{tenant_id: tenant_id, clocks: due})
-        %{runtime | processing_at: now, poll_at: now, clocks: clocks}
-      else
-        enqueue(ReviewRelay.Workers.Processing, %{tenant_id: tenant_id, clocks: Map.delete(due, :release_notes)})
-        %{runtime | processing_at: now, clocks: Map.put(clocks, :release_notes, runtime.clocks.release_notes)}
+      cond do
+        not poll_due ->
+          if enqueue(ReviewRelay.Workers.Processing.job(tenant_id, Map.delete(due, :release_notes))),
+            do: %{runtime | processing_at: now, clocks: Map.put(clocks, :release_notes, runtime.clocks.release_notes)},
+            else: runtime
+
+        enqueue(ReviewRelay.Workers.StorePoll.job(tenant_id, due)) ->
+          %{runtime | processing_at: now, poll_at: now, clocks: clocks}
+
+        true ->
+          runtime
       end
     else
       runtime
@@ -138,10 +146,23 @@ defmodule ReviewRelay.Workers.Scheduler do
     end)
   end
 
-  defp enqueue(worker, args) do
-    args |> worker.new() |> Oban.insert()
+  # true when a new job was inserted; false for a unique conflict or a failed insert.
+  defp enqueue(changeset) do
+    case Oban.insert(changeset) do
+      {:ok, %Oban.Job{conflict?: false}} ->
+        true
+
+      {:ok, %Oban.Job{conflict?: true}} ->
+        false
+
+      {:error, reason} ->
+        Logger.error("[scheduler] enqueue #{changeset.changes[:worker]} failed: #{inspect(reason)}")
+        false
+    end
   rescue
-    error -> Logger.error("[scheduler] enqueue #{inspect(worker)} failed: #{Exception.message(error)}")
+    error ->
+      Logger.error("[scheduler] enqueue #{changeset.changes[:worker]} failed: #{Exception.message(error)}")
+      false
   end
 
   defp enabled_tenants do

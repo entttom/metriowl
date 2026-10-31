@@ -5,13 +5,24 @@ defmodule ReviewRelay.Workers.Processing do
   (triage, incidents, feature requests, GitHub syncs, follow-ups, severity SLA, abuse, external feedback polls),
   trend alerts, settings automation (support tickets, issue links, release gates, service status, external backup,
   restore check), advanced/predictive intelligence and collaboration notifications.
+
+  Shares the uniqueness lane of `ReviewRelay.Workers.StorePoll` (unique on `[:tenant_id, :lane]` across both
+  workers): one processing pass per tenant at a time, like `processingRunning` in `src/worker.ts`.
   """
   use Oban.Worker,
     queue: :processing,
     max_attempts: 1,
-    unique: [keys: [:tenant_id], states: [:available, :scheduled, :executing, :retryable], period: :infinity]
+    unique: [
+      fields: [:args],
+      keys: [:tenant_id, :lane],
+      states: [:available, :scheduled, :executing, :retryable],
+      period: :infinity
+    ]
 
   alias ReviewRelay.Workers.TenantJob
+
+  @doc "Job changeset for a processing pass with the due `clocks` (in the shared processing lane)."
+  def job(tenant_id, clocks \\ %{}), do: new(TenantJob.lane_args(tenant_id, clocks))
 
   @impl Oban.Worker
   def perform(%Oban.Job{args: %{"tenant_id" => tenant_id} = args}) do
