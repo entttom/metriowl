@@ -460,42 +460,104 @@ Status: ⬜ offen · 🟡 teilweise (z. B. Ash-Resource generiert, Aktionen/Poli
 
 <!-- section:Insights – nur der zuständige Bereich bearbeitet diesen Abschnitt -->
 
+Testdateien (Kurzform in der Tabelle): `RT` = `test/revadra/insights/regression_test.exs` (1:1-Port der Insights-Fälle aus
+`src/scripts/review-regression-test.ts`), `PL` = `test/revadra/insights/pipelines_test.exs`, `AN` = `test/revadra/insights/analyst_test.exs`,
+`PO` = `test/revadra/insights/policies_test.exs` (Mandant A gegen B, App-Zugriff, Admin-Schreibrechte),
+`CC` = `test/revadra/insights/collaboration_channels_test.exs`, `AL` = `test/revadra_web/insights/analytics_live_test.exs`,
+`AY` = `test/revadra_web/insights/analyst_live_test.exs`.
+
 | Art | TS-Quelle | Elixir-Ziel | Status | Tests |
 |---|---|---|---|---|
-| table | response_audits | Revadra.Intelligence.ResponseAudit | 🟡 |  |
-| page | src/app/analytics/page.tsx | RevadraWeb.IntelligenceLive.Analytics | ⬜ |  |
-| page | src/app/insights/page.tsx | redirect → /analytics?tab=reports | ⬜ |  |
-| page | src/app/intelligence/analyst/page.tsx | RevadraWeb.IntelligenceLive.Analyst | ⬜ |  |
-| route | src/app/api/intelligence/analyst/route.ts | IntelligenceLive.Analyst events | ⬜ |  |
-| lib | src/lib/advanced-intelligence.ts | Revadra.Intelligence.Advanced | ⬜ |  |
-| lib | src/lib/insight-engine.ts | Revadra.Intelligence.InsightEngine | ⬜ |  |
-| lib | src/lib/knowledge-graph.ts | Revadra.Intelligence.KnowledgeGraph | ⬜ |  |
-| lib | src/lib/predictive-intelligence.ts | Revadra.Intelligence.Predictive | ⬜ |  |
-| lib | src/lib/product-analyst.ts | Revadra.Intelligence.ProductAnalyst | ⬜ |  |
-| lib | src/lib/v7-governance.ts | Revadra.Intelligence.Governance | ⬜ |  |
-| table | insight_reports | Revadra.Intelligence.InsightReport | 🟡 |  |
-| table | review_insights | Revadra.Intelligence.ReviewInsight | 🟡 |  |
-| table | incident_intelligence | Revadra.Intelligence.IncidentIntelligence | 🟡 |  |
-| table | phrase_trends | Revadra.Intelligence.PhraseTrend | 🟡 |  |
-| table | release_evidence | Revadra.Intelligence.ReleaseEvidence | 🟡 |  |
-| table | draft_quality_scores | Revadra.Intelligence.DraftQualityScore | 🟡 |  |
-| table | cross_app_signals | Revadra.Intelligence.CrossAppSignal | 🟡 |  |
-| table | knowledge_nodes | Revadra.Intelligence.KnowledgeNode | 🟡 |  |
-| table | knowledge_edges | Revadra.Intelligence.KnowledgeEdge | 🟡 |  |
-| table | knowledge_facts | Revadra.Intelligence.KnowledgeFact | 🟡 |  |
-| table | review_v7_insights | Revadra.Intelligence.ReviewV7Insight | 🟡 |  |
-| table | investigation_briefs | Revadra.Intelligence.InvestigationBrief | 🟡 |  |
-| table | release_risk_scores | Revadra.Intelligence.ReleaseRiskScore | 🟡 |  |
-| table | draft_intelligence | Revadra.Intelligence.DraftIntelligence | 🟡 |  |
-| table | simulation_runs | Revadra.Intelligence.SimulationRun | 🟡 |  |
-| table | executive_briefs | Revadra.Intelligence.ExecutiveBrief | 🟡 |  |
-| table | board_packs | Revadra.Intelligence.BoardPack | 🟡 |  |
-| table | feature_adoption_snapshots | Revadra.Intelligence.FeatureAdoptionSnapshot | 🟡 |  |
-| table | app_health_scores | Revadra.Intelligence.AppHealthScore | 🟡 |  |
-| component | src/components/insights/AnalyticsOverview.tsx | AnalyticsComponents.overview/1 | ⬜ |  |
-| component | src/components/insights/AnalyticsReports.tsx | AnalyticsComponents.reports/1 | ⬜ |  |
-| component | src/components/insights/Charts.tsx | RevadraWeb.ChartComponents | ⬜ |  |
-| component | src/components/insights/LegacyHashRedirect.tsx | hook | ⬜ |  |
+| table | response_audits | Revadra.Insights.ResponseAudit | ✅ | PO, PL |
+| page | src/app/analytics/page.tsx | RevadraWeb.InsightsLive.Analytics (`/analytics`, Tabs overview/reports/team, Event `insights_run`) | ✅ | AL |
+| page | src/app/insights/page.tsx | RevadraWeb.InsightsRedirectController (308 → `/analytics?…&tab=reports`, Query bleibt) | ✅ | AL |
+| page | src/app/intelligence/analyst/page.tsx | RevadraWeb.InsightsLive.Analyst (`/intelligence/analyst`) | ✅ | AY |
+| route | src/app/api/intelligence/analyst/route.ts | InsightsLive.Analyst-Events refresh, fact_save, fact_reject, policy_sim, sla_sim, share (share_create/share_revoke) über Revadra.Insights.AnalystActions; collab_save/collab_link/collab_delete als Revadra.Insights.CollaborationChannels | 🟡 | AY, AN, CC – collab_*-Formulare liegen auf `/settings/api` (Auth-Seite, dort verdrahten); collab_test braucht den Sender von Notifications |
+| route | src/app/api/platform/route.ts (nur `insights_run`) | InsightsLive.Analytics "insights_run" (Admin, Flash, Patch auf `?tab=reports`) | ✅ | AL |
+| lib | src/lib/advanced-intelligence.ts | Revadra.Insights.Advanced | ✅ | RT, PL |
+| lib | src/lib/insight-engine.ts | Revadra.Insights.InsightEngine (inkl. Port von `releaseHealth` für Retrospektiven) | ✅ | RT, PL |
+| lib | src/lib/knowledge-graph.ts | Revadra.Insights.KnowledgeGraph | ✅ | RT, PL, PO |
+| lib | src/lib/predictive-intelligence.ts | Revadra.Insights.Predictive | ✅ | RT, PL |
+| lib | src/lib/product-analyst.ts | Revadra.Insights.ProductAnalyst | ✅ | AN, AY |
+| lib | src/lib/v7-governance.ts | Revadra.Insights.Governance (ohne processCollaborationNotifications → Notifications) | ✅ | RT, PL |
+| contract | Revadra.Insights.Processing.run_tenant/2 | advanced (10 min) / hourly: InsightEngine.run + Governance.run, Fehler pro Schritt geloggt | ✅ | PL |
+| contract | Revadra.Insights.Analyst | ask/3, search_reviews/4, graph/5 (+ Access.filter_graph_for_actor/2), score_draft_quality/3, draft_quality/3, allowed_app_ids/2 | ✅ | AN, RT |
+| lib | src/lib/analytics.ts (nur `analyticsPageData`) + `aiCostDashboard` (ai-usage.ts) | Revadra.Insights.AnalyticsData (Seitendaten; `detect_trends` kommt aus Revadra.Intelligence.Analytics) | ✅ | AL |
+| lib | src/lib/intel-i18n.ts (Anzeige in Insights-Seiten) | Revadra.Insights.IntelText (Kopie, siehe Hinweise) | ✅ | RT, AN |
+| lib | src/lib/text-stopwords.ts (Tokenizer der Jobs) | Revadra.Insights.Text (Kopie, siehe Hinweise) | ✅ | RT |
+| lib | src/lib/evidence-sharing.ts (create/revoke) | Revadra.Insights.EvidenceShares (über Resource Revadra.Public.EvidenceShareLink) | ✅ | AY |
+| table | insight_reports | Revadra.Insights.InsightReport | ✅ | PO, RT, PL |
+| table | review_insights | Revadra.Insights.ReviewInsight | ✅ | PO, PL |
+| table | incident_intelligence | Revadra.Insights.IncidentIntelligence | ✅ | PL, RT |
+| table | phrase_trends | Revadra.Insights.PhraseTrend | ✅ | RT |
+| table | release_evidence | Revadra.Insights.ReleaseEvidence | ✅ | PL |
+| table | draft_quality_scores | Revadra.Insights.DraftQualityScore | ✅ | AN |
+| table | cross_app_signals | Revadra.Insights.CrossAppSignal | ✅ | PL |
+| table | knowledge_nodes | Revadra.Insights.KnowledgeNode | ✅ | PO, RT |
+| table | knowledge_edges | Revadra.Insights.KnowledgeEdge | ✅ | PO, RT |
+| table | knowledge_facts | Revadra.Insights.KnowledgeFact (Aktion `:reject`) | ✅ | PO, RT, AN |
+| table | review_v7_insights | Revadra.Insights.ReviewV7Insight | ✅ | PL |
+| table | investigation_briefs | Revadra.Insights.InvestigationBrief | ✅ | PL |
+| table | release_risk_scores | Revadra.Insights.ReleaseRiskScore (eine Zeile auch bei NULL-Plattform) | ✅ | RT, PL |
+| table | draft_intelligence | Revadra.Insights.DraftIntelligence | ✅ | PL |
+| table | simulation_runs | Revadra.Insights.SimulationRun (Aktion `:record`, Lesen nur Admins) | ✅ | AN, PO |
+| table | executive_briefs | Revadra.Insights.ExecutiveBrief | ✅ | PL |
+| table | board_packs | Revadra.Insights.BoardPack | ✅ | PL |
+| table | feature_adoption_snapshots | Revadra.Insights.FeatureAdoptionSnapshot | ✅ | PL |
+| table | app_health_scores | Revadra.Insights.AppHealthScore | ✅ | PO, PL |
+| component | src/components/insights/AnalyticsOverview.tsx | RevadraWeb.InsightsComponents.overview/1 | ✅ | AL |
+| component | src/components/insights/AnalyticsReports.tsx | RevadraWeb.InsightsComponents.reports/1 + team/1 | ✅ | AL |
+| component | src/components/insights/Charts.tsx | RevadraWeb.InsightsComponents (pill, delta, kpi_tile, kpi_row, sparkline, stacked_columns, meter, heat_strip, section_head, ix_empty, disclosure, tone_class, severity_tone) | ✅ | AL, AY |
+| component | src/components/insights/LegacyHashRedirect.tsx | Hook `InsightsLegacyHashRedirect` (assets/js/hooks/insights.js, Map per `data-map`) | ✅ | AL |
+| test | review-regression-test.ts: phrase-trend rerun, NFC-Tokens, NULL-platform risk, team report, rejected facts, adaptive vs. manual incident status, intel text, incremental graph, advancedInsightCandidates, MCP knowledge-graph leak | RT | ✅ | RT |
+
+**Hinweise (Insights)**
+
+* **SQL statt Ash für Aggregate.** Die Jobs und Dashboards sind 1:1 als parametrisierte SQL-Literale portiert
+  (`Revadra.Insights.SQL.run/2`: eine Transaktion mit `search_path = tenant_<id>, public`; Tabellennamen bleiben unqualifiziert,
+  jede Anweisung ist ein String-Literal an der Aufrufstelle, dynamische Filter über nullable Parameter und `= ANY($n)`).
+  So bleibt `mix sobelow --exit` ohne Ausnahmen grün und die Mandantentrennung ist durch das Schema gegeben.
+  Autorisierung: alle 20 Resources haben echte Policies (Lesen: Mandantenmitglied **und** zugängliche App – direkt, über
+  `review`, `draft.review`, `incident`, Kanten über beide Knoten; App-lose Berichte/Fakten/Knoten sind für alle Mitglieder
+  sichtbar; `simulation_runs` nur Admins; Schreiben: Admins, System-Actor alles). Seiten-Aggregate werden – wie in der TS-App –
+  mit der App-Liste des Actors (`Analyst.allowed_app_ids/2`) gefiltert; Schreibaktionen der Seiten laufen über Ash-Aktionen mit
+  dem Actor (`KnowledgeFact :reject`, `SimulationRun :record`, `EvidenceShareLink`, `CollaborationChannel`/`UserLink`) bzw.
+  `Ash.can?` (manuelle Fakten, wegen der `CASE`-Upsert-Logik für verworfene Fakten).
+* **LiveView-Module** heißen `RevadraWeb.InsightsLive.*` (Datei-Eigentum `live/insights/`), nicht `IntelligenceLive.*`, damit es keine
+  Kollision mit dem Intelligence-Bereich gibt. Chart-Primitives liegen in `RevadraWeb.InsightsComponents` (Intelligence-Seiten können
+  sie importieren). Der Hook heißt `InsightsLegacyHashRedirect` (auch für `/intelligence` nutzbar).
+* **`score_draft_quality/3`** liefert wie dokumentiert eine Zahl 0–100 (Brand-Voice-Score); Diversity und Warnungen gibt
+  `Analyst.draft_quality/3`. Ist `body` ein Draft (`%{id:, body:}`), wird der Score wie in der TS-App in `draft_quality_scores` gespeichert.
+* **`Analyst.graph/5`**: Wurzel einer nicht zugänglichen App → `{:error, :forbidden}`, unbekannt → `{:error, :not_found}`; Knoten fremder
+  Apps werden weder geliefert noch durchlaufen, danach `Revadra.Auth.Access.filter_graph_for_actor/2`. Das Entfernen von Review-Knoten
+  ohne `reviews:read`-Scope und die Tool-Scopes macht der MCP-Endpunkt (Public).
+* **KI**: `Revadra.AI.OpenAI.respond/4` mit Operation `review_query_plan` (400 Tokens) bzw. `product_analyst` (1400 Tokens, Payload ≤100k Zeichen).
+  Datenschutz-Redaktion (Frage, Review-Texte) wird von `respond/4` erwartet („budget and privacy“); ohne KI greift der Regex-Plan bzw. die
+  deterministische, lokalisierte Fallback-Antwort. Tests tauschen den Client per `Application.put_env(:revadra, :insights_ai, Fake)`.
+* **Kopien fremder Logik** (bis zur Integration, Phase 3 zusammenführen): `IntelText` = `intel-i18n.ts`, `Text` = Stopwörter/Tokenizer,
+  `AnalyticsData` = `analyticsPageData`/`aiCostDashboard`, `InsightEngine.release_health/1` = `releaseHealth`. Die Originale gehören
+  Intelligence bzw. AI; in diesem Worktree gab es dafür keine Stubs.
+* **Abstimmung mit anderen Bereichen**:
+  Public – Share-Link-Passwörter werden als Argon2id-Hash in `password_hash` gespeichert (`password_salt` = nil, Vorgabe „nur Argon2id“);
+  der Resolver muss `Argon2.verify_pass/2` nutzen. Falls Public eigene Aktionen auf `EvidenceShareLink` anlegt, ruft
+  `Revadra.Insights.EvidenceShares` diese statt `:create`/`:update` auf.
+  Auth (`/settings/api`) – die collab_*-Events rufen `Revadra.Insights.CollaborationChannels.save/2`, `delete/2`, `link_user/4`
+  (Validierung, Verschlüsselung, Audit `collaboration.channel_saved` wie TS). Notifications – `processCollaborationNotifications` und der
+  Sender für collab_test gehören dorthin. Intelligence – `applySeveritySla` läuft in deren Processing; `detect_trends/1` wird für den
+  Überblick genutzt. Integration – `Revadra.Workers.Scheduler` ruft `Revadra.Insights.Processing.run_tenant(tenant_id, %{advanced: …, hourly: …})`.
+* Der Evidence-Share-Link wird statt auf einer eigenen Reveal-Seite einmalig inline auf der Analyst-Seite angezeigt
+  („Dieser Wert wird nur jetzt angezeigt.“).
+
+**Wünsche an das Fundament (Insights)**
+
+1. `mix credo --strict` meldet schon auf dem Fundament-Stand drei Fundstellen außerhalb von Insights („More than 3 quotes found inside
+   string literal“): `lib/revadra/notifications/core.ex:9`, `lib/revadra/reviews/quality_gate.ex:9`, `lib/revadra/auth/step_up.ex:12`
+   (die `@doc`-Strings mit `~S"""`/`~s` schreiben). Insights selbst ist credo-sauber.
+2. Härtung (optional, Code umgeht es bereits NULL-sicher): Unique-Indizes mit nullable Spalten als `NULLS NOT DISTINCT` anlegen –
+   `release_risk_unique (app_id, version, platform)`, `insight_reports_unique (type, report_key, app_id)`,
+   `board_packs_unique (app_id, period_start, period_end)`, `knowledge_facts_source_unique (app_id, fact_key, source_type, source_id)`.
+   Grund: Postgres behandelt NULL dort (wie SQLite) als verschieden, `ON CONFLICT` greift für NULL-Werte nie.
+3. Integration: Takt für `Revadra.Insights.Processing.run_tenant/2` mit `clocks[:advanced]` (alle 10 min) und `clocks[:hourly]` (stündlich).
 <!-- end:Insights -->
 
 ### Settings
