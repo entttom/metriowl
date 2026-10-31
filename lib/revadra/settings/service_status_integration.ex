@@ -25,6 +25,7 @@ defmodule Revadra.Settings.ServiceStatusIntegration do
     defaults [:read, :destroy, create: :*, update: :*]
   end
 
+  # Real rules (Settings area): members read, admins change.
   policies do
     bypass Revadra.Policies.Checks.SystemActor do
       authorize_if always()

@@ -22,6 +22,7 @@ defmodule Revadra.Settings.IssueLink do
     defaults [:read, :destroy, create: :*, update: :*]
   end
 
+  # Real rules (Settings area): members read, editors create issues from reviews, admins change or remove links.
   policies do
     bypass Revadra.Policies.Checks.SystemActor do
       authorize_if always()
@@ -31,7 +32,11 @@ defmodule Revadra.Settings.IssueLink do
       authorize_if Revadra.Policies.Checks.TenantMember
     end
 
-    policy action_type([:create, :update, :destroy]) do
+    policy action_type(:create) do
+      authorize_if Revadra.Policies.Checks.TenantEditor
+    end
+
+    policy action_type([:update, :destroy]) do
       authorize_if Revadra.Policies.Checks.TenantAdmin
     end
   end

@@ -27,13 +27,15 @@ defmodule Revadra.Settings.ReleaseGate do
     defaults [:read, :destroy, create: :*, update: :*]
   end
 
+  # Real rules (Settings area): members read the rows of the apps they may access, admins change them.
   policies do
     bypass Revadra.Policies.Checks.SystemActor do
       authorize_if always()
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      forbid_unless Revadra.Policies.Checks.TenantMember
+      authorize_if {Revadra.Policies.Checks.AccessibleApp, attribute: :app_id}
     end
 
     policy action_type([:create, :update, :destroy]) do

@@ -25,16 +25,13 @@ defmodule Revadra.Settings.RestoreDrill do
     defaults [:read, :destroy, create: :*, update: :*]
   end
 
+  # Real rules (Settings area): contains secrets or server-side state; tenant admins only.
   policies do
     bypass Revadra.Policies.Checks.SystemActor do
       authorize_if always()
     end
 
-    policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
-    end
-
-    policy action_type([:create, :update, :destroy]) do
+    policy always() do
       authorize_if Revadra.Policies.Checks.TenantAdmin
     end
   end

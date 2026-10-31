@@ -24,6 +24,8 @@ defmodule Revadra.Settings.OnboardingFlag do
     defaults [:read, :destroy, create: :*, update: :*]
   end
 
+  # Real rules (Settings area): members read; tenant-wide decisions are admin-only, personal flags
+  # (welcome_dismissed, redirected) may be created by the user for themselves.
   policies do
     bypass Revadra.Policies.Checks.SystemActor do
       authorize_if always()
@@ -33,7 +35,12 @@ defmodule Revadra.Settings.OnboardingFlag do
       authorize_if Revadra.Policies.Checks.TenantMember
     end
 
-    policy action_type([:create, :update, :destroy]) do
+    policy action_type(:create) do
+      authorize_if Revadra.Policies.Checks.TenantAdmin
+      authorize_if Revadra.Settings.Checks.OwnOnboardingFlag
+    end
+
+    policy action_type([:update, :destroy]) do
       authorize_if Revadra.Policies.Checks.TenantAdmin
     end
   end
