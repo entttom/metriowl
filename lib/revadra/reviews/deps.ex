@@ -1,8 +1,7 @@
 defmodule Revadra.Reviews.Deps do
   @moduledoc """
-  Contract modules of other areas used by Reviews. Resolved at runtime so tests can replace an area that is still a
-  stub in this worktree (`Application.put_env(:revadra, Revadra.Reviews.Deps, ai_drafts: MyFake)`), and so the code is
-  written against the documented return values instead of the stubs' current `{:error, :not_implemented}`.
+  Contract modules of other areas used by Reviews. Defaults are the real modules; tests can replace one with
+  `Application.put_env(:revadra, Revadra.Reviews.Deps, ai_drafts: MyFake)` (e.g. to avoid OpenAI calls).
   """
 
   def ai_drafts, do: impl(:ai_drafts, Revadra.AI.Drafts)

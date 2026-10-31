@@ -1,12 +1,11 @@
 defmodule Revadra.Intelligence.StatusSources do
   @moduledoc """
   Read side of the "Store-Status" tab: service-status sources and active events, release gates (rollout signals)
-  and their acknowledgement (`acknowledgeReleaseGate`). The sync/evaluation logic belongs to Settings.
+  for display. Evaluation, acknowledgement and sync belong to Settings (`Revadra.Settings.ReleaseGates`, `ServiceStatus`).
   """
 
   import Ecto.Query
   alias Revadra.Intelligence.Util
-  alias Revadra.UserError
 
   @doc "Service-status integrations visible for the apps (workspace-wide sources apply to every app)."
   def integrations(tenant_id, app_ids) do
@@ -70,34 +69,4 @@ defmodule Revadra.Intelligence.StatusSources do
       )
     )
   end
-
-  @doc "Acknowledges a gate in state warning/hold (baseline for later re-evaluation)."
-  def acknowledge_gate(tenant_id, id, actor) do
-    opts = Util.ash_opts(tenant_id, actor)
-
-    case Ash.get(Revadra.Settings.ReleaseGate, id, opts ++ [not_found_error?: false]) do
-      {:ok, %{state: state} = gate} when state in ["warning", "hold"] ->
-        if Revadra.Intelligence.Apps.accessible?(actor, gate.app_id) do
-          now = Util.now()
-
-          with {:ok, _} <-
-                 gate
-                 |> Ash.Changeset.for_update(:update, %{
-                   state: "acknowledged",
-                   acknowledged_score: gate.score,
-                   acknowledged_at: now
-                 })
-                 |> Ash.update(opts),
-               do: :ok
-        else
-          not_acknowledgeable()
-        end
-
-      _ ->
-        not_acknowledgeable()
-    end
-  end
-
-  defp not_acknowledgeable,
-    do: {:error, UserError.new("Release Gate kann nicht bestätigt werden.", "The release gate cannot be acknowledged.")}
 end

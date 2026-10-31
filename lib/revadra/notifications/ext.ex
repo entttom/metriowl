@@ -2,12 +2,8 @@ defmodule Revadra.Notifications.Ext do
   @moduledoc """
   Calls into the contract modules of other areas (Reviews publishing, AI drafts, Settings integrations, …).
 
-  In an area's worktree those modules are stubs with fixed return values; calling them through `apply/3` keeps the
-  compiler's type inference from treating a stub's current return value as the contract, so code written against
-  the documented return values compiles without "clause will never match" warnings.
-
-  Tests can substitute a contract module for the current process tree with `put_override/2` (a module exposing the
-  same functions), e.g. to simulate a successful publish while the Reviews port is not merged yet.
+  Calls go to the real module unless a test substituted it with `put_override/2` (a module exposing the same
+  functions), e.g. to simulate a successful store publish without network access.
   """
 
   @key :revadra_notifications_ext_overrides

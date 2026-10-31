@@ -1,34 +1,23 @@
 defmodule RevadraWeb.NavData do
   @moduledoc """
-  Badge counts for the navigation. Each count is provided by the owning area through an optional function; a
-  missing implementation counts as zero so the shell works while areas are being ported:
+  Badge counts for the navigation, provided by the owning areas:
 
-    * `Revadra.Notifications.Inbox.unread_count(actor)` – unread notifications (web channel)
-    * `Revadra.Reviews.Approvals.pending_count(actor)` – drafts awaiting approval (admins)
-    * `Revadra.Onboarding.nav_summary(actor)` – `%{settled, total, visible}` for the setup entry
+    * `Revadra.Notifications.Inbox.unread_count/1` – unread notifications (web channel)
+    * `Revadra.Reviews.Approvals.pending_count/1` – drafts awaiting approval (admins)
+    * `Revadra.Onboarding.nav_summary/1` – `%{settled, total, visible}` for the setup entry (admins)
+
+  `RevadraWeb.LiveHooks` keeps the result in the `nav_counts` assign and refreshes it on `:notifications_changed`.
   """
 
-  def counts(nil), do: %{unread: 0, approvals: 0, setup: nil}
+  alias Revadra.Actor
 
-  def counts(actor) do
+  def counts(%Actor{kind: :user} = actor) do
     %{
-      unread: call(Revadra.Notifications.Inbox, :unread_count, [actor], 0),
-      approvals:
-        if(Revadra.Actor.admin?(actor),
-          do: call(Revadra.Reviews.Approvals, :pending_count, [actor], 0),
-          else: 0
-        ),
-      setup: call(Revadra.Onboarding, :nav_summary, [actor], nil)
+      unread: Revadra.Notifications.Inbox.unread_count(actor),
+      approvals: if(Actor.admin?(actor), do: Revadra.Reviews.Approvals.pending_count(actor), else: 0),
+      setup: Revadra.Onboarding.nav_summary(actor)
     }
   end
 
-  defp call(module, fun, args, default) do
-    if Code.ensure_loaded?(module) and function_exported?(module, fun, length(args)) do
-      apply(module, fun, args)
-    else
-      default
-    end
-  rescue
-    _ -> default
-  end
+  def counts(_actor), do: %{unread: 0, approvals: 0, setup: nil}
 end

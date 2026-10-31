@@ -1,11 +1,20 @@
 defmodule Revadra.Settings.TokenCache do
   @moduledoc """
   In-memory cache of GitHub installation tokens (`tenant:repo` → token), valid until 60 s before expiry and only
-  for the configuration version it was issued for. The ETS table is owned by a small long-lived process that is
-  started on first use (no supervision tree change needed; see "Wünsche an das Fundament").
+  for the configuration version it was issued for. The ETS table is owned by this process, started under the
+  application supervisor (`Revadra.Application`).
   """
+  use GenServer
 
   @table :revadra_github_token_cache
+
+  def start_link(_opts), do: GenServer.start_link(__MODULE__, nil, name: __MODULE__)
+
+  @impl true
+  def init(nil) do
+    :ets.new(@table, [:named_table, :public, :set, read_concurrency: true])
+    {:ok, nil}
+  end
 
   def get(tenant_id, repo, version) do
     ensure_table()
@@ -29,27 +38,9 @@ defmodule Revadra.Settings.TokenCache do
     :ok
   end
 
+  # The table exists while the application runs; outside of it (scripts without the app) it is created lazily.
   defp ensure_table do
-    if :ets.whereis(@table) == :undefined do
-      parent = self()
-
-      spawn(fn ->
-        try do
-          :ets.new(@table, [:named_table, :public, :set, read_concurrency: true])
-          send(parent, {__MODULE__, :ready})
-          Process.sleep(:infinity)
-        rescue
-          ArgumentError -> send(parent, {__MODULE__, :ready})
-        end
-      end)
-
-      receive do
-        {__MODULE__, :ready} -> :ok
-      after
-        1_000 -> :ok
-      end
-    end
-
+    if :ets.whereis(@table) == :undefined, do: GenServer.start(__MODULE__, nil, name: __MODULE__)
     :ok
   end
 end

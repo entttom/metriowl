@@ -17,29 +17,6 @@ defmodule Revadra.Intelligence.ProductIntelligenceTest do
     |> Enum.find(&(&1.slug == slug))
   end
 
-  # The foundation trigger `rr_incident_github_closed_reopen_reviews` calls make_interval(hours => bigint), which
-  # Postgres rejects ("Wünsche an das Fundament" in PORTING.md). Inside the test transaction the function is replaced
-  # by the same body with an ::int cast (rolled back after the test).
-  defp patch_close_trigger(tenant) do
-    s = ~s("#{Revadra.Tenancy.prefix(tenant.id)}")
-
-    Revadra.Repo.query!("""
-    CREATE OR REPLACE FUNCTION #{s}.rr_incident_github_closed_reopen_reviews() RETURNS trigger AS $$
-    BEGIN
-      UPDATE #{s}.reviews AS r
-      SET status = 'new', snoozed_until = NULL, edit_version = r.edit_version + 1,
-          notification_generated_at = NEW.updated_at,
-          sla_due_at = (SELECT CASE WHEN a.sla_enabled THEN
-            NEW.updated_at + make_interval(hours => (CASE WHEN r.rating <= 2 THEN a.sla_low_hours ELSE a.sla_normal_hours END)::int)
-            END FROM #{s}.apps a WHERE a.id = r.app_id),
-          sla_warned_at = NULL, sla_breached_at = NULL, error = NULL, updated_at = NEW.updated_at
-      WHERE r.id IN (SELECT review_id FROM #{s}.incident_reviews WHERE incident_id = NEW.id) AND r.status <> 'ignored';
-      RETURN NEW;
-    END;
-    $$ LANGUAGE plpgsql
-    """)
-  end
-
   defp negative_reviews(tenant, app, label, n, attrs) do
     for _ <- 1..n do
       review = review_fixture(tenant, app, Map.merge(%{rating: 1, apple_created_at: days_ago(1)}, attrs))
@@ -204,8 +181,6 @@ defmodule Revadra.Intelligence.ProductIntelligenceTest do
       app: app,
       opts: opts
     } do
-      patch_close_trigger(tenant)
-
       open_incident =
         incident_fixture(tenant, app, %{github_issue_number: 1, github_state: "open", status: "open"})
 

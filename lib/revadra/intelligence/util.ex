@@ -121,9 +121,8 @@ defmodule Revadra.Intelligence.Util do
   def visible_app_ids(_), do: []
 
   @doc """
-  The module of another area's contract (e.g. `contract(Revadra.AI.Drafts).generate(...)`). Calls go through a dynamic
-  module reference so the compiler's type inference does not narrow the documented return values to the foundation
-  stub bodies (which the owning area replaces); behaviour is identical to a direct call.
+  The module of another area's contract (e.g. `contract(Revadra.AI.Drafts).generate(...)`). By default the real
+  module; tests can substitute a fake with `put_contract/2`. Behaviour is identical to a direct call.
   """
   def contract(module) when is_atom(module), do: :persistent_term.get({__MODULE__, :contract, module}, module)
 

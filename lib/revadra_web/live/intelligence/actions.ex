@@ -475,19 +475,28 @@ defmodule RevadraWeb.IntelligenceLive.Actions do
          do: ok("Anomalie-Status aktualisiert.", "Anomaly status updated.")
   end
 
+  # Release gates and service status belong to Settings (`release-gates.ts`, `service-status.ts`).
   defp operations("gate_ack", params, actor) do
-    with :ok <- Revadra.Intelligence.StatusSources.acknowledge_gate(tid(actor), text(params, "id"), actor),
+    with {:ok, _gate} <- Util.contract(Revadra.Settings.ReleaseGates).acknowledge(tid(actor), actor, text(params, "id")),
          do: ok("Release Gate bestätigt.", "Release gate acknowledged.")
   end
 
   defp operations("gate_run", _params, actor) do
-    Util.contract(Revadra.Settings.Processing).run_tenant(tid(actor), %{release_gates: true})
-    ok("Release Gates bewertet.", "Release gates evaluated.")
+    r = Util.contract(Revadra.Settings.ReleaseGates).evaluate(tid(actor))
+
+    ok(
+      "Release Gates bewertet: #{r.evaluated}, Warnungen #{r.warnings}, Hold #{r.holds}.",
+      "Release gates evaluated: #{r.evaluated}, warnings #{r.warnings}, hold #{r.holds}."
+    )
   end
 
   defp operations("status_sync", _params, actor) do
-    Util.contract(Revadra.Settings.Processing).run_tenant(tid(actor), %{service_status: true})
-    ok("Service-Status synchronisiert.", "Service status synced.")
+    r = Util.contract(Revadra.Settings.ServiceStatus).sync(tid(actor))
+
+    ok(
+      "Service-Status synchronisiert: #{r.checked} Quellen, #{r.active} aktive Meldungen, #{r.failed} Fehler.",
+      "Service status synced: #{r.checked} sources, #{r.active} active incidents, #{r.failed} errors."
+    )
   end
 
   defp operations(_action, _params, _actor), do: {:error, {"Unbekannte Aktion.", "Unknown action."}}

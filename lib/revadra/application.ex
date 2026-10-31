@@ -16,6 +16,7 @@ defmodule Revadra.Application do
       {Registry, keys: :unique, name: Revadra.Registry},
       {DynamicSupervisor, name: Revadra.Telegram.BotSupervisor, strategy: :one_for_one},
       {Task.Supervisor, name: Revadra.TaskSupervisor},
+      Revadra.Settings.TokenCache,
       Revadra.Workers.Scheduler,
       # Start to serve requests, typically the last entry
       RevadraWeb.Endpoint

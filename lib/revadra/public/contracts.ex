@@ -1,8 +1,7 @@
 defmodule Revadra.Public.Contracts do
   @moduledoc """
-  Modules of other areas used by the Public area, resolved at runtime. Defaults are the documented contract
-  modules; tests replace single entries with `Application.put_env(:revadra, :public_contracts, %{...})` while the
-  owning areas still ship stubs.
+  Modules of other areas used by the Public area, resolved at runtime. Defaults are the real modules; tests
+  replace single entries with `Application.put_env(:revadra, :public_contracts, %{...})` (e.g. a store publish).
   """
 
   @defaults %{
