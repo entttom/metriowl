@@ -31,8 +31,12 @@ defmodule Revadra.Control.ServerWebauthnCredential do
       authorize_if always()
     end
 
-    policy always() do
-      authorize_if Revadra.Policies.Checks.ServerAdmin
+    policy action_type([:read, :destroy]) do
+      authorize_if expr(server_admin_id == ^actor(:server_admin_id))
+    end
+
+    policy action_type([:create, :update]) do
+      forbid_if always()
     end
   end
 

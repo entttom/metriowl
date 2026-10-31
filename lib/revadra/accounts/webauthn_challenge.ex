@@ -34,12 +34,8 @@ defmodule Revadra.Accounts.WebauthnChallenge do
       authorize_if always()
     end
 
-    policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
-    end
-
-    policy action_type([:create, :update, :destroy]) do
-      authorize_if Revadra.Policies.Checks.TenantAdmin
+    policy always() do
+      forbid_if always()
     end
   end
 

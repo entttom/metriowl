@@ -1,0 +1,37 @@
+defmodule RevadraWeb.AuthLive.Helpers do
+  @moduledoc "Small helpers shared by the Auth LiveViews."
+
+  import Phoenix.LiveView, only: [connected?: 1, get_connect_info: 2, put_flash: 3]
+
+  alias Revadra.UserError
+
+  @doc "Client IP for throttles, from the websocket connect info (nil on the static render)."
+  def client_ip(socket) do
+    if connected?(socket) do
+      headers = get_connect_info(socket, :x_headers) || []
+
+      peer =
+        case get_connect_info(socket, :peer_data) do
+          %{address: address} -> address |> :inet.ntoa() |> to_string()
+          _ -> nil
+        end
+
+      Revadra.Auth.ClientIP.from_headers(headers, peer)
+    end
+  rescue
+    _ -> nil
+  end
+
+  @doc "Flash with a German/English message and optional detail."
+  def flash(socket, kind, message, detail \\ nil) do
+    locale = socket.assigns[:locale] || "de"
+    put_flash(socket, kind, %{message: text(message, locale), detail: text(detail, locale)})
+  end
+
+  def text(nil, _locale), do: nil
+  def text(value, _locale) when is_binary(value), do: value
+  def text(%UserError{} = error, locale), do: UserError.localized(error, locale)
+
+  @doc "Bilingual text from a German/English pair."
+  def t(locale, de, en), do: RevadraWeb.I18n.tr(locale, de, en)
+end

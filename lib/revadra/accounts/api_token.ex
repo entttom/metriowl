@@ -23,6 +23,16 @@ defmodule Revadra.Accounts.ApiToken do
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    update :revoke do
+      accept []
+      change set_attribute(:enabled, false)
+      change set_attribute(:revoked_at, &DateTime.utc_now/0)
+    end
+
+    update :touch do
+      accept [:last_used_at]
+    end
   end
 
   policies do
@@ -31,7 +41,7 @@ defmodule Revadra.Accounts.ApiToken do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      authorize_if Revadra.Policies.Checks.TenantAdmin
     end
 
     policy action_type([:create, :update, :destroy]) do

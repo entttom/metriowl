@@ -16,6 +16,15 @@ defmodule Revadra.Control.ServerAdmin do
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    update :update_security do
+      description "Self-service password and two-factor changes of the signed-in server administrator."
+      accept [:password_hash, :totp_secret_encrypted, :totp_enabled, :recovery_codes_json, :mfa_updated_at]
+    end
+
+    update :record_login do
+      accept [:last_login_at]
+    end
   end
 
   policies do
@@ -23,8 +32,20 @@ defmodule Revadra.Control.ServerAdmin do
       authorize_if always()
     end
 
-    policy always() do
-      authorize_if Revadra.Policies.Checks.ServerAdmin
+    policy action_type(:read) do
+      authorize_if expr(id == ^actor(:server_admin_id))
+    end
+
+    policy action(:update_security) do
+      authorize_if expr(id == ^actor(:server_admin_id))
+    end
+
+    policy action_type([:create, :destroy]) do
+      forbid_if always()
+    end
+
+    policy action([:update, :record_login]) do
+      forbid_if always()
     end
   end
 

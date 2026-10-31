@@ -29,11 +29,15 @@ defmodule Revadra.Accounts.OidcSetting do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      authorize_if Revadra.Policies.Checks.TenantAdmin
     end
 
-    policy action_type([:create, :update, :destroy]) do
+    policy action_type([:create, :update]) do
       authorize_if Revadra.Policies.Checks.TenantAdmin
+    end
+
+    policy action_type(:destroy) do
+      forbid_if always()
     end
   end
 
