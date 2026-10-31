@@ -1,0 +1,183 @@
+/* ==========================================================================
+   Auth, first-run setup and fatal (error / not-found) surfaces.
+   Pages: /login, /login/verify, /server/login*, /setup,
+          /help/[tenant]/[token], error.tsx, not-found.tsx, global-error.tsx
+   ========================================================================== */
+
+.loginWrap{
+  min-height:100vh;
+  min-height:100dvh;
+  display:grid;
+  place-items:center;
+  padding:clamp(20px,4vw,48px) 16px;
+  background:
+    radial-gradient(60rem 30rem at 50% -12rem,var(--accent-soft),transparent 70%),
+    var(--bg);
+}
+
+/* Standalone auth card (verify, server login, public help form). */
+.loginCard{
+  width:min(440px,100%);
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  padding:var(--space-8);
+  border:1px solid var(--line);
+  border-radius:var(--radius-2xl);
+  background:var(--panel);
+  box-shadow:var(--shadow-lg);
+}
+.card.loginCard{width:min(560px,100%)}
+.loginBrand{margin:0 0 var(--space-6)}
+.loginBrand .brandMark{width:36px;height:36px;flex-basis:36px;border-radius:10px}
+.loginIntro{margin-bottom:var(--space-5)}
+.loginIntro h1,.loginIntro h2{margin:0 0 6px;font-size:var(--text-2xl);font-weight:var(--weight-bold);letter-spacing:-.02em}
+.loginIntro p{max-width:44ch;margin:0}
+.loginError{margin-bottom:var(--space-4)}
+
+.authPrimary,.loginCard .authPrimary{padding:0;border:0;background:transparent;box-shadow:none}
+.authPrimary input{min-height:var(--control-h-lg)}
+.authPrimary .button{--btn-h:var(--control-h-lg);margin-top:2px}
+
+.authDivider{display:flex;align-items:center;gap:var(--space-3);margin:var(--space-5) 0 var(--space-3);color:var(--muted);font-size:var(--text-2xs);font-weight:var(--weight-medium);letter-spacing:var(--tracking-overline);text-transform:uppercase}
+.authDivider::before,.authDivider::after{content:"";flex:1;height:1px;background:var(--line)}
+
+.authOptions{display:grid;gap:var(--space-2)}
+.authOption{overflow:hidden;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--panel)}
+.authOption[open]{border-color:var(--line-strong)}
+.authOption > summary{
+  min-height:44px;
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:var(--space-3);
+  padding:0 var(--space-3) 0 var(--space-4);
+  color:var(--text);
+  font-size:13px;
+  font-weight:var(--weight-medium);
+  list-style:none;
+  cursor:pointer;
+}
+.authOption > summary::-webkit-details-marker{display:none}
+.authOption > summary::after{content:"";width:7px;height:7px;margin-right:4px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg) translateY(-2px);transition:transform var(--dur) var(--ease-out)}
+.authOption[open] > summary::after{transform:rotate(-135deg) translateY(-2px)}
+.authOption > summary:hover{background:var(--hover)}
+.authOption > summary:focus-visible{outline-offset:-2px}
+.authOptionBody{padding:var(--space-4);border-top:1px solid var(--line)}
+
+.authFooter{display:flex;flex-wrap:wrap;justify-content:center;gap:var(--space-2) var(--space-3);margin-top:var(--space-5)}
+.authBackLink{min-height:36px;display:inline-flex;align-items:center;padding:0 10px;border-radius:var(--radius-md);color:var(--muted);font-size:var(--text-sm);font-weight:var(--weight-medium)}
+.authBackLink:hover{background:var(--hover);color:var(--text)}
+
+.loginPreferences{margin-top:var(--space-5);padding-top:var(--space-4);border-top:1px solid var(--line)}
+.loginPreferences .preferences{margin:0}
+
+/* Split login frame (main /login page). */
+.loginFrame{
+  width:min(1040px,100%);
+  min-height:min(680px,calc(100dvh - 80px));
+  display:grid;
+  grid-template-columns:minmax(0,1.05fr) minmax(380px,.95fr);
+  overflow:hidden;
+  border:1px solid var(--line);
+  border-radius:var(--radius-2xl);
+  background:var(--panel);
+  box-shadow:var(--shadow-xl);
+}
+.loginFrame .loginCard{
+  width:auto;
+  justify-content:center;
+  padding:clamp(32px,4.5vw,56px);
+  border:0;
+  border-radius:0;
+  box-shadow:none;
+}
+.loginWelcome{
+  min-width:0;
+  display:flex;
+  flex-direction:column;
+  justify-content:space-between;
+  gap:var(--space-8);
+  padding:clamp(32px,5vw,56px);
+  border-right:1px solid var(--line);
+  background:
+    radial-gradient(28rem 20rem at 0% 0%,var(--accent-soft),transparent 70%),
+    var(--panel2);
+}
+.loginWelcome .loginBrand{margin:0}
+.loginWelcomeCopy{max-width:560px}
+.loginEyebrow{display:inline-block;margin-bottom:var(--space-3);color:var(--accent);font-size:var(--text-2xs);font-weight:var(--weight-semibold);letter-spacing:.1em;text-transform:uppercase}
+.loginWelcomeCopy h1{max-width:14ch;margin:0 0 var(--space-4);font-size:clamp(32px,4vw,48px);font-weight:var(--weight-bold);line-height:1.05;letter-spacing:-.035em}
+.loginWelcomeCopy p{max-width:52ch;margin:0;color:var(--text-secondary);font-size:var(--text-md);line-height:1.65}
+.loginHighlights{display:grid;gap:var(--space-1)}
+.loginHighlight{min-width:0;display:grid;grid-template-columns:32px minmax(0,1fr);align-items:start;gap:var(--space-3);padding:var(--space-2) 0}
+.loginHighlight > span{width:32px;height:32px;display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel);color:var(--accent);font-size:var(--text-sm);font-weight:var(--weight-semibold);box-shadow:var(--shadow-xs)}
+.loginHighlight strong,.loginHighlight small{display:block}
+.loginHighlight strong{margin:1px 0 2px;font-size:13px}
+.loginHighlight small{max-width:44ch;line-height:1.5}
+
+/* First-run setup */
+.setupWrap{
+  min-height:100vh;
+  min-height:100dvh;
+  display:grid;
+  place-items:start center;
+  padding:clamp(20px,5vw,56px) 16px;
+  background:
+    radial-gradient(60rem 30rem at 50% -12rem,var(--accent-soft),transparent 70%),
+    var(--bg);
+}
+.setupCard{width:min(760px,100%);display:grid;gap:var(--space-5);padding:clamp(24px,4vw,40px);border-radius:var(--radius-2xl);box-shadow:var(--shadow-lg)}
+.setupBrand{margin:0!important}
+.setupIntro h1{margin-bottom:6px;font-size:clamp(24px,3.4vw,32px)}
+.setupIntro p{max-width:58ch;margin:0}
+.setupForm{gap:var(--space-4)}
+.setupForm > .button{--btn-h:var(--control-h-lg)}
+
+/* Fatal pages: error.tsx / global-error.tsx / not-found.tsx */
+.fatalWrap{
+  min-height:100vh;
+  min-height:100dvh;
+  display:grid;
+  place-items:center;
+  padding:clamp(20px,5vw,48px) 16px;
+  background:
+    radial-gradient(50rem 26rem at 50% -10rem,var(--accent-soft),transparent 70%),
+    var(--bg);
+}
+.fatalCard{width:min(560px,100%);display:grid;gap:var(--space-4);padding:clamp(24px,5vw,40px);border-radius:var(--radius-2xl);box-shadow:var(--shadow-lg)}
+.fatalCard h1{max-width:22ch;margin:0;font-size:var(--text-2xl)}
+.fatalCard > p{max-width:54ch;margin:0}
+.fatalCard .inline{margin-top:var(--space-1)}
+.fatalIcon{width:44px;height:44px;display:grid;place-items:center;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--panel2);color:var(--muted-strong)}
+.fatalIcon svg{width:22px;height:22px}
+.fatalIcon.danger{border-color:var(--danger-line);background:var(--danger-bg);color:var(--danger)}
+.fatalCode{color:var(--muted);font-size:var(--text-sm);font-weight:var(--weight-semibold);letter-spacing:var(--tracking-overline);text-transform:uppercase}
+.fatalDetails{color:var(--muted);font-size:var(--text-xs)}
+.fatalDetails code{font-size:var(--text-xs)}
+
+@media (max-width:860px){
+  .loginWrap{align-items:start}
+  .loginFrame{min-height:0;grid-template-columns:minmax(0,1fr)}
+  .loginWelcome{gap:var(--space-5);padding:var(--space-8);border-right:0;border-bottom:1px solid var(--line)}
+  .loginWelcomeCopy h1{max-width:20ch;font-size:clamp(28px,6vw,40px)}
+  .loginHighlights{grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3)}
+  .loginHighlight{grid-template-columns:minmax(0,1fr);gap:var(--space-2)}
+  .loginFrame .loginCard{padding:var(--space-8)}
+}
+@media (max-width:600px){
+  .loginWrap{display:block;padding:0;background:var(--panel)}
+  .loginFrame{width:100%;min-height:100dvh;border:0;border-radius:0;box-shadow:none}
+  .loginWelcome{gap:var(--space-4);padding:var(--space-6) var(--space-5) var(--space-5)}
+  .loginWelcomeCopy h1{max-width:none;margin-bottom:var(--space-2);font-size:28px}
+  .loginWelcomeCopy p{font-size:var(--text-base)}
+  .loginHighlights{display:none}
+  .loginFrame .loginCard{justify-content:flex-start;padding:var(--space-6) var(--space-5) var(--space-8)}
+  .loginCard{width:100%;padding:var(--space-6) var(--space-5);border-radius:var(--radius-xl)}
+  .loginWrap > .loginCard{min-height:100dvh;border:0;border-radius:0;box-shadow:none}
+  .setupWrap{display:block;padding:0;background:var(--panel)}
+  .setupCard{width:100%;min-height:100dvh;padding:var(--space-6) var(--space-4) var(--space-8);border:0;border-radius:0;box-shadow:none}
+  .fatalWrap{align-items:start}
+  .fatalCard{margin-top:6vh}
+  .fatalCard .inline > :is(a,button){flex:1 1 100%}
+}

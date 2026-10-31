@@ -1,0 +1,7 @@
+## German translations of the "public" area. msgid = English text, msgstr = German text.
+## Owned by the public area; edit by hand (do not run a global gettext.extract --merge).
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"

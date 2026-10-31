@@ -1,0 +1,90 @@
+/* ==========================================================================
+   Settings, administration, diagnostics and audit log.
+   ========================================================================== */
+
+/* ----------------------------------------------- Settings sub-navigation */
+.settingsNav{
+  max-width:100%;
+  display:flex;
+  align-items:stretch;
+  gap:var(--space-2);
+  margin:0 0 var(--space-6);
+  padding:var(--space-2);
+  overflow-x:auto;
+  overscroll-behavior-inline:contain;
+  border:1px solid var(--line);
+  border-radius:var(--radius-xl);
+  background:var(--panel);
+  box-shadow:var(--shadow-xs);
+  scrollbar-width:thin;
+  scrollbar-color:var(--line-strong) transparent;
+}
+.settingsNavOverview,.settingsNavGroup{flex:0 0 auto;display:grid;align-content:start;gap:4px}
+.settingsNavOverview{padding-right:var(--space-2);border-right:1px solid var(--line-subtle)}
+.settingsNavGroup + .settingsNavGroup{padding-left:var(--space-2);border-left:1px solid var(--line-subtle)}
+.settingsNavGroupLabel{padding:0 var(--space-2);color:var(--muted);font-size:var(--text-2xs);font-weight:var(--weight-semibold);letter-spacing:var(--tracking-overline);text-transform:uppercase;white-space:nowrap}
+.settingsTabGroup{display:flex;flex-wrap:nowrap;align-items:center;gap:2px}
+.settingsTab{
+  min-height:30px;
+  display:inline-flex;
+  align-items:center;
+  padding:0 10px;
+  border-radius:var(--radius-md);
+  color:var(--muted-strong);
+  font-size:var(--text-sm);
+  font-weight:var(--weight-medium);
+  white-space:nowrap;
+  transition:background-color var(--dur-fast) ease,color var(--dur-fast) ease;
+}
+.settingsTab:hover{background:var(--hover);color:var(--text)}
+.settingsTab:focus-visible{outline-offset:-2px}
+.settingsTab.active{background:var(--accent-soft);color:var(--accent);font-weight:var(--weight-semibold)}
+.settingsNavOverview .settingsTab{min-height:100%;align-self:stretch}
+
+/* ------------------------------------------- Long configuration forms */
+/* Legacy: long admin forms rendered in .grid.cols2 read top-to-bottom on desktop.
+   Page owners: prefer .maxForm on the grid and drop the entry here. */
+.main > .grid.cols2:has(form[action="/api/security/totp"]),
+.main > .grid.cols2:has(form[action="/api/notifications/preferences"]),
+.main > .grid.cols2.serverTenantsGrid{grid-template-columns:minmax(0,1fr);max-width:1080px}
+.main:has(form[action="/api/operations"]) > .grid.cols2{grid-template-columns:minmax(0,1fr);max-width:1180px}
+
+.serverTenantsGrid{align-items:start}
+.tenantDbPath{margin:0;overflow-wrap:anywhere;word-break:break-word}
+
+/* -------------------------------------------------------- Activity log */
+body:has(.settingsNav a[href="/activity"].active) .main > .card > table td:first-child{white-space:nowrap}
+body:has(.settingsNav a[href="/activity"].active) .main > .card > table td:nth-child(3){min-width:240px}
+body:has(.settingsNav a[href="/activity"].active) .main > .card > table td:nth-child(4){min-width:220px}
+
+@media (max-width:720px){
+  .settingsNav{margin:0 calc(var(--space-4) * -1) var(--space-5);padding:var(--space-2) var(--space-4);border-right:0;border-left:0;border-radius:0;box-shadow:none}
+
+  /* Activity log becomes an audit-card stream. */
+  body:has(.settingsNav a[href="/activity"].active) .main > .card{padding:0;overflow:visible;border:0;background:transparent;box-shadow:none}
+  body:has(.settingsNav a[href="/activity"].active) .main > .card > table,
+  body:has(.settingsNav a[href="/activity"].active) .main > .card > table tbody{display:block;width:100%;min-width:0;margin:0}
+  body:has(.settingsNav a[href="/activity"].active) .main > .card > table thead{display:none}
+  body:has(.settingsNav a[href="/activity"].active) .main > .card > table tbody{display:grid;gap:var(--space-2)}
+  body:has(.settingsNav a[href="/activity"].active) .main > .card > table tbody > tr{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:0 var(--space-4);padding:var(--space-3) var(--space-4);border:1px solid var(--line);border-radius:var(--radius-xl);background:var(--panel)}
+  body:has(.settingsNav a[href="/activity"].active) .main > .card > table tbody > tr > td{min-width:0;padding:6px 0!important;border:0;white-space:normal;overflow-wrap:anywhere}
+  body:has(.settingsNav a[href="/activity"].active) .main > .card > table tbody > tr > td::before{display:block;margin-bottom:2px;color:var(--muted);font-size:var(--text-2xs);font-weight:var(--weight-semibold);letter-spacing:var(--tracking-overline);text-transform:uppercase}
+  html[lang="de"] body:has(.settingsNav a[href="/activity"].active) td:nth-child(1)::before{content:"Zeit"}
+  html[lang="de"] body:has(.settingsNav a[href="/activity"].active) td:nth-child(2)::before{content:"Benutzer"}
+  html[lang="de"] body:has(.settingsNav a[href="/activity"].active) td:nth-child(3)::before{content:"Aktion"}
+  html[lang="de"] body:has(.settingsNav a[href="/activity"].active) td:nth-child(4)::before{content:"Bezug"}
+  html[lang="en"] body:has(.settingsNav a[href="/activity"].active) td:nth-child(1)::before{content:"Time"}
+  html[lang="en"] body:has(.settingsNav a[href="/activity"].active) td:nth-child(2)::before{content:"User"}
+  html[lang="en"] body:has(.settingsNav a[href="/activity"].active) td:nth-child(3)::before{content:"Action"}
+  html[lang="en"] body:has(.settingsNav a[href="/activity"].active) td:nth-child(4)::before{content:"Related item"}
+  body:has(.settingsNav a[href="/activity"].active) .main > .card > table td:nth-child(3),
+  body:has(.settingsNav a[href="/activity"].active) .main > .card > table td:nth-child(4){grid-column:1 / -1;padding-top:var(--space-2)!important;border-top:1px solid var(--line-subtle)}
+  body:has(.settingsNav a[href="/activity"].active) .main > .card > table tr:has(.emptyState){display:block}
+  body:has(.settingsNav a[href="/activity"].active) .main > .card > table tr:has(.emptyState) > td{display:block;padding:var(--space-4)!important}
+  body:has(.settingsNav a[href="/activity"].active) .main > .card > table tr:has(.emptyState) > td::before{display:none}
+}
+@media (max-width:460px){
+  .settingsNav{margin-left:calc(var(--space-3) * -1);margin-right:calc(var(--space-3) * -1);padding-left:var(--space-3);padding-right:var(--space-3)}
+  body:has(.settingsNav a[href="/activity"].active) .main > .card > table tbody > tr{grid-template-columns:minmax(0,1fr)}
+  body:has(.settingsNav a[href="/activity"].active) .main > .card > table tbody > tr > td{grid-column:1}
+}

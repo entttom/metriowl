@@ -1,0 +1,224 @@
+{
+  "attributes": [
+    {
+      "allow_nil?": false,
+      "default": "nil",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": true,
+      "references": {
+        "deferrable": false,
+        "destination_attribute": "id",
+        "destination_attribute_default": null,
+        "destination_attribute_generated": null,
+        "index?": false,
+        "index_where": null,
+        "match_tenant?": false,
+        "match_type": null,
+        "match_with": null,
+        "multitenancy": {
+          "attribute": null,
+          "global": false,
+          "strategy": "context"
+        },
+        "name": "draft_intelligence_draft_id_fkey",
+        "on_delete": "delete",
+        "on_update": null,
+        "primary_key?": true,
+        "schema": "public",
+        "table": "review_drafts"
+      },
+      "scale": null,
+      "size": null,
+      "source": "draft_id",
+      "type": "text"
+    },
+    {
+      "allow_nil?": false,
+      "default": "0",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "ai_confidence",
+      "type": "bigint"
+    },
+    {
+      "allow_nil?": false,
+      "default": "0",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "fact_coverage",
+      "type": "bigint"
+    },
+    {
+      "allow_nil?": false,
+      "default": "0",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "human_effort_score",
+      "type": "bigint"
+    },
+    {
+      "allow_nil?": false,
+      "default": "0.0",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "edit_distance_ratio",
+      "type": "float"
+    },
+    {
+      "allow_nil?": false,
+      "default": "0",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "prompt_quality_score",
+      "type": "bigint"
+    },
+    {
+      "allow_nil?": false,
+      "default": "\"{}\"",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "detail_json",
+      "type": "text"
+    },
+    {
+      "allow_nil?": false,
+      "default": "fragment(\"(now() AT TIME ZONE 'utc')\")",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "created_at",
+      "type": "utc_datetime_usec"
+    },
+    {
+      "allow_nil?": false,
+      "default": "fragment(\"(now() AT TIME ZONE 'utc')\")",
+      "generated?": false,
+      "precision": null,
+      "primary_key?": false,
+      "references": null,
+      "scale": null,
+      "size": null,
+      "source": "updated_at",
+      "type": "utc_datetime_usec"
+    }
+  ],
+  "base_filter": null,
+  "check_constraints": [
+    {
+      "attribute": [
+        "ai_confidence"
+      ],
+      "base_filter": null,
+      "check": "ai_confidence BETWEEN 0 AND 100",
+      "name": "draft_intelligence_ai_confidence_check_0"
+    },
+    {
+      "attribute": [
+        "fact_coverage"
+      ],
+      "base_filter": null,
+      "check": "fact_coverage BETWEEN 0 AND 100",
+      "name": "draft_intelligence_fact_coverage_check_1"
+    },
+    {
+      "attribute": [
+        "human_effort_score"
+      ],
+      "base_filter": null,
+      "check": "human_effort_score BETWEEN 0 AND 100",
+      "name": "draft_intelligence_human_effort_score_check_2"
+    },
+    {
+      "attribute": [
+        "edit_distance_ratio"
+      ],
+      "base_filter": null,
+      "check": "edit_distance_ratio BETWEEN 0 AND 1",
+      "name": "draft_intelligence_edit_distance_ratio_check_3"
+    },
+    {
+      "attribute": [
+        "prompt_quality_score"
+      ],
+      "base_filter": null,
+      "check": "prompt_quality_score BETWEEN 0 AND 100",
+      "name": "draft_intelligence_prompt_quality_score_check_4"
+    }
+  ],
+  "create_table_options": null,
+  "custom_indexes": [
+    {
+      "all_tenants?": false,
+      "concurrently": false,
+      "error_fields": [
+        "prompt_quality_score",
+        "ai_confidence"
+      ],
+      "fields": [
+        {
+          "type": "string",
+          "value": "prompt_quality_score"
+        },
+        {
+          "type": "string",
+          "value": "ai_confidence"
+        },
+        {
+          "type": "string",
+          "value": "updated_at DESC"
+        }
+      ],
+      "include": null,
+      "include_base_filter?": true,
+      "message": null,
+      "name": "draft_intelligence_quality_idx",
+      "nulls_distinct": true,
+      "prefix": null,
+      "table": null,
+      "unique": false,
+      "using": null,
+      "where": null
+    }
+  ],
+  "custom_statements": [],
+  "has_create_action": true,
+  "hash": "2D9FF01789B53ECEBA04E067EEEBF388F4DAB42B34A9EE216164930EA03EB6FB",
+  "identities": [],
+  "multitenancy": {
+    "attribute": null,
+    "global": false,
+    "strategy": "context"
+  },
+  "repo": "Elixir.Revadra.Repo",
+  "schema": null,
+  "table": "draft_intelligence",
+  "temporal": null
+}

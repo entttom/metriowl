@@ -1,0 +1,74 @@
+defmodule Revadra.Control.ServerAdmin do
+  @moduledoc "Table `server_admins` (ported 1:1 from the SQLite schema of the Node.js version)."
+  use Ash.Resource,
+    otp_app: :revadra,
+    domain: Revadra.Control,
+    data_layer: AshPostgres.DataLayer,
+    authorizers: [Ash.Policy.Authorizer]
+
+  postgres do
+    table "server_admins"
+    repo Revadra.Repo
+
+    identity_index_names server_admins_email_unique: "server_admins_email_unique",
+                         server_admins_username_unique: "server_admins_username_unique"
+  end
+
+  actions do
+    defaults [:read, :destroy, create: :*, update: :*]
+  end
+
+  policies do
+    bypass Revadra.Policies.Checks.SystemActor do
+      authorize_if always()
+    end
+
+    policy always() do
+      authorize_if Revadra.Policies.Checks.ServerAdmin
+    end
+  end
+
+  attributes do
+    attribute :id, :string,
+      primary_key?: true,
+      allow_nil?: false,
+      default: &Ash.UUID.generate/0,
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
+    attribute :username, :ci_string, allow_nil?: false, public?: true
+    attribute :display_name, :string, allow_nil?: false, constraints: [allow_empty?: true, trim?: false], public?: true
+    attribute :email, :ci_string, allow_nil?: false, public?: true
+
+    attribute :password_hash, :string,
+      allow_nil?: false,
+      constraints: [allow_empty?: true, trim?: false],
+      sensitive?: true,
+      public?: true
+
+    attribute :enabled, :boolean, allow_nil?: false, default: true, public?: true
+
+    attribute :totp_secret_encrypted, :string,
+      allow_nil?: true,
+      constraints: [allow_empty?: true, trim?: false],
+      sensitive?: true,
+      public?: true
+
+    attribute :totp_enabled, :boolean, allow_nil?: false, default: false, public?: true
+
+    attribute :recovery_codes_json, :string,
+      allow_nil?: true,
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
+    attribute :mfa_updated_at, :utc_datetime_usec, allow_nil?: true, public?: true
+    attribute :last_login_at, :utc_datetime_usec, allow_nil?: true, public?: true
+    create_timestamp :created_at, writable?: true, public?: true
+    update_timestamp :updated_at, writable?: true, public?: true
+  end
+
+  identities do
+    identity :server_admins_email_unique, [:email]
+    identity :server_admins_username_unique, [:username]
+  end
+end

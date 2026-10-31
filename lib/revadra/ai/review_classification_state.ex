@@ -1,0 +1,47 @@
+defmodule Revadra.AI.ReviewClassificationState do
+  @moduledoc "Table `review_classification_state` (ported 1:1 from the SQLite schema of the Node.js version)."
+  use Ash.Resource,
+    otp_app: :revadra,
+    domain: Revadra.AI,
+    data_layer: AshPostgres.DataLayer,
+    authorizers: [Ash.Policy.Authorizer]
+
+  postgres do
+    table "review_classification_state"
+    repo Revadra.Repo
+  end
+
+  actions do
+    defaults [:read, :destroy, create: :*, update: :*]
+  end
+
+  policies do
+    bypass Revadra.Policies.Checks.SystemActor do
+      authorize_if always()
+    end
+
+    policy action_type(:read) do
+      authorize_if Revadra.Policies.Checks.TenantMember
+    end
+
+    policy action_type([:create, :update, :destroy]) do
+      authorize_if Revadra.Policies.Checks.TenantAdmin
+    end
+  end
+
+  multitenancy do
+    strategy :context
+  end
+
+  attributes do
+    attribute :review_id, :string,
+      primary_key?: true,
+      allow_nil?: false,
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
+    attribute :status, :string, allow_nil?: false, constraints: [allow_empty?: true, trim?: false], public?: true
+    attribute :error, :string, allow_nil?: true, constraints: [allow_empty?: true, trim?: false], public?: true
+    update_timestamp :updated_at, writable?: true, public?: true
+  end
+end

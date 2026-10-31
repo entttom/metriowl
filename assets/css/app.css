@@ -1,0 +1,23 @@
+/* Design system ported 1:1 from the Node.js version (src/app/styles).
+   Order matters: tokens → base → layout → components → features → page styles → utilities. */
+@import "./tokens.css";
+@import "./base.css";
+@import "./layout.css";
+@import "./components.css";
+@import "./features/auth.css";
+@import "./features/reviews.css";
+@import "./features/admin.css";
+@import "./features/feedback.css";
+@import "./admin.css";
+@import "./reviews.css";
+@import "./insights.css";
+@import "./onboarding.css";
+@import "./areas/auth.css";
+@import "./areas/reviews.css";
+@import "./areas/notifications.css";
+@import "./areas/ai.css";
+@import "./areas/intelligence.css";
+@import "./areas/insights.css";
+@import "./areas/settings.css";
+@import "./areas/public.css";
+@import "./utilities.css";

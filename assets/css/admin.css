@@ -1,0 +1,337 @@
+/*
+ * admin.css — settings / admin / auth page styles (owner: settings & admin pages).
+ * Builds on the design-system primitives in styles/components.css
+ * (.card.flush, .cardHeader, .cardFooter, .badge.dot, .notice, .emptyState,
+ * .helpDisclosure, .kv, .statTile, .progress, .avatar, .fieldHint/.fieldError).
+ * Prefix: adm* (settings), auth* (auth pages). Tokens only, no global overrides.
+ * Components: src/app/settings/_components/ui.tsx
+ */
+
+/* ---------- Layout ---------- */
+.admLayout{display:grid;grid-template-columns:200px minmax(0,1fr);gap:clamp(24px,3vw,44px);align-items:start;max-width:1200px;margin:0 auto}
+.admContent{min-width:0;max-width:880px;display:grid;gap:var(--space-5);align-content:start}
+.admContentWide{max-width:1040px}
+.admContent>*{min-width:0}
+
+/* ---------- Settings sub-nav ---------- */
+.admSubnav{position:sticky;top:var(--space-6);max-height:calc(100dvh - 48px);overflow-y:auto;scrollbar-width:thin;padding:2px}
+.admSubnavList,.admSubnavList ul{list-style:none;margin:0;padding:0}
+.admSubnavList{display:grid;gap:var(--space-4)}
+.admSubnavGroup{display:grid;gap:2px}
+.admSubnavGroup>ul{display:grid;gap:1px}
+.admSubnavLabel{padding:0 10px 4px;color:var(--muted);font-size:var(--text-2xs);font-weight:var(--weight-semibold);letter-spacing:var(--tracking-overline);text-transform:uppercase}
+.admSubnav a.admSubnavLink{display:flex;align-items:center;min-height:32px;padding:5px 10px;border-radius:var(--radius-md);color:var(--text-secondary);font-size:13px;font-weight:var(--weight-medium);line-height:1.25;text-decoration:none;transition:background-color var(--dur-fast) ease,color var(--dur-fast) ease}
+.admSubnav a.admSubnavLink:hover{background:var(--hover);color:var(--text)}
+.admSubnav a.admSubnavLink:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}
+.admSubnav a.admSubnavLink[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:var(--weight-semibold)}
+
+/* ---------- Page header ---------- */
+.admPageHead{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--space-4) var(--space-6);flex-wrap:wrap;padding-bottom:var(--space-5);border-bottom:1px solid var(--line)}
+.admPageHeadText{min-width:0;flex:1 1 360px}
+.admPageHead h1{margin:0}
+.admPageHead p{margin:6px 0 0;max-width:var(--reading-max);color:var(--muted);font-size:var(--text-base)}
+.admPageHeadActions{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center}
+.admPageHeadActions form{margin:0}
+.admEyebrow{display:block;margin-bottom:6px;color:var(--muted);font-size:var(--text-2xs);font-weight:var(--weight-semibold);letter-spacing:var(--tracking-overline);text-transform:uppercase}
+
+/* ---------- Section cards (card.flush + cardHeader + cardFooter) ---------- */
+.admSection>.admSectionHead{flex-direction:row;align-items:flex-start;flex-wrap:wrap;gap:var(--space-2) var(--space-5);margin:0;padding:var(--space-4) var(--space-5);border-bottom:1px solid var(--line)}
+.admSection>.admSectionHead:last-child{border-bottom:0}
+.admSectionHeadText{min-width:0;flex:1 1 320px}
+.admSectionHead h2{margin:0;font-size:var(--text-md)}
+.admSectionHead p{margin:3px 0 0;max-width:var(--reading-max);font-size:var(--text-sm)}
+.admSectionAction{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center}
+.admSectionAction form{margin:0}
+.admSectionBody{display:grid;gap:var(--space-4);padding:var(--space-5);min-width:0}
+.admSectionBody.admFlush{padding:0}
+.admSectionBody>*{min-width:0}
+.admSection>.admSectionFoot{justify-content:flex-end;margin:0;padding:var(--space-3) var(--space-5)}
+.admSectionFoot .admFootNote{margin-right:auto;color:var(--muted);font-size:var(--text-sm);line-height:1.45}
+.admSection .emptyState{min-height:0;padding:var(--space-6) var(--space-5)}
+.admSectionBody:not(.admFlush) .emptyState{padding:var(--space-5);border:1px dashed var(--line-strong);border-radius:var(--radius-lg);background:var(--panel2)}
+
+/* Danger zone */
+.admDanger{border-color:var(--danger-line)}
+.admDanger>.admSectionHead h2{color:var(--danger)}
+.admDangerRow{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3) var(--space-5);flex-wrap:wrap}
+.admDangerRow>div{flex:1 1 280px;min-width:0}
+.admDangerRow p{margin:2px 0 0;font-size:var(--text-sm)}
+.admDangerRow form{margin:0}
+
+/* ---------- Forms ---------- */
+.admForm{display:grid;gap:var(--space-4);min-width:0}
+.admGrid2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--space-4)}
+.admGrid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-4)}
+label.admField,.admField{display:grid;gap:6px;min-width:0;align-content:start;color:var(--text);font-size:13px;font-weight:var(--weight-regular)}
+.admLabel{display:flex;align-items:baseline;flex-wrap:wrap;gap:6px;color:var(--text);font-size:13px;font-weight:var(--weight-medium);line-height:1.35}
+.admOptional{font-size:var(--text-xs)}
+.admHint{display:block}
+.admHint code,.admSectionHead p code{font-size:11.5px}
+.admError{display:none}
+.admField:has(:user-invalid)>.admError{display:block}
+.admField:has(:user-invalid)>.admHint{display:none}
+.admField :user-invalid{border-color:var(--danger)}
+.admField :user-invalid:focus{box-shadow:0 0 0 3px color-mix(in srgb,var(--danger) 22%,transparent)}
+.admField textarea{min-height:104px}
+.admField textarea.admTall{min-height:220px}
+.admField input[type="file"]{padding:7px 8px;min-height:auto}
+.admField input[readonly]{background:var(--panel2);color:var(--text-secondary)}
+.admMono{font-family:var(--font-mono);font-size:12.5px}
+.admVisuallyHidden,.admVisuallyHiddenLabel .admLabel{position:absolute!important;width:1px;height:1px;padding:0;margin:-1px;overflow:hidden;clip:rect(0,0,0,0);white-space:nowrap;border:0}
+
+.admCheck{display:flex;align-items:flex-start;gap:10px;min-width:0;cursor:pointer;color:var(--text);font-size:13px;font-weight:var(--weight-regular)}
+.admCheck>input{flex:0 0 auto;width:16px;height:16px;min-height:0;margin:2px 0 0;padding:0;accent-color:var(--accent-solid);cursor:pointer}
+.admCheck>span{display:grid;gap:1px;min-width:0}
+.admCheckLabel{font-weight:var(--weight-medium);line-height:1.4}
+.admCheckGroup{display:grid;gap:var(--space-3)}
+.admCheckGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(220px,100%),1fr));gap:var(--space-3) var(--space-4)}
+.admFieldset{margin:0;padding:0;border:0;min-width:0;display:grid;gap:var(--space-2)}
+.admFieldset>legend{padding:0;margin-bottom:var(--space-2);font-size:13px;font-weight:var(--weight-medium);color:var(--text)}
+.admSubhead{margin:var(--space-1) 0 0;padding-top:var(--space-4);border-top:1px solid var(--line);font-size:13.5px;font-weight:var(--weight-semibold)}
+.admSubhead:first-child,.admTech+.admSubhead,input[type="hidden"]+.admSubhead{margin-top:0;padding-top:0;border-top:0}
+
+/* Secret field */
+.admSecretState{display:flex;align-items:center;gap:10px;min-height:var(--control-h);padding:4px 12px;border:1px dashed var(--line-strong);border-radius:var(--radius-md);background:var(--panel2)}
+.admSecretMask{color:var(--muted);letter-spacing:.14em;font-size:13px}
+.admSecretReplace{display:grid;gap:var(--space-2)}
+.admSecretReplace>summary{width:max-content;cursor:pointer;color:var(--accent);font-size:13px;font-weight:var(--weight-medium);list-style:none;border-radius:var(--radius-xs)}
+.admSecretReplace>summary::-webkit-details-marker{display:none}
+.admSecretReplace>summary:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+
+/* ---------- Lists / rows ---------- */
+.admList{list-style:none;margin:0;padding:0;display:grid}
+.admRow{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2) var(--space-4);flex-wrap:wrap;padding:var(--space-3) var(--space-5);border-top:1px solid var(--line);min-width:0}
+.admList>.admRow:first-child{border-top:0}
+.admRowMain{flex:1 1 260px;min-width:0;display:grid;gap:3px}
+.admRowTitle{display:flex;align-items:center;flex-wrap:wrap;gap:6px 8px;font-size:13.5px;font-weight:var(--weight-semibold);color:var(--text);overflow-wrap:anywhere}
+.admRowMeta{color:var(--muted);font-size:var(--text-sm);line-height:1.5;overflow-wrap:anywhere}
+.admRowActions{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap}
+.admRowActions form{margin:0}
+
+/* Expandable row (details) */
+.admDisclosure{border-top:1px solid var(--line)}
+.admList>.admDisclosure:first-child{border-top:0}
+.admDisclosure>summary{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2) var(--space-4);flex-wrap:wrap;padding:var(--space-3) var(--space-5);cursor:pointer;list-style:none;transition:background-color var(--dur-fast) ease}
+.admDisclosure>summary::-webkit-details-marker{display:none}
+.admDisclosure>summary:hover{background:var(--hover)}
+.admDisclosure>summary:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
+.admChevron{flex:0 0 auto;width:7px;height:7px;margin:0 4px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);transition:transform var(--dur-fast) ease}
+.admDisclosure[open]>summary .admChevron{transform:rotate(225deg)}
+.admDisclosure[open]>summary{background:var(--panel2)}
+.admDisclosureBody{display:grid;gap:var(--space-4);padding:var(--space-5);border-top:1px solid var(--line);min-width:0}
+.admSummaryEnd{display:flex;align-items:center;gap:var(--space-3)}
+.admUserHead{display:flex;align-items:center;gap:var(--space-3);min-width:0;flex:1 1 260px}
+
+/* Nested lists inside a body */
+.admDisclosureBody>.admList,.admSectionBody:not(.admFlush)>.admList{border:1px solid var(--line);border-radius:var(--radius-lg);overflow:hidden}
+.admNested>summary{padding:10px 14px}
+.admNested>.admDisclosureBody{padding:var(--space-4)}
+
+/* Tables inside sections */
+.admTableWrap{overflow-x:auto;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;min-width:0}
+.admTableWrap th:first-child,.admTableWrap td:first-child{padding-left:var(--space-5)}
+.admTableWrap th:last-child,.admTableWrap td:last-child{padding-right:var(--space-5)}
+.admTableWrap tbody tr:last-child td{border-bottom:0}
+.admBleed{border:1px solid var(--line);border-radius:var(--radius-lg)}
+.admBleed th:first-child,.admBleed td:first-child{padding-left:14px}
+.admBleed th:last-child,.admBleed td:last-child{padding-right:14px}
+
+/* Technical error disclosure */
+.admTech{font-size:var(--text-sm)}
+.admTech>summary{cursor:pointer;color:var(--danger);font-weight:var(--weight-medium);width:max-content;max-width:100%}
+.admTech.admLegacy>summary{color:var(--text-secondary)}
+.admTech>summary:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;border-radius:var(--radius-xs)}
+.admTech pre{margin:var(--space-2) 0 0;padding:10px 12px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel2);color:var(--text);font-family:var(--font-mono);font-size:12px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;max-height:260px;overflow:auto}
+
+/* Stats */
+.admProgress{margin-top:var(--space-2)}
+.admProgress.warn>span{background:var(--warning)}
+.admProgress.bad>span{background:var(--danger)}
+.admMetricText{font-size:var(--text-xl)!important;overflow-wrap:anywhere}
+.admContent .statTile{min-height:0}
+
+/* Jump links for long pages */
+.admJump{display:flex;flex-wrap:wrap;gap:6px}
+.admJump a{display:inline-flex;align-items:center;min-height:28px;padding:3px 10px;border:1px solid var(--line);border-radius:var(--radius-pill);background:var(--panel);color:var(--text-secondary);font-size:var(--text-sm);font-weight:var(--weight-medium)}
+.admJump a:hover{border-color:var(--line-strong);color:var(--text)}
+.admJump a:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.admSection[id]{scroll-margin-top:var(--space-5)}
+
+/* ---------- Settings hub ---------- */
+.admHub{display:grid;gap:var(--space-7)}
+.admHubGroup h2{margin:0 0 10px;color:var(--muted);font-size:var(--text-2xs);font-weight:var(--weight-semibold);letter-spacing:var(--tracking-overline);text-transform:uppercase}
+.admHubGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(260px,100%),1fr));gap:var(--space-3)}
+.admHubCard{display:grid;grid-template-rows:auto 1fr;gap:6px;min-height:100%;padding:var(--space-4) 18px;border:1px solid var(--line);border-radius:var(--radius-xl);background:var(--panel);box-shadow:var(--shadow-xs);color:inherit;transition:border-color var(--dur-fast) ease,box-shadow var(--dur) ease}
+.admHubCard:hover{border-color:var(--line-strong);box-shadow:var(--shadow-md)}
+.admHubCard:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.admHubCardTop{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 10px}
+.admHubCard strong{font-size:14px;color:var(--text)}
+.admHubDesc{color:var(--muted);font-size:var(--text-sm);line-height:1.5}
+.admHubArrow{color:var(--muted);font-size:14px;transition:transform var(--dur-fast) ease,color var(--dur-fast) ease}
+.admHubCard:hover .admHubArrow{transform:translateX(2px);color:var(--accent)}
+
+/* ---------- Users ---------- */
+.admRoles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-3)}
+.admRole{padding:var(--space-3) 14px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--panel2)}
+.admRole strong{font-size:13.5px}
+.admRole ul{margin:6px 0 0;padding-left:16px;color:var(--muted);font-size:var(--text-sm);line-height:1.55}
+.admRoleChoice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:var(--space-2)}
+.admRoleChoice label{display:flex;align-items:flex-start;gap:9px;padding:10px 12px;border:1px solid var(--line-strong);border-radius:var(--radius-lg);background:var(--input);cursor:pointer;font-weight:var(--weight-regular)}
+.admRoleChoice label:hover{border-color:var(--muted)}
+.admRoleChoice label:has(input:checked){border-color:var(--accent-line);background:var(--accent-soft)}
+.admRoleChoice label:has(input:focus-visible){outline:2px solid var(--focus-ring);outline-offset:2px}
+.admRoleChoice input{width:16px;height:16px;min-height:0;margin:2px 0 0;padding:0;flex:0 0 auto;accent-color:var(--accent-solid)}
+.admRoleChoice span{display:grid;gap:2px}
+.admRoleChoice strong{font-size:13px}
+.admRoleChoice small{font-size:var(--text-xs);line-height:1.4}
+.admAppAccess{display:grid;gap:10px;padding:var(--space-3) 14px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--panel2)}
+.admAppList{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(200px,100%),1fr));gap:var(--space-2) 14px;max-height:220px;overflow:auto;padding-top:10px;border-top:1px solid var(--line)}
+
+/* Connections: Issuer ID only matters for team keys */
+.admConnForm:has(select[name="keyType"] option[value="individual"]:checked) .admIssuerField{display:none}
+
+/* Sticky save bar for forms spanning several sections */
+.admSaveBar{position:sticky;bottom:var(--space-3);z-index:var(--z-sticky,5);display:flex;align-items:center;justify-content:flex-end;flex-wrap:wrap;gap:10px var(--space-4);padding:10px 12px 10px var(--space-4);border:1px solid var(--line);border-radius:var(--radius-xl);background:color-mix(in srgb,var(--panel) 92%,transparent);backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:var(--shadow-md)}
+.admSaveBar .admFootNote{margin-right:auto;color:var(--muted);font-size:var(--text-sm)}
+
+/* ---------- Auth pages (login, verify, workspace, server login, setup) ---------- */
+.authCardStack{display:grid;gap:var(--space-4)}
+.authCardStack>.notice{margin:0}
+.authWorkspaceList{display:grid;gap:var(--space-2)}
+.authWorkspaceBtn{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);width:100%;min-height:56px;padding:10px 14px;border:1px solid var(--line-strong);border-radius:var(--radius-lg);background:var(--panel);color:var(--text);font:inherit;text-align:left;cursor:pointer;transition:border-color var(--dur-fast) ease,background-color var(--dur-fast) ease}
+.authWorkspaceBtn:hover{border-color:var(--accent-line);background:var(--accent-soft)}
+.authWorkspaceBtn:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.authWorkspaceBtn>span{display:grid;gap:1px;min-width:0}
+.authWorkspaceBtn strong{font-size:14px;overflow-wrap:anywhere}
+.authWorkspaceBtn small{font-size:var(--text-xs)}
+.authCodeInput{font-family:var(--font-mono);font-size:18px!important;letter-spacing:.16em;text-align:center}
+
+/* ---------- Responsive ---------- */
+@media(max-width:1180px){
+  .admLayout{grid-template-columns:minmax(0,1fr);gap:var(--space-4)}
+  .admContent,.admContentWide{max-width:none}
+  .admSubnav{position:relative;top:auto;max-height:none;overflow-x:auto;overflow-y:visible;overscroll-behavior-inline:contain;-webkit-overflow-scrolling:touch;scrollbar-width:none;margin:0 -4px;padding:2px 4px 8px;border-bottom:1px solid var(--line)}
+  .admSubnav::-webkit-scrollbar{display:none}
+  .admSubnavList{display:flex;gap:4px;width:max-content}
+  .admSubnavGroup{display:flex;align-items:center;gap:4px}
+  .admSubnavGroup+.admSubnavGroup{padding-left:6px;border-left:1px solid var(--line)}
+  .admSubnavGroup>ul{display:flex;gap:2px}
+  .admSubnavLabel{display:none}
+  .admSubnav a.admSubnavLink{white-space:nowrap;min-height:34px}
+}
+@media(max-width:860px){
+  .admRoles,.admRoleChoice{grid-template-columns:1fr}
+  .admGrid3{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
+@media(max-width:640px){
+  .admGrid2,.admGrid3{grid-template-columns:1fr}
+  .admPageHead{padding-bottom:var(--space-4)}
+  .admPageHeadActions{width:100%}
+  .admPageHeadActions>:is(.button,form){flex:1 1 auto}
+  .admPageHeadActions .button{width:100%}
+  .admSection>.admSectionHead{padding:14px var(--space-4)}
+  .admSectionBody{padding:var(--space-4)}
+  .admSection>.admSectionFoot{padding:var(--space-3) var(--space-4)}
+  .admSectionFoot .button{flex:1 1 auto}
+  .admSectionFoot .admFootNote{flex:1 1 100%}
+  .admRow,.admDisclosure>summary{padding:var(--space-3) var(--space-4)}
+  .admDisclosureBody{padding:var(--space-4)}
+  .admTableWrap th:first-child,.admTableWrap td:first-child{padding-left:var(--space-4)}
+  .admTableWrap th:last-child,.admTableWrap td:last-child{padding-right:var(--space-4)}
+  .admRowActions{width:100%}
+  .admRowActions>*{flex:1 1 auto}
+  .admRowActions .button{width:100%}
+  .admDangerRow form,.admDangerRow .button{width:100%}
+  .admJump{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;margin:0 -12px;padding:0 12px 2px}
+  .admJump::-webkit-scrollbar{display:none}
+  .admJump a{flex:0 0 auto;white-space:nowrap}
+  .admSaveBar{bottom:calc(8px + env(safe-area-inset-bottom))}
+  .admSaveBar .button{flex:1 1 auto}
+  .admSaveBar .admFootNote{display:none}
+}
+/* Summary rows keep status + chevron on the right, text wraps instead */
+.admDisclosure>summary{flex-wrap:nowrap;align-items:center}
+.admDisclosure>summary>.admRowMain,.admDisclosure>summary>.admUserHead{flex:1 1 auto;min-width:0}
+.admDisclosure>summary>.admSummaryEnd,.admDisclosure>summary>.admChevron{flex:0 0 auto}
+@media(max-width:480px){.admUserHead .avatar{display:none}}
+.admSingle{margin:0 auto;width:100%}
+
+/* 2FA setup steps */
+.admSteps{margin:0;padding:0;list-style:none;counter-reset:admStep;display:grid;gap:var(--space-5)}
+.admSteps>li{position:relative;display:grid;gap:var(--space-2);padding-left:38px;counter-increment:admStep}
+.admSteps>li::before{content:counter(admStep);position:absolute;left:0;top:-2px;width:26px;height:26px;display:grid;place-items:center;border-radius:var(--radius-pill);background:var(--accent-soft);color:var(--accent);font-size:var(--text-sm);font-weight:var(--weight-semibold)}
+.admSteps>li>strong{font-size:13.5px}
+.admSteps p{margin:0}
+.admSecretCode{display:block;width:fit-content;max-width:100%;padding:8px 12px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel2);font-size:14px;letter-spacing:.08em;overflow-wrap:anywhere;user-select:all}
+.admCodes{margin:0;padding:12px 14px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel2);font-family:var(--font-mono);font-size:13px;line-height:1.7;columns:2;column-gap:24px;white-space:pre-wrap;user-select:all}
+.admInlineForm{display:flex;align-items:flex-end;flex-wrap:wrap;gap:var(--space-3)}
+.admInlineForm>.admField{flex:1 1 220px;max-width:360px}
+@media(max-width:640px){.admSteps>li{padding-left:34px}.admInlineForm>.admField{max-width:none}.admInlineForm .button{width:100%}}
+
+/* Collapsible "add …" forms at the end of a list section */
+.admAdd>summary{justify-content:flex-start;gap:var(--space-2)}
+.admAddLabel{display:inline-flex;align-items:center;gap:8px;color:var(--accent);font-size:13px;font-weight:var(--weight-semibold)}
+.admAddLabel::before{content:"+";display:grid;place-items:center;width:18px;height:18px;border-radius:var(--radius-pill);background:var(--accent-soft);font-size:14px;line-height:1}
+.admAdd>summary .admChevron{margin-left:auto}
+.admAdd[open]>summary{background:transparent}
+.admLabelWrap{display:block;min-width:0;font-weight:inherit}
+
+/* Inline danger zone at the end of an edit disclosure (delete / blocked-delete notice) */
+.admDangerInline{padding-top:var(--space-4);border-top:1px solid var(--danger-line)}
+.admDangerInline strong{color:var(--danger)}
+
+.admSetupReturn{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);flex-wrap:wrap;margin-bottom:var(--space-4)}
+
+/* ---------- Collapsible settings sections (shared <Section> from components/ui, see _components/ui.tsx) ---------- */
+.admContent .uiSection,.admForm>.uiSection,.admContent>form>.uiSection{margin-top:0}
+.admCollapsible>.uiSectionBody{padding:0;display:grid;min-width:0}
+.admCollapsible>.uiSectionBody>.admSectionBody{padding:var(--space-5)}
+.admCollapsible>.uiSectionBody>.admSectionBody.admFlush{padding:0}
+.admCollapsible>.uiSectionBody>.admSectionToolbar+.admSectionBody:not(.admFlush){padding-top:var(--space-3)}
+.admSectionToolbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);padding:var(--space-3) var(--space-5);border-bottom:1px solid var(--line-subtle)}
+.admSectionToolbar form{margin:0}
+.admCollapsible>.uiSectionFooter{display:flex;flex-wrap:wrap;align-items:center;justify-content:flex-end;gap:var(--space-2) var(--space-4)}
+.admCollapsible>.uiSectionFooter .admFootNote{margin-right:auto;color:var(--muted);font-size:var(--text-sm)}
+.admCollapsible[id]{scroll-margin-top:var(--space-5)}
+.admStack{gap:var(--space-5)}
+.admNoBorder{border-top:0}
+.admPageHeader{margin:0}
+
+/* Notice with a trailing action */
+.admNoticeRow{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:var(--space-3)}
+.admNoticeRow p{margin:0;flex:1 1 260px}
+
+/* Hub cards: icon + title */
+.admHubCardTitle{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.admHubCardTitle strong{white-space:nowrap}
+.admHubIcon{display:grid;place-items:center;width:26px;height:26px;flex:0 0 auto;border-radius:var(--radius-md);background:var(--accent-soft);color:var(--accent)}
+.admHubFoot{margin:0}
+
+/* Users: role cards carry their permissions; app picker */
+.admRolePoints{margin:4px 0 0;padding-left:15px;color:var(--muted);font-size:var(--text-xs);line-height:1.5}
+.admAppListLabel{grid-column:1 / -1;color:var(--muted);font-size:var(--text-2xs);font-weight:var(--weight-semibold);letter-spacing:var(--tracking-overline);text-transform:uppercase}
+.admAdminAllApps{display:none;margin:0}
+form:has(input[name="role"][value="admin"]:checked) .admAdminAllApps{display:block}
+form:has(input[name="role"][value="admin"]:checked) .admAppAccess{display:none}
+.admAppAccess:has(input[name="accessAllApps"]:checked) .admAppList{opacity:.45;pointer-events:none}
+
+/* Backups: show only the credentials of the selected provider */
+.admBackupForm:has(select[name="provider"] option[value="webdav"]:checked) .admS3Only,
+.admBackupForm:has(select[name="provider"] option[value="s3"]:checked) .admWebdavOnly{display:none}
+.backupButtonForm{display:grid;gap:var(--space-3);justify-items:start}
+.backupButtonForm .stepUpFields{display:grid;gap:var(--space-2);margin:0;padding:0;border:0;width:100%;max-width:520px}
+.backupButtonForm .stepUpFields label{display:grid;gap:6px;font-size:13px}
+
+/* Tables that become stacked rows on phones (cells carry data-label) */
+@media(max-width:640px){
+  .admStackTable{overflow:visible}
+  .admStackTable table,.admStackTable tbody,.admStackTable tr,.admStackTable td{display:block;width:100%}
+  .admStackTable thead{display:none}
+  .admStackTable tr{padding:var(--space-3) var(--space-4);border-top:1px solid var(--line)}
+  .admStackTable tbody tr:first-child{border-top:0}
+  .admStackTable td{padding:3px 0!important;border:0;overflow-wrap:anywhere}
+  .admStackTable td[data-label]::before{content:attr(data-label);display:block;color:var(--muted);font-size:var(--text-2xs);font-weight:var(--weight-semibold);letter-spacing:var(--tracking-overline);text-transform:uppercase}
+  .admSectionToolbar{padding:var(--space-3) var(--space-4)}
+  .admCollapsible>.uiSectionBody>.admSectionBody:not(.admFlush){padding:var(--space-4)}
+  .admRolePoints{display:none}
+}

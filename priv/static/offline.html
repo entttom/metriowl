@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<meta name="theme-color" content="#fbfbfc" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0e1016" media="(prefers-color-scheme: dark)">
+<title>Revadra – Offline</title>
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--line:#e4e7ec;--text:#101828;--muted:#5d6779;--accent:#3b57e0;--on-accent:#fff;--warn:#b54708;--warn-bg:#fffaeb;--warn-line:#fedf89}
+@media (prefers-color-scheme:dark){:root{--bg:#0b0d12;--panel:#12151c;--line:#242a35;--text:#eceef2;--muted:#9aa3b2;--accent:#4a66e8;--on-accent:#fff;--warn:#fbbf5a;--warn-bg:#2a2009;--warn-line:#5c4614}}
+*{box-sizing:border-box}
+html,body{margin:0;min-height:100%;background:var(--bg);color:var(--text);font:14px/1.5 "Inter var",Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;-webkit-font-smoothing:antialiased}
+.wrap{min-height:100vh;min-height:100dvh;display:grid;place-items:center;padding:24px 16px}
+.card{width:min(520px,100%);display:grid;gap:14px;padding:32px;background:var(--panel);border:1px solid var(--line);border-radius:16px;box-shadow:0 12px 24px -6px rgba(16,24,40,.12)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:600}
+.brand img{width:30px;height:30px;border-radius:8px}
+.badge{justify-self:start;display:inline-flex;align-items:center;gap:6px;padding:2px 9px;border:1px solid var(--warn-line);border-radius:999px;background:var(--warn-bg);color:var(--warn);font-size:12px;font-weight:500}
+.badge::before{content:"";width:6px;height:6px;border-radius:50%;background:currentColor}
+h1{margin:0;font-size:22px;line-height:1.25;letter-spacing:-.018em}
+p{margin:0;color:var(--muted);line-height:1.6}
+.actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:6px}
+.button{display:inline-flex;align-items:center;justify-content:center;min-height:38px;padding:0 14px;border:0;border-radius:8px;background:var(--accent);color:var(--on-accent);font:inherit;font-size:13px;font-weight:600;text-decoration:none;cursor:pointer}
+.button:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+[data-lang]{display:none}
+html[lang="de"] [data-lang="de"],html[lang="en"] [data-lang="en"]{display:revert}
+</style>
+<script src="/offline.js"></script>
+</head>
+<body>
+<main class="wrap">
+  <section class="card" aria-labelledby="offline-title">
+    <div class="brand"><img src="/icon.svg" alt="" width="30" height="30">Revadra</div>
+    <span class="badge">Offline</span>
+    <h1 id="offline-title"><span data-lang="de">Revadra ist gerade nicht erreichbar</span><span data-lang="en">Revadra can’t be reached right now</span></h1>
+    <p data-lang="de">Aus Datenschutzgründen wird diese Seite nicht aus einem Cache mit Review-Inhalten geladen. Wenn du eine Review-Seite bereits geöffnet hattest, können dort manuelle Entwürfe und interne Notizen lokal vorgemerkt werden – sie werden synchronisiert, sobald die Verbindung zurück ist.</p>
+    <p data-lang="en">For privacy reasons this page is never served from a cache containing review content. If you already had a review open, manual drafts and internal notes can be queued locally there and will sync once you’re back online.</p>
+    <p data-lang="de">KI-Funktionen und das Veröffentlichen in App Store und Google Play benötigen immer eine Verbindung.</p>
+    <p data-lang="en">AI features and publishing to the App Store and Google Play always require a connection.</p>
+    <div class="actions">
+      <a class="button" id="retry" href="/"><span data-lang="de">Erneut versuchen</span><span data-lang="en">Try again</span></a>
+    </div>
+  </section>
+</main>
+</body>
+</html>

@@ -1,0 +1,53 @@
+/* ==========================================================================
+   Utilities — single-purpose helpers. Prefer these over inline style={{…}}.
+   Spacing follows the 4px grid: 1=4px 2=8px 3=12px 4=16px 5=20px 6=24px.
+   ========================================================================== */
+
+.muted{color:var(--muted)}
+.textSecondary{color:var(--text-secondary)}
+.textAccent{color:var(--accent)}
+.textSuccess{color:var(--success)}
+.textWarning{color:var(--warning)}
+.textDanger{color:var(--danger)}
+
+.textXs{font-size:var(--text-xs)}
+.textSm{font-size:var(--text-sm)}
+.textBase{font-size:var(--text-base)}
+.textLg{font-size:var(--text-lg)}
+.fontMedium{font-weight:var(--weight-medium)}
+.fontSemibold{font-weight:var(--weight-semibold)}
+.mono{font-family:var(--font-mono);font-size:.92em}
+.tabular{font-variant-numeric:tabular-nums}
+.textRight{text-align:right}
+.textCenter{text-align:center}
+.overline{color:var(--muted);font-size:var(--text-2xs);font-weight:var(--weight-semibold);letter-spacing:var(--tracking-overline);text-transform:uppercase}
+
+.nowrap{white-space:nowrap}
+.truncate{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.preWrap{white-space:pre-wrap;overflow-wrap:anywhere}
+.breakAll{word-break:break-all;overflow-wrap:anywhere}
+.clamp2,.clamp3{display:-webkit-box;overflow:hidden;-webkit-box-orient:vertical}
+.clamp2{-webkit-line-clamp:2}
+.clamp3{-webkit-line-clamp:3}
+
+.mt-0{margin-top:0!important}.mt-1{margin-top:var(--space-1)!important}.mt-2{margin-top:var(--space-2)!important}.mt-3{margin-top:var(--space-3)!important}.mt-4{margin-top:var(--space-4)!important}.mt-5{margin-top:var(--space-5)!important}.mt-6{margin-top:var(--space-6)!important}
+.mb-0{margin-bottom:0!important}.mb-1{margin-bottom:var(--space-1)!important}.mb-2{margin-bottom:var(--space-2)!important}.mb-3{margin-bottom:var(--space-3)!important}.mb-4{margin-bottom:var(--space-4)!important}.mb-5{margin-bottom:var(--space-5)!important}.mb-6{margin-bottom:var(--space-6)!important}
+.gap-1{gap:var(--space-1)!important}.gap-2{gap:var(--space-2)!important}.gap-3{gap:var(--space-3)!important}.gap-4{gap:var(--space-4)!important}
+.p-0{padding:0!important}
+
+.w-full{width:100%}
+.maxReading{max-width:var(--reading-max)}
+.maxForm{max-width:1080px}
+.minw-0{min-width:0}
+.flex1{flex:1 1 auto;min-width:0}
+.spanAll{grid-column:1 / -1}
+.alignStart{align-items:start}
+.alignCenter{align-items:center}
+.justifyBetween{justify-content:space-between}
+
+@media (max-width:720px){
+  .hideMobile{display:none!important}
+}
+@media (min-width:721px){
+  .showMobile{display:none!important}
+}

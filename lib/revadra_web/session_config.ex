@@ -1,0 +1,36 @@
+defmodule RevadraWeb.SessionConfig do
+  @moduledoc """
+  Session cookie options. Over HTTPS (REVADRA_BASE_URL with https, or `secure_cookies: true`) the cookie is
+  `__Host-revadra_session` (Secure, Path=/, no Domain); otherwise `revadra_session` for plain-HTTP development.
+  The cookie is signed and encrypted, HttpOnly and SameSite=Lax.
+  """
+
+  def options do
+    secure = secure?()
+
+    [
+      store: :cookie,
+      key: if(secure, do: "__Host-revadra_session", else: "revadra_session"),
+      signing_salt: "rr-session-sign",
+      encryption_salt: "rr-session-enc",
+      same_site: "Lax",
+      http_only: true,
+      secure: secure,
+      path: "/",
+      max_age: Revadra.Auth.Session.session_seconds()
+    ]
+  end
+
+  def secure? do
+    case Application.get_env(:revadra, :secure_cookies) do
+      value when is_boolean(value) -> value
+      _ -> String.starts_with?(Revadra.Env.app_env("BASE_URL", ""), "https://")
+    end
+  end
+end
+
+defmodule RevadraWeb.Plugs.Session do
+  @moduledoc "Plug.Session with the runtime options of `RevadraWeb.SessionConfig`."
+  def init(_opts), do: :runtime
+  def call(conn, :runtime), do: Plug.Session.call(conn, Plug.Session.init(RevadraWeb.SessionConfig.options()))
+end

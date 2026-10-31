@@ -1,0 +1,71 @@
+/*
+ * Customer feedback (/feedback) and automation (/intelligence/automation).
+ * Builds on insights.css (ix*) and the shared primitives; tokens only. Prefix: "fb".
+ */
+
+/* ---------- section stack (collapsible Sections without double spacing) ---------- */
+.fbSections{display:grid;gap:var(--space-3);min-width:0}
+.fbSections > .uiSection{margin-top:0}
+.fbSectionLead{margin:0 0 var(--space-3);color:var(--muted);font-size:var(--text-sm);line-height:1.5;max-width:760px}
+.fbSubhead{margin:var(--space-4) 0 var(--space-2);font-size:var(--text-sm);font-weight:var(--weight-semibold, 650)}
+.fbSubhead:first-child{margin-top:0}
+.fbSections .uiSectionBody > .ixRows{margin:0 calc(var(--space-5) * -1);border-bottom:1px solid var(--line)}
+.fbSections .uiSectionBody > .ixRows:first-child{margin-top:calc(var(--space-5) * -1)}
+.fbSections .uiSectionBody > .ixRows:last-child{margin-bottom:calc(var(--space-5) * -1);border-bottom:0}
+.fbSections .uiSectionBody > .ixRows + *{margin-top:var(--space-4)}
+.fbSections .uiSectionBody > .ixDisclosure + .ixDisclosure{margin-top:var(--space-2)}
+.fbSections .uiSectionBody > .emptyState + .ixDisclosure,.fbSections .uiSectionBody > .ixRows + .ixDisclosure{margin-top:var(--space-4)}
+
+/* ---------- toolbar: filters + active chips ---------- */
+.fbToolbar{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2);min-width:0}
+.fbFilters{position:relative}
+.fbFilters > summary{list-style:none;gap:6px}
+.fbFilters > summary::-webkit-details-marker{display:none}
+.fbFilters[open] > summary{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent)}
+.fbFilterPanel{position:absolute;z-index:var(--z-dropdown);top:calc(100% + 6px);right:0;width:min(420px,calc(100vw - 2 * var(--space-4)));display:grid;gap:var(--space-3);padding:var(--space-4);border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--panel);box-shadow:var(--shadow-lg)}
+.fbFilterPanel label{display:grid;gap:4px;min-width:0}
+.fbFilterPanel select{width:100%}
+.fbFilterActions{display:flex;flex-wrap:wrap;gap:var(--space-2);align-items:center}
+.fbFilterCount{min-width:18px;height:18px;display:inline-grid;place-items:center;padding:0 5px;border-radius:var(--radius-pill);background:var(--accent);color:var(--on-accent, #fff);font-size:11px;font-weight:700;line-height:1}
+.fbSegmented{display:inline-flex;flex-wrap:wrap;gap:2px;padding:2px;border:1px solid var(--line);border-radius:var(--radius-md, 8px);background:var(--panel2)}
+.fbSegmented a{min-height:28px;display:inline-flex;align-items:center;gap:6px;padding:2px 10px;border-radius:calc(var(--radius-md, 8px) - 2px);color:var(--muted-strong);font-size:13px;font-weight:var(--weight-medium)}
+.fbSegmented a:hover{color:var(--text);background:var(--hover)}
+.fbSegmented a[aria-current="page"]{background:var(--panel);color:var(--text);box-shadow:var(--shadow-xs)}
+.fbSegmented .count{color:var(--muted);font-variant-numeric:tabular-nums;font-size:12px}
+
+/* ---------- list rows ---------- */
+/* Cards with row menus / filter popovers must not clip their dropdowns. */
+.ixCard.flush.fbOverflow{overflow:visible}
+.fbOverflow > .ixRows > .ixRow:last-child{border-radius:0 0 var(--radius-xl) var(--radius-xl)}
+.fbRow{align-items:start}
+.fbRow .ixRowSide{align-self:start}
+.fbRowTitleLink{color:var(--text)}
+.fbRowStats{display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-5);margin-top:6px;color:var(--muted);font-size:12px;font-variant-numeric:tabular-nums}
+.fbRowStats > span{display:inline-flex;align-items:baseline;gap:5px;white-space:nowrap}
+.fbRowStats strong{color:var(--text);font-size:13px}
+.fbDemand{display:inline-grid !important;grid-template-columns:72px auto;align-items:center !important;gap:8px !important}
+.fbDemand .ixMeter{min-width:0}
+.fbDetails{grid-column:1 / -1}
+.fbDetails > .ixDisclosureBody{gap:var(--space-4)}
+.fbFormBlock{display:grid;gap:var(--space-2);min-width:0}
+.fbFormBlock > h3,.fbFormBlock > h4{margin:0;font-size:13px}
+.fbFormBlock > p{margin:0;color:var(--muted);font-size:12.5px;line-height:1.45}
+.fbFormBlock + .fbFormBlock{padding-top:var(--space-4);border-top:1px solid var(--line-subtle, var(--line))}
+.fbMenuSummary{font-size:16px;line-height:1}
+.fbMenu .menuPanel{min-width:240px}
+.fbMenu .menuPanel form{margin:0}
+.fbMenuLabel{padding:6px var(--space-2) 2px;color:var(--muted);font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase}
+.fbFoot{display:flex;justify-content:center;padding:var(--space-3) var(--space-4);border-top:1px solid var(--line)}
+.fbComment{display:grid;gap:3px;padding:var(--space-2) 0;border-top:1px solid var(--line-subtle, var(--line))}
+.fbComment:first-child{border-top:0;padding-top:0}
+.fbComment p{margin:0;color:var(--muted-strong);font-size:13px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
+
+/* ---------- mobile ---------- */
+@media (max-width:720px){
+  .fbSections .uiSectionBody > .ixRows{margin-left:calc(var(--space-4) * -1);margin-right:calc(var(--space-4) * -1)}
+  .fbSections .uiSectionBody > .ixRows:first-child{margin-top:calc(var(--space-4) * -1)}
+  .fbSections .uiSectionBody > .ixRows:last-child{margin-bottom:calc(var(--space-4) * -1)}
+  .fbRowStats{gap:var(--space-1) var(--space-4)}
+  .fbMenu .menuPanel{left:0;right:auto;max-width:calc(100vw - 2 * var(--space-4))}
+  .fbFilterPanel{left:0;right:auto;width:calc(100vw - 2 * var(--space-4))}
+}
