@@ -12,11 +12,41 @@ defmodule RevadraWeb.Routes.Public do
     * `machine_api/0` – controllers in the :machine_api pipeline (JSON, no session/CSRF; token/signature auth)
   """
 
-  defmacro public_live, do: quote(do: nil)
+  defmacro public_live do
+    quote do
+      live "/help/:tenant/:token", RevadraWeb.PublicLive.Handoff, :show
+    end
+  end
+
   defmacro tenant_live, do: quote(do: nil)
   defmacro tenant_admin_live, do: quote(do: nil)
   defmacro server_live, do: quote(do: nil)
-  defmacro browser, do: quote(do: nil)
-  defmacro session_api, do: quote(do: nil)
-  defmacro machine_api, do: quote(do: nil)
+
+  defmacro browser do
+    quote do
+      get "/share/evidence/:tenant/:token", RevadraWeb.Public.EvidenceShareController, :show
+      post "/share/evidence/:tenant/:token", RevadraWeb.Public.EvidenceShareController, :unlock
+      get "/share/evidence/:tenant", RevadraWeb.Public.EvidenceShareController, :missing_token
+      post "/share/evidence/:tenant", RevadraWeb.Public.EvidenceShareController, :missing_token
+    end
+  end
+
+  defmacro session_api do
+    quote do
+      get "/live", RevadraWeb.LiveRevisionController, :show
+      post "/public/handoff/:tenant/:token", RevadraWeb.Public.HandoffController, :submit
+    end
+  end
+
+  defmacro machine_api do
+    quote do
+      get "/v1/reviews", RevadraWeb.API.V1.ReviewsController, :index
+      get "/v1/analytics", RevadraWeb.API.V1.AnalyticsController, :index
+      get "/v1/incidents", RevadraWeb.API.V1.IncidentsController, :index
+      post "/v1/reviews/:id/notes", RevadraWeb.API.V1.NotesController, :create
+      post "/v1/reviews/:id/responses", RevadraWeb.API.V1.ResponsesController, :create
+      post "/mcp", RevadraWeb.MCPController, :handle
+      post "/telemetry/ingest/:tenant/:integration_id", RevadraWeb.TelemetryIngestController, :create
+    end
+  end
 end

@@ -35,11 +35,13 @@ defmodule Revadra.Public.TelemetrySignal do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      forbid_unless Revadra.Policies.Checks.TenantMember
+      authorize_if {Revadra.Policies.Checks.AccessibleApp, attribute: :app_id}
     end
 
+    # Written only by the public endpoints, the worker and the ingest/sync code (system actor).
     policy action_type([:create, :update, :destroy]) do
-      authorize_if Revadra.Policies.Checks.TenantAdmin
+      forbid_if always()
     end
   end
 

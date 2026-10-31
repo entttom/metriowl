@@ -39,11 +39,19 @@ defmodule Revadra.Public.SupportHandoff do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      forbid_unless Revadra.Policies.Checks.TenantMember
+      authorize_if {Revadra.Public.Checks.RelatedAppAccessible, path: [:review]}
     end
 
-    policy action_type([:create, :update, :destroy]) do
-      authorize_if Revadra.Policies.Checks.TenantAdmin
+    # Editors and admins create hand-off links for reviews of apps they can access (canEditReviews + userCanAccessApp).
+    policy action_type(:create) do
+      forbid_unless Revadra.Policies.Checks.TenantEditor
+      authorize_if Revadra.Public.Checks.ReviewAccessible
+    end
+
+    # State changes (submitted/expired) come from the public submission and lazy expiry (system actor).
+    policy action_type([:update, :destroy]) do
+      forbid_if always()
     end
   end
 

@@ -654,31 +654,74 @@ hatten in der TS-App keine Tests; die Fälle in `budget_test.exs`/`privacy_test.
 
 | Art | TS-Quelle | Elixir-Ziel | Status | Tests |
 |---|---|---|---|---|
-| page | src/app/help/[tenant]/[token]/page.tsx | RevadraWeb.PublicLive.Handoff (`/help/:tenant/:token`) | ⬜ |  |
-| route | src/app/api/live/route.ts | RevadraWeb.LiveRevisionController | ⬜ |  |
-| route | src/app/api/mcp/route.ts | RevadraWeb.MCPController | ⬜ |  |
-| route | src/app/api/public/handoff/[tenant]/[token]/route.ts | RevadraWeb.Public.HandoffController :submit | ⬜ |  |
-| route | src/app/api/telemetry/ingest/[tenant]/[integrationId]/route.ts | RevadraWeb.TelemetryIngestController | ⬜ |  |
-| route | src/app/api/v1/analytics/route.ts | RevadraWeb.API.V1.AnalyticsController | ⬜ |  |
-| route | src/app/api/v1/incidents/route.ts | RevadraWeb.API.V1.IncidentsController | ⬜ |  |
-| route | src/app/api/v1/reviews/[id]/notes/route.ts | RevadraWeb.API.V1.NotesController | ⬜ |  |
-| route | src/app/api/v1/reviews/[id]/responses/route.ts | RevadraWeb.API.V1.ResponsesController | ⬜ |  |
-| route | src/app/api/v1/reviews/route.ts | RevadraWeb.API.V1.ReviewsController | ⬜ |  |
-| route | src/app/share/evidence/[tenant]/[token]/route.ts (+ [tenant]/route.ts → 404) | RevadraWeb.Public.EvidenceShareController | ⬜ |  |
-| lib | src/lib/evidence-sharing.ts | Revadra.Public.EvidenceSharing | ⬜ |  |
-| lib | src/lib/public-rate-limit.ts | Revadra.Public.RateLimit (+ PublicRateLimit resource) | ⬜ |  |
-| lib | src/lib/public-url.ts | RevadraWeb.PublicURL | ⬜ |  |
-| lib | src/lib/support-handoff.ts | Revadra.Public.SupportHandoffs | ⬜ |  |
-| lib | src/lib/telemetry.ts | Revadra.Public.Telemetry | ⬜ |  |
-| table | evidence_share_links | Revadra.Public.EvidenceShareLink | 🟡 |  |
-| table | support_handoffs | Revadra.Public.SupportHandoff | 🟡 |  |
-| table | support_handoff_submissions | Revadra.Public.SupportHandoffSubmission | 🟡 |  |
-| table | telemetry_integrations | Revadra.Public.TelemetryIntegration | 🟡 |  |
-| table | telemetry_signals | Revadra.Public.TelemetrySignal | 🟡 |  |
-| table | review_telemetry_correlations | Revadra.Public.ReviewTelemetryCorrelation | 🟡 |  |
-| component | public/sw.js | priv/static/sw.js | ⬜ |  |
-| component | public/offline.js + offline.html | priv/static | ⬜ |  |
-| component | LiveActions.tsx | PubSub + hook | ⬜ |  |
+| page | src/app/help/[tenant]/[token]/page.tsx | RevadraWeb.PublicLive.Handoff (`/help/:tenant/:token`) | ✅ | test/revadra_web/public/handoff_test.exs |
+| route | src/app/api/live/route.ts | RevadraWeb.LiveRevisionController (+ `Revadra.Public.LiveRevision`) | ✅ | test/revadra_web/public/web_security_test.exs |
+| route | src/app/api/mcp/route.ts | RevadraWeb.MCPController + `Revadra.Public.MCP` | ✅ | test/revadra_web/public/mcp_test.exs, test/revadra_web/public/web_security_test.exs |
+| route | src/app/api/public/handoff/[tenant]/[token]/route.ts | RevadraWeb.Public.HandoffController :submit + `Revadra.Public.HandoffAttachments` | ✅ | test/revadra_web/public/handoff_test.exs |
+| route | src/app/api/telemetry/ingest/[tenant]/[integrationId]/route.ts | RevadraWeb.TelemetryIngestController | ✅ | test/revadra_web/public/telemetry_ingest_test.exs |
+| route | src/app/api/v1/analytics/route.ts | RevadraWeb.API.V1.AnalyticsController | ✅ | test/revadra_web/public/v1_api_test.exs |
+| route | src/app/api/v1/incidents/route.ts | RevadraWeb.API.V1.IncidentsController | ✅ | test/revadra_web/public/v1_api_test.exs |
+| route | src/app/api/v1/reviews/[id]/notes/route.ts | RevadraWeb.API.V1.NotesController | ✅ | test/revadra_web/public/v1_api_test.exs |
+| route | src/app/api/v1/reviews/[id]/responses/route.ts | RevadraWeb.API.V1.ResponsesController | ✅ | test/revadra_web/public/v1_api_test.exs |
+| route | src/app/api/v1/reviews/route.ts | RevadraWeb.API.V1.ReviewsController + `Revadra.Public.API` | ✅ | test/revadra_web/public/v1_api_test.exs |
+| route | src/app/share/evidence/[tenant]/[token]/route.ts (+ [tenant]/route.ts → 404) | RevadraWeb.Public.EvidenceShareController + EvidenceShareHTML | ✅ | test/revadra_web/public/evidence_share_test.exs |
+| lib | src/lib/evidence-sharing.ts | Revadra.Public.EvidenceSharing (Argon2id statt scrypt) | ✅ | test/revadra_web/public/evidence_share_test.exs |
+| lib | src/lib/public-rate-limit.ts | Revadra.Public.RateLimit (+ PublicRateLimit resource) | ✅ | test/revadra/public/rate_limit_test.exs |
+| lib | src/lib/public-url.ts | RevadraWeb.PublicURL | ✅ | test/revadra_web/public/public_url_test.exs |
+| lib | src/lib/support-handoff.ts | Revadra.Public.SupportHandoffs + Vertrag `Revadra.Public.Handoffs.create_link/4` | ✅ | test/revadra_web/public/handoff_test.exs |
+| lib | src/lib/telemetry.ts | Revadra.Public.Telemetry + Vertrag `Revadra.Public.Handoffs.sync_telemetry/1` | ✅ | test/revadra/public/telemetry_test.exs, test/revadra_web/public/telemetry_ingest_test.exs |
+| table | evidence_share_links | Revadra.Public.EvidenceShareLink (Policy: nur Admins, öffentlich nur über System-Actor) | ✅ | test/revadra_web/public/evidence_share_test.exs |
+| table | support_handoffs | Revadra.Public.SupportHandoff (lesen: App-Zugriff über Review; anlegen: Editor + App-Zugriff) | ✅ | test/revadra_web/public/handoff_test.exs |
+| table | support_handoff_submissions | Revadra.Public.SupportHandoffSubmission (lesen: App-Zugriff; schreiben: System) | ✅ | test/revadra_web/public/handoff_test.exs |
+| table | telemetry_integrations | Revadra.Public.TelemetryIntegration (nur Admins) | ✅ | test/revadra/public/telemetry_test.exs |
+| table | telemetry_signals | Revadra.Public.TelemetrySignal (lesen: App-Zugriff; schreiben: System) | ✅ | test/revadra/public/telemetry_test.exs |
+| table | review_telemetry_correlations | Revadra.Public.ReviewTelemetryCorrelation (lesen: App-Zugriff über Review; schreiben: System) | ✅ | test/revadra/public/telemetry_test.exs |
+| component | public/sw.js | priv/static/sw.js (Cache `revadra-static-v5`, nur eigene Caches löschen, Same-Origin) | ✅ | test/revadra_web/public/web_security_test.exs |
+| component | public/offline.js + offline.html | priv/static | ✅ | test/revadra_web/public/web_security_test.exs |
+| component | LiveActions.tsx | PubSub `Revadra.Public.LiveRevision` (`live:<tenant>`) + Hook `LiveRevision` (assets/js/hooks/public.js) | ✅ | test/revadra_web/public/web_security_test.exs |
+
+Portierte TS-Prüfungen: `review-regression-test.ts` – v1-Cursor + App-Filter, Viewer-Notiz 403, MCP initialize /
+tools/list-Filter / Scope-Verweigerung / Knowledge-Graph-Leck an der Token-Grenze, Evidence-Share-Sperre pro Client;
+`web-security-test.ts` – CSRF-Ausnahme der Maschinen-Endpunkte (`/api/v1`, `/api/mcp`, `/api/telemetry/ingest/`,
+`/api/health`, nicht `/api/v1x`). Neu (TS hatte keine): Telemetry-Ingest, Hand-off-POST, Kreuz-Mandanten-Tests.
+
+Hinweise zur Umsetzung:
+
+* Authentifizierung nur über den Auth-Vertrag `Revadra.Auth.ApiTokens.authenticate/2`. Fremde Verträge (Auth,
+  Insights.Analyst, Reviews.QualityGate/Publishing, Notifications.ApprovalPolicies) werden über
+  `Revadra.Public.Contracts` aufgelöst, damit Tests sie ersetzen können (`Revadra.PublicFixtures.put_contracts/1`).
+  `Revadra.PublicFixtures.TestApiAuth` zeigt die erwartete Rückgabe des Auth-Vertrags:
+  `%Revadra.Actor{kind: :api_token, tenant_id, tenant_slug, user_id, user, role, app_ids, scopes, token_id}`.
+* Lesen über `/api/v1` und MCP läuft mit dem Token-Actor (Policies der Fremd-Resources gelten) und filtert zusätzlich
+  nach `actor.app_ids` im Query (volle Seiten für eingeschränkte Nutzer; Incidents ebenfalls im Query statt nach
+  `LIMIT 500`). Notizen, API-Entwürfe und das Quality-Gate-Override werden nach denselben expliziten Prüfungen wie in
+  der TS-App als System-Actor geschrieben, weil `review_notes`/`review_drafts`/`quality_gate_results` dem
+  Reviews-Bereich gehören (Grund-Policy dort: nur Admins schreiben).
+* `create_link/4` schreibt das Audit-Ereignis `review.support_handoff_created` selbst; der Aufrufer zeigt die URL einmal
+  in einer no-store-Antwort. `Telemetry.save_integration/2` schreibt `operations.telemetry_saved`.
+* Die Evidence-Share-Seite trägt zusätzlich Phoenix' CSRF-Token im Passwortformular (Route liegt in `:browser`).
+* Ohne Fundament-Wunsch 2 antwortet der Endpoint auf syntaktisch kaputtes JSON (MCP/v1/Ingest) mit Plugs generischem
+  400 statt -32700/`invalid_json`/"Bad request"; die Controller selbst sind getestet.
+
+#### Wünsche an das Fundament
+
+1. **`fetch_session` fehlt** in den Pipelines `:browser` und `:session_api` (`router.ex`): `RevadraWeb.Plugs.Session`
+   ruft nur `Plug.Session.call/2` auf, danach scheitern `fetch_live_flash`/`fetch_flash` mit „session not fetched“ –
+   jede Seite und jeder Session-API-Request ohne vorher gesetzte Session bricht ab. Vorschlag:
+   `def call(conn, :runtime), do: conn |> Plug.Session.call(Plug.Session.init(RevadraWeb.SessionConfig.options())) |> Plug.Conn.fetch_session()`.
+   Die Public-Tests arbeiten bis dahin mit `init_test_session/2`.
+2. **Endpoint-Parser**: in `Plug.Parsers` `:json` durch `RevadraWeb.Public.LenientJSON` ersetzen
+   (`parsers: [:urlencoded, :multipart, RevadraWeb.Public.LenientJSON]`). Für `/api/mcp`, `/api/v1/`,
+   `/api/telemetry/ingest/` lässt der Parser kaputtes JSON mit leeren Params durch, damit die Controller -32700 /
+   `{"error":"invalid_json"}` / "Bad request" antworten; alle anderen Pfade verhalten sich unverändert.
+3. **`/sw.js` Cache-Control**: `Plug.Static` überschreibt das `no-cache` von `RevadraWeb.Plugs.StaticHeaders` mit
+   `public`. Vorschlag: in `StaticHeaders` für `/sw.js` per `register_before_send` `cache-control: no-cache` setzen.
+4. **Body-Limits vor dem Parsen**: `Plug.Parsers` liest bis 27 MB, bevor ein Controller die Grenzen prüft (MCP 128 000,
+   Ingest 2 MB, v1 20 000/32 000 Bytes, Hand-off 9 MB). Ein pfadabhängiger Content-Length-Check im Endpoint vor
+   `Plug.Parsers` (z. B. `RevadraWeb.Plugs.BodyLimit` mit Pfadtabelle) würde unauthentifizierte Großanfragen früher abweisen.
+5. `mix credo --strict` meldet in den Vertrags-Stubs `lib/revadra/notifications/core.ex:9`,
+   `lib/revadra/reviews/quality_gate.ex:9` und `lib/revadra/auth/step_up.ex:12` „More than 3 quotes in string literal“
+   (Stand Fundament-Commit 0b563da; nicht im Public-Bereich behebbar).
 <!-- end:Public -->
 
 ### Integration
