@@ -20,6 +20,14 @@ defmodule Revadra.AI.AIDraftExplanation do
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    create :store do
+      description "Stores (or replaces) the explanation facts of a draft."
+      accept [:draft_id, :review_id, :facts_json]
+      upsert? true
+      upsert_identity :ai_draft_explanations_draft_id_unique
+      upsert_fields [:facts_json, :created_at]
+    end
   end
 
   policies do
@@ -28,11 +36,12 @@ defmodule Revadra.AI.AIDraftExplanation do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      forbid_unless Revadra.Policies.Checks.TenantMember
+      authorize_if Revadra.AI.Checks.AccessibleReview
     end
 
     policy action_type([:create, :update, :destroy]) do
-      authorize_if Revadra.Policies.Checks.TenantAdmin
+      forbid_if always()
     end
   end
 

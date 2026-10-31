@@ -13,6 +13,13 @@ defmodule Revadra.AI.ReviewClassificationState do
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    create :set do
+      description "Sets the auto-classification state of a review (INSERT OR REPLACE)."
+      accept [:review_id, :status, :error]
+      upsert? true
+      upsert_fields [:status, :error, :updated_at]
+    end
   end
 
   policies do
@@ -21,11 +28,12 @@ defmodule Revadra.AI.ReviewClassificationState do
     end
 
     policy action_type(:read) do
-      authorize_if Revadra.Policies.Checks.TenantMember
+      access_type :strict
+      authorize_if Revadra.Policies.Checks.TenantAdmin
     end
 
     policy action_type([:create, :update, :destroy]) do
-      authorize_if Revadra.Policies.Checks.TenantAdmin
+      forbid_if always()
     end
   end
 
