@@ -44,6 +44,8 @@ defmodule RevadraWeb.Insights.AnalystLiveTest do
     assert_patched(view, "/intelligence/analyst?q=Sync&mode=analyst")
     html = render(view)
     assert html =~ "ixAnswer"
+    assert html =~ "Antwort"
+    assert html =~ "Deterministische Fallback-Antwort"
     assert has_element?(view, ~s(.ixChips a.badge[href="/reviews/al-1"]))
   end
 

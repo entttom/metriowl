@@ -29,6 +29,9 @@ defmodule RevadraWeb.Insights.AnalyticsLiveTest do
     {:ok, view, html} = conn |> log_in_user(tenant, admin) |> live("/analytics")
 
     assert html =~ "ixKpiRow"
+    # default locale is German (msgid English, msgstr German in insights.po)
+    assert html =~ "Auswertung"
+    assert html =~ "Braucht Aufmerksamkeit"
     assert has_element?(view, "#apps-compared")
     assert has_element?(view, ".ixDist .ixDistRow", "★")
     assert has_element?(view, "nav.segmented a[aria-current=page]", "30")

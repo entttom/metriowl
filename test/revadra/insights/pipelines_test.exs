@@ -208,6 +208,17 @@ defmodule Revadra.Insights.PipelinesTest do
     assert %{created: 1} = Predictive.generate_board_packs(tenant.id)
     assert %{created: 0} = Predictive.generate_board_packs(tenant.id)
     assert value!(tenant, "SELECT title FROM board_packs WHERE app_id='pl-app'") =~ "Pipeline App · Board Pack "
+
+    # brief/board delivery happens once per brief/pack (audit marker)
+    assert %{delivered: 1} = Governance.deliver_executive_briefs(tenant.id)
+    assert %{delivered: 0} = Governance.deliver_executive_briefs(tenant.id)
+    assert %{delivered: 1} = Governance.deliver_board_pack_notifications(tenant.id)
+    assert %{delivered: 0} = Governance.deliver_board_pack_notifications(tenant.id)
+
+    assert value!(
+             tenant,
+             "SELECT COUNT(*) FROM audit_logs WHERE event IN ('executive_brief.delivered','board_pack.delivered')"
+           ) == 2
   end
 
   test "draft intelligence uses the edit distance against the published reply", %{tenant: tenant} do

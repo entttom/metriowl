@@ -5,3 +5,823 @@ msgstr ""
 "Language: de\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "%{calls} calls"
+msgstr "%{calls} Aufrufe"
+
+msgid "%{calls} calls · %{tokens} tokens"
+msgstr "%{calls} Aufrufe · %{tokens} Tokens"
+
+msgid "%{count} active incidents"
+msgstr "%{count} aktive Incidents"
+
+msgid "%{count} answered reviews with a later rating change. Observed correlations, not causal tests."
+msgstr "%{count} beantwortete Reviews mit späterer Bewertungsänderung. Beobachtete Zusammenhänge, keine kausalen Tests."
+
+msgid "%{count} apps"
+msgstr "%{count} Apps"
+
+msgid "%{count} at risk"
+msgstr "%{count} riskant"
+
+msgid "%{count} below 55"
+msgstr "%{count} unter 55"
+
+msgid "%{count} days"
+msgstr "%{count} Tage"
+
+msgid "%{count} facts"
+msgstr "%{count} Fakten"
+
+msgid "%{count} matching reviews"
+msgstr "%{count} passende Reviews"
+
+msgid "%{count} negative reviews in period"
+msgstr "%{count} negative Reviews im Zeitraum"
+
+msgid "%{count} open"
+msgstr "%{count} offen"
+
+msgid "%{count} open in total"
+msgstr "%{count} offen insgesamt"
+
+msgid "%{count} overdue"
+msgstr "%{count} überfällig"
+
+msgid "%{count} reviews past their response SLA"
+msgstr "%{count} Reviews mit überschrittener Antwortfrist"
+
+msgid "%{count} reviews without a mapped version"
+msgstr "%{count} Reviews ohne Versionszuordnung"
+
+msgid "%{count} share link(s) revoked."
+msgstr "%{count} Share-Link(s) widerrufen."
+
+msgid "%{count} to check"
+msgstr "%{count} prüfen"
+
+msgid "%{rating} stars: %{count} reviews (%{share})"
+msgstr "%{rating} Sterne: %{count} Reviews (%{share})"
+
+msgid "%{stage}: %{count} reviews"
+msgstr "%{stage}: %{count} Reviews"
+
+msgid "1 active incident"
+msgstr "1 aktiver Incident"
+
+msgid "50 of %{count} matching reviews"
+msgstr "50 von %{count} passenden Reviews"
+
+msgid "A retrospective is created once a new version has enough reviews."
+msgstr "Ein Rückblick entsteht, sobald eine neue Version genügend Reviews hat."
+
+msgid "AI cost"
+msgstr "KI-Kosten"
+
+msgid "AI cost by operation"
+msgstr "KI-Kosten nach Vorgang"
+
+msgid "AI drafts"
+msgstr "KI-Entwürfe"
+
+msgid "AI-assisted"
+msgstr "KI-gestützt"
+
+msgid "Add verified fact"
+msgstr "Bestätigten Fakt hinzufügen"
+
+msgid "Add verified facts under “Tools & settings” or create known issues."
+msgstr "Füge unter „Werkzeuge & Einstellungen“ bestätigte Fakten hinzu oder lege bekannte Probleme an."
+
+msgid "Admin permission required."
+msgstr "Admin-Recht erforderlich."
+
+msgid "All answered"
+msgstr "Alle beantwortet"
+
+msgid "All apps"
+msgstr "Alle Apps"
+
+msgid "All clear"
+msgstr "Unauffällig"
+
+msgid "All detected customer questions have been answered."
+msgstr "Alle erkannten Kundenfragen wurden beantwortet."
+
+msgid "All time"
+msgstr "Gesamt"
+
+msgid "All visible reviews."
+msgstr "Alle sichtbaren Reviews."
+
+msgid "An administrator first needs to connect a store and share apps with you."
+msgstr "Ein Administrator muss zuerst einen Store verbinden und dir Apps freigeben."
+
+msgid "Analytics"
+msgstr "Auswertung"
+
+msgid "Analytics sections"
+msgstr "Bereiche der Auswertung"
+
+msgid "Answer"
+msgstr "Antwort"
+
+msgid "App versions"
+msgstr "App-Versionen"
+
+msgid "Apps compared"
+msgstr "Apps im Vergleich"
+
+msgid "Are fixes holding?"
+msgstr "Halten die Fixes?"
+
+msgid "Ask questions about your review data or search reviews in plain language – with evidence and limitations."
+msgstr "Stelle Fragen zu deinen Review-Daten oder durchsuche Reviews in natürlicher Sprache – mit Belegen und Einschränkungen."
+
+msgid "Ask the analyst"
+msgstr "Analyst fragen"
+
+msgid "Average rating over time"
+msgstr "Verlauf der Durchschnittsbewertung"
+
+msgid "Avg. rating"
+msgstr "Ø Bewertung"
+
+msgid "Avg. rating change"
+msgstr "Ø Sterne-Änderung"
+
+msgid "Avg. response time"
+msgstr "Ø bis Antwort"
+
+msgid "Avg. time to response"
+msgstr "Ø bis Antwort"
+
+msgid "Avg. ★ last 8 weeks"
+msgstr "Ø ★ letzte 8 Wochen"
+
+msgid "Billing-related reviews only"
+msgstr "Nur Reviews mit Abrechnungsbezug"
+
+msgid "By operation"
+msgstr "Nach Vorgang"
+
+msgid "By response length (characters)"
+msgstr "Nach Antwortlänge (Zeichen)"
+
+msgid "By response time"
+msgstr "Nach Antwortzeit"
+
+msgid "Calculate SLA scenario"
+msgstr "SLA-Szenario berechnen"
+
+msgid "Calculate scenario"
+msgstr "Szenario berechnen"
+
+msgid "Calls"
+msgstr "Aufrufe"
+
+msgid "Change"
+msgstr "Veränderung"
+
+msgid "Churn risk from"
+msgstr "Kündigungsrisiko ab"
+
+msgid "Components"
+msgstr "Teilwerte"
+
+msgid "Confidence"
+msgstr "Sicherheit"
+
+msgid "Confidence (0–100)"
+msgstr "Sicherheit (0–100)"
+
+msgid "Confirmed facts used in response drafts. Stale entries are flagged."
+msgstr "Bestätigte Fakten, die in Antwortentwürfe einfließen. Veraltete Einträge sind markiert."
+
+msgid "Connect an App Store or Google Play source to import reviews – the setup guides you through it."
+msgstr "Verbinde eine App-Store- oder Google-Play-Quelle, um Reviews zu importieren – die Einrichtung führt dich durch."
+
+msgid "Contradiction"
+msgstr "Widerspruch"
+
+msgid "Create evidence packs on "
+msgstr "Evidenzpakete erstellst du unter "
+
+msgid "Create share link"
+msgstr "Freigabelink erstellen"
+
+msgid "Critical"
+msgstr "Kritisch"
+
+msgid "Customer friction by stage"
+msgstr "Reibungspunkte im Kundenweg"
+
+msgid "Day"
+msgstr "Tag"
+
+msgid "Decision support · %{app}"
+msgstr "Entscheidungsunterstützung · %{app}"
+
+msgid "Demand %{score} of 100"
+msgstr "Nachfrage %{score} von 100"
+
+msgid "Estimated from the configured model prices."
+msgstr "Geschätzt anhand der hinterlegten Modellpreise."
+
+msgid "Evidence"
+msgstr "Belege"
+
+msgid "Evidence pack"
+msgstr "Evidenzpaket"
+
+msgid "Examples:"
+msgstr "Beispiele:"
+
+msgid "Expires at"
+msgstr "Gültig bis"
+
+msgid "Fact"
+msgstr "Fakt"
+
+msgid "Fact rejected."
+msgstr "Fakt verworfen."
+
+msgid "Fact saved with provenance."
+msgstr "Fakt mit Provenance gespeichert."
+
+msgid "Feature requests"
+msgstr "Feature-Wünsche"
+
+msgid "Feature requests by demand"
+msgstr "Feature-Wünsche nach Nachfrage"
+
+msgid "Fix may be incomplete"
+msgstr "Fix möglicherweise unvollständig"
+
+msgid "Fixed in"
+msgstr "Behoben in"
+
+msgid "Fixed known issues and whether complaints reappear after the fix release."
+msgstr "Behobene bekannte Probleme und ob nach dem Fix-Release erneut Beschwerden auftreten."
+
+msgid "Grouped feature requests with demand score and roadmap status now live under Customer feedback."
+msgstr "Gebündelte Feature-Wünsche mit Nachfrage-Score und Roadmap-Status findest du jetzt unter Kundenfeedback."
+
+msgid "Impact %{score} of 100"
+msgstr "Wirkung %{score} von 100"
+
+msgid "Incident threshold"
+msgstr "Incident-Schwelle"
+
+msgid "Incidents by impact"
+msgstr "Incidents nach Wirkung"
+
+msgid "Insights and reports recalculated."
+msgstr "Insights und Reports neu berechnet."
+
+msgid "Internal key"
+msgstr "Interne Kennung"
+
+msgid "Issues & releases"
+msgstr "Probleme & Releases"
+
+msgid "Key"
+msgstr "Kennung"
+
+msgid "Key metrics"
+msgstr "Kennzahlen"
+
+msgid "Knowledge base"
+msgstr "Wissensbasis"
+
+msgid "Known issue"
+msgstr "Bekanntes Problem"
+
+msgid "Labels come from classification or manual tagging."
+msgstr "Labels entstehen durch Klassifizierung oder manuelles Zuordnen."
+
+msgid "Last %{period} days; open and overdue reviews overall; average-rating trend over 8 weeks."
+msgstr "Letzte %{period} Tage; offene und überfällige Reviews gesamt; Verlauf der Ø-Bewertung über 8 Wochen."
+
+msgid "Last check"
+msgstr "Letzte Prüfung"
+
+msgid "Length"
+msgstr "Länge"
+
+msgid "Limitations"
+msgstr "Einschränkungen"
+
+msgid "Maintain facts, simulate approval rules and deadlines, share evidence packs. Slack & Teams: Settings → API & webhooks."
+msgstr "Fakten pflegen, Freigaberegeln und Fristen simulieren, Evidenzpakete teilen. Slack & Teams: Einstellungen → API & Webhooks."
+
+msgid "Manage review sources"
+msgstr "Review-Quellen verwalten"
+
+msgid "Manage the cost limit and model prices in the AI settings."
+msgstr "Kostenlimit und Modellpreise verwaltest du in den KI-Einstellungen."
+
+msgid "Manual"
+msgstr "Manuell"
+
+msgid "Mark invalid"
+msgstr "Als ungültig markieren"
+
+msgid "Max rating"
+msgstr "Max. Sterne"
+
+msgid "Min rating"
+msgstr "Min. Sterne"
+
+msgid "Monitoring"
+msgstr "Wird beobachtet"
+
+msgid "More actions"
+msgstr "Weitere Aktionen"
+
+msgid "Needs attention"
+msgstr "Braucht Aufmerksamkeit"
+
+msgid "New evidence share link"
+msgstr "Neuer Evidence-Share-Link"
+
+msgid "New reviews"
+msgstr "Neue Reviews"
+
+msgid "No SLA breaches and no notable deterioration or topic spike."
+msgstr "Keine Fristüberschreitung und keine auffällige Verschlechterung oder Themenhäufung."
+
+msgid "No active incidents"
+msgstr "Keine aktiven Incidents"
+
+msgid "No activity in this period"
+msgstr "Keine Aktivität im Zeitraum"
+
+msgid "No apps available yet"
+msgstr "Noch keine Apps verfügbar"
+
+msgid "No apps connected yet"
+msgstr "Noch keine Apps verbunden"
+
+msgid "No data"
+msgstr "Keine Daten"
+
+msgid "No data yet"
+msgstr "Noch keine Daten"
+
+msgid "No evidence packs yet"
+msgstr "Noch keine Evidenzpakete"
+
+msgid "No fixed issues yet"
+msgstr "Noch keine behobenen Probleme"
+
+msgid "No high risk"
+msgstr "Kein hohes Risiko"
+
+msgid "No individual evidence linked."
+msgstr "Keine einzelnen Belege verknüpft."
+
+msgid "No knowledge entries yet"
+msgstr "Noch keine Wissenseinträge"
+
+msgid "No labels yet"
+msgstr "Noch keine Labels"
+
+msgid "No matching reviews found"
+msgstr "Keine passenden Reviews gefunden"
+
+msgid "No open questions"
+msgstr "Keine offenen Fragen"
+
+msgid "No particular limitations known."
+msgstr "Keine besonderen Einschränkungen bekannt."
+
+msgid "No problematic responses"
+msgstr "Keine auffälligen Antworten"
+
+msgid "No product scores yet"
+msgstr "Noch keine Produkt-Scores"
+
+msgid "No release retrospectives yet"
+msgstr "Noch keine Release-Rückblicke"
+
+msgid "No release risks detected"
+msgstr "Keine Release-Risiken erkannt"
+
+msgid "No reviews to analyze yet"
+msgstr "Noch keine Reviews für eine Auswertung"
+
+msgid "No team report yet"
+msgstr "Noch kein Team-Bericht"
+
+msgid "No territory data"
+msgstr "Keine Regionsdaten"
+
+msgid "No version mapping"
+msgstr "Keine Versionszuordnung"
+
+msgid "No weekly reports yet"
+msgstr "Noch keine Wochenberichte"
+
+msgid "Not an employee ranking – these figures help evaluate the review process."
+msgstr "Keine Mitarbeiter-Rangliste – die Werte dienen zur Beurteilung des Review-Prozesses."
+
+msgid "Not checked yet"
+msgstr "Noch nicht geprüft"
+
+msgid "Once a known issue is marked fixed, ReviewRelay checks whether it is reported again."
+msgstr "Sobald ein bekanntes Problem als behoben markiert ist, prüft ReviewRelay, ob es erneut gemeldet wird."
+
+msgid "Once reviews have been synchronized, metrics, charts and detected trends will appear here."
+msgstr "Sobald Reviews synchronisiert wurden, erscheinen hier Kennzahlen, Verläufe und erkannte Auffälligkeiten."
+
+msgid "Once you have access to an app with reviews, you can ask questions here."
+msgstr "Sobald du Zugriff auf eine App mit Reviews hast, kannst du hier Fragen stellen."
+
+msgid "Ongoing analyses"
+msgstr "Laufende Auswertungen"
+
+msgid "Open"
+msgstr "Offen"
+
+msgid "Open AI settings"
+msgstr "KI-Einstellungen öffnen"
+
+msgid "Open feature requests"
+msgstr "Feature-Wünsche öffnen"
+
+msgid "Open known issues"
+msgstr "Bekannte Probleme öffnen"
+
+msgid "Open overdue"
+msgstr "Überfällige öffnen"
+
+msgid "Open reviews"
+msgstr "Reviews öffnen"
+
+msgid "Open setup"
+msgstr "Einrichtung öffnen"
+
+msgid "Operation"
+msgstr "Vorgang"
+
+msgid "Other"
+msgstr "Andere"
+
+msgid "Overall score from ratings, incidents, deadlines and churn risk."
+msgstr "Gesamtwert aus Bewertungen, Incidents, Fristen und Kündigungsrisiko."
+
+msgid "Overdue"
+msgstr "Überfällig"
+
+msgid "Overrides"
+msgstr "Ausnahmen"
+
+msgid "Overview"
+msgstr "Überblick"
+
+msgid "Password"
+msgstr "Passwort"
+
+msgid "Pending"
+msgstr "Prüfung ausstehend"
+
+msgid "Period"
+msgstr "Zeitraum"
+
+msgid "Period in days"
+msgstr "Zeitraum in Tagen"
+
+msgid "Policy simulation: %{affected}/%{total} reviews would be affected."
+msgstr "Policy Simulation: %{affected}/%{total} Reviews wären betroffen."
+
+msgid "Product analysis, knowledge graph, governance and reports recalculated."
+msgstr "Produktanalyse, Wissensgraph, Governance und Reports neu berechnet."
+
+msgid "Product debt"
+msgstr "Produktschulden"
+
+msgid "Product debt %{score}"
+msgstr "Produktschulden %{score}"
+
+msgid "Product health"
+msgstr "Produktgesundheit"
+
+msgid "Product health %{score} of 100"
+msgstr "Produktgesundheit %{score} von 100"
+
+msgid "Product health per app"
+msgstr "Produktgesundheit je App"
+
+msgid "Product indicators"
+msgstr "Produktindikatoren"
+
+msgid "Provenance"
+msgstr "Herkunft"
+
+msgid "Published"
+msgstr "Veröffentlicht"
+
+msgid "Published responses do not contradict current facts."
+msgstr "Veröffentlichte Antworten widersprechen keinen aktuellen Fakten."
+
+msgid "Published responses that contradict current facts or are out of date."
+msgstr "Veröffentlichte Antworten, die aktuellen Fakten widersprechen oder nicht mehr stimmen."
+
+msgid "Question or search"
+msgstr "Frage oder Suchbegriff"
+
+msgid "Question:"
+msgstr "Frage:"
+
+msgid "Rating distribution"
+msgstr "Sterneverteilung"
+
+msgid "Ratings, response performance, topics and reports – compared with the previous period."
+msgstr "Bewertungen, Antwortverhalten, Themen und Berichte – mit Vergleich zum vorherigen Zeitraum."
+
+msgid "Recurrences"
+msgstr "Erneut gemeldet"
+
+msgid "Refresh analyses"
+msgstr "Analysen aktualisieren"
+
+msgid "Refresh reports"
+msgstr "Berichte aktualisieren"
+
+msgid "Regression"
+msgstr "Regression"
+
+msgid "Release retrospectives"
+msgstr "Release-Rückblicke"
+
+msgid "Release risks"
+msgstr "Release-Risiken"
+
+msgid "Reports"
+msgstr "Berichte"
+
+msgid "Reports appear once apps are connected and reviews imported."
+msgstr "Berichte entstehen, sobald Apps verbunden und Reviews importiert sind."
+
+msgid "Respond"
+msgstr "Antworten"
+
+msgid "Response effectiveness"
+msgstr "Wirkung von Antworten"
+
+msgid "Response rate"
+msgstr "Antwortquote"
+
+msgid "Response source"
+msgstr "Antwortquelle"
+
+msgid "Response time"
+msgstr "Antwortzeit"
+
+msgid "Responses"
+msgstr "Antworten"
+
+msgid "Review volume over time"
+msgstr "Review-Volumen im Zeitverlauf"
+
+msgid "Reviews"
+msgstr "Reviews"
+
+msgid "Reviews by rating"
+msgstr "Reviews nach Bewertung"
+
+msgid "Reviews containing a concrete question that have not been answered."
+msgstr "Reviews mit einer konkreten Frage, die noch keine Antwort haben."
+
+msgid "Reviews per day, last 14 days."
+msgstr "Reviews pro Tag, letzte 14 Tage."
+
+msgid "Reviews per week, last %{count} weeks."
+msgstr "Reviews pro Woche, letzte %{count} Wochen."
+
+msgid "Revoke all links for this pack"
+msgstr "Alle Links dieses Pakets widerrufen"
+
+msgid "Revoke all share links for this evidence pack?"
+msgstr "Alle Freigabelinks dieses Evidenzpakets widerrufen?"
+
+msgid "Risk"
+msgstr "Risiko"
+
+msgid "Risk %{score} out of 100"
+msgstr "Risiko %{score} von 100"
+
+msgid "Risk factors"
+msgstr "Risikofaktoren"
+
+msgid "Risk out of 100"
+msgstr "Risiko von 100"
+
+msgid "Risk per version from ratings, incidents and anomalies."
+msgstr "Risiko je Version aus Bewertungen, Incidents und Abweichungen."
+
+msgid "Roadmap coverage"
+msgstr "Roadmap-Abdeckung"
+
+msgid "Run historical simulation"
+msgstr "Historisch simulieren"
+
+msgid "SLA"
+msgstr "Frist"
+
+msgid "SLA what-if: %{met} met, %{breached} breached, %{unanswered} unanswered."
+msgstr "SLA What-if: %{met} erfüllt, %{breached} verletzt, %{unanswered} unbeantwortet."
+
+msgid "Save fact"
+msgstr "Fakt speichern"
+
+msgid "Search for:"
+msgstr "Suche nach:"
+
+msgid "Search reviews"
+msgstr "Reviews suchen"
+
+msgid "Severity"
+msgstr "Relevanz"
+
+msgid "Severity from"
+msgstr "Relevanz ab"
+
+msgid "Share evidence pack"
+msgstr "Evidenzpaket teilen"
+
+msgid "Share improved"
+msgstr "Anteil verbessert"
+
+msgid "Share of 1–2★"
+msgstr "Anteil 1–2★"
+
+msgid "Share of negative ratings over time"
+msgstr "Anteil negativer Bewertungen im Zeitverlauf"
+
+msgid "Show"
+msgstr "Anzeigen"
+
+msgid "Show %{count} more signals"
+msgstr "%{count} weitere Auffälligkeiten anzeigen"
+
+msgid "Show all versions"
+msgstr "Alle Versionen anzeigen"
+
+msgid "Simulate admin approval"
+msgstr "Admin-Freigabe simulieren"
+
+msgid "Simulate approval rule"
+msgstr "Freigaberegel simulieren"
+
+msgid "Simulation history"
+msgstr "Bisherige Simulationen"
+
+msgid "Source"
+msgstr "Quelle"
+
+msgid "Stale"
+msgstr "Veraltet"
+
+msgid "Stale or contradictory responses"
+msgstr "Veraltete oder widersprüchliche Antworten"
+
+msgid "Summarizes review signals into product indicators you can prioritize."
+msgstr "Verdichtet Review-Signale zu priorisierbaren Produktindikatoren."
+
+msgid "Target hours"
+msgstr "Zielzeit in Stunden"
+
+msgid "Team & AI cost"
+msgstr "Team & KI-Kosten"
+
+msgid "Team process"
+msgstr "Team-Prozess"
+
+msgid "Territories"
+msgstr "Länder / Regionen"
+
+msgid "The action could not be completed."
+msgstr "Die Aktion konnte nicht abgeschlossen werden."
+
+msgid "The report is created during the next analysis run."
+msgstr "Der Bericht entsteht beim nächsten Analyselauf."
+
+msgid "They are calculated during the next analysis run."
+msgstr "Sie werden beim nächsten Analyselauf berechnet."
+
+msgid "This month"
+msgstr "Diesen Monat"
+
+msgid "This value is shown only now."
+msgstr "Dieser Wert wird nur jetzt angezeigt."
+
+msgid "Tools & settings"
+msgstr "Werkzeuge & Einstellungen"
+
+msgid "Top topics"
+msgstr "Häufigste Themen"
+
+msgid "Try a broader search or ask the analyst."
+msgstr "Formuliere die Suche allgemeiner oder frag den Analyst."
+
+msgid "Unanswered customer questions"
+msgstr "Unbeantwortete Kundenfragen"
+
+msgid "Untitled"
+msgstr "Ohne Titel"
+
+msgid "User"
+msgstr "Benutzer"
+
+msgid "Verification"
+msgstr "Prüfung"
+
+msgid "Verified"
+msgstr "Bestätigt"
+
+msgid "Version"
+msgstr "Version"
+
+msgid "View question"
+msgstr "Frage ansehen"
+
+msgid "View reviews"
+msgstr "Reviews ansehen"
+
+msgid "Volume & sentiment"
+msgstr "Volumen & Stimmung"
+
+msgid "Warning"
+msgstr "Warnung"
+
+msgid "Week of"
+msgstr "Woche ab"
+
+msgid "Weekly average rating for %{app}: "
+msgstr "Wöchentliche Durchschnittsbewertung %{app}: "
+
+msgid "Weekly reports"
+msgstr "Wochenberichte"
+
+msgid "Weekly reports are created automatically by the weekly analysis run."
+msgstr "Wochenberichte entstehen automatisch beim wöchentlichen Analyselauf."
+
+msgid "What would you like to know?"
+msgstr "Was möchtest du wissen?"
+
+msgid "Which feature requests are growing fastest?"
+msgstr "Welche Feature-Wünsche wachsen am stärksten?"
+
+msgid "Which problems do users report most often?"
+msgstr "Welche Probleme melden Nutzer am häufigsten?"
+
+msgid "Why did the rating drop since the last release?"
+msgstr "Warum ist die Bewertung seit dem letzten Release gefallen?"
+
+msgid "e.g. Support replies within 24 hours on business days."
+msgstr "z. B. Der Support antwortet werktags innerhalb von 24 Stunden."
+
+msgid "e.g. Why did the rating drop since version 4.2? Or: all 1–2 star reviews from Germany indicating churn intent."
+msgstr "z. B. Warum ist die Bewertung seit Version 4.2 gefallen? Oder: alle 1–2-Sterne-Reviews aus Deutschland mit Kündigungsabsicht."
+
+msgid "expires"
+msgstr "gültig bis"
+
+msgid "higher = more unresolved problems"
+msgstr "höher = mehr ungelöste Probleme"
+
+msgid "none overdue"
+msgstr "keine überfällig"
+
+msgid "of negative reviews covered by the top 3 feature requests"
+msgstr "negativer Reviews durch die Top-3-Feature-Wünsche abgedeckt"
+
+msgid "optional"
+msgstr "optional"
+
+msgid "reviews"
+msgstr "Reviews"
+
+msgid "reviews needed before a cluster becomes an incident"
+msgstr "Reviews, ab denen ein Cluster als Incident gilt"
+
+msgid "severity"
+msgstr "Relevanz"
+
+msgid "vs %{version}"
+msgstr "vs. %{version}"
+
+msgid "vs. previous %{period} days"
+msgstr "vs. vorherige %{period} Tage"
+
+msgid "“Ask the analyst” summarizes the data into an answer with evidence. “Search reviews” lists matching reviews."
+msgstr "„Analyst fragen“ fasst die Daten zu einer Antwort mit Belegen zusammen. „Reviews suchen“ listet passende Reviews."
+msgctxt "weekly report"
+msgid "Top topics"
+msgstr "Wichtigste Themen"
+
+msgctxt "verification"
+msgid "Regression"
+msgstr "Wieder aufgetreten"

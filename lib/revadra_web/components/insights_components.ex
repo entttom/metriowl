@@ -907,7 +907,7 @@ defmodule RevadraWeb.InsightsComponents do
               </div>
             </dl>
             <div>
-              <h3 class="ixMiniHead">{dgettext("insights", "Top topics")}</h3>
+              <h3 class="ixMiniHead">{dpgettext("insights", "weekly report", "Top topics")}</h3>
               <div :if={list(b["topTopics"]) != []} class="ixChips">
                 <span :for={x <- Enum.take(list(b["topTopics"]), 8)} class="badge">{x["name"]} · {Format.int(
                   x["count"],
@@ -1017,7 +1017,7 @@ defmodule RevadraWeb.InsightsComponents do
   defp verification_tone(_), do: "neutral"
 
   defp verification_label("verified"), do: dgettext("insights", "Verified")
-  defp verification_label("regression"), do: dgettext("insights", "Regression")
+  defp verification_label("regression"), do: dpgettext("insights", "verification", "Regression")
   defp verification_label("monitoring"), do: dgettext("insights", "Monitoring")
   defp verification_label("pending"), do: dgettext("insights", "Pending")
   defp verification_label(nil), do: dgettext("insights", "Not checked yet")
