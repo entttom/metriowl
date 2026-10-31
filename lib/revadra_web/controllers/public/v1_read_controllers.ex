@@ -9,13 +9,15 @@ defmodule RevadraWeb.API.V1.ReviewsController do
 
   import RevadraWeb.Public.APIHelpers
 
+  alias Revadra.Public.API
+
   @scope "reviews:read"
 
   def index(conn, params) do
     case authenticate(conn, @scope) do
       {:ok, actor} ->
         page =
-          Revadra.Public.API.reviews_page(actor,
+          API.reviews_page(actor,
             limit: limit(params["limit"]),
             before: blank(params["before"]),
             app_id: blank(params["appId"]),
@@ -48,11 +50,13 @@ defmodule RevadraWeb.API.V1.AnalyticsController do
 
   import RevadraWeb.Public.APIHelpers
 
+  alias Revadra.Public.API
+
   @scope "analytics:read"
 
   def index(conn, _params) do
     case authenticate(conn, @scope) do
-      {:ok, actor} -> json_resp(conn, 200, %{data: Revadra.Public.API.analytics(actor)})
+      {:ok, actor} -> json_resp(conn, 200, %{data: API.analytics(actor)})
       :error -> unauthorized(conn, @scope)
     end
   end
@@ -64,11 +68,13 @@ defmodule RevadraWeb.API.V1.IncidentsController do
 
   import RevadraWeb.Public.APIHelpers
 
+  alias Revadra.Public.API
+
   @scope "incidents:read"
 
   def index(conn, _params) do
     case authenticate(conn, @scope) do
-      {:ok, actor} -> json_resp(conn, 200, %{data: Revadra.Public.API.incidents(actor)})
+      {:ok, actor} -> json_resp(conn, 200, %{data: API.incidents(actor)})
       :error -> unauthorized(conn, @scope)
     end
   end

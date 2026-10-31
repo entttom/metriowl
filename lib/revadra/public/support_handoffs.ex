@@ -150,8 +150,10 @@ defmodule Revadra.Public.SupportHandoffs do
          {:ok, email} <- validate_email(input[:email]) do
       now = DateTime.utc_now()
 
+      tx_opts = Keyword.put(opts, :return_notifications?, true)
+
       Revadra.Repo.transaction(fn ->
-        submission =
+        {submission, _notifications} =
           SupportHandoffSubmission
           |> Ash.Changeset.for_create(:create, %{
             handoff_id: handoff.id,
@@ -165,9 +167,9 @@ defmodule Revadra.Public.SupportHandoffs do
               input[:attachment_content_type] && String.slice(input[:attachment_content_type], 0, 120),
             submitted_at: now
           })
-          |> Ash.create!(opts)
+          |> Ash.create!(tx_opts)
 
-        handoff |> Ash.Changeset.for_update(:update, %{state: "submitted"}) |> Ash.update!(opts)
+        handoff |> Ash.Changeset.for_update(:update, %{state: "submitted"}) |> Ash.update!(tx_opts)
         submission
       end)
       |> case do

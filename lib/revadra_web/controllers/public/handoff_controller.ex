@@ -12,9 +12,8 @@ defmodule RevadraWeb.Public.HandoffController do
   use RevadraWeb, :controller
 
   require Logger
-  alias Revadra.Public.SupportHandoffs
+  alias Revadra.Public.{HandoffAttachments, SupportHandoffs}
 
-  @max_upload 8 * 1024 * 1024
   @max_request 9 * 1024 * 1024
 
   def submit(conn, %{"tenant" => slug, "token" => token} = params) do
@@ -31,7 +30,7 @@ defmodule RevadraWeb.Public.HandoffController do
   end
 
   defp process(conn, tenant_id, slug, token, params) do
-    case store_attachment(tenant_id, params["attachment"]) do
+    case HandoffAttachments.store(tenant_id, params["attachment"]) do
       {:ok, attachment} ->
         input = %{
           details: field(params["details"]),
@@ -54,7 +53,7 @@ defmodule RevadraWeb.Public.HandoffController do
             )
 
           {:error, reason} ->
-            remove_quietly(attachment[:path])
+            HandoffAttachments.remove(tenant_id, attachment[:path])
             Logger.warning("[handoff] public submission rejected: #{inspect(reason)}")
             back(conn, slug, token, :error, error_message(reason))
         end
@@ -73,61 +72,6 @@ defmodule RevadraWeb.Public.HandoffController do
     do: dgettext("public", "Too many submissions in a short time. Please try again later.")
 
   defp error_message(_), do: dgettext("public", "The information could not be saved.")
-
-  defp store_attachment(tenant_id, %Plug.Upload{path: path, filename: filename}) do
-    case File.stat(path) do
-      {:ok, %{size: 0}} ->
-        {:ok, %{}}
-
-      {:ok, %{size: size}} when size > @max_upload ->
-        {:error, :attachment_too_large}
-
-      {:ok, _} ->
-        bytes = File.read!(path)
-
-        case detected_content_type(bytes) do
-          nil -> {:error, :attachment_type_not_allowed}
-          type -> write_attachment(tenant_id, bytes, filename, type)
-        end
-
-      {:error, _} ->
-        {:error, :attachment_unreadable}
-    end
-  end
-
-  defp store_attachment(_tenant_id, _other), do: {:ok, %{}}
-
-  defp write_attachment(tenant_id, bytes, filename, type) do
-    dir = Path.join(Revadra.Env.tenant_files_dir(tenant_id), "handoff")
-    absolute = Path.join(dir, Ecto.UUID.generate() <> ".bin")
-
-    with :ok <- File.mkdir_p(dir),
-         :ok <- File.chmod(dir, 0o700),
-         :ok <- File.write(absolute, bytes, [:exclusive, :binary]),
-         :ok <- File.chmod(absolute, 0o600) do
-      name =
-        (filename || "")
-        |> String.replace(~r/[\r\n\\\/]/, "_")
-        |> String.slice(0, 255)
-
-      {:ok, %{path: absolute, name: if(name == "", do: "attachment", else: name), content_type: type}}
-    else
-      error ->
-        remove_quietly(absolute)
-        Logger.error("[handoff] storing the attachment failed: #{inspect(error)}")
-        {:error, :attachment_write_failed}
-    end
-  end
-
-  @doc "Content type detected from the first bytes (PNG, JPEG, WEBP, PDF) or nil."
-  def detected_content_type(<<0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A, _::binary>>), do: "image/png"
-  def detected_content_type(<<0xFF, 0xD8, 0xFF, _::binary>>), do: "image/jpeg"
-  def detected_content_type(<<"RIFF", _size::binary-size(4), "WEBP", _::binary>>), do: "image/webp"
-  def detected_content_type(<<"%PDF-", _::binary>>), do: "application/pdf"
-  def detected_content_type(_), do: nil
-
-  defp remove_quietly(nil), do: :ok
-  defp remove_quietly(path), do: File.rm(path)
 
   defp field(value) when is_binary(value), do: value
   defp field(_), do: ""

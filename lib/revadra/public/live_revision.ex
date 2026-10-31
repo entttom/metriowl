@@ -16,7 +16,7 @@ defmodule Revadra.Public.LiveRevision do
     {Revadra.Reviews.Review, :updated_at},
     {Revadra.Reviews.App, :updated_at},
     {Revadra.Notifications.Notification, :updated_at},
-    {Revadra.Notifications.ReviewLabelAssignment, :created_at}
+    {Revadra.Reviews.ReviewLabelAssignment, :created_at}
   ]
 
   @doc "PubSub topic of a tenant."

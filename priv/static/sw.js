@@ -12,7 +12,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const names = await caches.keys();
-    await Promise.all(names.filter((name) => (name.startsWith("revadra-static-") || name.startsWith("revadra-static-")) && name !== STATIC_CACHE).map((name) => caches.delete(name)));
+    await Promise.all(names.filter((name) => name.startsWith("revadra-static-") && name !== STATIC_CACHE).map((name) => caches.delete(name)));
     await self.clients.claim();
   })());
 });

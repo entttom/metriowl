@@ -322,15 +322,13 @@ defmodule Revadra.Public.Telemetry do
   defp fetch(_tenant_id, _integration), do: {:error, "Unsupported telemetry provider"}
 
   defp sentry_project(token, project_key) do
-    cond do
-      token in [nil, ""] or blank_to_nil(project_key) == nil ->
-        {:error, "Sentry token/project missing"}
-
-      true ->
-        case String.split(project_key, "/") do
-          [org, project | _] when org != "" and project != "" -> {:ok, {org, project}}
-          _ -> {:error, "Sentry project must be org/project"}
-        end
+    if token in [nil, ""] or blank_to_nil(project_key) == nil do
+      {:error, "Sentry token/project missing"}
+    else
+      case String.split(project_key, "/") do
+        [org, project | _] when org != "" and project != "" -> {:ok, {org, project}}
+        _ -> {:error, "Sentry project must be org/project"}
+      end
     end
   end
 

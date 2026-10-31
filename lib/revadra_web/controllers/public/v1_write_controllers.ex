@@ -68,7 +68,7 @@ defmodule RevadraWeb.API.V1.ResponsesController do
 
   require Ash.Query
   alias Revadra.Actor
-  alias Revadra.Public.API
+  alias Revadra.Public.{API, Contracts}
   alias Revadra.Reviews.{QualityGateResult, Review, ReviewDraft}
   alias Revadra.Tenancy
 
@@ -108,9 +108,7 @@ defmodule RevadraWeb.API.V1.ResponsesController do
     label = "api:#{actor.token_id}"
 
     {:ok, gate} =
-      Revadra.Public.Contracts.quality_gate().run(tenant_id, review, %{id: nil, review_id: review.id, body: body},
-        actor: label
-      )
+      Contracts.quality_gate().run(tenant_id, review, %{id: nil, review_id: review.id, body: body}, actor: label)
 
     gate_status = gate_value(gate, :status) || "pass"
     reason = input["overrideReason"] |> to_string() |> String.trim()
@@ -156,9 +154,9 @@ defmodule RevadraWeb.API.V1.ResponsesController do
 
     gate_id = gate_value(gate, :id)
     link_gate(tenant_id, gate_id, review.id, draft.id)
-    approval = approval_json(Revadra.Public.Contracts.approval_policies().decide(tenant_id, review, draft, "admin"))
+    approval = approval_json(Contracts.approval_policies().decide(tenant_id, review, draft, "admin"))
 
-    case Revadra.Public.Contracts.publishing().publish_draft(tenant_id, actor, review.id, draft.id,
+    case Contracts.publishing().publish_draft(tenant_id, actor, review.id, draft.id,
            skip_quality_gate: true,
            source: "api",
            actor_label: label

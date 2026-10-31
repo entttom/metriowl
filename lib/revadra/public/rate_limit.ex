@@ -72,7 +72,8 @@ defmodule Revadra.Public.RateLimit do
       now = DateTime.utc_now()
       attempts = current.attempts + 1
       locked_until = if attempts >= current.max_attempts, do: DateTime.add(now, current.lock_ms, :millisecond)
-      opts = Revadra.Tenancy.system_opts(tenant_id)
+      # Called inside advisory-lock transactions; there are no notifiers, so notifications are dropped.
+      opts = Revadra.Tenancy.system_opts(tenant_id, return_notifications?: true)
 
       case get(tenant_id, rate_key) do
         nil ->
@@ -118,7 +119,8 @@ defmodule Revadra.Public.RateLimit do
     Ash.get!(PublicRateLimit, rate_key, Revadra.Tenancy.system_opts(tenant_id, not_found_error?: false))
   end
 
-  defp destroy(tenant_id, row), do: Ash.destroy!(row, Revadra.Tenancy.system_opts(tenant_id))
+  defp destroy(tenant_id, row),
+    do: Ash.destroy!(row, Revadra.Tenancy.system_opts(tenant_id, return_notifications?: true))
 
   defp seconds_until(until, now), do: max(1, ceil_div(DateTime.diff(until, now, :millisecond), 1000))
 

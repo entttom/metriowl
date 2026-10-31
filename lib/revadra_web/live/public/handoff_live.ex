@@ -8,7 +8,7 @@ defmodule RevadraWeb.PublicLive.Handoff do
 
   alias Revadra.Public.SupportHandoffs
 
-  defmodule NotFound do
+  defmodule NotFoundError do
     @moduledoc false
     defexception message: "Not found", plug_status: 404
   end
@@ -24,7 +24,7 @@ defmodule RevadraWeb.PublicLive.Handoff do
        |> assign(:unavailable, SupportHandoffs.unavailable?(handoff))
        |> assign(:action, RevadraWeb.Public.HandoffController.submit_path(slug, token))}
     else
-      _ -> raise NotFound
+      _ -> raise NotFoundError
     end
   end
 
