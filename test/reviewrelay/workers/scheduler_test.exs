@@ -95,7 +95,10 @@ defmodule ReviewRelay.Workers.SchedulerTest do
     job = Repo.reload!(job)
 
     assert ReviewRelay.Workers.TenantJob.clocks(job.args) == %{hourly: true, restore_test: true}
-    assert ReviewRelay.Workers.TenantJob.clocks(%{"clocks" => %{"hourly" => "true", "nope" => true}}) == %{hourly: false}
+
+    assert ReviewRelay.Workers.TenantJob.clocks(%{"clocks" => %{"hourly" => "true", "nope" => true}}) == %{
+             hourly: false
+           }
   end
 
   test "an enabled tenant runs the passes without raising" do

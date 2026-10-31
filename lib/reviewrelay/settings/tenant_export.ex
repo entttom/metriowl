@@ -145,10 +145,23 @@ defmodule ReviewRelay.Settings.TenantExport do
   Inserts the parsed tables into the schema of `target_tenant_id`. Options: `replace: true` deletes the existing
   rows of every table first (all in the caller's transaction). Returns `{:ok, counts}` or `{:error, %UserError{}}`.
   """
-  def import_tables(target_tenant_id, tables, opts \\ []) do
-    prefix = Tenancy.prefix(target_tenant_id)
+  def import_tables(target_tenant_id, tables, opts \\ []),
+    do: import_into(Tenancy.prefix(target_tenant_id), tables, opts)
+
+  @doc """
+  `import_tables/3` for any schema `prefix`. `only: [table]` restricts the target tables (e.g. the control tables
+  of `public` for the server recovery restore); a backup table outside that list is a schema mismatch.
+  """
+  def import_into(prefix, tables, opts \\ []) do
     ensure_atoms_loaded()
-    target_columns = Map.new(tables(prefix), fn table -> {table, columns(prefix, table)} end)
+
+    names =
+      case opts[:only] do
+        nil -> tables(prefix)
+        only -> Enum.filter(tables(prefix), &(&1 in only))
+      end
+
+    target_columns = Map.new(names, fn table -> {table, columns(prefix, table)} end)
     {order, self_refs} = dependency_order(prefix, Map.keys(target_columns))
 
     with :ok <- check_tables(tables, target_columns) do

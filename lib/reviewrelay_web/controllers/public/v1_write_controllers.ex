@@ -154,6 +154,7 @@ defmodule ReviewRelayWeb.API.V1.ResponsesController do
 
     gate_id = gate_value(gate, :id)
     link_gate(tenant_id, gate_id, review.id, draft.id)
+
     approval =
       ReviewRelay.Reviews.Publishing.approval_json(
         Contracts.approval_policies().decide(tenant_id, review, draft, "admin")

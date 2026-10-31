@@ -1,0 +1,10 @@
+#!/bin/sh
+# Restores a server recovery kit (RVSRK1): control tables (tenants, server admins, login directory, …) and the
+# master encryption key (installed as reviewrelay-encryption.key unless APP_ENCRYPTION_KEY is set).
+#   REVIEWRELAY_RECOVERY_PASSPHRASE='…' bin/restore-server /path/kit.rvsrk --confirm-restore
+# Stop ReviewRelay first. Afterwards restore the tenant backups (bin/restore-tenant) and run bin/db-check.
+set -eu
+cd -P -- "$(dirname -- "$0")"
+REVIEWRELAY_RELEASE_ARGV="$(printf '%s\n' "$@")"
+export REVIEWRELAY_RELEASE_ARGV
+exec ./reviewrelay eval "ReviewRelay.Release.cli(:restore_server)"

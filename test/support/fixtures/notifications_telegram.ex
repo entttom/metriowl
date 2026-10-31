@@ -161,7 +161,8 @@ defmodule ReviewRelay.Fixtures.NotificationsTelegram do
       Map.get(
         Fakes.fake_config(),
         :publish_feedback,
-        ReviewRelay.Reviews.Feedback.ok({"Antwort Version 2 wurde veröffentlicht.", "Response version 2 was published."},
+        ReviewRelay.Reviews.Feedback.ok(
+          {"Antwort Version 2 wurde veröffentlicht.", "Response version 2 was published."},
           data: %{state: "published", store_state: "PUBLISHED", response_id: "resp-1"}
         )
       )
