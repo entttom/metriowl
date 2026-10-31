@@ -2,10 +2,18 @@
 # ReviewRelay (Elixir/Phoenix) – multi-stage build. Runtime image: Debian slim, runs as an unprivileged user.
 ARG BUILDER_IMAGE=hexpm/elixir:1.19.2-erlang-28.1.1-debian-bookworm-20251020-slim
 ARG RUNNER_IMAGE=debian:bookworm-20251020-slim
+# Rust toolchain for the scrypt NIF (native/rr_scrypt, rustler crate =0.36.2 builds with 1.88).
+ARG RUST_TOOLCHAIN=1.88.0
 
 FROM ${BUILDER_IMAGE} AS build
-RUN apt-get update -y && apt-get install -y --no-install-recommends build-essential git ca-certificates \
+ARG RUST_TOOLCHAIN
+RUN apt-get update -y && apt-get install -y --no-install-recommends build-essential git ca-certificates curl \
     && rm -rf /var/lib/apt/lists/*
+# Build stage only: the release (and with it the runtime image) contains just the compiled priv/native/rr_scrypt.so.
+ENV RUSTUP_HOME=/usr/local/rustup CARGO_HOME=/usr/local/cargo PATH=/usr/local/cargo/bin:$PATH
+RUN curl --proto '=https' --tlsv1.2 -sSf https://sh.rustup.rs \
+      | sh -s -- -y --no-modify-path --profile minimal --default-toolchain "${RUST_TOOLCHAIN}" \
+    && rustc --version && cargo --version
 WORKDIR /app
 ENV MIX_ENV=prod
 RUN mix local.hex --force && mix local.rebar --force
@@ -16,6 +24,7 @@ COPY config/config.exs config/prod.exs config/
 RUN mix deps.compile
 
 COPY priv priv
+COPY native native
 COPY lib lib
 COPY assets assets
 RUN mix compile

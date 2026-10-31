@@ -14,6 +14,8 @@ defmodule ReviewRelay.Application do
       {DNSCluster, query: Application.get_env(:reviewrelay, :dns_cluster_query) || :ignore},
       {Phoenix.PubSub, name: ReviewRelay.PubSub},
       {Registry, keys: :unique, name: ReviewRelay.Registry},
+      # At most two scrypt derivations (imported Node.js password hashes) at once.
+      ReviewRelay.Auth.Scrypt.Limiter,
       {DynamicSupervisor, name: ReviewRelay.Telegram.BotSupervisor, strategy: :one_for_one},
       {Task.Supervisor, name: ReviewRelay.TaskSupervisor},
       ReviewRelay.Settings.TokenCache,

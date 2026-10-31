@@ -1,0 +1,20 @@
+[package]
+name = "rr_scrypt"
+version = "0.1.0"
+edition = "2021"
+publish = false
+
+[lib]
+name = "rr_scrypt"
+path = "src/lib.rs"
+crate-type = ["cdylib"]
+
+[dependencies]
+# =0.36.2 builds with rustc 1.88 (newer rustler releases need a newer toolchain).
+rustler = { version = "=0.36.2", default-features = false, features = ["nif_version_2_15"] }
+scrypt = { version = "0.11", default-features = false }
+
+[profile.release]
+opt-level = 3
+lto = true
+codegen-units = 1

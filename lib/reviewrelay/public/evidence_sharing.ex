@@ -3,8 +3,10 @@ defmodule ReviewRelay.Public.EvidenceSharing do
   Read-only public links to evidence packs (port of `src/lib/evidence-sharing.ts`).
 
   * token `rrshare_` + 24 random bytes base64url; only its sha256 hex is stored
-  * optional password (≤ 256 characters), hashed with Argon2id (decision: no scrypt, no compatibility with the
-    Node.js hashes); the Argon2 string carries its own salt, `password_salt` stays empty
+  * optional password (≤ 256 characters), hashed with Argon2id; the Argon2 string carries its own salt,
+    `password_salt` stays empty. Links imported from the Node.js version (`mix reviewrelay.import_sqlite`) keep
+    their `hex(scrypt(password, password_salt, 32))` hash (N=16384 r=8 p=1) and are verified with
+    `ReviewRelay.Auth.Scrypt`
   * optional expiry; revoking a pack revokes all of its links
   * wrong passwords are limited per share + client (8 per 15 min → 30 min lock), with a per-share backstop across
     all clients (200 per 60 min → 60 min lock). A correct password clears only the client's counter.
@@ -203,7 +205,7 @@ defmodule ReviewRelay.Public.EvidenceSharing do
         String.length(to_string(password)) > 256 ->
           fail(tenant_id, client, share, title)
 
-        Argon2.verify_pass(to_string(password), link.password_hash) ->
+        password_matches?(to_string(password), link) ->
           RateLimit.clear(tenant_id, client)
           :ok
 
@@ -212,6 +214,22 @@ defmodule ReviewRelay.Public.EvidenceSharing do
       end
     end)
   end
+
+  @doc false
+  # Argon2id (links created here) or the scrypt hash of an imported Node.js link. Never raises.
+  def password_matches?(password, %{password_hash: "$argon2" <> _ = hash}), do: Argon2.verify_pass(password, hash)
+
+  def password_matches?(password, %{password_hash: hash, password_salt: salt})
+      when is_binary(hash) and is_binary(salt) and salt != "" do
+    with {:ok, <<_::binary-size(32)>> = expected} <- Base.decode16(hash, case: :mixed),
+         {:ok, actual} <- ReviewRelay.Auth.Scrypt.derive(password, salt, 32, ReviewRelay.Auth.Scrypt.legacy_params()) do
+      :crypto.hash_equals(actual, expected)
+    else
+      _ -> false
+    end
+  end
+
+  def password_matches?(_password, _link), do: false
 
   defp blocked(tenant_id, client, share) do
     client_status = RateLimit.status(tenant_id, client, @client_limit)

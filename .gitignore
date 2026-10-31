@@ -35,3 +35,7 @@ reviewrelay-*.tar
 npm-debug.log
 /assets/node_modules/
 
+
+# Rust NIF build output (compiled into priv/native by Rustler).
+/native/*/target/
+/priv/native/

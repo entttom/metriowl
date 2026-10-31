@@ -76,6 +76,7 @@ defmodule ReviewRelay.MixProject do
       {:web_push_elixir, "~> 0.8.0"},
       {:hammer, "~> 7.5"},
       {:exqlite, "~> 0.43.0"},
+      {:rustler, "~> 0.38.0", runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:sobelow, "~> 0.18.1", only: [:dev, :test], runtime: false}
     ]

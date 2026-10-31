@@ -11,6 +11,7 @@ defmodule ReviewRelay.Auth.Login do
   alias ReviewRelay.Accounts.User
   alias ReviewRelay.Auth.{IpThrottle, LoginThrottle, Passwords, ServerAdmins, TOTP}
   alias ReviewRelay.{Tenancy, UserError}
+  require Logger
 
   @directory_scope "tenant-directory"
   @email ~r/^[^\s@]+@[^\s@]+\.[^\s@]+$/
@@ -88,7 +89,7 @@ defmodule ReviewRelay.Auth.Login do
     case Ash.get(User, candidate.user_id, Tenancy.system_opts(candidate.tenant_id, not_found_error?: false)) do
       {:ok, %User{enabled: true} = user} ->
         if normalize(user.email) == email and Passwords.verify(password, user.password_hash),
-          do: {candidate.tenant_id, user}
+          do: {candidate.tenant_id, upgrade_tenant_hash(candidate.tenant_id, user, password)}
 
       _ ->
         reject(password)
@@ -219,7 +220,7 @@ defmodule ReviewRelay.Auth.Login do
 
         if admin && ok do
           LoginThrottle.clear("server", admin.id)
-          {:ok, admin}
+          {:ok, upgrade_server_hash(admin, password)}
         else
           IpThrottle.record("login", client_ip)
 
@@ -336,6 +337,54 @@ defmodule ReviewRelay.Auth.Login do
 
   def setup_error,
     do: UserError.new("ReviewRelay muss zuerst eingerichtet werden.", "ReviewRelay must be set up first.")
+
+  # Imported scrypt hashes of the Node.js version (`mix reviewrelay.import_sqlite`) are replaced by Argon2id after
+  # a successful password login, before the session is created (the session version digest covers the hash). As in
+  # `src/app/api/auth/login/route.ts`, a failed upgrade only logs a warning and the login continues.
+  # Step-up checks do not upgrade: the new hash would end the session that is being re-authenticated.
+  defp upgrade_tenant_hash(tenant_id, %User{} = user, password) do
+    if Passwords.needs_rehash?(user.password_hash) do
+      user
+      |> Ash.Changeset.for_update(:update_security, %{password_hash: Passwords.hash(password)})
+      |> Ash.update(Tenancy.system_opts(tenant_id))
+      |> case do
+        {:ok, upgraded} ->
+          upgraded
+
+        {:error, _} ->
+          Logger.warning("[web] password rehash on login failed")
+          user
+      end
+    else
+      user
+    end
+  rescue
+    _ ->
+      Logger.warning("[web] password rehash on login failed")
+      user
+  end
+
+  defp upgrade_server_hash(admin, password) do
+    if Passwords.needs_rehash?(admin.password_hash) do
+      admin
+      |> Ash.Changeset.for_update(:update_security, %{password_hash: Passwords.hash(password)})
+      |> Ash.update(actor: ReviewRelay.Actor.system())
+      |> case do
+        {:ok, upgraded} ->
+          upgraded
+
+        {:error, _} ->
+          Logger.warning("[server] password rehash on login failed")
+          admin
+      end
+    else
+      admin
+    end
+  rescue
+    _ ->
+      Logger.warning("[server] password rehash on login failed")
+      admin
+  end
 
   defp reject(password) do
     Passwords.reject_constant_time(password)
