@@ -305,4 +305,115 @@ defmodule Revadra.Reviews.StoresTest do
                AppStore.request(tenant.id, conn, "https://evil.example/v1/apps")
     end
   end
+
+  describe "release notes and version mapping" do
+    test "App Store whatsNew and Google production notes are upserted per (app, source, version, locale)", %{
+      tenant: tenant
+    } do
+      conn = asc_connection_fixture(tenant)
+      gp = google_connection_fixture(tenant)
+
+      app =
+        app_fixture(tenant, %{
+          connection_id: conn.id,
+          apple_id: "rn-1",
+          google_play_connection_id: gp.id,
+          google_package_name: "com.example.rn",
+          google_play_enabled: true
+        })
+
+      Req.Test.stub(Revadra.ExternalHTTP, fn conn ->
+        cond do
+          conn.host == "oauth2.googleapis.com" ->
+            json(conn, 200, %{access_token: "tok", expires_in: 3600})
+
+          conn.request_path == "/v1/apps/rn-1/appStoreVersions" ->
+            json(conn, 200, %{
+              data: [
+                %{id: "v1", attributes: %{versionString: "1.2", platform: "IOS", createdDate: "2026-01-01T00:00:00Z"}}
+              ]
+            })
+
+          conn.request_path == "/v1/appStoreVersions/v1/appStoreVersionLocalizations" ->
+            json(conn, 200, %{
+              data: [
+                %{attributes: %{locale: "de-DE", whatsNew: " Fehler behoben "}},
+                %{attributes: %{locale: "en-US", whatsNew: ""}}
+              ]
+            })
+
+          String.ends_with?(conn.request_path, "/tracks/production/releases") ->
+            json(conn, 200, %{
+              releases: [%{name: "2.0", versionCodes: ["20"], releaseNotes: [%{language: "de-DE", text: "Neu"}]}]
+            })
+
+          true ->
+            Plug.Conn.send_resp(conn, 404, "")
+        end
+      end)
+
+      assert {:ok, %{app_store: 1, google_play: 1, failed: 0}} = Poller.sync_release_notes(tenant.id)
+      assert {:ok, %{app_store: 1, google_play: 1}} = Poller.sync_release_notes(tenant.id)
+      notes = all(tenant, Revadra.Reviews.ReleaseNote)
+      assert length(notes) == 2
+      assert Enum.any?(notes, &(&1.source == "app_store" and &1.notes == "Fehler behoben" and &1.locale == "de-DE"))
+      assert Enum.any?(notes, &(&1.source == "google_play" and &1.version == "2.0" and &1.version_code == "20"))
+      assert Revadra.Reviews.ReleaseNotes.context(tenant.id, app.id) =~ "Official release notes"
+    end
+
+    test "reviews without version are mapped through appStoreVersions linkages", %{tenant: tenant} do
+      conn = asc_connection_fixture(tenant)
+      app = app_fixture(tenant, %{connection_id: conn.id, apple_id: "map-1"})
+      review = review_fixture(tenant, app, %{apple_review_id: "apple-r1"})
+
+      Req.Test.stub(Revadra.ExternalHTTP, fn conn ->
+        case conn.request_path do
+          "/v1/apps/map-1/appStoreVersions" ->
+            json(conn, 200, %{
+              data: [
+                %{
+                  id: "ver-1",
+                  attributes: %{versionString: "3.1", platform: "IOS", createdDate: "2026-02-01T00:00:00Z"}
+                }
+              ]
+            })
+
+          "/v1/appStoreVersions/ver-1/relationships/customerReviews" ->
+            json(conn, 200, %{data: [%{type: "customerReviews", id: "apple-r1"}]})
+
+          _ ->
+            Plug.Conn.send_resp(conn, 404, "")
+        end
+      end)
+
+      assert {:ok, %{attempted: 1, mapped: 1}} = AppStore.map_review_versions(tenant.id, app)
+      mapped = reload(tenant, review)
+      assert mapped.app_version == "3.1" and mapped.platform == "IOS" and mapped.app_store_version_id == "ver-1"
+      assert {:ok, %{attempted: 0}} = AppStore.map_review_versions(tenant.id, app)
+    end
+  end
+
+  describe "policies" do
+    test "drafts and notes of inaccessible apps are filtered for restricted users; tenant B is never reachable", %{
+      tenant: tenant
+    } do
+      visible = app_fixture(tenant)
+      hidden = app_fixture(tenant)
+      user = user_fixture(tenant, %{access_all_apps: false})
+      grant_app(tenant, user, visible)
+      draft_fixture(tenant, review_fixture(tenant, visible))
+      draft_fixture(tenant, review_fixture(tenant, hidden))
+      opts = Revadra.Tenancy.opts(actor(tenant, user))
+      assert [_] = Ash.read!(Revadra.Reviews.ReviewDraft, opts)
+      assert [_] = Ash.read!(Revadra.Reviews.Review, opts)
+      assert [_] = Ash.read!(Revadra.Reviews.App, opts)
+
+      other = TestTenants.b()
+      draft_fixture(other, review_fixture(other, app_fixture(other)))
+      cross = Keyword.put(opts, :tenant, Revadra.Tenancy.prefix(other.id))
+
+      assert match?({:ok, []}, Ash.read(Revadra.Reviews.ReviewDraft, cross)) or
+               match?({:error, _}, Ash.read(Revadra.Reviews.ReviewDraft, cross))
+    end
+  end
 end

@@ -193,6 +193,14 @@ defmodule RevadraWeb.ReviewsLiveTest do
       end
     end
 
+    test "dashboard: admins fetch reviews of all stores (poll_now)", %{conn: conn, tenant: tenant, app: app} do
+      review_fixture(tenant, app, %{title: "Als nächstes"})
+      {:ok, view, html} = live(conn, ~p"/")
+      assert html =~ "Als nächstes"
+      view |> element("button[phx-click='poll_now']") |> render_click()
+      assert render_async(view, 5_000) =~ "Alle Stores wurden auf neue Reviews geprüft."
+    end
+
     test "templates and labels CRUD", %{conn: conn} do
       {:ok, view, _} = live(conn, ~p"/templates")
 
