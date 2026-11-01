@@ -6,7 +6,7 @@ defmodule ReviewRelay.AI.Settings do
   """
 
   alias ReviewRelay.AI.{Budget, Feedback, OpenAI, OpenaiSetting}
-  alias ReviewRelay.{Tenancy, UserError}
+  alias ReviewRelay.{Crypto, Tenancy, UserError}
 
   @doc """
   Saves the form params `apiKey`, `model`, `systemPrompt`, `monthlyBudgetUsd`, `budgetWarningPercent` as the
@@ -121,7 +121,7 @@ defmodule ReviewRelay.AI.Settings do
       :create,
       %{
         id: 1,
-        api_key_encrypted: encrypt(actor.tenant_id, api_key),
+        api_key_encrypted: Crypto.encrypt_secret(actor.tenant_id, api_key),
         model: model,
         system_prompt: system_prompt
       },
@@ -132,15 +132,13 @@ defmodule ReviewRelay.AI.Settings do
 
   defp write(actor, %OpenaiSetting{} = existing, api_key, model, system_prompt, opts) do
     attrs = %{model: model, system_prompt: system_prompt}
-    attrs = if api_key == "", do: attrs, else: Map.put(attrs, :api_key_encrypted, encrypt(actor.tenant_id, api_key))
-    existing |> Ash.Changeset.for_update(:update, attrs, opts) |> Ash.update(opts)
-  end
 
-  defp encrypt(tenant_id, value) do
-    case ReviewRelay.Crypto.encrypt_secret(tenant_id, value) do
-      {:ok, encrypted} -> encrypted
-      encrypted when is_binary(encrypted) -> encrypted
-    end
+    attrs =
+      if api_key == "",
+        do: attrs,
+        else: Map.put(attrs, :api_key_encrypted, Crypto.encrypt_secret(actor.tenant_id, api_key))
+
+    existing |> Ash.Changeset.for_update(:update, attrs, opts) |> Ash.update(opts)
   end
 
   defp success(nil),
