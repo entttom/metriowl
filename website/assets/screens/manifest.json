@@ -1,0 +1,74 @@
+[
+  {
+    "id": "dashboard",
+    "file": "01-dashboard.png",
+    "titleDe": "Übersicht",
+    "titleEn": "Overview",
+    "descriptionDe": "Die Übersicht zeigt offene und überfällige Reviews, zugewiesene Aufgaben, wartende Freigaben, aktive Probleme und den Gesundheitswert jeder App.",
+    "descriptionEn": "The overview shows open and overdue reviews, assigned work, pending approvals, active issues and the health score of each app."
+  },
+  {
+    "id": "reviews",
+    "file": "02-reviews.png",
+    "titleDe": "Review-Posteingang",
+    "titleEn": "Review inbox",
+    "descriptionDe": "Die Arbeitsliste bündelt Reviews aus App Store und Google Play mit Filtern, Status, Priorität, Fälligkeit, Zuständigen und Labels.",
+    "descriptionEn": "The work queue combines App Store and Google Play reviews with filters, status, priority, due dates, assignees and labels."
+  },
+  {
+    "id": "review-detail",
+    "file": "03-review-detail.png",
+    "titleDe": "Review mit KI-Entwurf",
+    "titleEn": "Review with AI draft",
+    "descriptionDe": "Das Review-Detail zeigt die Bewertung samt Metadaten neben dem Antwortbereich und einem KI-Entwurf, der geprüft wurde und auf Freigabe wartet.",
+    "descriptionEn": "The review detail shows the rating with its metadata next to the response composer and an AI draft that passed the check and awaits approval."
+  },
+  {
+    "id": "approvals",
+    "file": "04-approvals.png",
+    "titleDe": "Freigaben",
+    "titleEn": "Approvals",
+    "descriptionDe": "Eingereichte Antworten stehen neben dem Originalreview, mit Ergebnis der Qualitätsprüfung, Überfälligkeit und den Aktionen zum Überarbeiten oder Freigeben.",
+    "descriptionEn": "Submitted responses appear next to the original review, with the quality check result, overdue state and actions to revise or approve."
+  },
+  {
+    "id": "analytics",
+    "file": "05-analytics.png",
+    "titleDe": "Auswertung",
+    "titleEn": "Analytics",
+    "descriptionDe": "Die Auswertung zeigt Kennzahlen mit Trend gegenüber dem Vorzeitraum, Auffälligkeiten, die Aufmerksamkeit brauchen, sowie den Beginn der Diagramme zu Volumen und Sternverteilung.",
+    "descriptionEn": "Analytics shows key metrics with trends against the previous period, signals that need attention and the start of the volume and rating distribution charts."
+  },
+  {
+    "id": "incidents",
+    "file": "06-incidents.png",
+    "titleDe": "Probleme und Incidents",
+    "titleEn": "Issues and incidents",
+    "descriptionDe": "Aus negativen Reviews gebildete Problemcluster mit Schweregrad, vermuteter Ursache, Frühsignal und Konfidenz, dazu ein aktiver Störungsmodus.",
+    "descriptionEn": "Issue clusters built from negative reviews with severity, suspected cause, early signal and confidence, plus an active outage mode banner."
+  },
+  {
+    "id": "incident-detail",
+    "file": "07-incident-detail.png",
+    "titleDe": "Incident-Untersuchung",
+    "titleEn": "Incident investigation",
+    "descriptionDe": "Die Incident-Ansicht fasst Beobachtung und mögliche Ursache zusammen und zeigt Belege aus Reviews sowie einen Verlauf der zugeordneten Ereignisse.",
+    "descriptionEn": "The incident view summarizes the observation and possible cause and lists supporting reviews together with a timeline of linked events."
+  },
+  {
+    "id": "feature-requests",
+    "file": "08-feature-requests.png",
+    "titleDe": "Feature-Wünsche",
+    "titleEn": "Feature requests",
+    "descriptionDe": "Aus Reviews gebündelte Feature-Wünsche sind nach Nachfrage sortiert, mit Status, Wachstum, Ländern und Versionen.",
+    "descriptionEn": "Feature requests grouped from reviews are ranked by demand, with status, growth, territories and versions."
+  },
+  {
+    "id": "analyst",
+    "file": "09-analyst.png",
+    "titleDe": "Analyst",
+    "titleEn": "Analyst",
+    "descriptionDe": "Der Analyst beantwortet Fragen in natürlicher Sprache zu den Review-Daten und zeigt darunter den Produktgesundheitswert je App.",
+    "descriptionEn": "The analyst answers plain-language questions about the review data and shows the product health score per app below."
+  }
+]

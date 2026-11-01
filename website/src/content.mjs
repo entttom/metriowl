@@ -1,0 +1,498 @@
+// All site copy lives here (DE + EN). build.mjs renders it into /de/ and /en/.
+// Keep claims to what the product does (see README.md and PORTING.md).
+
+export const site = {
+  name: "ReviewRelay",
+  origin: "https://reviewrelay.org",
+  appUrl: "https://app.reviewrelay.org",
+  // Primary call to action. Point this at a contact form or demo URL once there is one.
+  ctaHref: "https://app.reviewrelay.org",
+  // Public demo (demo mode of the app, own sandbox per visitor). Needs its own instance with
+  // REVIEWRELAY_DEMO_MODE=1; keep demoLive false until that host answers, then flip it to true.
+  demoUrl: "https://demo.reviewrelay.org/demo?utm_source=website",
+  demoLive: false,
+  year: 2026,
+};
+
+// Inline 24px stroke icons (Lucide style).
+export const icons = {
+  inbox:
+    '<path d="M22 12h-6l-2 3h-4l-2-3H2"/><path d="M5.45 5.11 2 12v6a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2v-6l-3.45-6.89A2 2 0 0 0 16.76 4H7.24a2 2 0 0 0-1.79 1.11z"/>',
+  sparkles:
+    '<path d="M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9L12 3z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8L19 15z"/>',
+  shield: '<path d="M12 3l8 3v6c0 4.5-3.2 8-8 9-4.8-1-8-4.5-8-9V6l8-3z"/><path d="m9 12 2 2 4-4"/>',
+  message: '<path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+  chart: '<path d="M3 3v18h18"/><path d="m7 15 4-4 3 3 5-6"/>',
+  alert:
+    '<path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/><path d="M12 9v4M12 17h.01"/>',
+  bell: '<path d="M6 8a6 6 0 0 1 12 0c0 7 3 9 3 9H3s3-2 3-9"/><path d="M10.3 21a1.9 1.9 0 0 0 3.4 0"/>',
+  code: '<path d="m16 18 6-6-6-6M8 6l-6 6 6 6"/>',
+  lock: '<rect x="4" y="11" width="16" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/>',
+  layers: '<path d="m12 3 9 5-9 5-9-5 9-5z"/><path d="m3 13 9 5 9-5"/>',
+  key: '<circle cx="8" cy="15" r="4"/><path d="m11 12 9-9M16 7l3 3"/>',
+  database:
+    '<ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v6c0 1.7 3.6 3 8 3s8-1.3 8-3V5"/><path d="M4 11v6c0 1.7 3.6 3 8 3s8-1.3 8-3v-6"/>',
+  server:
+    '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>',
+  wallet: '<path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><path d="M16 14h.01"/>',
+  globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+};
+
+export const copy = {
+  de: {
+    lang: "de",
+    locale: "de_AT",
+    path: "/de/",
+    title: "ReviewRelay – App-Reviews in Antworten, Entscheidungen und Roadmap verwandeln",
+    description:
+      "ReviewRelay ist der selbst gehostete Arbeitsbereich für App-Store- und Google-Play-Reviews sowie Kundenfeedback: KI-Entwürfe, Freigaben, Qualitätsprüfung und Erkenntnisse für das Produktteam.",
+    nav: {
+      features: "Funktionen",
+      screens: "Ansichten",
+      security: "Sicherheit",
+      faq: "FAQ",
+      demo: "Demo",
+      signIn: "Anmelden",
+      skip: "Zum Inhalt springen",
+      menuLabel: "Hauptnavigation",
+      langLabel: "Sprache wechseln",
+      themeLabel: "Darstellung wechseln",
+    },
+    hero: {
+      eyebrow: "Für App-Teams mit Verantwortung",
+      title: "App-Reviews in Antworten, Entscheidungen und Roadmap verwandeln.",
+      lead:
+        "ReviewRelay bündelt App-Store- und Google-Play-Reviews sowie Kundenfeedback in einem selbst gehosteten Arbeitsbereich. Die KI schreibt Entwürfe, Ihr Team gibt frei, und die Erkenntnisse landen direkt beim Produkt.",
+      primary: "Anmelden",
+      secondary: "Ansichten ansehen",
+      demoPrimary: "Live-Demo starten",
+      note: "Selbst gehostet · Mehrmandantenfähig · Deutsch und Englisch",
+      alt: "ReviewRelay Arbeitsbereich mit Review-Liste und Entwurf",
+    },
+    works: {
+      label: "Verbindet sich mit",
+      items: ["Apple App Store", "Google Play", "Slack", "Microsoft Teams", "Telegram", "GitHub", "OpenAI", "REST API und MCP"],
+    },
+    features: {
+      eyebrow: "Funktionen",
+      title: "Alles, was zwischen Review und Antwort liegt.",
+      lead: "Vom Eingang über Entwurf und Freigabe bis zur Auswertung: ein Arbeitsbereich statt vieler Tabs.",
+      items: [
+        {
+          icon: "inbox",
+          title: "Ein Posteingang für alle Stores",
+          text: "Reviews aus App Store und Google Play an einem Ort: gespeicherte Ansichten, Sammelaktionen, Zuweisungen und ein Inbox-Zero-Modus.",
+        },
+        {
+          icon: "sparkles",
+          title: "KI-Entwürfe in Ihrer Markenstimme",
+          text: "Antwortentwürfe in der Sprache der Rezensenten, mit Markenregeln, Begründung und Lerneffekt aus freigegebenen Antworten.",
+        },
+        {
+          icon: "shield",
+          title: "Qualitätsprüfung und Freigaben",
+          text: "Regeln legen fest, was freigegeben werden muss. Eine Qualitätsprüfung bewertet jeden Entwurf, bevor er veröffentlicht wird.",
+        },
+        {
+          icon: "message",
+          title: "Kundenfeedback über die Stores hinaus",
+          text: "Feedback sammeln, sortieren und in Feature-Wünsche und Rückfragen überführen, damit nichts im Postfach versandet.",
+        },
+        {
+          icon: "chart",
+          title: "Erkenntnisse und Trends",
+          text: "Trenderkennung, Wissensgraph und ein Analyst, dem Sie Fragen zu Ihren Reviews stellen. Belege lassen sich per Link teilen.",
+        },
+        {
+          icon: "alert",
+          title: "Incidents und Schweregrade",
+          text: "Häufende Probleme werden zu Incidents gebündelt, nach Schweregrad und SLA priorisiert. Missbrauch und Spam werden erkannt.",
+        },
+        {
+          icon: "bell",
+          title: "Benachrichtigungen und Übergaben",
+          text: "Slack, Microsoft Teams, Telegram, E-Mail und Push. Übergabelinks bringen Support-Fälle ohne Account zum richtigen Menschen.",
+        },
+        {
+          icon: "code",
+          title: "API und MCP",
+          text: "REST-API unter /api/v1 und ein MCP-Endpunkt, damit eigene Werkzeuge und KI-Assistenten mit Ihren Reviews arbeiten können.",
+        },
+      ],
+    },
+    flow: {
+      eyebrow: "So arbeitet das Team",
+      title: "Vom ersten Stern bis zur Erkenntnis.",
+      steps: [
+        { title: "Anbinden", text: "App Store Connect und Google Play verbinden. Neue Reviews kommen automatisch an." },
+        { title: "Verstehen", text: "Übersetzung, Einordnung, Labels und Schweregrad sind schon da, wenn jemand die Review öffnet." },
+        { title: "Antworten", text: "Entwurf prüfen, Qualitätsprüfung bestehen, freigeben, veröffentlichen." },
+        { title: "Lernen", text: "Trends, Incidents und Feature-Wünsche zeigen, was das Produkt als Nächstes braucht." },
+      ],
+    },
+    screens: {
+      eyebrow: "Ansichten",
+      title: "So sieht der Arbeitsalltag aus.",
+      lead: "Echte Oberfläche mit Demodaten, im hellen und im dunklen Design.",
+    },
+    security: {
+      eyebrow: "Sicherheit und Betrieb",
+      title: "Ihre Daten bleiben bei Ihnen.",
+      lead: "ReviewRelay läuft auf Ihrem Server. Sie entscheiden, was die KI zu sehen bekommt und was sie kosten darf.",
+      items: [
+        { icon: "layers", title: "Getrennte Mandanten", text: "Jeder Mandant hat ein eigenes PostgreSQL-Schema. Richtlinien prüfen jeden Zugriff." },
+        { icon: "key", title: "Moderne Anmeldung", text: "Passkeys, TOTP und OIDC. Passwörter mit Argon2id, sensible Aktionen mit erneuter Bestätigung." },
+        { icon: "lock", title: "Verschlüsselte Geheimnisse", text: "Zugangsdaten werden mit Ihrem Hauptschlüssel verschlüsselt. Backups sind verschlüsselt und werden wöchentlich zur Probe wiederhergestellt." },
+        { icon: "wallet", title: "KI mit Datenschutz und Budget", text: "Datenschutzeinstellungen legen fest, was an den KI-Anbieter geht. Verbrauch und Kosten sind sichtbar und begrenzbar." },
+        { icon: "server", title: "Ein Container plus Datenbank", text: "Elixir und Phoenix mit PostgreSQL 17. Der Start gelingt mit einem einzigen Docker-Compose-Befehl." },
+        { icon: "globe", title: "Schutz nach außen", text: "Ausgehende Anfragen laufen über eine zentrale Schicht mit Schutz vor SSRF." },
+      ],
+    },
+    faq: {
+      eyebrow: "FAQ",
+      title: "Häufige Fragen",
+      items: [
+        {
+          q: "Welche Stores werden unterstützt?",
+          a: "Der Apple App Store über App Store Connect und Google Play. Reviews aller Sprachen werden übersetzt und eingeordnet.",
+        },
+        {
+          q: "Antwortet die KI ohne menschliche Kontrolle?",
+          a: "Nur so weit, wie Sie es erlauben. Entwürfe durchlaufen die Qualitätsprüfung und die Freigaberegeln, die Sie selbst festlegen.",
+        },
+        {
+          q: "Wo liegen die Daten?",
+          a: "In Ihrer eigenen PostgreSQL-Datenbank auf Ihrem Server. An den KI-Anbieter, den Sie konfigurieren, geht nur das, was Ihre Datenschutzeinstellungen zulassen.",
+        },
+        {
+          q: "Wie startet man?",
+          a: "Mit Docker Compose: eine App und PostgreSQL 17. Beim ersten Aufruf legt der Einrichtungsassistent den ersten Administrator an, danach lassen sich Mandanten und Apps hinzufügen.",
+        },
+        {
+          q: "Gibt es die Oberfläche auch auf Englisch?",
+          a: "Ja. Die gesamte Oberfläche gibt es auf Deutsch und Englisch, jeweils im hellen und dunklen Design.",
+        },
+      ],
+    },
+    demo: {
+      eyebrow: "Live-Demo",
+      title: "Selbst ausprobieren, ohne Anmeldung.",
+      lead:
+        "Mit einem Klick bekommen Sie einen eigenen Arbeitsbereich mit Beispieldaten: drei Apps, rund 200 Reviews, Entwürfe, Freigaben, Incidents und Auswertungen. Niemand sonst sieht, was Sie dort tun.",
+      items: [
+        { icon: "key", title: "Keine Registrierung", text: "Keine E-Mail-Adresse, keine Cookies außer der Sitzung. Als Admin, Editor oder Viewer ansehen." },
+        { icon: "sparkles", title: "Simulierte Demo-KI", text: "Entwürfe, Übersetzungen und Prüfungen kommen aus einer Demo-KI. Es wird kein KI-Anbieter aufgerufen und nichts kostet Geld." },
+        { icon: "shield", title: "Nichts verlässt die Demo", text: "Stores, E-Mail, Push, Telegram und Webhooks werden nicht kontaktiert." },
+        { icon: "database", title: "Wird wieder gelöscht", text: "Ihre Demo verschwindet nach 24 Stunden oder nach ein paar Stunden ohne Aktivität. Zurücksetzen geht jederzeit." },
+      ],
+      button: "Eigene Demo starten",
+    },
+    cta: {
+      title: "Bereit, Reviews in Fortschritt zu verwandeln?",
+      text: "Melden Sie sich an oder sehen Sie sich die Ansichten an.",
+      button: "Anmelden",
+    },
+    footer: {
+      tagline: "Selbst gehosteter Arbeitsbereich für App-Reviews und Kundenfeedback.",
+      product: "Produkt",
+      rights: "Alle Rechte vorbehalten.",
+    },
+  },
+
+  en: {
+    lang: "en",
+    locale: "en_US",
+    path: "/en/",
+    title: "ReviewRelay – Turn app reviews into replies, decisions and roadmap",
+    description:
+      "ReviewRelay is the self-hosted workspace for App Store and Google Play reviews and customer feedback: AI drafts, approvals, a quality gate and insights for your product team.",
+    nav: {
+      features: "Features",
+      screens: "Screens",
+      security: "Security",
+      faq: "FAQ",
+      demo: "Demo",
+      signIn: "Sign in",
+      skip: "Skip to content",
+      menuLabel: "Main navigation",
+      langLabel: "Switch language",
+      themeLabel: "Toggle appearance",
+    },
+    hero: {
+      eyebrow: "For app teams that answer to users",
+      title: "Turn app reviews into replies, decisions and roadmap.",
+      lead:
+        "ReviewRelay brings App Store and Google Play reviews and customer feedback into one self-hosted workspace. AI writes the drafts, your team approves them, and the insights land straight with product.",
+      primary: "Sign in",
+      secondary: "See the screens",
+      demoPrimary: "Start the live demo",
+      note: "Self-hosted · Multi-tenant · German and English",
+      alt: "ReviewRelay workspace showing the review list and a draft",
+    },
+    works: {
+      label: "Connects with",
+      items: ["Apple App Store", "Google Play", "Slack", "Microsoft Teams", "Telegram", "GitHub", "OpenAI", "REST API and MCP"],
+    },
+    features: {
+      eyebrow: "Features",
+      title: "Everything between a review and a reply.",
+      lead: "From intake through draft and approval to analysis: one workspace instead of many tabs.",
+      items: [
+        {
+          icon: "inbox",
+          title: "One inbox for every store",
+          text: "Reviews from the App Store and Google Play in one place: saved views, bulk actions, assignments and an Inbox Zero mode.",
+        },
+        {
+          icon: "sparkles",
+          title: "AI drafts in your brand voice",
+          text: "Reply drafts in the reviewer's language, with brand rules, an explanation, and learning from the replies you approve.",
+        },
+        {
+          icon: "shield",
+          title: "Quality gate and approvals",
+          text: "Rules decide what needs sign-off. A quality check scores every draft before it is published.",
+        },
+        {
+          icon: "message",
+          title: "Customer feedback beyond the stores",
+          text: "Collect and triage feedback, and turn it into feature requests and follow-ups so nothing gets lost in an inbox.",
+        },
+        {
+          icon: "chart",
+          title: "Insights and trends",
+          text: "Trend detection, a knowledge graph and an analyst you can ask questions about your reviews. Evidence can be shared by link.",
+        },
+        {
+          icon: "alert",
+          title: "Incidents and severity",
+          text: "Recurring problems are grouped into incidents and prioritised by severity and SLA. Abuse and spam are detected.",
+        },
+        {
+          icon: "bell",
+          title: "Notifications and hand-offs",
+          text: "Slack, Microsoft Teams, Telegram, email and push. Hand-off links get support cases to the right person without an account.",
+        },
+        {
+          icon: "code",
+          title: "API and MCP",
+          text: "A REST API at /api/v1 and an MCP endpoint, so your own tools and AI assistants can work with your reviews.",
+        },
+      ],
+    },
+    flow: {
+      eyebrow: "How the team works",
+      title: "From the first star to the insight.",
+      steps: [
+        { title: "Connect", text: "Link App Store Connect and Google Play. New reviews arrive automatically." },
+        { title: "Understand", text: "Translation, classification, labels and severity are ready when someone opens the review." },
+        { title: "Reply", text: "Check the draft, pass the quality gate, approve, publish." },
+        { title: "Learn", text: "Trends, incidents and feature requests show what the product needs next." },
+      ],
+    },
+    screens: {
+      eyebrow: "Screens",
+      title: "What a working day looks like.",
+      lead: "The real interface with demo data, in light and dark mode.",
+    },
+    security: {
+      eyebrow: "Security and operations",
+      title: "Your data stays with you.",
+      lead: "ReviewRelay runs on your own server. You decide what the AI gets to see and what it may cost.",
+      items: [
+        { icon: "layers", title: "Separated tenants", text: "Every tenant has its own PostgreSQL schema. Policies check every access." },
+        { icon: "key", title: "Modern sign-in", text: "Passkeys, TOTP and OIDC. Passwords hashed with Argon2id, sensitive actions need a fresh confirmation." },
+        { icon: "lock", title: "Encrypted secrets", text: "Credentials are encrypted with your own master key. Backups are encrypted and restored as a weekly drill." },
+        { icon: "wallet", title: "AI with privacy and budget", text: "Privacy settings define what goes to the AI provider. Usage and cost are visible and can be capped." },
+        { icon: "server", title: "One container plus a database", text: "Elixir and Phoenix with PostgreSQL 17. A single Docker Compose command gets you started." },
+        { icon: "globe", title: "Protected outbound traffic", text: "Outgoing requests go through one central layer with protection against SSRF." },
+      ],
+    },
+    faq: {
+      eyebrow: "FAQ",
+      title: "Frequently asked questions",
+      items: [
+        {
+          q: "Which stores are supported?",
+          a: "The Apple App Store through App Store Connect, and Google Play. Reviews in any language are translated and classified.",
+        },
+        {
+          q: "Does the AI reply without human review?",
+          a: "Only as far as you allow it. Drafts go through the quality gate and the approval rules you define yourself.",
+        },
+        {
+          q: "Where is the data stored?",
+          a: "In your own PostgreSQL database on your own server. Only what your privacy settings allow is sent to the AI provider you configure.",
+        },
+        {
+          q: "How do I get started?",
+          a: "With Docker Compose: one app and PostgreSQL 17. On first visit the setup wizard creates the first administrator, after which you can add tenants and apps.",
+        },
+        {
+          q: "Is the interface available in English?",
+          a: "Yes. The whole interface comes in German and English, each in light and dark mode.",
+        },
+      ],
+    },
+    demo: {
+      eyebrow: "Live demo",
+      title: "Try it yourself, no sign-up.",
+      lead:
+        "One click gives you your own workspace with sample data: three apps, around 200 reviews, drafts, approvals, incidents and analytics. Nobody else sees what you do there.",
+      items: [
+        { icon: "key", title: "No registration", text: "No email address, no cookies besides the session. View it as admin, editor or viewer." },
+        { icon: "sparkles", title: "Simulated demo AI", text: "Drafts, translations and checks come from a demo AI. No AI provider is called and nothing costs money." },
+        { icon: "shield", title: "Nothing leaves the demo", text: "Stores, email, push, Telegram and webhooks are never contacted." },
+        { icon: "database", title: "Deleted again", text: "Your demo disappears after 24 hours, or a few hours without activity. You can reset it at any time." },
+      ],
+      button: "Start your own demo",
+    },
+    cta: {
+      title: "Ready to turn reviews into progress?",
+      text: "Sign in or take a look at the screens.",
+      button: "Sign in",
+    },
+    footer: {
+      tagline: "Self-hosted workspace for app reviews and customer feedback.",
+      product: "Product",
+      rights: "All rights reserved.",
+    },
+  },
+};
+
+// ---------------------------------------------------------------------------
+// Legal pages (Impressum / privacy). They are only rendered when `legal` is complete (see build.mjs).
+// ---------------------------------------------------------------------------
+
+export const legal = {
+  name: "Dr. Thomas Entner",
+  street: "Georgistraße",
+  houseNumber: "", // deliberately left out
+  allowNoHouseNumber: true,
+  zip: "1210",
+  city: "Wien",
+  country: { de: "Österreich", en: "Austria" },
+  email: "reviewrelay@entner.org",
+  // Optional extra lines for the Impressum, e.g. "UID-Nr.: ATU…" or the professional chamber.
+  extra: { de: [], en: [] },
+  updated: { de: "1. November 2026", en: "1 November 2026" },
+};
+
+export const legalCopy = {
+  de: {
+    imprint: {
+      slug: "impressum",
+      title: "Impressum",
+      back: "Zur Startseite",
+      blocks: [
+        { h: "Angaben gemäß § 5 ECG und § 25 MedienG", p: ["Medieninhaber und Herausgeber:"] },
+        { h: "Kontakt", p: [] },
+        {
+          h: "Grundlegende Richtung",
+          p: ["Information über das Produkt ReviewRelay, einen selbst gehosteten Arbeitsbereich für App-Reviews und Kundenfeedback."],
+        },
+        {
+          h: "Haftung für Inhalte und Links",
+          p: [
+            "Die Inhalte dieser Seite wurden mit Sorgfalt erstellt. Für Richtigkeit, Vollständigkeit und Aktualität kann keine Gewähr übernommen werden. Für Inhalte externer Seiten, auf die verwiesen wird, sind ausschließlich deren Betreiber verantwortlich.",
+          ],
+        },
+      ],
+    },
+    privacy: {
+      slug: "datenschutz",
+      title: "Datenschutzerklärung",
+      back: "Zur Startseite",
+      blocks: [
+        { h: "Verantwortlicher", p: [] },
+        {
+          h: "Hosting",
+          p: [
+            "Diese Website wird bei Cloudflare, Inc. (101 Townsend St, San Francisco, CA 94107, USA) über Cloudflare Pages ausgeliefert. Beim Aufruf verarbeitet Cloudflare technisch notwendige Verbindungsdaten wie IP-Adresse, Datum und Uhrzeit, aufgerufene Adresse und Browser-Angaben, um die Seite auszuliefern und vor Missbrauch zu schützen.",
+            "Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einem sicheren und effizienten Betrieb). Eine Übermittlung in die USA stützt sich auf das EU-US Data Privacy Framework beziehungsweise auf Standardvertragsklauseln.",
+          ],
+        },
+        {
+          h: "Keine Cookies, kein Tracking",
+          p: ["Diese Website setzt keine Cookies und verwendet keine Analyse-, Werbe- oder Tracking-Dienste. Es werden keine externen Schriften, Skripte oder Bilder nachgeladen."],
+        },
+        {
+          h: "Lokaler Speicher im Browser",
+          p: [
+            "Wenn Sie Sprache oder Hell/Dunkel-Darstellung umschalten, wird diese Auswahl im lokalen Speicher Ihres Browsers abgelegt, damit sie beim nächsten Besuch erhalten bleibt. Die Daten verlassen Ihr Gerät nicht und sind technisch erforderlich, um Ihre Auswahl umzusetzen (§ 165 Abs. 3 TKG 2021).",
+          ],
+        },
+        {
+          h: "Verweis auf die Anwendung",
+          p: ["Links führen zur Anwendung unter app.reviewrelay.org. Für die dortige Verarbeitung von Daten gelten die Hinweise der jeweiligen Betreiber der Instanz."],
+        },
+        {
+          h: "Ihre Rechte",
+          p: [
+            "Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Wenden Sie sich dafür an die oben genannte Kontaktadresse.",
+            "Sie können sich außerdem bei der Datenschutzbehörde beschweren: Österreichische Datenschutzbehörde, Barichgasse 40–42, 1030 Wien, dsb.gv.at.",
+          ],
+        },
+      ],
+    },
+    labels: { responsible: "Verantwortlich", email: "E-Mail", updated: "Stand" },
+  },
+  en: {
+    imprint: {
+      slug: "imprint",
+      title: "Legal notice",
+      back: "Back to home",
+      blocks: [
+        { h: "Information pursuant to § 5 ECG and § 25 MedienG (Austria)", p: ["Media owner and publisher:"] },
+        { h: "Contact", p: [] },
+        {
+          h: "Editorial focus",
+          p: ["Information about ReviewRelay, a self-hosted workspace for app reviews and customer feedback."],
+        },
+        {
+          h: "Liability for content and links",
+          p: [
+            "The content of this site is prepared with care. No guarantee can be given for accuracy, completeness or timeliness. The operators of external sites that are linked to are solely responsible for their content.",
+          ],
+        },
+      ],
+    },
+    privacy: {
+      slug: "privacy",
+      title: "Privacy policy",
+      back: "Back to home",
+      blocks: [
+        { h: "Controller", p: [] },
+        {
+          h: "Hosting",
+          p: [
+            "This website is delivered by Cloudflare, Inc. (101 Townsend St, San Francisco, CA 94107, USA) through Cloudflare Pages. When you visit, Cloudflare processes technically necessary connection data such as IP address, date and time, requested address and browser details in order to deliver the page and protect it against abuse.",
+            "The legal basis is Art. 6(1)(f) GDPR (legitimate interest in secure and efficient operation). Transfers to the USA rely on the EU-US Data Privacy Framework or on standard contractual clauses.",
+          ],
+        },
+        {
+          h: "No cookies, no tracking",
+          p: ["This website sets no cookies and uses no analytics, advertising or tracking services. No external fonts, scripts or images are loaded."],
+        },
+        {
+          h: "Local storage in your browser",
+          p: [
+            "If you switch the language or the light/dark appearance, your choice is stored in your browser's local storage so that it is kept on your next visit. The data does not leave your device and is technically necessary to apply your choice (§ 165(3) TKG 2021).",
+          ],
+        },
+        {
+          h: "Link to the application",
+          p: ["Links lead to the application at app.reviewrelay.org. Processing there is governed by the notices of the respective instance operator."],
+        },
+        {
+          h: "Your rights",
+          p: [
+            "You have the right of access, rectification, erasure, restriction of processing, data portability and objection. Please use the contact address above.",
+            "You can also lodge a complaint with the supervisory authority: Österreichische Datenschutzbehörde, Barichgasse 40–42, 1030 Vienna, dsb.gv.at.",
+          ],
+        },
+      ],
+    },
+    labels: { responsible: "Responsible", email: "Email", updated: "Last updated" },
+  },
+};
