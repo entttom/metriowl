@@ -8,10 +8,12 @@ defmodule ReviewRelay.AI.OpenAI do
   * Callers redact user text with `ReviewRelay.AI.Privacy` before building `input`.
   * Debug helpers: `test_connection/2` and `transcribe/3` (`POST /v1/audio/transcriptions`, OpenAI only, refused
     while a cost limit is active).
+  * Demo mode (`ReviewRelay.DemoMode`): every call is answered by `ReviewRelay.AI.DemoResponder` before any access is
+    resolved: no key, no budget reservation, no request, no cost. Transcription is refused.
   """
 
-  alias ReviewRelay.AI.{Access, Budget, Models, Providers, Transport, Usage}
-  alias ReviewRelay.UserError
+  alias ReviewRelay.AI.{Access, Budget, DemoResponder, Models, Providers, Transport, Usage}
+  alias ReviewRelay.{DemoMode, UserError}
 
   @max_audio_bytes 25 * 1024 * 1024
 
@@ -36,11 +38,15 @@ defmodule ReviewRelay.AI.OpenAI do
   @doc "The settings row (`openai_settings`, id 1) or `nil`."
   def settings(tenant_id), do: Access.settings(tenant_id)
 
-  @doc "Whether the tenant has AI access (own provider or the server access)."
-  def configured?(tenant_id), do: Access.mode(tenant_id) != :none
+  @doc "Whether the tenant has AI access (own provider, the server access, or the demo AI in demo mode)."
+  def configured?(tenant_id), do: DemoMode.enabled?() or Access.mode(tenant_id) != :none
 
   @doc "Default model of the tenant (the server model on the server access, `openai_settings.model` or the default)."
   def default_model(tenant_id) do
+    if DemoMode.enabled?(), do: DemoResponder.model(), else: resolved_model(tenant_id)
+  end
+
+  defp resolved_model(tenant_id) do
     case Access.resolve(tenant_id) do
       {:ok, %Access{model: model}} when is_binary(model) and model != "" -> model
       _ -> Models.default_model()
@@ -52,9 +58,15 @@ defmodule ReviewRelay.AI.OpenAI do
   `model` (defaults to the tenant model; ignored on the server access). `opts`: `user_id`, `app_id`, `review_id`.
   Returns `{:ok, %{text, model, usage}}` (`text` trimmed, possibly empty) or `{:error, %ReviewRelay.UserError{}}`.
   """
-  def respond(tenant_id, operation, params, opts \\ []) do
-    params = Map.new(params)
+  def respond(tenant_id, operation, params, opts \\ [])
 
+  def respond(tenant_id, operation, params, opts) do
+    if DemoMode.enabled?(),
+      do: DemoResponder.respond(operation, params),
+      else: provider_respond(tenant_id, operation, Map.new(params), opts)
+  end
+
+  defp provider_respond(tenant_id, operation, params, opts) do
     with {:ok, access} <- Access.resolve(tenant_id) do
       model = Access.model_for(access, operation, params[:model])
       instructions = params[:instructions] || ""
@@ -100,7 +112,7 @@ defmodule ReviewRelay.AI.OpenAI do
         "\n\n"
       )
 
-    with {:ok, access} <- Access.resolve(tenant_id),
+    with {:ok, access} <- test_access(tenant_id),
          {:ok, %{text: text, model: model}} <-
            respond(
              tenant_id,
@@ -124,6 +136,12 @@ defmodule ReviewRelay.AI.OpenAI do
 
       {:ok, %{model: model, text: text}}
     end
+  end
+
+  defp test_access(tenant_id) do
+    if DemoMode.enabled?(),
+      do: {:ok, %Access{source: :demo, model: DemoResponder.model(), settings: Access.settings(tenant_id)}},
+      else: Access.resolve(tenant_id)
   end
 
   @doc """
@@ -151,6 +169,9 @@ defmodule ReviewRelay.AI.OpenAI do
   """
   def transcribe(tenant_id, audio, opts \\ []) do
     cond do
+      DemoMode.enabled?() ->
+        {:error, DemoMode.outbound_error()}
+
       not is_binary(audio) or byte_size(audio) == 0 ->
         {:error, UserError.new("Es wurde keine Audiodatei hochgeladen.", "No audio file was uploaded.")}
 

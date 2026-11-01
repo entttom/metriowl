@@ -148,6 +148,10 @@ defmodule ReviewRelay.AI.ServerAccess do
   a stored key can never be redirected. Returns `{:ok, {de, en}}` or `{:error, %UserError{}}`.
   """
   def save(%Actor{} = actor, params) do
+    with :ok <- ReviewRelay.DemoMode.guard(:ai_provider), do: save_settings(actor, params)
+  end
+
+  defp save_settings(actor, params) do
     existing = settings()
     api_key = params |> param("apiKey") |> String.trim()
     model = params |> param("model") |> String.trim()

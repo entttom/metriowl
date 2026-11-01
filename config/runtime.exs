@@ -12,17 +12,37 @@ app_env = fn name ->
   end
 end
 
-# Public demo mode (ReviewRelay.DemoMode): no outbound traffic, guarded account/server actions, demo accounts on the
-# login page and a nightly reset of the demo workspace at 03:30 UTC.
+# Public demo mode (ReviewRelay.DemoMode): no outbound traffic, demo AI instead of AI providers, guarded
+# account/server actions, an own sandbox per visitor (ReviewRelay.DemoMode.Sandbox, maintained every minute), anonymous
+# visitor statistics and a nightly reset of the shared demo workspace at 03:30 UTC.
 demo_mode = String.downcase(System.get_env("REVIEWRELAY_DEMO_MODE") || "") in ~w(1 true yes on)
 config :reviewrelay, :demo_mode, demo_mode
+
+demo_sandbox =
+  [
+    pool_size: app_env.("DEMO_POOL_SIZE"),
+    max_active: app_env.("DEMO_MAX_SANDBOXES"),
+    hours: app_env.("DEMO_SANDBOX_HOURS"),
+    idle_hours: app_env.("DEMO_IDLE_HOURS"),
+    starts_per_ip_hour: app_env.("DEMO_STARTS_PER_IP_HOUR")
+  ]
+  |> Enum.flat_map(fn
+    {_key, nil} -> []
+    {key, value} -> [{key, value |> String.trim() |> String.to_integer() |> max(0)}]
+  end)
+
+if demo_sandbox != [], do: config(:reviewrelay, :demo_sandbox, demo_sandbox)
 
 if demo_mode and config_env() != :test do
   config :reviewrelay, Oban,
     plugins: [
       {Oban.Plugins.Pruner, max_age: 60 * 60 * 24},
       {Oban.Plugins.Lifeline, rescue_after: :timer.minutes(30)},
-      {Oban.Plugins.Cron, crontab: [{"30 3 * * *", ReviewRelay.Workers.DemoReset}]}
+      {Oban.Plugins.Cron,
+       crontab: [
+         {"30 3 * * *", ReviewRelay.Workers.DemoReset},
+         {"* * * * *", ReviewRelay.Workers.DemoSandboxes}
+       ]}
     ]
 end
 

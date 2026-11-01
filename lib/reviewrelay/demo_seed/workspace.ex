@@ -27,8 +27,12 @@ defmodule ReviewRelay.DemoSeed.Workspace do
       updated_at: tenant_created
     )
 
-    editor = insert_user(ctx, "editor", "Eva Steiner", "editor@demo.test", "editor", R.ago(now, 3 * @hour), 110)
-    viewer = insert_user(ctx, "viewer", "Victor Huber", "viewer@demo.test", "viewer", R.ago(now, 4 * @day), 100)
+    editor =
+      insert_user(ctx, "editor", "Eva Steiner", "editor@#{ctx.email_domain}", "editor", R.ago(now, 3 * @hour), 110)
+
+    viewer =
+      insert_user(ctx, "viewer", "Victor Huber", "viewer@#{ctx.email_domain}", "viewer", R.ago(now, 4 * @day), 100)
+
     users = %{admin: ctx.users.admin, editor: editor, viewer: viewer}
 
     {asc_id, gp_id} = insert_connections(ctx)
@@ -65,7 +69,7 @@ defmodule ReviewRelay.DemoSeed.Workspace do
           username: username,
           display_name: name,
           email: email,
-          password_hash: ReviewRelay.Auth.Passwords.hash(ReviewRelay.DemoSeed.password()),
+          password_hash: ReviewRelay.Auth.Passwords.hash(ctx.password),
           role: role,
           access_all_apps: role != "viewer",
           enabled: true,
@@ -839,7 +843,7 @@ defmodule ReviewRelay.DemoSeed.Workspace do
       entity_type: entity_type,
       entity_id: entity_id,
       detail: Jason.encode!(Map.put(detail, :demoSeed, true)),
-      actor: "web:#{user}@demo.test",
+      actor: "web:#{user}@#{ctx.email_domain}",
       user_id: ctx.users[user].id,
       created_at: R.ago(ctx.now, days * @day)
     }

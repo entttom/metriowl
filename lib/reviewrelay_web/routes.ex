@@ -9,7 +9,8 @@ defmodule ReviewRelayWeb.Routes do
     ReviewRelayWeb.Routes.Intelligence,
     ReviewRelayWeb.Routes.Insights,
     ReviewRelayWeb.Routes.Settings,
-    ReviewRelayWeb.Routes.Public
+    ReviewRelayWeb.Routes.Public,
+    ReviewRelayWeb.Routes.Demo
   ]
 
   defmacro all(kind) when is_atom(kind) do

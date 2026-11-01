@@ -360,10 +360,17 @@ defmodule ReviewRelay.Reviews.Publishing do
               {"Antwort Version #{draft.version_number} wurde an #{store} gesendet.",
                "Response version #{draft.version_number} was sent to #{store}."}
 
+        {demo_de, demo_en} =
+          if ReviewRelay.DemoMode.simulated_response?(response["id"]),
+            do:
+              {" · Demo: simuliert, nichts wurde an #{store} gesendet",
+               " · Demo: simulated, nothing was sent to #{store}"},
+            else: {"", ""}
+
         Feedback.ok(text,
           detail:
-            {"Quality Gate: #{gate_status} · #{store}-Status: #{state}#{rule_de}",
-             "Quality gate: #{gate_status} · #{store} status: #{state}#{rule_en}"},
+            {"Quality Gate: #{gate_status} · #{store}-Status: #{state}#{rule_de}#{demo_de}",
+             "Quality gate: #{gate_status} · #{store} status: #{state}#{rule_en}#{demo_en}"},
           data: %{
             state: status,
             response_id: response["id"],
@@ -460,10 +467,17 @@ defmodule ReviewRelay.Reviews.Publishing do
   @doc """
   Sends a response to the store (Apple POST create-or-replace, Google reply). With `:draft_id` a publish-attempt
   marker is written first (reconciliation after a lost local write) and removed again on errors. On errors the
-  assignee and the app's admins are notified and `review.publish_failed` is audited. Returns `{:ok, response}` or
-  `{:error, message}`.
+  assignee and the app's admins are notified and `review.publish_failed` is audited. In demo mode the store answer is
+  simulated (`ReviewRelay.DemoMode.simulated_store_response/1`). Returns `{:ok, response}` or `{:error, message}`.
   """
   def send_to_store(tenant_id, review, app, body, opts \\ []) do
+    # Public demo: the store answer is simulated, nothing is sent to Apple or Google (ReviewRelay.DemoMode).
+    if ReviewRelay.DemoMode.enabled?(),
+      do: {:ok, ReviewRelay.DemoMode.simulated_store_response(body)},
+      else: store_request(tenant_id, review, app, body, opts)
+  end
+
+  defp store_request(tenant_id, review, app, body, opts) do
     attempt =
       if opts[:draft_id] do
         Records.create!(tenant_id, ReviewPublishAttempt, %{

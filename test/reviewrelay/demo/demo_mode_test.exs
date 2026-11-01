@@ -38,7 +38,7 @@ defmodule ReviewRelay.DemoModeTest do
               %UserError{de: "Im Demo-Modus nicht verfügbar: " <> _, en: "Not available in demo mode: " <> _} =
                 error} = DemoMode.guard(action)
 
-      assert error.detail_en =~ "reset every night"
+      assert error.detail_en =~ "reset regularly"
     end
   end
 

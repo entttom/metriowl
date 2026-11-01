@@ -502,3 +502,6 @@ msgstr "Den KI-Schlüssel des Servers entfernen?"
 
 msgid "Remove key"
 msgstr "Schlüssel entfernen"
+
+msgid "Demo mode: all AI features are answered by the free demo AI. No AI provider is called and no costs arise; own providers and API keys cannot be saved."
+msgstr "Demo-Modus: Alle KI-Funktionen beantwortet die kostenlose Demo-KI. Es wird kein KI-Anbieter aufgerufen und es entstehen keine Kosten; eigene Anbieter und API-Keys lassen sich nicht speichern."

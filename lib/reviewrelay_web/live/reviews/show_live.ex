@@ -590,7 +590,20 @@ defmodule ReviewRelayWeb.ReviewsLive.Show do
             <div :if={@labels != []} class="rdChips" aria-label="Labels">
               <span :for={name <- @labels} class="rqLabel">{name}</span>
             </div>
-            <div :if={@review.published_response_body} class="rdSection rdGood">
+            <ReviewRelayWeb.DemoComponents.store_preview
+              :if={
+                @review.published_response_body && ReviewRelay.DemoMode.simulated_response?(@review.published_response_id)
+              }
+              review={@review}
+              store={@store}
+              locale={@locale}
+            />
+            <div
+              :if={
+                @review.published_response_body && !ReviewRelay.DemoMode.simulated_response?(@review.published_response_id)
+              }
+              class="rdSection rdGood"
+            >
               <strong>{tx("Öffentliche Antwort", "Public response")}{if @store_state, do: " · #{@store}: #{@store_state}"}</strong>
               <p>{@review.published_response_body}</p>
             </div>

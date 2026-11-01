@@ -552,7 +552,7 @@ defmodule ReviewRelay.DemoSeed.Derived do
           entity_type: "user",
           entity_id: ctx.users[user].id,
           detail: Jason.encode!(%{method: "password", demoSeed: true}),
-          actor: "web:#{user}@demo.test",
+          actor: "web:#{user}@#{ctx.email_domain}",
           user_id: ctx.users[user].id,
           created_at: at
         }
@@ -573,7 +573,7 @@ defmodule ReviewRelay.DemoSeed.Derived do
           entity_type: type,
           entity_id: id,
           detail: Jason.encode!(%{demoSeed: true}),
-          actor: "web:admin@demo.test",
+          actor: "web:admin@#{ctx.email_domain}",
           user_id: ctx.users.admin.id,
           created_at: R.ago(ctx.now, days * @day)
         }

@@ -136,12 +136,16 @@ defmodule ReviewRelayWeb.Nav do
         sections: [
           %{
             label: "Server",
-            items: [
-              %{href: "/server/tenants", label: t.("Mandanten", "Tenants"), icon: "tenants"},
-              %{href: "/runtime", label: t.("Laufzeit", "Runtime"), icon: "runtime"},
-              %{href: "/server/ai", label: t.("KI-Zugang", "AI access"), icon: "key"},
-              %{href: "/server/security", label: t.("Sicherheit / 2FA", "Security / 2FA"), icon: "security"}
-            ]
+            items:
+              [
+                %{href: "/server/tenants", label: t.("Mandanten", "Tenants"), icon: "tenants"},
+                %{href: "/runtime", label: t.("Laufzeit", "Runtime"), icon: "runtime"},
+                %{href: "/server/ai", label: t.("KI-Zugang", "AI access"), icon: "key"},
+                %{href: "/server/security", label: t.("Sicherheit / 2FA", "Security / 2FA"), icon: "security"},
+                ReviewRelay.DemoMode.enabled?() &&
+                  %{href: "/server/demo-stats", label: t.("Demo-Statistik", "Demo statistics"), icon: "analytics"}
+              ]
+              |> Enum.filter(& &1)
           }
         ],
         brand_href: "/server/tenants",

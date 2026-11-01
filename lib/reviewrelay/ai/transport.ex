@@ -10,6 +10,8 @@ defmodule ReviewRelay.AI.Transport do
     * Timeout 120 s and one retry for transport errors, 408/409/429 and 5xx (the SDK limits of the TS version).
     * Preset providers go through `ExternalHTTP.vendor_request/3`, custom URLs through the SSRF-safe
       `ExternalHTTP.request/3`.
+    * Demo mode (`ReviewRelay.DemoMode`): refused before the request (and the key header) is built, a second guard
+      behind `ReviewRelay.AI.OpenAI`, which answers with the demo AI, and in front of `ExternalHTTP`'s own refusal.
   """
 
   require Logger
@@ -65,6 +67,12 @@ defmodule ReviewRelay.AI.Transport do
   end
 
   defp post(conn, path, body_opts) do
+    if ReviewRelay.DemoMode.outbound_allowed?(),
+      do: provider_post(conn, path, body_opts),
+      else: {:error, ReviewRelay.DemoMode.outbound_error()}
+  end
+
+  defp provider_post(conn, path, body_opts) do
     label = Providers.short_label(conn.provider, conn.base_url)
     url = String.trim_trailing(conn.base_url, "/") <> path
     opts = [headers: [{"authorization", "Bearer " <> conn.api_key}], timeout: @timeout_ms, label: label] ++ body_opts

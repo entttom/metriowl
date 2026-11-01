@@ -1,0 +1,181 @@
+## German translations of the public demo (ReviewRelay.DemoMode). msgid = English text, msgstr = German text.
+## Edit by hand (do not run a global gettext.extract --merge).
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+## Start page and login page (ReviewRelayWeb.DemoLive.Start, ReviewRelayWeb.DemoComponents.start_form/1)
+msgid "Live demo"
+msgstr "Live-Demo"
+
+msgid "Start your own demo"
+msgstr "Eigene Demo starten"
+
+msgid "Try ReviewRelay with sample data"
+msgstr "ReviewRelay mit Beispieldaten ausprobieren"
+
+msgid "You get your own workspace with three sample apps, about 200 reviews, drafts, approvals, incidents and insights. Nobody else sees what you do there."
+msgstr "Du bekommst einen eigenen Arbeitsbereich mit drei Beispiel-Apps, rund 200 Reviews, Entwürfen, Freigaben, Incidents und Auswertungen. Niemand sonst sieht, was du dort machst."
+
+msgid "No sign-up, no email address, no cookies besides the session."
+msgstr "Keine Registrierung, keine E-Mail-Adresse, keine Cookies außer der Sitzung."
+
+msgid "AI drafts, translations and checks come from a simulated demo AI: no AI provider is called and nothing costs money."
+msgstr "KI-Entwürfe, Übersetzungen und Prüfungen kommen von einer simulierten Demo-KI: Es wird kein KI-Anbieter aufgerufen und nichts kostet Geld."
+
+msgid "Stores, email, push, Telegram and webhooks are not contacted."
+msgstr "Stores, E-Mail, Push, Telegram und Webhooks werden nicht kontaktiert."
+
+msgid "Your demo is deleted after %{hours} hours or after a few hours without activity."
+msgstr "Deine Demo wird nach %{hours} Stunden oder nach ein paar Stunden ohne Aktivität gelöscht."
+
+msgid "Sign in to an existing account"
+msgstr "Mit bestehendem Konto anmelden"
+
+msgid "Start your own workspace with sample data. Nobody else sees it; AI answers are simulated and nothing costs money."
+msgstr "Starte deinen eigenen Arbeitsbereich mit Beispieldaten. Niemand sonst sieht ihn; KI-Antworten sind simuliert und nichts kostet Geld."
+
+## Demo banner (ReviewRelayWeb.DemoComponents.banner/1)
+msgid "Demo"
+msgstr "Demo"
+
+msgid "Your own demo"
+msgstr "Deine eigene Demo"
+
+msgid "Try anything: no store, email or AI provider is contacted and nothing costs money. Deleted %{when}"
+msgstr "Probier alles aus: Es werden keine Stores, E-Mails oder KI-Anbieter kontaktiert und nichts kostet Geld. Gelöscht %{when}"
+
+msgid "View as"
+msgstr "Ansehen als"
+
+msgid "Admin"
+msgstr "Admin"
+
+msgid "Editor"
+msgstr "Editor"
+
+msgid "Viewer"
+msgstr "Viewer"
+
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+msgid "Replace your demo with a fresh copy? Your changes are lost."
+msgstr "Deine Demo durch eine frische Kopie ersetzen? Deine Änderungen gehen verloren."
+
+## Statistics (ReviewRelayWeb.DemoLive.Stats)
+msgid "Demo statistics"
+msgstr "Demo-Statistik"
+
+msgid "The demo statistics are only available to the real server administrators."
+msgstr "Die Demo-Statistik ist nur für die echten Server-Administratoren verfügbar."
+
+msgid "Anonymous figures of the public demo: counted on this server per sandbox, without tracking cookies, IP addresses or third parties."
+msgstr "Anonyme Zahlen der öffentlichen Demo: auf diesem Server pro Sandbox gezählt, ohne Tracking-Cookies, IP-Adressen oder Drittanbieter."
+
+msgid "Period"
+msgstr "Zeitraum"
+
+msgid "%{days} days"
+msgstr "%{days} Tage"
+
+msgid "Right now"
+msgstr "Gerade jetzt"
+
+msgid "Online now"
+msgstr "Gerade online"
+
+msgid "Sandboxes in use"
+msgstr "Sandboxen in Benutzung"
+
+msgid "Sandboxes ready"
+msgstr "Sandboxen bereit"
+
+msgid "Visitors"
+msgstr "Besucher"
+
+msgid "Median time spent"
+msgstr "Verweildauer (Median)"
+
+msgid "Average %{value}"
+msgstr "Durchschnitt %{value}"
+
+msgid "Bounce rate"
+msgstr "Absprungrate"
+
+msgid "Less than 30 s and no action"
+msgstr "Weniger als 30 s und keine Aktion"
+
+msgid "Pages per visit"
+msgstr "Seiten pro Besuch"
+
+msgid "%{count} actions per visit"
+msgstr "%{count} Aktionen pro Besuch"
+
+msgid "Funnel"
+msgstr "Trichter"
+
+msgid "Demo started"
+msgstr "Demo gestartet"
+
+msgid "Viewed 3+ pages"
+msgstr "3+ Seiten angesehen"
+
+msgid "Did something"
+msgstr "Etwas ausprobiert"
+
+msgid "Generated an AI draft"
+msgstr "KI-Entwurf erzeugt"
+
+msgid "Tried to publish"
+msgstr "Veröffentlichen versucht"
+
+msgid "Per day"
+msgstr "Pro Tag"
+
+msgid "Day"
+msgstr "Tag"
+
+msgid "Median time"
+msgstr "Zeit (Median)"
+
+msgid "Actions"
+msgstr "Aktionen"
+
+msgid "Pages"
+msgstr "Seiten"
+
+msgid "Sources"
+msgstr "Herkunft"
+
+msgid "Direct / unknown"
+msgstr "Direkt / unbekannt"
+
+msgid "Devices and languages"
+msgstr "Geräte und Sprachen"
+
+msgid "Unknown"
+msgstr "Unbekannt"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Count"
+msgstr "Anzahl"
+
+msgid "No visits in this period yet."
+msgstr "In diesem Zeitraum noch keine Besuche."
+
+msgid "Preview in %{store} · simulated"
+msgstr "Vorschau: %{store} · simuliert"
+
+msgid "%{count} of 5 stars"
+msgstr "%{count} von 5 Sternen"
+
+msgid "Developer Response"
+msgstr "Antwort des Entwicklers"
+
+msgid "Demo: the response was not sent to %{store}. In a real workspace it appears there."
+msgstr "Demo: Die Antwort wurde nur simuliert und nicht wirklich veröffentlicht. In einem echten Arbeitsbereich erscheint sie öffentlich im Store."

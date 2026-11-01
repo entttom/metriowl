@@ -1326,11 +1326,45 @@ Passwort aller Konten: `DEMO_PASSWORD` oder der lokale Standard aus `ReviewRelay
 * `DemoMode.guard/1` verweigert mit Hinweis: Passwortänderung, 2FA, „überall abmelden“, Passkeys, Benutzer ändern
   oder deaktivieren, API-Tokens anlegen, Mandanten anlegen/deaktivieren (Server), Datenbank-Backup und
   Recovery-Export.
-* Die Login-Seite zeigt die Demo-Konten mit Passwort und Ein-Klick-Anmeldung.
+* Die Login-Seite zeigt „Eigene Demo starten“ und (eingeklappt) die gemeinsamen Demo-Konten mit Passwort und
+  Ein-Klick-Anmeldung.
+* **Sandbox pro Besucher** (`ReviewRelay.DemoMode.Sandbox`): `/demo` (`ReviewRelayWeb.DemoLive.Start`) und die
+  Login-Seite posten an `POST /api/demo/start` (`ReviewRelayWeb.DemoController`, höchstens
+  `REVIEWRELAY_DEMO_STARTS_PER_IP_HOUR` = 5 pro IP und Stunde). Jeder Besucher bekommt einen eigenen Mandanten
+  (Slug `demo-s-<token>`, `DemoSeed.run(slug:, email_domain:, password:, server_admin: false)`, Konten
+  `admin|editor|viewer@<token>.sandbox.demo.test` mit Zufallspasswort) und ist als Admin angemeldet. Das Banner
+  (`ReviewRelayWeb.DemoComponents.banner/1`, in `Layouts.app`/`Layouts.settings`) zeigt die Laufzeit, wechselt die
+  Rolle (`/api/demo/switch`, nur in der eigenen Sandbox) und setzt zurück (`/api/demo/reset`, gleicher Besuch, neue
+  Sandbox). `ReviewRelay.Workers.DemoSandboxes` (Cron jede Minute, beim Start und nach jeder Vergabe) löscht
+  Sandboxen nach `REVIEWRELAY_DEMO_SANDBOX_HOURS` (24) bzw. `REVIEWRELAY_DEMO_IDLE_HOURS` (3) ohne Aktivität und hält
+  `REVIEWRELAY_DEMO_POOL_SIZE` (3) fertige Sandboxen bereit; höchstens `REVIEWRELAY_DEMO_MAX_SANDBOXES` (100) aktiv.
+* **Demo-KI** (`ReviewRelay.AI.DemoResponder`): Im Demo-Modus beantwortet `AI.OpenAI.respond/4` jede Operation
+  (Entwurf, Überarbeitung, Übersetzungen, Klassifizierung, Anreicherung, Quality-Gate, Analyst, Verbindungstest)
+  deterministisch und im erwarteten Format, bevor ein Zugang aufgelöst wird: kein Key, keine Budget-Reservierung,
+  keine Kosten, kein Request. Zweite Sperre in `AI.Transport` (vor dem Bau des Requests), dritte in `ExternalHTTP`.
+  `DemoMode.guard(:ai_provider)` verweigert eigene Anbieter (`AI.Settings.save_openai/2`) und Server-Keys
+  (`AI.ServerAccess.save/2`); Transkription wird verweigert.
+* **Simuliertes Veröffentlichen** (`DemoMode.simulated_store_response/1`): `Reviews.Publishing.send_to_store/5`
+  ruft im Demo-Modus weder Apple noch Google auf, sondern liefert eine Store-Antwort mit Status `PUBLISHED` und einer
+  ID `demo-…` (kein Publish-Attempt-Marker). Der restliche Ablauf (Quality-Gate, Freigaben, Audit) läuft unverändert;
+  die Erfolgsmeldung nennt die Simulation, die Review-Detailseite zeigt statt „Öffentliche Antwort“ eine Vorschau im
+  Store-Stil (`ReviewRelayWeb.DemoComponents.store_preview/1`).
+* **Statistik** (`ReviewRelay.DemoMode.Stats`, Tabellen `demo_visits`/`demo_events`, Resources
+  `ReviewRelay.Control.DemoVisit`/`DemoEvent`, Migration `20261101155233_demo_statistics`): `ReviewRelayWeb.LiveHooks`
+  zählt in einer Sandbox Seitenaufrufe (Pfad mit `:id`), LiveView-Events (ohne Formular-Rauschen; `compose:ai`) und
+  den Heartbeat des Banners (Hook `DemoHeartbeat`, alle 30 s bei sichtbarem Tab, höchstens 90 s pro Schlag). Beim
+  Start: Referrer-Host (Hook `DemoStart`), `utm_*`, Geräteklasse, Sprache; keine IP, kein User-Agent, kein
+  Tracking-Cookie. `/server/demo-stats` (`ReviewRelayWeb.DemoLive.Stats`, nur echte Server-Admins, nicht
+  `server-admin@demo.test`): Besucher, Verweildauer, Absprungrate, Trichter, Seiten, Aktionen, Herkunft, Geräte,
+  Sprachen für 7/30/90 Tage. Events älter als 90 Tage werden gelöscht.
 * Nächtlicher Reset: Oban-Cron `30 3 * * *` (UTC) → `ReviewRelay.Workers.DemoReset` (`DemoSeed.run(force: true)`),
   nur im Demo-Modus in `config/runtime.exs` eingetragen. Beim Start legt `ReviewRelay.DemoMode.Bootstrap` die Demo an,
   wenn der Mandant `demo` fehlt.
 
 Tests: `test/reviewrelay/demo/demo_seed_test.exs` (Seed Ende-zu-Ende, Zählungen, alle Hauptseiten als Demo-Admin,
 Editor, Viewer und Server-Admin), `test/reviewrelay/demo/demo_mode_test.exs` (Sperren, ausgehende Verbindungen,
-Login-Seite, Reset-Job, Bootstrap).
+Login-Seite, Reset-Job, Bootstrap), `test/reviewrelay/demo/demo_ai_test.exs` (alle KI-Funktionen ohne HTTP und ohne
+Nutzungszeilen, Sperren für Keys), `test/reviewrelay/demo/demo_publish_test.exs` (Veröffentlichen in App Store und
+Google Play ohne Verbindung und ohne HTTP, Store-Vorschau), `test/reviewrelay/demo/demo_sandbox_test.exs` (eigene Sandboxen, Pool, Grenze,
+Ablauf, Zurücksetzen, Zählungen, Metadaten, Aufräumen), `test/reviewrelay_web/demo/demo_web_test.exs` (Startseite,
+Start/Rolle/Zurücksetzen, Banner mit Heartbeat, IP-Grenze, Statistikseite nur für echte Server-Admins).

@@ -19,9 +19,11 @@ defmodule ReviewRelay.AI.Settings do
   `{:error, %UserError{} | %Feedback{}}`.
   """
   def save_openai(%ReviewRelay.Actor{} = actor, params) do
-    if param(params, "accessMode", "own") == "server",
-      do: save_server_mode(actor, params),
-      else: save_own(actor, params)
+    cond do
+      ReviewRelay.DemoMode.enabled?() -> ReviewRelay.DemoMode.guard(:ai_provider)
+      param(params, "accessMode", "own") == "server" -> save_server_mode(actor, params)
+      true -> save_own(actor, params)
+    end
   end
 
   defp save_server_mode(actor, params) do

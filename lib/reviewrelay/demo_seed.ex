@@ -53,11 +53,22 @@ defmodule ReviewRelay.DemoSeed do
   def exists?, do: match?({:ok, %{}}, ReviewRelay.Tenants.get_by_slug(@slug))
 
   @doc """
-  Seeds the demo data. `force: true` replaces an existing demo tenant (otherwise an existing tenant raises).
+  Seeds the demo data. Options:
+
+    * `force: true` replaces an existing tenant with the same slug (otherwise an existing tenant raises);
+    * `slug:` (default `demo`), `email_domain:` (default `demo.test`, the accounts are `admin@`, `editor@` and
+      `viewer@` that domain) and `password:` (default `password/0`) – the per-visitor sandboxes of
+      `ReviewRelay.DemoMode.Sandbox` pass their own slug, domain and a random password;
+    * `server_admin: false` skips the server demo account (sandboxes).
+
   Returns `%{tenant:, apps:, reviews:, counts:}`.
   """
   def run(opts \\ []) do
-    case ReviewRelay.Tenants.get_by_slug(@slug) do
+    slug = opts[:slug] || @slug
+    email_domain = opts[:email_domain] || "demo.test"
+    password = opts[:password] || password()
+
+    case ReviewRelay.Tenants.get_by_slug(slug) do
       {:ok, %{} = tenant} ->
         if opts[:force], do: remove(tenant), else: raise("demo tenant exists; use --force to replace it")
 
@@ -67,22 +78,22 @@ defmodule ReviewRelay.DemoSeed do
 
     Rand.seed!()
     now = DateTime.utc_now() |> DateTime.truncate(:second)
-    server_admin = ensure_server_admin(now)
+    server_admin = if opts[:server_admin] != false, do: ensure_server_admin(now)
 
     {:ok, %{tenant: tenant, admin: admin}} =
       ReviewRelay.Tenants.create(
         %{
           name: "Demo Workspace",
-          slug: @slug,
+          slug: slug,
           admin_display_name: "Alex Berger",
-          admin_email: "admin@demo.test",
-          admin_password: password(),
-          admin_password_confirm: password()
+          admin_email: "admin@" <> email_domain,
+          admin_password: password,
+          admin_password_confirm: password
         },
-        server_admin_id: server_admin.id
+        server_admin_id: server_admin && server_admin.id
       )
 
-    ctx = base_context(tenant, admin, now)
+    ctx = tenant |> base_context(admin, now) |> Map.merge(%{email_domain: email_domain, password: password})
     ctx = Workspace.insert_base(ctx)
     reviews = ctx |> Reviews.generate() |> then(&Reviews.insert(ctx, &1))
     ctx = ctx |> Map.put(:reviews, reviews) |> Workspace.insert_configuration()
@@ -141,7 +152,8 @@ defmodule ReviewRelay.DemoSeed do
     }
   end
 
-  defp remove(tenant) do
+  @doc "Drops a demo tenant (schema, login directory rows, tenant row)."
+  def remove(tenant) do
     Tenancy.drop_schema!(tenant.id)
     Repo.query!("DELETE FROM login_directory WHERE tenant_id = $1", [tenant.id])
     Repo.query!("DELETE FROM tenants WHERE id = $1", [tenant.id])

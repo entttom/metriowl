@@ -469,10 +469,17 @@ defmodule ReviewRelay.DemoSeed.Reviews do
           })
 
         audit =
-          audit_row("review.approval_requested", review.id, "web:editor@demo.test", ctx.users.editor.id, requested, %{
-            draftId: row.id,
-            versionNumber: 1
-          })
+          audit_row(
+            "review.approval_requested",
+            review.id,
+            "web:editor@#{ctx.email_domain}",
+            ctx.users.editor.id,
+            requested,
+            %{
+              draftId: row.id,
+              versionNumber: 1
+            }
+          )
 
         {[row], [audit], []}
 
@@ -502,18 +509,25 @@ defmodule ReviewRelay.DemoSeed.Reviews do
           row = if rejected != [], do: %{row | version_number: 2, parent_draft_id: hd(rejected).id}, else: row
 
           audit =
-            audit_row("review.web_published", review.id, "web:#{author}@demo.test", author_id, published_at, %{
-              draftId: row.id,
-              versionNumber: row.version_number,
-              storeState: if(review.status == "pending_publish", do: "PENDING_PUBLISH", else: "PUBLISHED"),
-              source: review.source
-            })
+            audit_row(
+              "review.web_published",
+              review.id,
+              "web:#{author}@#{ctx.email_domain}",
+              author_id,
+              published_at,
+              %{
+                draftId: row.id,
+                versionNumber: row.version_number,
+                storeState: if(review.status == "pending_publish", do: "PENDING_PUBLISH", else: "PUBLISHED"),
+                source: review.source
+              }
+            )
 
           attempt = %{
             id: Ash.UUID.generate(),
             review_id: review.id,
             draft_id: row.id,
-            actor: "web:#{author}@demo.test",
+            actor: "web:#{author}@#{ctx.email_domain}",
             created_at: published_at
           }
 

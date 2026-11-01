@@ -3,7 +3,8 @@ defmodule ReviewRelayWeb.Layouts do
   Page shells (port of `src/app/layout.tsx`, `src/components/Nav*.tsx`, `ServerNav.tsx` and `SettingsLayout`).
 
     * `root/1` – `<html>` with the CSP nonce on scripts, theme/locale attributes and the PWA metadata
-    * `app/1` – tenant shell: sidebar navigation + `<main class="main …">`
+    * `app/1` – tenant shell: sidebar navigation + `<main class="main …">` (in a demo sandbox with the demo banner,
+      `ReviewRelayWeb.DemoComponents.banner/1`)
     * `settings/1` – tenant shell with the settings sub-navigation (admin pages)
     * `server/1` – server-admin shell
     * `auth/1` – bare page for login, setup and public pages
@@ -67,6 +68,7 @@ defmodule ReviewRelayWeb.Layouts do
         counts={@nav_counts}
       />
       <main class={["main", @main_class]} id="main-content" tabindex="-1">
+        <ReviewRelayWeb.DemoComponents.banner actor={@current_actor} locale={@locale} />
         {render_slot(@inner_block)}
       </main>
     </div>
@@ -98,6 +100,7 @@ defmodule ReviewRelayWeb.Layouts do
         counts={@nav_counts}
       />
       <main class="main admMain" id="main-content" tabindex="-1">
+        <ReviewRelayWeb.DemoComponents.banner actor={@current_actor} locale={@locale} />
         <div class="admLayout">
           <SettingsNav.subnav current_path={@current_path} locale={@locale} />
           <div class={["admContent", @wide && "admContentWide"]}>

@@ -13,12 +13,13 @@ import intelligence from "./hooks/intelligence"
 import insights from "./hooks/insights"
 import settings from "./hooks/settings"
 import publicHooks from "./hooks/public"
+import demo from "./hooks/demo"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks, ...core, ...auth, ...reviews, ...notifications, ...ai, ...intelligence, ...insights, ...settings, ...publicHooks},
+  hooks: {...colocatedHooks, ...core, ...auth, ...reviews, ...notifications, ...ai, ...intelligence, ...insights, ...settings, ...publicHooks, ...demo},
 })
 
 topbar.config({barColors: {0: "#4361ee"}, shadowColor: "rgba(0, 0, 0, .3)"})

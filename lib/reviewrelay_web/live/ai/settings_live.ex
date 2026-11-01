@@ -28,6 +28,7 @@ defmodule ReviewRelayWeb.AILive.Settings do
     {:ok,
      socket
      |> assign(:page_title, dgettext("ai", "AI & OpenAI"))
+     |> assign(:demo_mode, ReviewRelay.DemoMode.enabled?())
      |> ReviewRelayWeb.StepUpGuard.assign_state()
      |> load()}
   end
@@ -236,6 +237,13 @@ defmodule ReviewRelayWeb.AILive.Settings do
           end}
         </.status_pill>
       </:actions>
+
+      <p :if={@demo_mode} class="notice info" id="demo-ai-notice">
+        {dgettext(
+          "ai",
+          "Demo mode: all AI features are answered by the free demo AI. No AI provider is called and no costs arise; own providers and API keys cannot be saved."
+        )}
+      </p>
 
       <div class="statGrid">
         <div class="card statTile">

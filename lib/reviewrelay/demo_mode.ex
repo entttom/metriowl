@@ -22,7 +22,11 @@ defmodule ReviewRelay.DemoMode do
     | `:tenant_admin` | server admin: create, enable/disable tenants |
     | `:backup_export` | tenant database backup download |
     | `:recovery_export` | server recovery export |
+    | `:ai_provider` | `ReviewRelay.AI.Settings.save_openai/2`, `ReviewRelay.AI.ServerAccess.save/2` (no real keys in the demo) |
 
+  * **Simulated publishing** (`simulated_store_response/1`): `ReviewRelay.Reviews.Publishing.send_to_store/5` takes
+    this answer instead of calling Apple or Google, so drafts can be published end to end; the response id starts
+    with `demo-` (`simulated_response?/1`) and the review detail shows a store-style preview.
   * Nightly reset: `ReviewRelay.Workers.DemoReset` (Oban cron 03:30 UTC, added in `config/runtime.exs` only in demo
     mode) re-runs `ReviewRelay.DemoSeed.run(force: true)`; `ReviewRelay.DemoMode.Bootstrap` seeds once on start when
     the demo tenant does not exist yet.
@@ -39,7 +43,10 @@ defmodule ReviewRelay.DemoMode do
     api_token_create: {"das Erstellen von API-Tokens", "creating API tokens"},
     tenant_admin: {"das Anlegen und Deaktivieren von Mandanten", "creating and disabling tenants"},
     backup_export: {"Datenbank-Backups", "database backups"},
-    recovery_export: {"der Wiederherstellungs-Export", "the recovery export"}
+    recovery_export: {"der Wiederherstellungs-Export", "the recovery export"},
+    ai_provider:
+      {"eigene KI-Anbieter und API-Keys (die Demo nutzt die kostenlose Demo-KI)",
+       "own AI providers and API keys (the demo uses the free demo AI)"}
   }
 
   @doc "True when the public demo mode is on (`REVIEWRELAY_DEMO_MODE=1`)."
@@ -60,8 +67,8 @@ defmodule ReviewRelay.DemoMode do
     UserError.new(
       "Im Demo-Modus nicht verfügbar: #{de}.",
       "Not available in demo mode: #{en}.",
-      "Die Demo wird von vielen Besuchern gleichzeitig genutzt und jede Nacht zurückgesetzt.",
-      "The demo is shared by many visitors and reset every night."
+      "Die Demo ist öffentlich und wird regelmäßig zurückgesetzt.",
+      "The demo is public and reset regularly."
     )
   end
 
@@ -81,6 +88,25 @@ defmodule ReviewRelay.DemoMode do
       "External connections are disabled in demo mode (stores, email, push, Telegram, webhooks, OpenAI)."
     )
   end
+
+  @doc """
+  The store answer of a simulated publish (Apple `customerReviewResponses` shape, also used for Google Play): the
+  response is live at once, nothing leaves the server.
+  """
+  def simulated_store_response(body) do
+    %{
+      "id" => "demo-" <> (8 |> :crypto.strong_rand_bytes() |> Base.encode16(case: :lower)),
+      "type" => "customerReviewResponses",
+      "attributes" => %{
+        "responseBody" => body,
+        "state" => "PUBLISHED",
+        "lastModifiedDate" => DateTime.utc_now() |> DateTime.truncate(:second) |> DateTime.to_iso8601()
+      }
+    }
+  end
+
+  @doc "True for the response id of a simulated publish."
+  def simulated_response?(id), do: is_binary(id) and String.starts_with?(id, "demo-")
 
   @demo_accounts [
     {"admin@demo.test", "admin"},

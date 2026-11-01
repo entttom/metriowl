@@ -6,6 +6,8 @@ defmodule ReviewRelay.Control do
     resource ReviewRelay.Control.AccountSessionEpoch
     resource ReviewRelay.Control.AIServerSetting
     resource ReviewRelay.Control.ControlAuditLog
+    resource ReviewRelay.Control.DemoEvent
+    resource ReviewRelay.Control.DemoVisit
     resource ReviewRelay.Control.IpThrottle
     resource ReviewRelay.Control.LoginDirectory
     resource ReviewRelay.Control.LoginThrottle
