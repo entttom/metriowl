@@ -10,14 +10,15 @@ defmodule ReviewRelay.AI.Usage do
 
   @doc """
   Records real token usage of a response (`usage.input_tokens`/`prompt_tokens`, `output_tokens`/`completion_tokens`,
-  `total_tokens`) priced with the stored model price. `meta`: `operation`, `model`, `user_id`, `app_id`, `review_id`.
+  `total_tokens`) priced with the model price of the tenant's access (`Budget.model_price/3`). `meta`: `operation`,
+  `model`, `source` (access mode, optional), `user_id`, `app_id`, `review_id`.
   """
   def record(tenant_id, usage, meta) do
     usage = usage || %{}
     input_tokens = token(usage["input_tokens"] || usage["prompt_tokens"])
     output_tokens = token(usage["output_tokens"] || usage["completion_tokens"])
     total_tokens = token(usage["total_tokens"] || input_tokens + output_tokens)
-    price = price_for(tenant_id, meta.model)
+    price = Budget.model_price(tenant_id, meta.model, meta[:source]) || %{input: 0.0, output: 0.0}
     cost = input_tokens / 1_000_000 * price.input + output_tokens / 1_000_000 * price.output
 
     AIUsage
@@ -48,13 +49,6 @@ defmodule ReviewRelay.AI.Usage do
   end
 
   defp token(_), do: 0
-
-  defp price_for(tenant_id, model) do
-    case Ash.get(AIModelPrice, model, Tenancy.system_opts(tenant_id, not_found_error?: false)) do
-      {:ok, %AIModelPrice{} = price} -> %{input: price.input_per_million_usd, output: price.output_per_million_usd}
-      _ -> %{input: 0.0, output: 0.0}
-    end
-  end
 
   @doc """
   Runs `execute` (returning `{:ok, %{usage: map} = response}` or `{:error, reason}`) under a budget reservation and

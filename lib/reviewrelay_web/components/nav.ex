@@ -139,6 +139,7 @@ defmodule ReviewRelayWeb.Nav do
             items: [
               %{href: "/server/tenants", label: t.("Mandanten", "Tenants"), icon: "tenants"},
               %{href: "/runtime", label: t.("Laufzeit", "Runtime"), icon: "runtime"},
+              %{href: "/server/ai", label: t.("KI-Zugang", "AI access"), icon: "key"},
               %{href: "/server/security", label: t.("Sicherheit / 2FA", "Security / 2FA"), icon: "security"}
             ]
           }

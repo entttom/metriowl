@@ -299,3 +299,206 @@ msgstr "Vorschläge entstehen, wenn Teammitglieder KI-Entwürfe wiederholt ähnl
 
 msgid "Only needed when you enter a new API key; then valid for 10 minutes in this session."
 msgstr "Nur nötig, wenn du einen neuen API-Key einträgst; gilt danach 10 Minuten für diese Sitzung."
+
+## Server AI access and own providers
+
+msgid "Server access"
+msgstr "Server-Zugang"
+
+msgid "Set by the server administrator"
+msgstr "Vom Server-Administrator festgelegt"
+
+msgid "The server administrator has not stored a price for the server model. While the cost limit is active, ReviewRelay blocks calls without a price. Please contact the server administrator."
+msgstr "Der Server-Administrator hat für das Server-Modell keinen Preis hinterlegt. Solange das Kostenlimit aktiv ist, blockiert ReviewRelay Aufrufe ohne Preis. Bitte wende dich an den Server-Administrator."
+
+msgid "Server access not available"
+msgstr "Server-Zugang nicht verfügbar"
+
+msgid "This tenant is set to the server's AI access, but the server administrator has not configured it or has not released it for this tenant. AI features are paused. Set up your own provider or contact the server administrator."
+msgstr "Dieser Mandant nutzt den KI-Zugang des Servers, aber der Server-Administrator hat ihn nicht eingerichtet oder für diesen Mandanten nicht freigegeben. KI-Funktionen sind pausiert. Richte einen eigenen Anbieter ein oder wende dich an den Server-Administrator."
+
+msgid "The server administrator set this limit. AI drafts, translations and background AI steps are paused until the next UTC calendar month. To raise the limit, contact the server administrator, or set up your own provider."
+msgstr "Dieses Limit hat der Server-Administrator festgelegt. KI-Entwürfe, Übersetzungen und KI-Hintergrundschritte sind bis zum nächsten UTC-Kalendermonat pausiert. Für eine Erhöhung wende dich an den Server-Administrator oder richte einen eigenen Anbieter ein."
+
+msgid "The server administrator set this limit. When it is reached, AI features pause until the next UTC calendar month."
+msgstr "Dieses Limit hat der Server-Administrator festgelegt. Wird es erreicht, pausieren die KI-Funktionen bis zum nächsten UTC-Kalendermonat."
+
+msgid "AI access & model"
+msgstr "KI-Zugang & Modell"
+
+msgid "Use the server's AI access or your own OpenAI-compatible provider (OpenAI, Anthropic, OpenRouter or a custom URL)."
+msgstr "Nutze den KI-Zugang des Servers oder einen eigenen OpenAI-kompatiblen Anbieter (OpenAI, Anthropic, OpenRouter oder eine eigene URL)."
+
+msgid "Own provider"
+msgstr "Eigener Anbieter"
+
+msgid "Access"
+msgstr "Zugang"
+
+msgid "Provided by the server administrator. Model and cost limit are set there."
+msgstr "Vom Server-Administrator bereitgestellt. Modell und Kostenlimit werden dort festgelegt."
+
+msgid "Not available: the server administrator has not set it up or released it."
+msgstr "Nicht verfügbar: Der Server-Administrator hat ihn nicht eingerichtet oder nicht freigegeben."
+
+msgid "Your own key, model and cost limit. Costs are billed to your provider account."
+msgstr "Eigener Schlüssel, eigenes Modell und eigenes Kostenlimit. Die Kosten laufen über dein Anbieter-Konto."
+
+msgid "Provider"
+msgstr "Anbieter"
+
+msgid "Model for background tasks"
+msgstr "Modell für Hintergrundaufgaben"
+
+msgid "Review texts are sent to the server administrator's provider account. The AI privacy filter below still applies."
+msgstr "Review-Texte werden an das Anbieter-Konto des Server-Administrators gesendet. Der KI-Datenschutzfilter unten gilt weiterhin."
+
+msgid "Base URL"
+msgstr "Basis-URL"
+
+msgid "HTTPS, e.g. https://api.example.com/v1"
+msgstr "HTTPS, z. B. https://api.example.com/v1"
+
+msgid "Please enter a valid HTTPS URL."
+msgstr "Bitte eine gültige HTTPS-URL eingeben."
+
+msgid "API style"
+msgstr "API-Schnittstelle"
+
+msgid "Endpoint:"
+msgstr "Endpunkt:"
+
+msgid "When the provider or URL changes, the key has to be entered again."
+msgstr "Bei einem Wechsel von Anbieter oder URL muss der Schlüssel neu eingegeben werden."
+
+msgid "blank = same model"
+msgstr "leer = gleiches Modell"
+
+msgid "Spam check, classification, translations and quality checks."
+msgstr "Spam-Prüfung, Klassifizierung, Übersetzungen und Qualitätsprüfungen."
+
+msgid "On the server access the server administrator sets the limit: %{limit} per month. You cannot change it here."
+msgstr "Beim Server-Zugang legt der Server-Administrator das Limit fest: %{limit} pro Monat. Hier kannst du es nicht ändern."
+
+msgid "On the server access the server administrator sets the limit. There is currently no limit for this tenant."
+msgstr "Beim Server-Zugang legt der Server-Administrator das Limit fest. Für diesen Mandanten gibt es derzeit kein Limit."
+
+msgid "AI access"
+msgstr "KI-Zugang"
+
+msgid "No AI access"
+msgstr "Kein KI-Zugang"
+
+msgid "%{amount} (custom)"
+msgstr "%{amount} (eigenes Limit)"
+
+msgid "%{amount} (default)"
+msgstr "%{amount} (Standard)"
+
+msgid "Server administration"
+msgstr "Server-Verwaltung"
+
+msgid "An AI access for all tenants without their own provider. Tenants can still use their own key and provider."
+msgstr "Ein KI-Zugang für alle Mandanten ohne eigenen Anbieter. Mandanten können weiterhin einen eigenen Schlüssel und Anbieter nutzen."
+
+msgid "No default cost limit"
+msgstr "Kein Standard-Kostenlimit"
+
+msgid "Tenants on the server access can spend without a limit. Costs are billed to the server's key."
+msgstr "Mandanten mit Server-Zugang können ohne Limit Kosten verursachen. Abgerechnet wird über den Schlüssel des Servers."
+
+msgid "Provider & key"
+msgstr "Anbieter & Schlüssel"
+
+msgid "Used by every tenant that has no provider of its own. The key is stored encrypted and never shown again."
+msgstr "Gilt für jeden Mandanten ohne eigenen Anbieter. Der Schlüssel wird verschlüsselt gespeichert und nie wieder angezeigt."
+
+msgid "Model for all tenants"
+msgstr "Modell für alle Mandanten"
+
+msgid "Drafts, analyses and translations of the public reply."
+msgstr "Entwürfe, Analysen und Übersetzungen der öffentlichen Antwort."
+
+msgid "Prices"
+msgstr "Preise"
+
+msgid "USD per 1M tokens. Blank uses the built-in price of a suggested model. Without a price, an active cost limit blocks the calls."
+msgstr "USD pro 1 Mio. Tokens. Leer nutzt den eingebauten Preis eines vorgeschlagenen Modells. Ohne Preis blockiert ein aktives Kostenlimit die Aufrufe."
+
+msgid "Model: input"
+msgstr "Modell: Eingabe"
+
+msgid "Model: output"
+msgstr "Modell: Ausgabe"
+
+msgid "Background model: input"
+msgstr "Hintergrundmodell: Eingabe"
+
+msgid "Background model: output"
+msgstr "Hintergrundmodell: Ausgabe"
+
+msgid "Default monthly cost limit"
+msgstr "Standard-Kostenlimit pro Monat"
+
+msgid "Applies to every tenant on the server access unless you set a different limit below. Tenants see it but cannot change it."
+msgstr "Gilt für jeden Mandanten mit Server-Zugang, solange du unten kein anderes Limit festlegst. Mandanten sehen es, können es aber nicht ändern."
+
+msgid "Server changes are confirmed for every action."
+msgstr "Server-Änderungen werden bei jeder Aktion bestätigt."
+
+msgid "Test connection"
+msgstr "Verbindung testen"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Tenants"
+msgstr "Mandanten"
+
+msgid "Which tenants may use the server access and which monthly limit applies. Costs of the current UTC month."
+msgstr "Welche Mandanten den Server-Zugang nutzen dürfen und welches Monatslimit gilt. Kosten des laufenden UTC-Monats."
+
+msgid "No tenants yet"
+msgstr "Noch keine Mandanten"
+
+msgid "Tenants appear here once they are created."
+msgstr "Mandanten erscheinen hier, sobald sie angelegt sind."
+
+msgid "Server access blocked"
+msgstr "Server-Zugang gesperrt"
+
+msgid "This month: %{amount}"
+msgstr "Diesen Monat: %{amount}"
+
+msgid "Limit on server access: %{limit}"
+msgstr "Limit beim Server-Zugang: %{limit}"
+
+msgid "Edit"
+msgstr "Bearbeiten"
+
+msgid "May use the server access"
+msgstr "Darf den Server-Zugang nutzen"
+
+msgid "Default limit"
+msgstr "Standard-Limit"
+
+msgid "Custom limit"
+msgstr "Eigenes Limit"
+
+msgid "Custom limit in USD"
+msgstr "Eigenes Limit in USD"
+
+msgid "only for “Custom limit”"
+msgstr "nur bei „Eigenes Limit“"
+
+msgid "Remove server key"
+msgstr "Server-Schlüssel entfernen"
+
+msgid "Tenants without their own provider then have no AI access. Their background AI steps pause."
+msgstr "Mandanten ohne eigenen Anbieter haben dann keinen KI-Zugang mehr. Ihre KI-Hintergrundschritte pausieren."
+
+msgid "Remove the server's AI key?"
+msgstr "Den KI-Schlüssel des Servers entfernen?"
+
+msgid "Remove key"
+msgstr "Schlüssel entfernen"

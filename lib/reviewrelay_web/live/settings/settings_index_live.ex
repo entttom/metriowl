@@ -8,7 +8,6 @@ defmodule ReviewRelayWeb.SettingsLive.Index do
 
   require Ash.Query
   alias ReviewRelay.Accounts.{ApiToken, OidcSetting, User}
-  alias ReviewRelay.AI.OpenaiSetting
   alias ReviewRelay.Notifications.{SmtpSetting, TelegramBot, WebhookEndpoint, WebPushSetting}
   alias ReviewRelay.Reviews.{App, AppStoreConnection, GooglePlayConnection, ResponseTemplate}
   alias ReviewRelay.Settings.{ExternalBackup, GithubApp, RestoreDrills, SupportIntegration}
@@ -37,7 +36,7 @@ defmodule ReviewRelayWeb.SettingsLive.Index do
       templates: count.(ResponseTemplate),
       connections: count.(AppStoreConnection),
       google: count.(GooglePlayConnection |> Ash.Query.filter(enabled == true)),
-      openai: exists.(OpenaiSetting),
+      openai: ReviewRelay.AI.OpenAI.configured?(tenant_id),
       smtp: exists.(SmtpSetting |> Ash.Query.filter(enabled == true)),
       push: exists.(WebPushSetting |> Ash.Query.filter(enabled == true)),
       bots: count.(TelegramBot),

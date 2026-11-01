@@ -21,7 +21,12 @@ defmodule ReviewRelayWeb.Routes.AI do
     end
   end
 
-  defmacro server_live, do: quote(do: nil)
+  defmacro server_live do
+    quote do
+      live "/server/ai", ReviewRelayWeb.ServerLive.AI
+    end
+  end
+
   defmacro browser, do: quote(do: nil)
   defmacro session_api, do: quote(do: nil)
   defmacro machine_api, do: quote(do: nil)

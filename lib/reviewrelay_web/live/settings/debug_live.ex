@@ -7,7 +7,6 @@ defmodule ReviewRelayWeb.SettingsLive.Debug do
   """
   use ReviewRelayWeb, :live_view
 
-  alias ReviewRelay.AI.OpenaiSetting
   alias ReviewRelay.Notifications.{SmtpSetting, TelegramBot, TelegramTarget}
   alias ReviewRelay.Reviews.AppStoreConnection
   alias ReviewRelay.Settings.{ConfigStatus, Contracts, DbStatus}
@@ -40,7 +39,10 @@ defmodule ReviewRelayWeb.SettingsLive.Debug do
       connections: AppStoreConnection |> Ash.Query.sort(created_at: :asc) |> Ash.read!(opts),
       targets: TelegramTarget |> Ash.Query.sort(name: :asc) |> Ash.read!(opts),
       bot_names: bots,
-      openai: OpenaiSetting |> Ash.Query.limit(1) |> Ash.read_one!(opts),
+      openai:
+        if(ReviewRelay.AI.OpenAI.configured?(tenant_id),
+          do: %{model: ReviewRelay.AI.OpenAI.default_model(tenant_id)}
+        ),
       smtp: SmtpSetting |> Ash.Query.limit(1) |> Ash.read_one!(opts),
       database: DbStatus.report(tenant_id),
       poll_interval: ReviewRelay.RuntimeConfig.poll_interval_seconds(),

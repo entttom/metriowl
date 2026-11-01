@@ -98,6 +98,16 @@ Status: ⬜ offen · 🟡 teilweise (z. B. Ash-Resource generiert, Aktionen/Poli
 17. **Zeitstempel der REST-API/MCP** mit Millisekunden wie die gespeicherten TS-Strings; der `nextBefore`-Cursor behält die
     volle Mikrosekunden-Genauigkeit (sonst würden beim Blättern Zeilen übersprungen). Ein nicht parsebarer `before`-Wert
     wird wie in TS als Text verglichen.
+18. **KI-Zugang des Servers und eigene Anbieter** (neue Funktion, nicht in der TS-App): Der Server-Admin hinterlegt unter
+    `/server/ai` einen Zugang für alle Mandanten ohne eigenen Anbieter (`ReviewRelay.AI.ServerAccess`, Tabellen
+    `ai_server_settings` und `tenant_ai_policies`): Anbieter, Schlüssel, Modell, Modell für Hintergrundaufgaben, Preise,
+    Standard-Kostenlimit und pro Mandant Freigabe und Limit (Standard, eigenes, keins). Mandanten wählen unter `/openai`
+    Server-Zugang oder eigenen OpenAI-kompatiblen Anbieter (OpenAI, Anthropic, OpenRouter, eigene HTTPS-URL;
+    `ReviewRelay.AI.Providers`, Responses API oder Chat Completions, `ReviewRelay.AI.Transport`). Neue Spalten in
+    `openai_settings`: `access_mode`, `provider`, `base_url`, `api_style`, `fast_model`. Regeln: kein automatischer Wechsel
+    vom eigenen auf den Server-Schlüssel; der Server-Schlüssel geht nie an eine URL des Mandanten; ein Wechsel von Anbieter
+    oder URL verlangt den Schlüssel neu (und damit die Bestätigung); beim Server-Zugang gelten immer die Server-Modelle
+    und das Limit des Server-Admins, das der Mandant nicht ändern kann. Audio-Transkription nur mit OpenAI.
 
 ## Bereiche und Zuständigkeiten (Phase 2)
 

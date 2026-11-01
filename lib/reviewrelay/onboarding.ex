@@ -9,7 +9,7 @@ defmodule ReviewRelay.Onboarding do
 
   require Ash.Query
   alias ReviewRelay.Accounts.{User, WebauthnCredential}
-  alias ReviewRelay.AI.{BrandRule, OpenaiSetting}
+  alias ReviewRelay.AI.BrandRule
 
   alias ReviewRelay.Notifications.{
     NotificationPreference,
@@ -97,7 +97,7 @@ defmodule ReviewRelay.Onboarding do
       app_errors: length(app_errors),
       last_polled_at: last_polled,
       last_app_error: last_app_error,
-      open_ai: exists.(OpenaiSetting),
+      open_ai: ReviewRelay.AI.OpenAI.configured?(tenant_id),
       enabled_users: count.(User |> Ash.Query.filter(enabled == true)),
       telegram: exists.(TelegramTarget |> Ash.Query.filter(enabled == true and bot_id in ^bots)),
       smtp: exists.(SmtpSetting |> Ash.Query.filter(enabled == true)),

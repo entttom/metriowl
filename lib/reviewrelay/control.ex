@@ -4,6 +4,7 @@ defmodule ReviewRelay.Control do
 
   resources do
     resource ReviewRelay.Control.AccountSessionEpoch
+    resource ReviewRelay.Control.AIServerSetting
     resource ReviewRelay.Control.ControlAuditLog
     resource ReviewRelay.Control.IpThrottle
     resource ReviewRelay.Control.LoginDirectory
@@ -16,5 +17,6 @@ defmodule ReviewRelay.Control do
     resource ReviewRelay.Control.ServerWebauthnChallenge
     resource ReviewRelay.Control.ServerWebauthnCredential
     resource ReviewRelay.Control.Tenant
+    resource ReviewRelay.Control.TenantAIPolicy
   end
 end
