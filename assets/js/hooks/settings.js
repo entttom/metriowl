@@ -137,16 +137,16 @@ const HashFocus = {
 // /platform redirects to /settings; the browser keeps the #anchor. Old deep links are forwarded (LegacyPlatformHash.tsx).
 const LEGACY_ANCHORS = {
   "google-play": "/settings/google-play",
-  "ai-privacy": "/openai#ai-privacy",
-  "ai-cost": "/openai#ai-cost",
-  style: "/openai#style",
+  "ai-privacy": "/openai/privacy",
+  "ai-cost": "/openai/pricing",
+  style: "/openai/style",
   "approval-rules": "/intelligence/automation#approval-rules",
   sso: "/settings/sso",
-  api: "/settings/api#api",
-  webhooks: "/settings/api#webhooks",
+  api: "/settings/api/tokens",
+  webhooks: "/settings/api/webhooks",
   support: "/settings/support",
-  backup: "/settings/backups#restore-check",
-  backups: "/settings/backups#external",
+  backup: "/settings/backups/restore-check",
+  backups: "/settings/backups/external",
 }
 
 const LegacyPlatformHash = {
