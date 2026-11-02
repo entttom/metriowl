@@ -101,8 +101,7 @@ incidents, feature requests, insights, knowledge graph, executive briefs …). A
 
 **Demo mode** (`REVIEWRELAY_DEMO_MODE=1`, for a public demo website):
 
-* **Own sandbox per visitor**: `/demo` has a "Start your own demo" button. On `/login` the sign-in form comes first and
-  the demo is a folded option below it; `/login?demo` shows the demo box above the form instead. Every visitor gets
+* **Own sandbox per visitor**: `/demo` (and the login page) has a "Start your own demo" button. Every visitor gets
   an own tenant with the full demo data, signed in as its admin, and can switch to editor or viewer or reset it from
   the banner on every page. Sandboxes are kept ready in a pool and deleted after 24 hours or 3 hours without
   activity. Link to it from your website with `https://<host>/demo?utm_source=website`.

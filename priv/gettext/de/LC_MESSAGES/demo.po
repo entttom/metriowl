@@ -179,6 +179,3 @@ msgstr "Antwort des Entwicklers"
 
 msgid "Demo: the response was not sent to %{store}. In a real workspace it appears there."
 msgstr "Demo: Die Antwort wurde nur simuliert und nicht wirklich veröffentlicht. In einem echten Arbeitsbereich erscheint sie öffentlich im Store."
-
-msgid "Try the live demo"
-msgstr "Live-Demo ausprobieren"

@@ -2,25 +2,19 @@ defmodule ReviewRelayWeb.AuthLive.Login do
   @moduledoc """
   Tenant sign-in page (`src/app/login/page.tsx`): email + password posts to `/api/auth/login`, passkey sign-in via
   the `PasskeyLogin` hook, SSO via GET `/api/auth/oidc/start`. Signed-in visitors are sent to their start page.
-
-  Demo mode: the sign-in form comes first and the live demo is a folded option below it; only `/login?demo` (any
-  value but `0`) puts the demo box above the form, for links that are meant to start a demo.
   """
   use ReviewRelayWeb, :live_view
 
   import ReviewRelayWeb.SecurityComponents
 
   @impl true
-  def mount(params, _session, socket) do
+  def mount(_params, _session, socket) do
     case ReviewRelayWeb.AuthLive.Redirects.signed_in_target(socket) do
       nil ->
-        demo_mode = ReviewRelay.DemoMode.enabled?()
-
         {:ok,
          socket
          |> assign(:page_title, dgettext("auth", "Sign in"))
-         |> assign(:demo_mode, demo_mode)
-         |> assign(:demo_first, demo_mode and Map.has_key?(params, "demo") and params["demo"] != "0")}
+         |> assign(:demo_mode, ReviewRelay.DemoMode.enabled?())}
 
       path ->
         {:ok, redirect(socket, to: path)}
@@ -78,10 +72,7 @@ defmodule ReviewRelayWeb.AuthLive.Login do
             <p>{dgettext("auth", "Sign in with your email address. ReviewRelay finds your workspace automatically.")}</p>
           </div>
           <.login_error flash={@flash} />
-          <section :if={@demo_first} class="card demoAccounts" id="demo-accounts" aria-labelledby="demo-accounts-title">
-            <h3 id="demo-accounts-title">{dgettext("demo", "Live demo")}</h3>
-            <.demo_body />
-          </section>
+          <.demo_accounts :if={@demo_mode} />
 
           <section class="card authPrimary">
             <form action="/api/auth/login" method="post" class="stack">
@@ -147,10 +138,6 @@ defmodule ReviewRelayWeb.AuthLive.Login do
                 </form>
               </div>
             </details>
-            <details :if={@demo_mode and !@demo_first} class="authOption" id="demo-option">
-              <summary>{dgettext("demo", "Try the live demo")}</summary>
-              <div class="authOptionBody stack"><.demo_body /></div>
-            </details>
           </div>
 
           <div class="authFooter">
@@ -169,46 +156,49 @@ defmodule ReviewRelayWeb.AuthLive.Login do
   # Demo mode only (`ReviewRelay.DemoMode`): "start your own demo" (a private sandbox, `ReviewRelay.DemoMode.Sandbox`)
   # and, folded, the shared demo accounts with one-click sign-in. The password is the public demo password
   # (DEMO_PASSWORD or the documented default) and is shown only in demo mode.
-  defp demo_body(assigns) do
+  defp demo_accounts(assigns) do
     assigns =
       assigns
       |> assign(:accounts, ReviewRelay.DemoMode.accounts())
       |> assign(:password, ReviewRelay.DemoSeed.password())
 
     ~H"""
-    <p class="fieldHint">
-      {dgettext(
-        "demo",
-        "Start your own workspace with sample data. Nobody else sees it; AI answers are simulated and nothing costs money."
-      )}
-    </p>
-    <ReviewRelayWeb.DemoComponents.start_form id="login-demo-start" />
-    <details class="authOption">
-      <summary>{dgettext("auth", "Demo accounts")}</summary>
-      <div class="authOptionBody stack">
-        <p class="fieldHint">
-          {dgettext(
-            "auth",
-            "This is a public demo with sample data. It is reset every night; emails, push, stores and AI are disabled."
-          )}
-        </p>
-        <p class="fieldHint">
-          {dgettext("auth", "Password for all demo accounts:")} <code class="demoPassword">{@password}</code>
-        </p>
-        <div class="demoAccountList">
-          <form :for={{email, role} <- @accounts} action="/api/auth/login" method="post" class="demoAccount">
-            <input type="hidden" name="email" value={email} />
-            <input type="hidden" name="password" value={@password} />
-            <span><strong>{role_label(role)}</strong><small>{email}</small></span>
-            <button type="submit" class="button secondary">{dgettext("auth", "Sign in")}</button>
-          </form>
+    <section class="card demoAccounts" id="demo-accounts" aria-labelledby="demo-accounts-title">
+      <h3 id="demo-accounts-title">{dgettext("demo", "Live demo")}</h3>
+      <p class="fieldHint">
+        {dgettext(
+          "demo",
+          "Start your own workspace with sample data. Nobody else sees it; AI answers are simulated and nothing costs money."
+        )}
+      </p>
+      <ReviewRelayWeb.DemoComponents.start_form id="login-demo-start" />
+      <details class="authOption">
+        <summary>{dgettext("auth", "Demo accounts")}</summary>
+        <div class="authOptionBody stack">
+          <p class="fieldHint">
+            {dgettext(
+              "auth",
+              "This is a public demo with sample data. It is reset every night; emails, push, stores and AI are disabled."
+            )}
+          </p>
+          <p class="fieldHint">
+            {dgettext("auth", "Password for all demo accounts:")} <code class="demoPassword">{@password}</code>
+          </p>
+          <div class="demoAccountList">
+            <form :for={{email, role} <- @accounts} action="/api/auth/login" method="post" class="demoAccount">
+              <input type="hidden" name="email" value={email} />
+              <input type="hidden" name="password" value={@password} />
+              <span><strong>{role_label(role)}</strong><small>{email}</small></span>
+              <button type="submit" class="button secondary">{dgettext("auth", "Sign in")}</button>
+            </form>
+          </div>
+          <p class="fieldHint">
+            {dgettext("auth", "Server administration:")} <code>{ReviewRelay.DemoMode.server_account()}</code>
+            (<.link href="/server/login">/server/login</.link>)
+          </p>
         </div>
-        <p class="fieldHint">
-          {dgettext("auth", "Server administration:")} <code>{ReviewRelay.DemoMode.server_account()}</code>
-          (<.link href="/server/login">/server/login</.link>)
-        </p>
-      </div>
-    </details>
+      </details>
+    </section>
     """
   end
 

@@ -146,32 +146,13 @@ defmodule ReviewRelay.DemoModeTest do
 
   test "the login page lists the demo accounts only in demo mode" do
     server_admin_fixture()
-    html = build_conn() |> get("/login") |> html_response(200)
-    refute html =~ "demo-accounts" or html =~ "demo-option"
+    refute build_conn() |> get("/login") |> html_response(200) =~ "demo-accounts"
 
     demo_on()
     html = build_conn() |> get("/login") |> html_response(200)
-    assert html =~ "demo-option"
+    assert html =~ "demo-accounts"
     assert html =~ "admin@demo.test" and html =~ "editor@demo.test" and html =~ "viewer@demo.test"
     assert html =~ ReviewRelay.DemoSeed.password()
-  end
-
-  test "in demo mode the sign-in form comes first; ?demo puts the demo above it" do
-    server_admin_fixture()
-    demo_on()
-    position = fn html, needle -> html |> :binary.match(needle) |> elem(0) end
-
-    # Plain /login: sign-in form first, the demo folded below the other sign-in options.
-    html = build_conn() |> get("/login") |> html_response(200)
-    refute html =~ ~s(id="demo-accounts")
-    assert position.(html, ~s(action="/api/auth/login")) < position.(html, ~s(id="demo-option"))
-
-    # /login?demo: the demo box above the sign-in form, no second copy below.
-    html = build_conn() |> get("/login?demo=1") |> html_response(200)
-    refute html =~ ~s(id="demo-option")
-    assert position.(html, ~s(id="demo-accounts")) < position.(html, ~s(<section class="card authPrimary">))
-    assert build_conn() |> get("/login?demo") |> html_response(200) =~ ~s(id="demo-accounts")
-    refute build_conn() |> get("/login?demo=0") |> html_response(200) =~ ~s(id="demo-accounts")
   end
 
   test "the reset job only runs in demo mode and seeds once when the tenant is missing" do
