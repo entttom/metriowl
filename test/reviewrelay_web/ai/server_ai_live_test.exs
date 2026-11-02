@@ -63,6 +63,26 @@ defmodule ReviewRelayWeb.ServerLive.AITest do
       tenant = TestTenants.a()
       assert html =~ tenant.name
 
+      # Each tenant opens on its own page (slides in); the page leads back to the server AI page (slides back).
+      assert html =~ ~r/<a[^>]*href="\/server\/ai\/tenants\/#{tenant.id}"[^>]*data-nav-transition="forward"/
+      refute html =~ "tenant-ai-form-#{tenant.id}"
+      {:ok, view, html} = live(conn, "/server/ai/tenants/#{tenant.id}")
+      assert html =~ ~r/<a[^>]*href="\/server\/ai"[^>]*data-nav-transition="back"/
+      assert html =~ tenant.name
+
+      html =
+        view
+        |> element("#tenant-ai-form-#{tenant.id}")
+        |> render_submit(%{
+          "tenantId" => tenant.id,
+          "serverAccessAllowed" => "1",
+          "limitMode" => "custom",
+          "monthlyLimitUsd" => "3"
+        })
+
+      assert html =~ "Bitte bestätige diese Aktion"
+      assert ServerAccess.limit_for(tenant.id).limit == 15.0
+
       html =
         view
         |> element("#tenant-ai-form-#{tenant.id}")
@@ -74,8 +94,18 @@ defmodule ReviewRelayWeb.ServerLive.AITest do
           "stepUpPassword" => TestTenants.password()
         })
 
-      assert html =~ "gespeichert"
+      assert html =~ "KI-Einstellungen für #{tenant.name} gespeichert."
+      # Saving stays on the tenant's page.
+      assert html =~ ~s(id="tenant-ai-form-#{tenant.id}")
       assert ServerAccess.limit_for(tenant.id).limit == 3.0
+    end
+
+    test "an unknown tenant page is not found", %{conn: conn} do
+      assert_raise ReviewRelayWeb.AILive.NotFoundError, fn -> live(conn, "/server/ai/tenants/unknown") end
+
+      assert_raise ReviewRelayWeb.AILive.NotFoundError, fn ->
+        live(conn, "/server/ai/tenants/#{Ecto.UUID.generate()}")
+      end
     end
 
     test "custom provider shows the URL and style fields", %{conn: conn} do
@@ -90,6 +120,7 @@ defmodule ReviewRelayWeb.ServerLive.AITest do
       tenant = TestTenants.a()
       conn = log_in_user(build_conn(), tenant, TestTenants.admin(tenant))
       assert {:error, {:redirect, _}} = live(conn, "/server/ai")
+      assert {:error, {:redirect, _}} = live(conn, "/server/ai/tenants/#{tenant.id}")
     end
   end
 

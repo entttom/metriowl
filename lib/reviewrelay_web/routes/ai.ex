@@ -23,7 +23,8 @@ defmodule ReviewRelayWeb.Routes.AI do
 
   defmacro server_live do
     quote do
-      live "/server/ai", ReviewRelayWeb.ServerLive.AI
+      live "/server/ai", ReviewRelayWeb.ServerLive.AI, :index
+      live "/server/ai/tenants/:id", ReviewRelayWeb.ServerLive.AI, :tenant
     end
   end
 
