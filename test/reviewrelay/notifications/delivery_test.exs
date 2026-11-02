@@ -176,7 +176,11 @@ defmodule ReviewRelay.Notifications.DeliveryTest do
       assert %{skipped: 1} = WebPush.process_pending(tenant.id)
       updated = reload(tenant, gone)
       assert updated.push_status == "skipped"
-      assert updated.push_error == "Das Browser-Push-Abo ist abgelaufen oder ungültig und wurde entfernt."
+
+      assert updated.push_error ==
+               "Das Browser-Push-Abo ist abgelaufen oder ungültig und wurde entfernt (push.example.com: HTTP 410). " <>
+                 "Bitte Push auf dem Gerät aus- und wieder einschalten."
+
       assert [] = Ash.read!(PushSubscription, ReviewRelay.Tenancy.system_opts(tenant.id))
     end
 

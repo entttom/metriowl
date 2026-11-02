@@ -78,6 +78,7 @@ defmodule ReviewRelayWeb.NotificationsAdminPagesTest do
 
       {:ok, view, html} = live(conn, "/settings/delivery")
       assert html =~ "1 registrierter Browser"
+      assert has_element?(view, ~s(#push-device-link[href="/notification-settings#push-device"]))
 
       assert {:error, {:live_redirect, _}} =
                render_submit(view, "generate_vapid", %{"subject" => "https://example.com"})
@@ -88,6 +89,9 @@ defmodule ReviewRelayWeb.NotificationsAdminPagesTest do
       {:ok, view, _html} = live(conn, "/settings/delivery")
       assert {:error, {:live_redirect, _}} = render_submit(view, "toggle_push", %{})
       assert %{enabled: false} = WebPush.settings(tenant.id)
+
+      {:ok, view, _html} = live(conn, "/settings/delivery")
+      refute has_element?(view, "#push-device-link")
     end
   end
 

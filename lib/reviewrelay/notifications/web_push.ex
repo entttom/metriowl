@@ -285,18 +285,18 @@ defmodule ReviewRelay.Notifications.WebPush do
         tag: "reviewrelay-#{row.id}"
       })
 
-    {delivered, errors} =
-      Enum.reduce(subscriptions, {0, []}, fn subscription, {delivered, errors} ->
-        case send_push(subscription, payload, vapid) do
+    {delivered, errors, gone} =
+      Enum.reduce(subscriptions, {0, [], []}, fn subscription, {delivered, errors, gone} ->
+        case push(subscription, payload, vapid) do
           :ok ->
-            {delivered + 1, errors}
+            {delivered + 1, errors, gone}
 
-          :gone ->
+          {:gone, reason} ->
             Ash.destroy!(subscription, Data.opts(tenant_id))
-            {delivered, errors}
+            {delivered, errors, gone ++ [reason]}
 
           {:error, message} ->
-            {delivered, errors ++ [message]}
+            {delivered, errors ++ [message], gone}
         end
       end)
 
@@ -315,7 +315,9 @@ defmodule ReviewRelay.Notifications.WebPush do
       true ->
         Data.update!(tenant_id, row, %{
           push_status: "skipped",
-          push_error: "Das Browser-Push-Abo ist abgelaufen oder ungültig und wurde entfernt."
+          push_error:
+            "Das Browser-Push-Abo ist abgelaufen oder ungültig und wurde entfernt (#{gone |> Enum.uniq() |> Enum.join(", ")}). " <>
+              "Bitte Push auf dem Gerät aus- und wieder einschalten."
         })
 
         %{acc | skipped: acc.skipped + 1}
@@ -327,9 +329,18 @@ defmodule ReviewRelay.Notifications.WebPush do
   or keys) or `{:error, german_user_message}`.
   """
   def send_push(subscription, payload, vapid) do
-    with true <- valid_keys?(subscription.p256dh, subscription.auth) || :gone,
-         {:ok, uri} <- validate_endpoint(subscription.endpoint),
-         {:ok, body} <- encrypt(payload, subscription.p256dh, subscription.auth) do
+    case push(subscription, payload, vapid) do
+      {:gone, _reason} -> :gone
+      other -> other
+    end
+  end
+
+  # Like send_push/3, but a removal carries a short German reason (push service host and HTTP status, never the
+  # token) so the stored error tells which service rejected the subscription.
+  defp push(subscription, payload, vapid) do
+    with {:keys, true} <- {:keys, valid_keys?(subscription.p256dh, subscription.auth)},
+         {:endpoint, {:ok, uri}} <- {:endpoint, validate_endpoint(subscription.endpoint)},
+         {:keys, {:ok, body}} <- {:keys, encrypt(payload, subscription.p256dh, subscription.auth)} do
       case ReviewRelay.ExternalHTTP.request(:post, subscription.endpoint,
              headers: request_headers(uri, vapid),
              body: body,
@@ -338,15 +349,23 @@ defmodule ReviewRelay.Notifications.WebPush do
              timeout: @deadline_ms,
              max_body: @max_response
            ) do
-        {:ok, %{status: status}} when status in 200..299 -> :ok
-        {:ok, %{status: status}} when status in [404, 410] -> :gone
-        {:ok, %{status: status}} -> {:error, user_message(status)}
-        {:error, error} -> log_and_fail(error)
+        {:ok, %{status: status}} when status in 200..299 ->
+          :ok
+
+        {:ok, %{status: status}} when status in [404, 410] ->
+          Logger.warning("[worker] Web Push subscription gone: #{uri.host} answered HTTP #{status}")
+          {:gone, "#{uri.host}: HTTP #{status}"}
+
+        {:ok, %{status: status}} ->
+          Logger.warning("[worker] Web Push rejected: #{uri.host} answered HTTP #{status}")
+          {:error, user_message(status)}
+
+        {:error, error} ->
+          log_and_fail(error)
       end
     else
-      :gone -> :gone
-      {:error, %UserError{}} -> :gone
-      {:error, :invalid_keys} -> :gone
+      {:keys, _} -> {:gone, "ungültige Schlüssel"}
+      {:endpoint, _} -> {:gone, "Push-Adresse nicht öffentlich erreichbar"}
     end
   end
 

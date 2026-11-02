@@ -389,6 +389,20 @@ defmodule ReviewRelayWeb.SettingsLive.Delivery do
           </div>
           <button class="button" type="submit">{t(assigns, "Status speichern", "Save status")}</button>
         </form>
+        <div :if={@web_push && @web_push.enabled} class="notice info admNoticeRow">
+          <p>
+            {t(
+              assigns,
+              "Die Berechtigungsabfrage erscheint erst, wenn du Push auf deinem Gerät aktivierst. Das macht jede Person selbst unter „Meine Benachrichtigungen“.",
+              "The browser asks for permission only once you enable push on your device. Each person does this under “My notifications”."
+            )}
+          </p>
+          <.link id="push-device-link" class="button secondary sm" navigate="/notification-settings#push-device">{t(
+            assigns,
+            "Push auf diesem Gerät aktivieren",
+            "Enable push on this device"
+          )}</.link>
+        </div>
         <form id="push-generate-form" phx-submit="generate_vapid" class="admForm">
           <h3 class="admSubhead">
             {if @web_push, do: t(assigns, "Neu einrichten", "Reconfigure"), else: t(assigns, "Einrichten", "Set up")}
