@@ -473,9 +473,6 @@ msgstr "Diesen Monat: %{amount}"
 msgid "Limit on server access: %{limit}"
 msgstr "Limit beim Server-Zugang: %{limit}"
 
-msgid "Edit"
-msgstr "Bearbeiten"
-
 msgid "May use the server access"
 msgstr "Darf den Server-Zugang nutzen"
 

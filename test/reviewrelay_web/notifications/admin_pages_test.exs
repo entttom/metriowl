@@ -131,10 +131,92 @@ defmodule ReviewRelayWeb.NotificationsAdminPagesTest do
         telegram_chat_id: target.chat_id
       })
 
-      {:ok, view, html} = live(conn, "/telegram")
+      {:ok, view, html} = live(conn, "/telegram/bots/#{bot.id}")
       assert html =~ "Hat bereits 1 Review(s) zugestellt"
+      refute has_element?(view, "#bot-delete-#{bot.id}")
       assert render_submit(view, "delete_bot", %{"botId" => bot.id}) =~ "kann nicht gelöscht werden"
       assert Data.get(ReviewRelay.Notifications.TelegramBot, tenant.id, bot.id)
+
+      {:ok, view, html} = live(conn, "/telegram/targets/#{target.id}")
+      assert html =~ "Hat bereits 1 Review(s) erhalten"
+      refute has_element?(view, "#target-delete-#{target.id}")
+    end
+
+    test "bots and targets open on their own pages; saving stays there, deleting returns to the list",
+         %{conn: conn, tenant: tenant} do
+      stub_telegram()
+      bot = bot_fixture(tenant, %{name: "Alpha Bot"})
+      target = target_fixture(tenant, bot, %{name: "Support"})
+
+      # The list opens each entry on its own page (slides in) instead of an inline form.
+      {:ok, _view, html} = live(conn, "/telegram")
+      assert html =~ ~r/<a[^>]*href="\/telegram\/bots\/#{bot.id}"[^>]*data-nav-transition="forward"/
+      assert html =~ ~r/<a[^>]*href="\/telegram\/targets\/#{target.id}"[^>]*data-nav-transition="forward"/
+      refute html =~ "bot-form-#{bot.id}"
+      refute html =~ "target-form-#{target.id}"
+      assert html =~ "bot-create-form"
+      assert html =~ "target-create-form"
+
+      # Bot page: back link to the list (slides back), saving stays on the page.
+      {:ok, view, html} = live(conn, "/telegram/bots/#{bot.id}")
+      assert html =~ ~r/<a[^>]*href="\/telegram"[^>]*data-nav-transition="back"/
+      assert html =~ "Alle Bots und Ziele"
+      assert html =~ "Alpha Bot"
+
+      html = view |> form("#bot-form-#{bot.id}", %{name: "Beta Bot", enabled: "1"}) |> render_submit()
+      assert html =~ "Telegram-Bot „Beta Bot“ wurde gespeichert."
+      assert html =~ ~s(id="bot-form-#{bot.id}")
+      assert Data.get(ReviewRelay.Notifications.TelegramBot, tenant.id, bot.id).name == "Beta Bot"
+
+      # Target page: saving stays, deleting returns to the list with the message.
+      {:ok, view, html} = live(conn, "/telegram/targets/#{target.id}")
+      assert html =~ ~r/<a[^>]*href="\/telegram"[^>]*data-nav-transition="back"/
+      assert html =~ "Beta Bot"
+
+      html =
+        view
+        |> form("#target-form-#{target.id}", %{name: "Support DE", chatId: "-1009", enabled: "1"})
+        |> render_submit()
+
+      assert html =~ "Telegram-Ziel „Support DE“ wurde gespeichert."
+      assert html =~ ~s(id="target-form-#{target.id}")
+
+      {:ok, _view, html} =
+        view |> element("#target-delete-#{target.id}") |> render_submit() |> follow_redirect(conn, "/telegram")
+
+      assert html =~ "Telegram-Ziel „Support DE“ wurde gelöscht."
+      refute Data.get(ReviewRelay.Notifications.TelegramTarget, tenant.id, target.id)
+
+      {:ok, view, _html} = live(conn, "/telegram/bots/#{bot.id}")
+
+      {:ok, _view, html} =
+        view |> element("#bot-delete-#{bot.id}") |> render_submit() |> follow_redirect(conn, "/telegram")
+
+      assert html =~ "Telegram-Bot „Beta Bot“ wurde gelöscht."
+      assert html =~ "Noch kein Bot"
+    end
+
+    test "bot and target pages of another tenant or with unknown ids are not found", %{conn: conn} do
+      other = TestTenants.b()
+      foreign_bot = bot_fixture(other)
+      foreign_target = target_fixture(other, foreign_bot)
+
+      for path <- [
+            "/telegram/bots/#{foreign_bot.id}",
+            "/telegram/targets/#{foreign_target.id}",
+            "/telegram/bots/#{Ecto.UUID.generate()}",
+            "/telegram/targets/unknown"
+          ] do
+        assert_raise ReviewRelayWeb.NotificationsLive.NotFoundError, fn -> live(conn, path) end
+      end
+    end
+
+    test "editors are redirected away from bot and target pages", %{tenant: tenant} do
+      bot = bot_fixture(tenant)
+      target = target_fixture(tenant, bot)
+      conn = log_in_user(build_conn(), tenant, user_fixture(tenant, %{role: "editor"}))
+      assert {:error, {:redirect, %{to: "/"}}} = live(conn, "/telegram/bots/#{bot.id}")
+      assert {:error, {:redirect, %{to: "/"}}} = live(conn, "/telegram/targets/#{target.id}")
     end
   end
 

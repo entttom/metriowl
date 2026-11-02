@@ -2,8 +2,8 @@ defmodule ReviewRelayWeb.ServerLive.AI do
   @moduledoc """
   Server page `/server/ai`: the AI access the server administrator provides to all tenants
   (`ReviewRelay.AI.ServerAccess`) – provider, key, models, prices and the default monthly cost limit – plus, per
-  tenant, whether it may use the server access and which limit applies. Every change is confirmed with the password
-  or 2FA code (like the runtime page).
+  tenant, whether it may use the server access and which limit applies (`/server/ai/tenants/:id`, opened from the
+  tenant list). Every change is confirmed with the password or 2FA code (like the runtime page).
   """
   use ReviewRelayWeb, :live_view
 
@@ -12,8 +12,25 @@ defmodule ReviewRelayWeb.ServerLive.AI do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, socket |> assign(page_title: dgettext("ai", "AI access")) |> load()}
+    {:ok, socket |> assign(page_title: dgettext("ai", "AI access"), tenant_id: nil, tenant_row: nil) |> load()}
   end
+
+  @impl true
+  def handle_params(%{"id" => id}, _uri, socket) do
+    socket = socket |> assign(tenant_id: id) |> pick()
+
+    case socket.assigns.tenant_row do
+      nil -> raise ReviewRelayWeb.AILive.NotFoundError
+      row -> {:noreply, assign(socket, page_title: row.tenant.name)}
+    end
+  end
+
+  def handle_params(_params, _uri, socket),
+    do: {:noreply, socket |> assign(tenant_id: nil, page_title: dgettext("ai", "AI access")) |> pick()}
+
+  # The tenant row of the subpage (`/server/ai/tenants/:id`) from the loaded overview.
+  defp pick(%{assigns: %{tenant_id: id, tenants: tenants}} = socket),
+    do: assign(socket, tenant_row: id && Enum.find(tenants, &(&1.tenant.id == id)))
 
   defp load(socket) do
     settings = ServerAccess.settings()
@@ -72,7 +89,7 @@ defmodule ReviewRelayWeb.ServerLive.AI do
     end
   end
 
-  defp result(socket, {:ok, message}), do: {:noreply, socket |> Feedback.put_success(message) |> load()}
+  defp result(socket, {:ok, message}), do: {:noreply, socket |> Feedback.put_success(message) |> load() |> pick()}
   defp result(socket, {:error, error}), do: {:noreply, Feedback.put_error(socket, error, :openai)}
 
   @doc false
@@ -93,7 +110,106 @@ defmodule ReviewRelayWeb.ServerLive.AI do
 
   defp limit_label(%{limit: limit}), do: dgettext("ai", "%{amount} (default)", amount: usd(limit))
 
+  # "This month: … · Limit on server access: …" of a tenant row.
+  defp tenant_meta(row) do
+    dgettext("ai", "This month: %{amount}", amount: usd(row.spent_usd, 4)) <>
+      " · " <> dgettext("ai", "Limit on server access: %{limit}", limit: limit_label(row))
+  end
+
+  attr :row, :map, required: true
+
+  defp tenant_status(assigns) do
+    ~H"""
+    <.status_pill tone={
+      case @row.mode do
+        :server -> "info"
+        :own -> "good"
+        :none -> "neutral"
+      end
+    }>
+      {mode_label(@row.mode)}
+    </.status_pill>
+    <.status_pill :if={!@row.policy.server_access_allowed} tone="warn">
+      {dgettext("ai", "Server access blocked")}
+    </.status_pill>
+    """
+  end
+
   @impl true
+  def render(%{tenant_row: %{}} = assigns) do
+    ~H"""
+    <Layouts.server
+      flash={@flash}
+      current_actor={@current_actor}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+      main_class="admMain"
+    >
+      <div class="admContent admSingle">
+        <.page_header
+          class="admPageHeader"
+          title={@tenant_row.tenant.name}
+          description={tenant_meta(@tenant_row)}
+          back={%{href: ~p"/server/ai", label: dgettext("ai", "AI access"), transition: "back"}}
+        >
+          <:actions><.tenant_status row={@tenant_row} /></:actions>
+        </.page_header>
+
+        <form id={"tenant-ai-form-#{@tenant_row.tenant.id}"} phx-submit="tenant_save" class="admForm admStack">
+          <input type="hidden" name="tenantId" value={@tenant_row.tenant.id} />
+          <.adm_section id="tenant-ai-access" title={dgettext("ai", "Server access")}>
+            <.check_field
+              name="serverAccessAllowed"
+              label={dgettext("ai", "May use the server access")}
+              checked={@tenant_row.policy.server_access_allowed}
+            />
+          </.adm_section>
+
+          <.adm_section id="tenant-ai-limit" title={dgettext("ai", "Monthly cost limit")}>
+            <div class="admGrid2">
+              <.field label={dgettext("ai", "Monthly cost limit")}>
+                <select name="limitMode">
+                  <option value="default" selected={@tenant_row.policy.limit_mode == "default"}>
+                    {dgettext("ai", "Default limit")}
+                  </option>
+                  <option value="custom" selected={@tenant_row.policy.limit_mode == "custom"}>
+                    {dgettext("ai", "Custom limit")}
+                  </option>
+                  <option value="unlimited" selected={@tenant_row.policy.limit_mode == "unlimited"}>
+                    {dgettext("ai", "No limit")}
+                  </option>
+                </select>
+              </.field>
+              <.field label={dgettext("ai", "Custom limit in USD")} optional={dgettext("ai", "only for “Custom limit”")}>
+                <input
+                  name="monthlyLimitUsd"
+                  type="number"
+                  inputmode="decimal"
+                  min="0.01"
+                  max="1000000"
+                  step="0.01"
+                  value={number_value(@tenant_row.policy.monthly_limit_usd)}
+                />
+              </.field>
+            </div>
+            <ReviewRelayWeb.SecurityComponents.step_up_fields
+              actor={@current_actor}
+              locale={@locale}
+              active={false}
+              hint={dgettext("ai", "Server changes are confirmed for every action.")}
+            />
+          </.adm_section>
+
+          <div class="admSaveBar">
+            <button class="button" type="submit">{dgettext("ai", "Save")}</button>
+          </div>
+        </form>
+      </div>
+    </Layouts.server>
+    """
+  end
+
   def render(assigns) do
     ~H"""
     <Layouts.server
@@ -357,85 +473,17 @@ defmodule ReviewRelayWeb.ServerLive.AI do
               {dgettext("ai", "Tenants appear here once they are created.")}
             </.empty_state>
           <% else %>
-            <ul class="admList">
-              <li :for={row <- @tenants} class="admRow" id={"tenant-ai-#{row.tenant.id}"}>
-                <div class="admRowMain">
-                  <span class="admRowTitle">
-                    {row.tenant.name}
-                    <.status_pill tone={
-                      case row.mode do
-                        :server -> "info"
-                        :own -> "good"
-                        :none -> "neutral"
-                      end
-                    }>
-                      {mode_label(row.mode)}
-                    </.status_pill>
-                    <.status_pill :if={!row.policy.server_access_allowed} tone="warn">
-                      {dgettext("ai", "Server access blocked")}
-                    </.status_pill>
-                  </span>
-                  <span class="admRowMeta">
-                    {dgettext("ai", "This month: %{amount}", amount: usd(row.spent_usd, 4))} · {dgettext(
-                      "ai",
-                      "Limit on server access: %{limit}",
-                      limit: limit_label(row)
-                    )}
-                  </span>
-                </div>
-                <details class="admDisclosure">
-                  <summary>
-                    <span class="admAddLabel">{dgettext("ai", "Edit")}</span><span class="admChevron" aria-hidden="true"></span>
-                  </summary>
-                  <form id={"tenant-ai-form-#{row.tenant.id}"} phx-submit="tenant_save" class="admDisclosureBody">
-                    <input type="hidden" name="tenantId" value={row.tenant.id} />
-                    <.check_field
-                      name="serverAccessAllowed"
-                      label={dgettext("ai", "May use the server access")}
-                      checked={row.policy.server_access_allowed}
-                    />
-                    <div class="admGrid2">
-                      <.field label={dgettext("ai", "Monthly cost limit")}>
-                        <select name="limitMode">
-                          <option value="default" selected={row.policy.limit_mode == "default"}>
-                            {dgettext("ai", "Default limit")}
-                          </option>
-                          <option value="custom" selected={row.policy.limit_mode == "custom"}>
-                            {dgettext("ai", "Custom limit")}
-                          </option>
-                          <option value="unlimited" selected={row.policy.limit_mode == "unlimited"}>
-                            {dgettext("ai", "No limit")}
-                          </option>
-                        </select>
-                      </.field>
-                      <.field
-                        label={dgettext("ai", "Custom limit in USD")}
-                        optional={dgettext("ai", "only for “Custom limit”")}
-                      >
-                        <input
-                          name="monthlyLimitUsd"
-                          type="number"
-                          inputmode="decimal"
-                          min="0.01"
-                          max="1000000"
-                          step="0.01"
-                          value={number_value(row.policy.monthly_limit_usd)}
-                        />
-                      </.field>
-                    </div>
-                    <ReviewRelayWeb.SecurityComponents.step_up_fields
-                      actor={@current_actor}
-                      locale={@locale}
-                      active={false}
-                      hint={dgettext("ai", "Server changes are confirmed for every action.")}
-                    />
-                    <div class="admRowActions">
-                      <button class="button" type="submit">{dgettext("ai", "Save")}</button>
-                    </div>
-                  </form>
-                </details>
-              </li>
-            </ul>
+            <div class="admList">
+              <.link_row
+                :for={row <- @tenants}
+                id={"tenant-ai-#{row.tenant.id}"}
+                navigate={~p"/server/ai/tenants/#{row.tenant.id}"}
+              >
+                <:title>{row.tenant.name}</:title>
+                <:meta>{tenant_meta(row)}</:meta>
+                <:status><.tenant_status row={row} /></:status>
+              </.link_row>
+            </div>
           <% end %>
         </.adm_section>
 
