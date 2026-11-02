@@ -58,27 +58,76 @@ const FocusTargetLink = {
   }
 }
 
-function focusElement(selector) {
+// ifNeeded: only scroll when the target is (partly) off-screen, and then smoothly – for focus changes on the same page.
+function focusElement(selector, {ifNeeded = false} = {}) {
   const target = document.querySelector(selector)
   if (!target) return false
   if (!target.hasAttribute("tabindex") && !/^(A|BUTTON|INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(target.tagName)) target.tabIndex = -1
   target.focus({preventScroll: true})
-  target.scrollIntoView({block: "start", behavior: "auto"})
+  if (!ifNeeded) {
+    target.scrollIntoView({block: "start", behavior: "auto"})
+    return true
+  }
+  const rect = target.getBoundingClientRect()
+  if (rect.top < 72 || rect.bottom > window.innerHeight - 16) {
+    const smooth = !window.matchMedia("(prefers-reduced-motion: reduce)").matches
+    target.scrollIntoView({block: "center", behavior: smooth ? "smooth" : "auto"})
+  }
   return true
 }
 
+// Step a link inside data-return-scope left from (sessionStorage, per tab): coming back – via the setup return bar,
+// the browser's back button or the navigation – lands on that step again instead of the top of the page.
+const RETURN_KEY = "rr:setupReturn"
+const RETURN_TTL_MS = 60 * 60 * 1000
+
+function takeReturnStep() {
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(RETURN_KEY) || "null")
+    window.sessionStorage.removeItem(RETURN_KEY)
+    return saved && Date.now() - saved.at < RETURN_TTL_MS ? saved.id : null
+  } catch (_e) {
+    return null
+  }
+}
+
 // After a round trip (e.g. /onboarding#next or a freshly created tenant), moves focus to the element that continues
-// the flow (HashFocus.tsx). data-always focuses on mount regardless of the hash; "onb:focus" events re-run it.
+// the flow (HashFocus.tsx). data-always focuses on mount regardless of the hash; "onb:focus" events ({target}) move
+// focus within the page and scroll only when needed. data-return-scope enables the return to the step left from.
 const HashFocus = {
   mounted() {
-    const {hash, selector, always} = this.el.dataset
-    if (always || (hash && window.location.hash === hash)) {
+    const {hash, selector, always, returnScope} = this.el.dataset
+    const returnStep = returnScope ? takeReturnStep() : null
+    const step = returnStep && document.getElementById(returnStep)
+    if (step) {
+      // An open step gets focus again; a step finished meanwhile hands over to the next one.
+      const target = step.dataset.status === "done" ? selector : `#${returnStep}-title`
+      requestAnimationFrame(() => focusElement(target))
+    } else if (always || (hash && window.location.hash === hash)) {
       requestAnimationFrame(() => focusElement(selector || `#${this.el.id}`))
-      if (hash) window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}`)
     }
-    this.handleEvent("onb:focus", ({next}) => {
-      if (next) requestAnimationFrame(() => focusElement(selector))
+    if (hash && window.location.hash === hash) {
+      window.history.replaceState(window.history.state, "", `${window.location.pathname}${window.location.search}`)
+    }
+    this.handleEvent("onb:focus", ({target}) => {
+      if (target) requestAnimationFrame(() => focusElement(target, {ifNeeded: true}))
     })
+    if (returnScope) {
+      this.onLinkClick = (event) => {
+        const link = event.target.closest && event.target.closest(`${returnScope} a[href^="/"]`)
+        const scope = link && link.closest(returnScope)
+        if (!scope || !scope.id) return
+        try {
+          window.sessionStorage.setItem(RETURN_KEY, JSON.stringify({id: scope.id, at: Date.now()}))
+        } catch (_e) {
+          // Storage unavailable (private mode): the return bar still leads to the next step.
+        }
+      }
+      document.addEventListener("click", this.onLinkClick, true)
+    }
+  },
+  destroyed() {
+    if (this.onLinkClick) document.removeEventListener("click", this.onLinkClick, true)
   }
 }
 

@@ -7,6 +7,8 @@ defmodule ReviewRelayWeb.StoreKeyGuide do
   use Phoenix.Component
   use Gettext, backend: ReviewRelayWeb.Gettext
 
+  alias Phoenix.LiveView.JS
+
   # Vendor pages (sign-in required) and the vendors' own help pages.
   @links %{
     asc: "https://appstoreconnect.apple.com/access/integrations/api",
@@ -41,7 +43,7 @@ defmodule ReviewRelayWeb.StoreKeyGuide do
     assigns = assign(assigns, links: @links)
 
     ~H"""
-    <details class="helpDisclosure kgGuide" id={@id}>
+    <details class="helpDisclosure kgGuide" id={@id} phx-mounted={JS.ignore_attributes("open")}>
       <summary>{dgettext("settings", "Step-by-step guide: how to get the Key ID, Issuer ID and .p8 file")}</summary>
       <div class="kgBody">
         <p class="kgIntro">
@@ -244,7 +246,7 @@ defmodule ReviewRelayWeb.StoreKeyGuide do
       )
 
     ~H"""
-    <details class="helpDisclosure kgGuide" id={@id}>
+    <details class="helpDisclosure kgGuide" id={@id} phx-mounted={JS.ignore_attributes("open")}>
       <summary>{dgettext("settings", "Step-by-step guide: how to get the service account JSON")}</summary>
       <div class="kgBody">
         <p class="kgIntro">

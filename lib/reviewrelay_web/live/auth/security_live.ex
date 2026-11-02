@@ -96,6 +96,7 @@ defmodule ReviewRelayWeb.SecurityLive.Index do
       main_class="admMain"
     >
       <div class="admContent admSingle">
+        <ReviewRelayWeb.SettingsComponents.setup_return_bar summary={@nav_counts && @nav_counts.setup} />
         <.page_header
           class="admPageHeader"
           title={dgettext("auth", "Security")}

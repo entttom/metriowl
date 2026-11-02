@@ -3,10 +3,14 @@ defmodule ReviewRelayWeb.OnboardingLive do
   Guided setup (port of `src/app/onboarding/page.tsx` and `src/app/api/onboarding/route.ts`): 8 steps derived from
   real data (`ReviewRelay.Onboarding`), skip/resume of optional steps, hide/show of the setup (tenant-wide, audited).
   The inline step forms call the owning areas through `ReviewRelay.Settings.Contracts` (store connections, app
-  import, Android app, poll, OpenAI); afterwards focus moves to the next step (`HashFocus` hook).
+  import, Android app, poll, OpenAI). After an action focus stays with the step the user worked on, or moves to the new
+  next step when the finished step was the current one (`HashFocus` hook, scrolls only when the target is off-screen).
+  Disclosures keep their open state across re-renders (`JS.ignore_attributes("open")`); leaving through a step's link
+  and coming back returns to that step.
   """
   use ReviewRelayWeb, :live_view
 
+  alias Phoenix.LiveView.JS
   alias ReviewRelay.Onboarding
   alias ReviewRelay.Reviews.{AppStoreConnection, GooglePlayConnection}
   alias ReviewRelay.Settings.Contracts
@@ -17,7 +21,7 @@ defmodule ReviewRelayWeb.OnboardingLive do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(page_title: dgettext("settings", "Setup"), focus_next: false)
+     |> assign(page_title: dgettext("settings", "Setup"))
      |> allow_upload(:private_key_file, accept: :any, max_entries: 1, max_file_size: 64 * 1024)
      |> load()}
   end
@@ -40,8 +44,17 @@ defmodule ReviewRelayWeb.OnboardingLive do
     )
   end
 
-  defp after_action(socket, focus_next \\ true) do
-    socket |> load() |> assign(focus_next: focus_next) |> push_event("onb:focus", %{next: focus_next})
+  # Focus after an action on `step`: the new next step when `step` was the current one, otherwise `step` itself – so
+  # finishing or skipping an optional step does not throw the page back to the top. `nil`: focus stays where it is.
+  defp after_action(socket, step) do
+    was_next = step != nil and match?(%{id: ^step}, socket.assigns.summary.next)
+    socket = load(socket)
+
+    cond do
+      step == nil -> socket
+      was_next -> push_event(socket, "onb:focus", %{target: "[data-onb-focus]"})
+      true -> push_event(socket, "onb:focus", %{target: "#step-#{step}-title"})
+    end
   end
 
   # ------------------------------------------------------------------------------------------------- decisions
@@ -63,7 +76,7 @@ defmodule ReviewRelayWeb.OnboardingLive do
                {"Schritt übersprungen. Du kannst ihn jederzeit wieder aufnehmen.",
                 "Step skipped. You can pick it up again at any time."}
              )
-             |> after_action()}
+             |> after_action(to_string(step))}
 
           {:error, :not_skippable} ->
             {:noreply,
@@ -84,7 +97,7 @@ defmodule ReviewRelayWeb.OnboardingLive do
 
       step ->
         :ok = Onboarding.resume_step(actor.tenant_id, actor, step)
-        {:noreply, after_action(socket, false)}
+        {:noreply, after_action(socket, to_string(step))}
     end
   end
 
@@ -98,7 +111,7 @@ defmodule ReviewRelayWeb.OnboardingLive do
        {"Einrichtung ausgeblendet. Du findest sie jederzeit wieder unter Einstellungen › Einrichtung.",
         "Setup hidden. You can always find it again under Settings › Setup."}
      )
-     |> after_action(false)}
+     |> after_action(nil)}
   end
 
   def handle_event("restore", _params, socket) do
@@ -106,7 +119,7 @@ defmodule ReviewRelayWeb.OnboardingLive do
     :ok = Onboarding.restore(actor.tenant_id, actor)
 
     {:noreply,
-     socket |> Feedback.put_success({"Einrichtung wieder eingeblendet.", "Setup shown again."}) |> after_action(false)}
+     socket |> Feedback.put_success({"Einrichtung wieder eingeblendet.", "Setup shown again."}) |> after_action(nil)}
   end
 
   # ------------------------------------------------------------------------------------------------- inline steps
@@ -121,40 +134,41 @@ defmodule ReviewRelayWeb.OnboardingLive do
       |> List.first()
 
     params = if key_file, do: Map.put(params, "privateKey", key_file), else: params
-    contract(socket, :connection_create, params, :appstore)
+    contract(socket, :connection_create, params, :appstore, "store")
   end
 
   def handle_event("google_connection_save", params, socket),
-    do: contract(socket, :google_connection_save, Map.put(params, "enabled", "1"), :generic)
+    do: contract(socket, :google_connection_save, Map.put(params, "enabled", "1"), :generic, "store")
 
   def handle_event("connection_sync", %{"id" => id}, socket) do
     actor = socket.assigns.current_actor
-    run_contract(socket, Contracts.call(:connection_sync, [actor.tenant_id, actor, id]), :appstore)
+    run_contract(socket, Contracts.call(:connection_sync, [actor.tenant_id, actor, id]), :appstore, "apps")
   end
 
-  def handle_event("android_app_create", params, socket), do: contract(socket, :android_app_create, params, :generic)
+  def handle_event("android_app_create", params, socket),
+    do: contract(socket, :android_app_create, params, :generic, "apps")
 
   def handle_event("openai_save", params, socket),
-    do: contract(socket, :openai_save, Map.put(params, "budgetWarningPercent", "80"), :openai)
+    do: contract(socket, :openai_save, Map.put(params, "budgetWarningPercent", "80"), :openai, "ai")
 
   def handle_event("reviews_poll", _params, socket) do
     case Contracts.poll(socket.assigns.current_actor.tenant_id) do
       {:error, error} -> {:noreply, socket |> Feedback.put_error(error, :appstore) |> load()}
-      _ -> {:noreply, after_action(socket)}
+      _ -> {:noreply, after_action(socket, "reviews")}
     end
   end
 
-  defp contract(socket, key, params, context) do
+  defp contract(socket, key, params, context, step) do
     actor = socket.assigns.current_actor
-    run_contract(socket, Contracts.call(key, [actor.tenant_id, actor, params]), context)
+    run_contract(socket, Contracts.call(key, [actor.tenant_id, actor, params]), context, step)
   end
 
-  # The owning area's success message (as the TS route's redirect feedback), then focus moves to the next step.
-  defp run_contract(socket, result, context) do
+  # The owning area's success message (as the TS route's redirect feedback), then focus moves on (`after_action/2`).
+  defp run_contract(socket, result, context, step) do
     case result do
       {:error, error} -> {:noreply, socket |> Feedback.put_error(error, context) |> load()}
-      {:ok, {de, en}} -> {:noreply, socket |> Feedback.put_success({de, en}) |> after_action()}
-      _ -> {:noreply, after_action(socket)}
+      {:ok, {de, en}} -> {:noreply, socket |> Feedback.put_success({de, en}) |> after_action(step)}
+      _ -> {:noreply, after_action(socket, step)}
     end
   end
 
@@ -263,7 +277,15 @@ defmodule ReviewRelayWeb.OnboardingLive do
       theme={@theme}
       main_class="onbMain"
     >
-      <div id="onb-focus" phx-hook="HashFocus" data-hash="#next" data-selector="[data-onb-focus]" hidden></div>
+      <div
+        id="onb-focus"
+        phx-hook="HashFocus"
+        data-hash="#next"
+        data-selector="[data-onb-focus]"
+        data-return-scope=".onbStep"
+        hidden
+      >
+      </div>
       <header class="onbHead">
         <div class="onbHeadText">
           <span class="admEyebrow">{dgettext("settings", "Setup")}</span>
@@ -459,7 +481,12 @@ defmodule ReviewRelayWeb.OnboardingLive do
                 </button>
               </div>
             </div>
-            <details :if={!step.done and !step.skipped and step.status != "next"} class="onbMore">
+            <details
+              :if={!step.done and !step.skipped and step.status != "next"}
+              id={"step-#{step.id}-more"}
+              class="onbMore"
+              phx-mounted={JS.ignore_attributes("open")}
+            >
               <summary>
                 {if step.kind == "required", do: dgettext("settings", "Show"), else: dgettext("settings", "Set up now")}<span
                   class="admChevron"
@@ -515,7 +542,7 @@ defmodule ReviewRelayWeb.OnboardingLive do
     </div>
     <p class="onbLead">{dgettext("settings", "Choose your app’s store. You can add more connections at any time.")}</p>
     <div class="onbChoices">
-      <details class="onbChoice">
+      <details id="onb-asc-choice" class="onbChoice" phx-mounted={JS.ignore_attributes("open")}>
         <summary>
           <span class="onbChoiceText">
             <strong>App Store Connect</strong>
@@ -552,7 +579,7 @@ defmodule ReviewRelayWeb.OnboardingLive do
           >
             <.live_file_input upload={@uploads.private_key_file} />
           </.field>
-          <details class="helpDisclosure">
+          <details id="onb-asc-paste" class="helpDisclosure" phx-mounted={JS.ignore_attributes("open")}>
             <summary>{dgettext("settings", "Paste the key text instead")}</summary>
             <div class="helpDisclosureBody">
               <.field label={dgettext("settings", "Contents of the .p8 file")}>
@@ -572,7 +599,7 @@ defmodule ReviewRelayWeb.OnboardingLive do
           </div>
         </form>
       </details>
-      <details class="onbChoice">
+      <details id="onb-gp-choice" class="onbChoice" phx-mounted={JS.ignore_attributes("open")}>
         <summary>
           <span class="onbChoiceText">
             <strong>Google Play</strong>

@@ -337,6 +337,36 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
       refute ReviewRelay.Onboarding.tenant_flags(a.id).dismissed
     end
 
+    test "focus stays with the step the user worked on and disclosures keep their open state", %{conn: conn} do
+      {:ok, view, html} = live(conn, "/onboarding")
+
+      # Skipping an optional step keeps focus on that step instead of jumping to the next one.
+      view |> element("#step-ai .onbStepSide button[phx-click=skip]") |> render_click()
+      assert_push_event(view, "onb:focus", %{target: "#step-ai-title"})
+      view |> element("#step-ai button[phx-click=resume]") |> render_click()
+      assert_push_event(view, "onb:focus", %{target: "#step-ai-title"})
+
+      # Open/closed state of the disclosures belongs to the browser, not to the next patch.
+      for id <- ~w(step-ai-more onb-asc-choice onb-gp-choice onb-asc-paste onb-asc-guide onb-gp-guide) do
+        assert html =~ ~r/id="#{id}"[^>]*phx-mounted="[^"]*ignore_attrs/
+      end
+
+      # Links leave a hint for the return to this step.
+      assert html =~ ~s(data-return-scope=".onbStep")
+    end
+
+    test "security and notification settings offer the way back while the setup is open", %{conn: conn, tenant: a} do
+      for path <- ~w(/security /notification-settings) do
+        {:ok, _view, html} = live(conn, path)
+        assert html =~ "admSetupReturn", path
+        assert html =~ ~s(href="/onboarding#next"), path
+      end
+
+      :ok = ReviewRelay.Onboarding.dismiss(a.id, actor(a, TestTenants.admin(a)))
+      {:ok, _view, html} = live(conn, "/security")
+      refute html =~ "admSetupReturn"
+    end
+
     test "store step explains where the App Store key and the Google Play JSON come from", %{conn: conn} do
       {:ok, view, _html} = live(conn, "/onboarding")
 
