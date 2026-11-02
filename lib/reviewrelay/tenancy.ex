@@ -29,9 +29,47 @@ defmodule ReviewRelay.Tenancy do
     end
   end
 
-  @doc "Creates the schema and runs all tenant migrations."
+  @doc """
+  Creates the schema and runs all tenant migrations.
+
+  Not `AshPostgres.MultiTenancy.create_tenant!/2`: it compiles the migration files inside a `GenServer.call` with a
+  fixed 5 s timeout, and compiling the 240 KB initial tenant migration takes longer than that on the production
+  host, so creating a tenant crashed. `Ecto.Migrator` has no such timeout; `ReviewRelay.Release.migrate/0` migrates
+  existing tenants the same way. Serialized per node: compiling the same migration file twice at once fails. That
+  serialization replaces Ecto's migration lock, whose extra connection the test sandbox does not have.
+  """
   def create_schema!(tenant_id) do
-    AshPostgres.MultiTenancy.create_tenant!(prefix(tenant_id), ReviewRelay.Repo)
+    prefix = prefix(tenant_id)
+    path = Application.app_dir(:reviewrelay, "priv/repo/tenant_migrations")
+
+    :global.trans(
+      {__MODULE__, self()},
+      fn ->
+        create_schema_if_missing!(prefix)
+        # Every run compiles the migration files again; the modules from the previous run are expected.
+        previous = Code.get_compiler_option(:ignore_module_conflict)
+        Code.put_compiler_option(:ignore_module_conflict, true)
+
+        try do
+          Ecto.Migrator.run(ReviewRelay.Repo, path, :up, all: true, prefix: prefix, log: false, migration_lock: false)
+        after
+          Code.put_compiler_option(:ignore_module_conflict, previous)
+        end
+      end,
+      [node()],
+      :infinity
+    )
+  end
+
+  # The name goes in as a parameter and is quoted by format(%I), so no SQL is built by interpolation.
+  defp create_schema_if_missing!(prefix) do
+    ReviewRelay.Repo.transaction(fn ->
+      ReviewRelay.Repo.query!("SELECT set_config('reviewrelay.new_schema', $1, true)", [prefix])
+
+      ReviewRelay.Repo.query!(
+        "DO $$ BEGIN EXECUTE format('CREATE SCHEMA IF NOT EXISTS %I', current_setting('reviewrelay.new_schema')); END $$"
+      )
+    end)
   end
 
   @doc "True if the tenant schema exists."
