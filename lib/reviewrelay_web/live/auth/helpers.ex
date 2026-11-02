@@ -1,3 +1,8 @@
+defmodule ReviewRelayWeb.AuthLive.NotFoundError do
+  @moduledoc "Raised when an Auth subpage names an entry that is missing or belongs to another tenant (renders 404)."
+  defexception message: "not found", plug_status: 404
+end
+
 defmodule ReviewRelayWeb.AuthLive.Helpers do
   @moduledoc "Small helpers shared by the Auth LiveViews."
 

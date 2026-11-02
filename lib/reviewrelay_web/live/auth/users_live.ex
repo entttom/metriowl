@@ -2,6 +2,7 @@ defmodule ReviewRelayWeb.UsersLive.Index do
   @moduledoc """
   Users & access (`src/app/users/page.tsx`): roles, app access, password reset, Telegram link and new users.
   Create/update/telegram forms are LiveView events with the rules of `src/app/api/users/*` (`ReviewRelay.Auth.Users`).
+  `/users` lists the users (and adds new ones), `/users/:id` is the page of one user.
   """
   use ReviewRelayWeb, :live_view
 
@@ -15,7 +16,7 @@ defmodule ReviewRelayWeb.UsersLive.Index do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(:page_title, dgettext("auth", "Users & access"))
+     |> assign(:user_id, nil)
      |> assign(:client_ip, Helpers.client_ip(socket))
      |> assign(:form_nonce, 0)
      |> load()}
@@ -36,6 +37,30 @@ defmodule ReviewRelayWeb.UsersLive.Index do
     |> assign(:access, Users.access_map(actor))
     |> assign(:active_admins, Enum.count(rows, &(&1.enabled and &1.role == "admin")))
     |> assign(:step_up_active, StepUp.active?(actor))
+    |> assign_user()
+  end
+
+  @impl true
+  def handle_params(%{"id" => id}, _uri, socket) do
+    socket = socket |> assign(:user_id, id) |> assign_user()
+
+    case socket.assigns.user do
+      nil -> raise ReviewRelayWeb.AuthLive.NotFoundError
+      _user -> {:noreply, socket}
+    end
+  end
+
+  def handle_params(_params, _uri, socket) do
+    {:noreply,
+     socket |> assign(:user_id, nil) |> assign_user() |> assign(:page_title, dgettext("auth", "Users & access"))}
+  end
+
+  # The user of the subpage (nil on the list), re-picked after every reload; the page is titled with their name.
+  defp assign_user(%{assigns: %{user_id: id, rows: rows}} = socket) do
+    case id && Enum.find(rows, &(&1.id == id)) do
+      nil -> assign(socket, :user, nil)
+      user -> assign(socket, user: user, page_title: user.display_name)
+    end
   end
 
   @impl true
@@ -127,6 +152,67 @@ defmodule ReviewRelayWeb.UsersLive.Index do
     end
   end
 
+  # "email · access · last sign-in" under a user.
+  defp user_meta(user, access, locale) do
+    sign_in =
+      if user.last_login_at,
+        do: "#{dgettext("auth", "Last sign-in")} #{ReviewRelayWeb.Format.date_time(user.last_login_at, locale)}",
+        else: dgettext("auth", "Never signed in")
+
+    "#{user.email || dgettext("auth", "No email address")} · #{access_summary(user, access)} · #{sign_in}"
+  end
+
+  attr :user, :map, required: true
+  attr :roles, :map, required: true
+  attr :current_actor, :any, required: true
+
+  defp user_pills(assigns) do
+    ~H"""
+    <.status_pill :if={@user.id == @current_actor.user_id} tone="info">{dgettext("auth", "You")}</.status_pill>
+    <.status_pill :if={!@user.enabled} tone="warn">{dgettext("auth", "Disabled")}</.status_pill>
+    <.status_pill tone={if @user.role == "admin", do: "info", else: "neutral"}>
+      {@roles[role_of(@user.role)].label}
+    </.status_pill>
+    """
+  end
+
+  # A row of the user list (like `link_row`, with the avatar in front): opens the user's page, which slides in.
+  attr :user, :map, required: true
+  attr :access, :map, required: true
+  attr :roles, :map, required: true
+  attr :current_actor, :any, required: true
+  attr :locale, :string, required: true
+
+  defp user_row(assigns) do
+    ~H"""
+    <.link navigate={~p"/users/#{@user.id}"} id={"user-#{@user.id}"} class="admLinkRow" data-nav-transition="forward">
+      <span class="admUserHead">
+        <span class="avatar" aria-hidden="true">{initials(@user.display_name)}</span>
+        <span class="admRowMain">
+          <span class="admRowTitle">
+            {@user.display_name}
+            <.status_pill :if={@user.id == @current_actor.user_id} tone="info">
+              {dgettext("auth", "You")}
+            </.status_pill><.status_pill
+              :if={!@user.enabled}
+              tone="warn"
+            >
+              {dgettext("auth", "Disabled")}
+            </.status_pill>
+          </span>
+          <span class="admRowMeta">{user_meta(@user, @access, @locale)}</span>
+        </span>
+      </span>
+      <span class="admSummaryEnd">
+        <.status_pill tone={if @user.role == "admin", do: "info", else: "neutral"}>
+          {@roles[role_of(@user.role)].label}
+        </.status_pill>
+        <span class="admChevron admChevronNext" aria-hidden="true"></span>
+      </span>
+    </.link>
+    """
+  end
+
   attr :default, :string, required: true
   attr :legend, :string, required: true
   attr :roles, :map, required: true
@@ -182,6 +268,142 @@ defmodule ReviewRelayWeb.UsersLive.Index do
   end
 
   @impl true
+  def render(%{user: %{}} = assigns) do
+    assigns = assign(assigns, :roles, roles())
+
+    ~H"""
+    <Layouts.settings
+      flash={@flash}
+      current_actor={@current_actor}
+      nav_counts={@nav_counts}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+      title={@user.display_name}
+      description={user_meta(@user, @access, @locale)}
+      back={%{href: ~p"/users", label: dgettext("auth", "All users")}}
+    >
+      <:actions><.user_pills user={@user} roles={@roles} current_actor={@current_actor} /></:actions>
+
+      <form class="admForm admStack admUserForm" phx-submit="update" id={"user-form-#{@user.id}"}>
+        <input type="hidden" name="userId" value={@user.id} />
+
+        <.adm_section id="user-profile" title={dgettext("auth", "Profile")}>
+          <div class="admGrid2">
+            <.field label={dgettext("auth", "Display name")} error={dgettext("auth", "Please enter a name.")}>
+              <input name="displayName" value={@user.display_name} required maxlength="100" autocomplete="off" />
+            </.field>
+            <.field
+              label={dgettext("auth", "Email address (sign-in)")}
+              hint={dgettext("auth", "Changes apply to sign-in immediately. Must be unique on this server.")}
+              error={dgettext("auth", "Please enter a valid email address.")}
+            >
+              <input
+                type="email"
+                name="email"
+                value={@user.email || ""}
+                required
+                maxlength="254"
+                autocomplete="off"
+                placeholder="name@example.com"
+              />
+            </.field>
+          </div>
+        </.adm_section>
+
+        <.adm_section id="user-access" title={dgettext("auth", "Role & app access")}>
+          <.role_choice roles={@roles} default={role_of(@user.role)} legend={dgettext("auth", "Role")} />
+          <.app_access
+            apps={@apps}
+            assigned={Map.get(@access, @user.id, MapSet.new())}
+            access_all={@user.access_all_apps}
+          />
+        </.adm_section>
+
+        <.adm_section id="user-account" title={dgettext("auth", "Password & account")}>
+          <.field
+            label={dgettext("auth", "Set new password")}
+            optional={dgettext("auth", "optional")}
+            hint={dgettext("auth", "Only fill in to reset the password. At least 10 characters.")}
+            error={dgettext("auth", "At least %{count} characters.", count: 10)}
+          >
+            <input type="password" name="newPassword" minlength="10" autocomplete="new-password" />
+          </.field>
+          <.check_field
+            name="enabled"
+            label={dgettext("auth", "Account enabled")}
+            description={
+              if @user.role == "admin" and @user.enabled and @active_admins <= 1,
+                do: dgettext("auth", "The last active admin cannot be disabled or demoted."),
+                else: dgettext("auth", "Disabled users can no longer sign in.")
+            }
+            checked={@user.enabled}
+          />
+          <.step_up_fields
+            actor={@current_actor}
+            locale={@locale}
+            active={@step_up_active}
+            hint={
+              dgettext(
+                "auth",
+                "Only needed when changing the role, email address or password. Then valid for 10 minutes in this session."
+              )
+            }
+          />
+        </.adm_section>
+
+        <div class="admSaveBar">
+          <button class="button" type="submit">{dgettext("auth", "Save changes")}</button>
+        </div>
+      </form>
+
+      <.adm_section id="user-telegram" title="Telegram">
+        <form class="admForm" phx-submit="telegram_link" id={"telegram-form-#{@user.id}"}>
+          <input type="hidden" name="userId" value={@user.id} />
+          <.field
+            label={dgettext("auth", "Telegram user ID")}
+            hint={
+              dgettext(
+                "auth",
+                "For personal Telegram notifications and bot actions. The bot shows the ID via /chatid."
+              )
+            }
+            error={dgettext("auth", "Digits only.")}
+          >
+            <input
+              name="telegramUserId"
+              inputmode="numeric"
+              pattern="[0-9]+"
+              value={@user.telegram_user_id || ""}
+              placeholder="123456789"
+              autocomplete="off"
+            />
+          </.field>
+          <div class="admRowActions">
+            <button class="button secondary" type="submit">{dgettext("auth", "Save Telegram ID")}</button>
+          </div>
+        </form>
+        <form
+          :if={@user.telegram_user_id}
+          phx-submit="telegram_link"
+          class="admRowActions"
+          id={"telegram-unlink-#{@user.id}"}
+        >
+          <input type="hidden" name="userId" value={@user.id} />
+          <input type="hidden" name="telegramUserId" value="" />
+          <button
+            type="submit"
+            class="button danger"
+            data-confirm={dgettext("auth", "Remove the Telegram link for “%{name}”?", name: @user.display_name)}
+          >
+            {dgettext("auth", "Remove Telegram link")}
+          </button>
+        </form>
+      </.adm_section>
+    </Layouts.settings>
+    """
+  end
+
   def render(assigns) do
     assigns = assign(assigns, :roles, roles())
 
@@ -224,7 +446,7 @@ defmodule ReviewRelayWeb.UsersLive.Index do
         id="users"
         flush
         title={dgettext("auth", "Users")}
-        description={dgettext("auth", "Expand a user to edit them.")}
+        description={dgettext("auth", "Open a user to edit them.")}
       >
         <:status>
           <.status_pill tone="info">
@@ -234,146 +456,14 @@ defmodule ReviewRelayWeb.UsersLive.Index do
           </.status_pill>
         </:status>
         <div :if={@rows != []} class="admList">
-          <details :for={user <- @rows} class="admDisclosure" id={"user-#{user.id}"}>
-            <summary>
-              <span class="admUserHead">
-                <span class="avatar" aria-hidden="true">{initials(user.display_name)}</span>
-                <span class="admRowMain">
-                  <span class="admRowTitle">
-                    {user.display_name}
-                    <.status_pill :if={user.id == @current_actor.user_id} tone="info">
-                      {dgettext("auth", "You")}
-                    </.status_pill><.status_pill
-                      :if={!user.enabled}
-                      tone="warn"
-                    >
-                      {dgettext("auth", "Disabled")}
-                    </.status_pill>
-                  </span>
-                  <span class="admRowMeta">
-                    {user.email || dgettext("auth", "No email address")} · {access_summary(user, @access)}{if user.last_login_at,
-                      do:
-                        " · #{dgettext("auth", "Last sign-in")} #{ReviewRelayWeb.Format.date_time(user.last_login_at, @locale)}",
-                      else: " · #{dgettext("auth", "Never signed in")}"}
-                  </span>
-                </span>
-              </span>
-              <span class="admSummaryEnd">
-                <.status_pill tone={if user.role == "admin", do: "info", else: "neutral"}>
-                  {@roles[role_of(user.role)].label}
-                </.status_pill>
-                <span class="admChevron" aria-hidden="true"></span>
-              </span>
-            </summary>
-            <div class="admDisclosureBody">
-              <form class="admForm admUserForm" phx-submit="update" id={"user-form-#{user.id}"}>
-                <input type="hidden" name="userId" value={user.id} />
-                <div class="admGrid2">
-                  <.field label={dgettext("auth", "Display name")} error={dgettext("auth", "Please enter a name.")}>
-                    <input name="displayName" value={user.display_name} required maxlength="100" autocomplete="off" />
-                  </.field>
-                  <.field
-                    label={dgettext("auth", "Email address (sign-in)")}
-                    hint={dgettext("auth", "Changes apply to sign-in immediately. Must be unique on this server.")}
-                    error={dgettext("auth", "Please enter a valid email address.")}
-                  >
-                    <input
-                      type="email"
-                      name="email"
-                      value={user.email || ""}
-                      required
-                      maxlength="254"
-                      autocomplete="off"
-                      placeholder="name@example.com"
-                    />
-                  </.field>
-                </div>
-                <.role_choice roles={@roles} default={role_of(user.role)} legend={dgettext("auth", "Role")} />
-                <.app_access
-                  apps={@apps}
-                  assigned={Map.get(@access, user.id, MapSet.new())}
-                  access_all={user.access_all_apps}
-                />
-                <.field
-                  label={dgettext("auth", "Set new password")}
-                  optional={dgettext("auth", "optional")}
-                  hint={dgettext("auth", "Only fill in to reset the password. At least 10 characters.")}
-                  error={dgettext("auth", "At least %{count} characters.", count: 10)}
-                >
-                  <input type="password" name="newPassword" minlength="10" autocomplete="new-password" />
-                </.field>
-                <.check_field
-                  name="enabled"
-                  label={dgettext("auth", "Account enabled")}
-                  description={
-                    if user.role == "admin" and user.enabled and @active_admins <= 1,
-                      do: dgettext("auth", "The last active admin cannot be disabled or demoted."),
-                      else: dgettext("auth", "Disabled users can no longer sign in.")
-                  }
-                  checked={user.enabled}
-                />
-                <.step_up_fields
-                  actor={@current_actor}
-                  locale={@locale}
-                  active={@step_up_active}
-                  hint={
-                    dgettext(
-                      "auth",
-                      "Only needed when changing the role, email address or password. Then valid for 10 minutes in this session."
-                    )
-                  }
-                />
-                <div class="admRowActions">
-                  <button class="button" type="submit">{dgettext("auth", "Save changes")}</button>
-                </div>
-              </form>
-
-              <div class="admForm">
-                <h3 class="admSubhead">Telegram</h3>
-                <form class="admForm" phx-submit="telegram_link" id={"telegram-form-#{user.id}"}>
-                  <input type="hidden" name="userId" value={user.id} />
-                  <.field
-                    label={dgettext("auth", "Telegram user ID")}
-                    hint={
-                      dgettext(
-                        "auth",
-                        "For personal Telegram notifications and bot actions. The bot shows the ID via /chatid."
-                      )
-                    }
-                    error={dgettext("auth", "Digits only.")}
-                  >
-                    <input
-                      name="telegramUserId"
-                      inputmode="numeric"
-                      pattern="[0-9]+"
-                      value={user.telegram_user_id || ""}
-                      placeholder="123456789"
-                      autocomplete="off"
-                    />
-                  </.field>
-                  <div class="admRowActions">
-                    <button class="button secondary" type="submit">{dgettext("auth", "Save Telegram ID")}</button>
-                  </div>
-                </form>
-                <form
-                  :if={user.telegram_user_id}
-                  phx-submit="telegram_link"
-                  class="admRowActions"
-                  id={"telegram-unlink-#{user.id}"}
-                >
-                  <input type="hidden" name="userId" value={user.id} />
-                  <input type="hidden" name="telegramUserId" value="" />
-                  <button
-                    type="submit"
-                    class="button danger"
-                    data-confirm={dgettext("auth", "Remove the Telegram link for “%{name}”?", name: user.display_name)}
-                  >
-                    {dgettext("auth", "Remove Telegram link")}
-                  </button>
-                </form>
-              </div>
-            </div>
-          </details>
+          <.user_row
+            :for={user <- @rows}
+            user={user}
+            access={@access}
+            roles={@roles}
+            current_actor={@current_actor}
+            locale={@locale}
+          />
         </div>
         <.empty_state
           :if={@rows == []}

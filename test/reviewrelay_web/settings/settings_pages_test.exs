@@ -4,7 +4,7 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
   use ReviewRelayWeb.ConnCase, async: false
 
   import ReviewRelay.SettingsFixtures
-  alias ReviewRelay.Settings.GithubApp
+  alias ReviewRelay.Settings.{GithubApp, SupportTickets}
 
   setup_all do
     warm_tenant_migrations!()
@@ -116,13 +116,58 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
         "enabled" => "1"
       })
 
-      [integration] = ReviewRelay.Settings.SupportTickets.list(a.id)
+      [integration] = SupportTickets.list(a.id)
       html = render(view)
       assert html =~ "Desk"
       refute html =~ "desk.example.com/api"
 
-      view |> element("#support-#{integration.id} button.danger") |> render_click()
-      assert ReviewRelay.Settings.SupportTickets.list(a.id) == []
+      # The list opens each integration on its own page (slides in), the page leads back to the list (slides back).
+      assert html =~ ~r/<a[^>]*href="\/settings\/support\/#{integration.id}"[^>]*data-nav-transition="forward"/
+      refute html =~ "support-form-#{integration.id}"
+      {:ok, page, page_html} = live(conn, "/settings/support/#{integration.id}")
+      assert page_html =~ ~r/<a[^>]*href="\/settings\/support"[^>]*data-nav-transition="back"/
+      refute page_html =~ "desk.example.com/api"
+
+      # Saving stays on the integration's page.
+      html =
+        page
+        |> form("#support-form-#{integration.id}", %{"appId" => app.id, "name" => "Help desk"})
+        |> render_submit()
+
+      assert html =~ "Support-Integration gespeichert."
+      assert html =~ ~s(id="support-form-#{integration.id}")
+      assert [%{name: "Help desk"}] = SupportTickets.list(a.id)
+
+      # Deleting goes back to the list with the confirmation.
+      {:ok, _list, html} =
+        page
+        |> element("#support-delete button.danger")
+        |> render_click()
+        |> follow_redirect(conn, "/settings/support")
+
+      assert html =~ "Support-Integration „Help desk“ gelöscht."
+      assert SupportTickets.list(a.id) == []
+    end
+
+    test "a support integration page of another tenant or an unknown integration is not found", %{conn: conn} do
+      b = TestTenants.b()
+      app = app_fixture(b)
+
+      {:ok, _} =
+        SupportTickets.save(b.id, actor(b, TestTenants.admin(b)), %{
+          app_id: app.id,
+          name: "Foreign desk",
+          endpoint: "https://desk.example.com/api",
+          enabled: true
+        })
+
+      [foreign] = SupportTickets.list(b.id)
+
+      assert_raise ReviewRelayWeb.SettingsLive.NotFoundError, fn ->
+        live(conn, "/settings/support/#{foreign.id}")
+      end
+
+      assert_raise ReviewRelayWeb.SettingsLive.NotFoundError, fn -> live(conn, "/settings/support/unknown") end
     end
 
     test "issue, status and telemetry sources are saved (telemetry through the Public area)", %{conn: conn, tenant: a} do

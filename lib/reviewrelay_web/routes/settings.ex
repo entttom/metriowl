@@ -24,7 +24,8 @@ defmodule ReviewRelayWeb.Routes.Settings do
     quote do
       live "/settings", ReviewRelayWeb.SettingsLive.Index
       live "/settings/backups", ReviewRelayWeb.SettingsLive.Backups
-      live "/settings/support", ReviewRelayWeb.SettingsLive.Support
+      live "/settings/support", ReviewRelayWeb.SettingsLive.Support, :index
+      live "/settings/support/:id", ReviewRelayWeb.SettingsLive.Support, :edit
       live "/github", ReviewRelayWeb.SettingsLive.Github
       live "/debug", ReviewRelayWeb.SettingsLive.Debug
       live "/onboarding", ReviewRelayWeb.OnboardingLive

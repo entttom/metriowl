@@ -30,6 +30,7 @@ defmodule ReviewRelayWeb.Routes.Auth do
   defmacro tenant_admin_live do
     quote do
       live "/users", ReviewRelayWeb.UsersLive.Index, :index
+      live "/users/:id", ReviewRelayWeb.UsersLive.Index, :edit
       live "/settings/api", ReviewRelayWeb.SettingsLive.Api, :index
       live "/settings/sso", ReviewRelayWeb.SettingsLive.Sso, :index
       live "/activity", ReviewRelayWeb.ActivityLive.Index, :index

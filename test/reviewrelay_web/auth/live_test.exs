@@ -111,17 +111,55 @@ defmodule ReviewRelayWeb.Auth.LiveTest do
 
     test "updates a user and links Telegram", %{tenant: tenant, admin: admin} do
       user = user_fixture(tenant, %{role: "viewer", display_name: "Old Name"})
-      {:ok, view, _} = live(log_in_user(build_conn(), tenant, admin), "/users")
+      conn = log_in_user(build_conn(), tenant, admin)
+      {:ok, _list, html} = live(conn, "/users")
+
+      # The list opens each user on their own page (slides in), the page leads back to the list (slides back).
+      assert html =~ ~r/<a[^>]*href="\/users\/#{user.id}"[^>]*data-nav-transition="forward"/
+      refute html =~ "user-form-#{user.id}"
+      {:ok, view, html} = live(conn, "/users/#{user.id}")
+      assert html =~ ~r/<a[^>]*href="\/users"[^>]*data-nav-transition="back"/
+      assert html =~ "Alle Benutzer"
 
       html =
         view
         |> form("#user-form-#{user.id}", %{"displayName" => "New Name", "email" => user.email, "role" => "viewer"})
         |> render_submit()
 
+      # Saving stays on the user's page, now titled with the new name.
       assert html =~ "Benutzer New Name wurde aktualisiert."
+      assert html =~ ~s(id="user-form-#{user.id}")
+      assert page_title(view) =~ "New Name"
 
       html = view |> form("#telegram-form-#{user.id}", %{"telegramUserId" => "4711"}) |> render_submit()
       assert html =~ "Telegram wurde mit New Name verknüpft."
+      assert has_element?(view, "#telegram-unlink-#{user.id}")
+    end
+
+    test "the last active admin stays protected on their own page", %{tenant: tenant, admin: admin} do
+      {:ok, view, html} = live(log_in_user(build_conn(), tenant, admin), "/users/#{admin.id}")
+      assert html =~ "Der letzte aktive Admin"
+
+      html =
+        view
+        |> form("#user-form-#{admin.id}", %{"role" => "viewer"})
+        |> render_submit(%{"stepUpPassword" => TestTenants.password()})
+
+      refute html =~ "wurde aktualisiert."
+      assert Ash.get!(ReviewRelay.Accounts.User, admin.id, ReviewRelay.Tenancy.system_opts(tenant.id)).role == "admin"
+    end
+
+    test "a user page of another tenant or an unknown user is not found", %{tenant: tenant, admin: admin} do
+      foreign = user_fixture(TestTenants.b())
+      conn = log_in_user(build_conn(), tenant, admin)
+      assert_raise ReviewRelayWeb.AuthLive.NotFoundError, fn -> live(conn, "/users/#{foreign.id}") end
+      assert_raise ReviewRelayWeb.AuthLive.NotFoundError, fn -> live(conn, "/users/unknown") end
+    end
+
+    test "editors are sent away from user pages", %{tenant: tenant, admin: admin} do
+      editor = user_fixture(tenant, %{role: "editor"})
+      conn = log_in_user(build_conn(), tenant, editor)
+      assert {:error, {:redirect, %{to: "/"}}} = live(conn, "/users/#{admin.id}")
     end
   end
 
