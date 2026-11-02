@@ -153,7 +153,11 @@ defmodule ReviewRelayWeb.SettingsLive.Backups do
           )
         }
       >
-        <.backup_button primary step_up={!@step_up_active} />
+        <.backup_button
+          primary
+          step_up={!@step_up_active}
+          username={@current_user && (@current_user.email || @current_user.username)}
+        />
       </.adm_section>
 
       <.section

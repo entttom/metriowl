@@ -541,7 +541,10 @@ defmodule ReviewRelayWeb.DashboardLive do
             <.link navigate="/settings/backups">{tx("Sicherungseinstellungen öffnen", "Open backup settings")} →</.link>
           </div>
           <div class="dbBackupAction">
-            <ReviewRelayWeb.SettingsComponents.backup_button step_up={!@step_up_active} />
+            <ReviewRelayWeb.SettingsComponents.backup_button
+              step_up={!@step_up_active}
+              username={@current_user && (@current_user.email || @current_user.username)}
+            />
           </div>
         </section>
       <% end %>

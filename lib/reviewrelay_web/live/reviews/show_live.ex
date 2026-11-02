@@ -571,16 +571,12 @@ defmodule ReviewRelayWeb.ReviewsLive.Show do
               <.stars rating={@review.rating} size="lg" locale={@locale} /><strong>{@review.rating}/5</strong>
             </div>
             <h3 :if={Display.headline(@review.title)} class="rdTitle">{Display.headline(@review.title)}</h3>
-            <p class="reviewBody">
-              <%= if @review.body do %>
-                {@review.body}
-              <% else %>
-                <span class="muted">{tx("Kein Bewertungstext", "No review text")}</span>
-              <% end %>
-            </p>
+            <%!-- .reviewBody keeps whitespace (pre-wrap): the text must touch the tags, so no formatter line breaks --%>
+            <p :if={@review.body} class="reviewBody" phx-no-format>{String.trim(@review.body)}</p>
+            <p :if={!@review.body} class="reviewBody" phx-no-format><span class="muted">{tx("Kein Bewertungstext", "No review text")}</span></p>
             <div :if={@translation} class="rdSection">
               <strong>{tx("Übersetzung", "Translation")} · {translation_language(@translation.target_language, @locale)}</strong>
-              <p>{@translation.body}</p>
+              <p phx-no-format>{String.trim(@translation.body)}</p>
             </div>
             <dl class="rdFacts">
               <div :for={{label, value} <- @facts}>
@@ -605,16 +601,14 @@ defmodule ReviewRelayWeb.ReviewsLive.Show do
               class="rdSection rdGood"
             >
               <strong>{tx("Öffentliche Antwort", "Public response")}{if @store_state, do: " · #{@store}: #{@store_state}"}</strong>
-              <p>{@review.published_response_body}</p>
+              <p phx-no-format>{String.trim(@review.published_response_body)}</p>
             </div>
             <div :if={@review.error} class="rdSection rdBad">
               <strong>{tx("Verarbeitung fehlgeschlagen", "Processing failed")}</strong>
-              <p>
-                {tx(
-                  "Die letzte Verarbeitung konnte nicht abgeschlossen werden. Versuche die Aktion erneut oder wende dich an die Administration.",
-                  "The last processing attempt could not be completed. Try the action again or contact an administrator."
-                )}
-              </p>
+              <p phx-no-format>{tx(
+                "Die letzte Verarbeitung konnte nicht abgeschlossen werden. Versuche die Aktion erneut oder wende dich an die Administration.",
+                "The last processing attempt could not be completed. Try the action again or contact an administrator."
+              )}</p>
               <details :if={@admin} class="helpDisclosure">
                 <summary>{tx("Technische Details", "Technical details")}</summary>
                 <div class="helpDisclosureBody"><pre class="error">{@review.error}</pre></div>

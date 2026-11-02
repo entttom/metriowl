@@ -24,6 +24,7 @@ defmodule ReviewRelayWeb.Layouts do
         <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfbfc" />
         <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1016" />
         <meta name="application-name" content="ReviewRelay" />
+        <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-title" content="ReviewRelay" />
         <meta name="format-detection" content="telephone=no" />

@@ -24,12 +24,14 @@ defmodule ReviewRelayWeb.SecurityComponents do
     assigns =
       assigns
       |> assign(:active, active)
+      |> assign(:username, login_name(assigns.actor))
       |> assign(:note, assigns.hint || dgettext("auth", "Then valid for 10 minutes in this session."))
 
     ~H"""
     <%= if !@active do %>
       <fieldset :if={@variant == "plain"} class="spanAll stepUpFields">
         <legend>{dgettext("auth", "Confirm with your password or 2FA code")}</legend>
+        <input type="text" autocomplete="username" value={@username} hidden readonly />
         <label>
           {dgettext("auth", "Current password")}<input
             type="password"
@@ -52,6 +54,7 @@ defmodule ReviewRelayWeb.SecurityComponents do
       </fieldset>
       <fieldset :if={@variant != "plain"} class="admFieldset stepUpFields">
         <legend>{dgettext("auth", "Confirm with your password or 2FA code")}</legend>
+        <input type="text" autocomplete="username" value={@username} hidden readonly />
         <div class="admGrid2">
           <label class="admField">
             <span class="admLabel">{dgettext("auth", "Current password")}</span>
@@ -227,6 +230,10 @@ defmodule ReviewRelayWeb.SecurityComponents do
     </div>
     """
   end
+
+  # Password managers (and Chrome) expect an account field next to a password field; the step-up form has none.
+  defp login_name(%{user: %{} = user}), do: Map.get(user, :email) || Map.get(user, :username)
+  defp login_name(_actor), do: nil
 
   defp message(%{message: message}), do: message
   defp message(message), do: message

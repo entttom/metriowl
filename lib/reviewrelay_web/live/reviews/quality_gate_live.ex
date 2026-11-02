@@ -118,9 +118,7 @@ defmodule ReviewRelayWeb.ReviewsLive.QualityGate do
 
       <div class="grid cols2">
         <div class="card">
-          <h2>Review</h2><strong :if={@review.title}>{@review.title}</strong><p class="reviewBody">
-            {@review.body || tx("Kein Bewertungstext", "No review text")}
-          </p>
+          <h2>Review</h2><strong :if={@review.title}>{@review.title}</strong><p class="reviewBody" phx-no-format>{String.trim(@review.body || tx("Kein Bewertungstext", "No review text"))}</p>
         </div>
         <div class="card">
           <h2>{tx("Geprüfte Antwort", "Checked response")}</h2><p class="reviewBody">{@draft.body}</p>

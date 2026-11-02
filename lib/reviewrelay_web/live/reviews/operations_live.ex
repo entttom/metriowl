@@ -345,17 +345,13 @@ defmodule ReviewRelayWeb.ReviewsLive.Operations do
           </div>
         </div>
         <div :if={@app.known_issues} class="notice">
-          <strong>{tx("Bekannte Probleme / Fakten", "Known issues / facts")}</strong><p class="reviewBody">
-            {@app.known_issues}
-          </p>
+          <strong>{tx("Bekannte Probleme / Fakten", "Known issues / facts")}</strong><p class="reviewBody" phx-no-format>{@app.known_issues}</p>
         </div>
         <div :if={@app.allowed_claims} class="notice" style="margin-top: 8px">
           <strong>{tx("Erlaubte Aussagen", "Allowed claims")}</strong><p class="reviewBody">{@app.allowed_claims}</p>
         </div>
         <div :if={@app.forbidden_claims} class="notice" style="margin-top: 8px">
-          <strong>{tx("Nicht erlaubte Aussagen", "Disallowed claims")}</strong><p class="reviewBody">
-            {@app.forbidden_claims}
-          </p>
+          <strong>{tx("Nicht erlaubte Aussagen", "Disallowed claims")}</strong><p class="reviewBody" phx-no-format>{@app.forbidden_claims}</p>
         </div>
       </section>
     </Layouts.app>

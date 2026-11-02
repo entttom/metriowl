@@ -106,10 +106,12 @@ defmodule ReviewRelayWeb.ReviewsLiveTest do
           google_play_enabled: true
         })
 
-      review = review_fixture(tenant, app, %{source: "google_play", external_review_id: "g-live", body: "Bitte helfen"})
+      review =
+        review_fixture(tenant, app, %{source: "google_play", external_review_id: "g-live", body: "\nBitte helfen  \n"})
 
       {:ok, view, html} = live(conn, ~p"/reviews/#{review.id}")
-      assert html =~ "Bitte helfen"
+      # .reviewBody is pre-wrap: neither template indentation nor store whitespace may show as a leading gap
+      assert html =~ ~r/class="reviewBody"[^>]*>Bitte helfen<\/p>/
 
       view |> form("#rd-assign-form", %{assignedUserId: admin.id}) |> render_submit()
       review = reload(tenant, review)
@@ -326,6 +328,8 @@ defmodule ReviewRelayWeb.ReviewsLiveTest do
       assert html =~ "onbStrip"
       assert html =~ "dbBackup"
       assert html =~ "backup-download"
+      # Chrome: a password form needs an (optionally hidden) account field
+      assert html =~ ~r/<input type="text" autocomplete="username" value="[^"]+"/
 
       ReviewRelay.Onboarding.dismiss(tenant.id, actor(tenant, admin))
       {:ok, _view, html} = live(conn, ~p"/")

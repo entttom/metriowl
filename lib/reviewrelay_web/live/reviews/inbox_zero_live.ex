@@ -255,13 +255,9 @@ defmodule ReviewRelayWeb.ReviewsLive.InboxZero do
               </div>
             </div>
             <h3 :if={Display.headline(@review.title)} class="izTitle">{Display.headline(@review.title)}</h3>
-            <p class="reviewBody">
-              <%= if @review.body do %>
-                {@review.body}
-              <% else %>
-                <span class="muted">{tx("Kein Bewertungstext", "No review text")}</span>
-              <% end %>
-            </p>
+            <%!-- .reviewBody keeps whitespace (pre-wrap): the text must touch the tags, so no formatter line breaks --%>
+            <p :if={@review.body} class="reviewBody" phx-no-format>{String.trim(@review.body)}</p>
+            <p :if={!@review.body} class="reviewBody" phx-no-format><span class="muted">{tx("Kein Bewertungstext", "No review text")}</span></p>
             <p class="izMeta">
               {[@review.reviewer_nickname, @review.territory, @review.app_version && "v#{@review.app_version}"]
               |> Enum.reject(&(&1 in [nil, ""]))

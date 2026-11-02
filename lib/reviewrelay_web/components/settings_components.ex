@@ -298,6 +298,7 @@ defmodule ReviewRelayWeb.SettingsComponents do
 
   attr :primary, :boolean, default: false
   attr :step_up, :boolean, default: false, doc: "true when the step-up window is not active (fields shown on demand)"
+  attr :username, :string, default: nil, doc: "signed-in account, for password managers next to the password fields"
 
   def backup_button(assigns) do
     ~H"""
@@ -312,6 +313,7 @@ defmodule ReviewRelayWeb.SettingsComponents do
       data-download-error={dgettext("settings", "The backup could not be downloaded.")}
       data-busy={dgettext("settings", "Creating backup…")}
     >
+      <input type="text" autocomplete="username" value={@username} hidden readonly />
       <label class="admField">
         <span class="admLabel">{dgettext("settings", "Backup passphrase")}</span>
         <input
