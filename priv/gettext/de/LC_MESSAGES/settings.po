@@ -1683,3 +1683,77 @@ msgstr "Erledigte und übersprungene Schritte"
 
 msgid "Show details, manage or resume"
 msgstr "Details ansehen, verwalten oder wieder aufnehmen"
+
+## GitHub guide (SetupGuide.github, GitHub page)
+
+msgid "Step-by-step guide: connect GitHub"
+msgstr "Schritt-für-Schritt-Anleitung: GitHub verbinden"
+
+msgid "Takes about 3 minutes. You need a GitHub account and, for repositories of an organization, owner rights there. No personal token is needed: ReviewRelay creates its own GitHub App. The illustrations are schematic."
+msgstr "Dauert etwa 3 Minuten. Du brauchst ein GitHub-Konto und für Repositories einer Organisation dort Owner-Rechte. Ein persönliches Token ist nicht nötig: ReviewRelay legt eine eigene GitHub App an. Die Abbildungen sind schematisch."
+
+msgid "GitHub Docs: apps from a manifest"
+msgstr "GitHub-Doku: Apps aus einem Manifest"
+
+msgid "Confirm and create the GitHub App"
+msgstr "Bestätigen und GitHub App erstellen"
+
+msgid "Below, confirm with your password or 2FA code and click “Create GitHub App”. ReviewRelay then sends you to GitHub with everything filled in – name, callback address and the single permission “Issues: Read & Write”."
+msgstr "Bestätige unten mit deinem Passwort oder 2FA-Code und klicke auf „GitHub App erstellen“. ReviewRelay schickt dich dann mit allem Nötigen vorausgefüllt zu GitHub – Name, Rücksprungadresse und die einzige Berechtigung „Issues: Read & Write“."
+
+msgid "ReviewRelay GitHub page: password confirmation, then the button “Create GitHub App” highlighted."
+msgstr "GitHub-Seite in ReviewRelay: Passwortbestätigung, danach der hervorgehobene Button „GitHub App erstellen“."
+
+msgid "Create the app on GitHub"
+msgstr "App auf GitHub anlegen"
+
+msgid "GitHub shows the prepared app (sign in first if needed). Keep the suggested name ReviewRelay-… – or change it if GitHub reports it as taken – and click “Create GitHub App”. ReviewRelay receives the app’s key automatically and stores it encrypted."
+msgstr "GitHub zeigt die vorbereitete App (melde dich dort vorher an, falls nötig). Behalte den vorgeschlagenen Namen ReviewRelay-… – oder ändere ihn, falls GitHub ihn als vergeben meldet – und klicke auf „Create GitHub App“. ReviewRelay erhält den Schlüssel der App automatisch und speichert ihn verschlüsselt."
+
+msgid "The app belongs to your personal GitHub account. That is fine for organizations too: in the next step you install it there."
+msgstr "Die App gehört zu deinem persönlichen GitHub-Konto. Für Organisationen ist das trotzdem richtig: Im nächsten Schritt installierst du sie dort."
+
+msgid "GitHub page “Create GitHub App” with the name ReviewRelay-1a2b3c4d and the create button highlighted."
+msgstr "GitHub-Seite „Create GitHub App“ mit dem Namen ReviewRelay-1a2b3c4d und hervorgehobenem Erstellen-Button."
+
+msgid "Install it and choose repositories"
+msgstr "Installieren und Repositories auswählen"
+
+msgid "GitHub continues with “Install ReviewRelay-…”. Choose the account or organization the repositories belong to, select “Only select repositories” and pick the repositories issues should go to. Then click “Install”."
+msgstr "GitHub macht mit „Install ReviewRelay-…“ weiter. Wähle das Konto oder die Organisation, zu der die Repositories gehören, dann „Only select repositories“ und die Repositories, in denen Issues landen sollen. Klicke anschließend auf „Install“."
+
+msgid "Not an owner of the organization? GitHub then sends an installation request to the owners – the connection works once one of them approves it."
+msgstr "Du bist kein Owner der Organisation? Dann schickt GitHub eine Installationsanfrage an die Owner – die Verbindung funktioniert, sobald jemand davon sie bestätigt."
+
+msgid "GitHub Docs: install a GitHub App"
+msgstr "GitHub-Doku: GitHub App installieren"
+
+msgid "GitHub installation page: organization your-org, “Only select repositories” with your-org/your-app, and the Install button highlighted."
+msgstr "GitHub-Installationsseite: Organisation your-org, „Only select repositories“ mit your-org/your-app und hervorgehobenem Install-Button."
+
+msgid "Test a repository"
+msgstr "Repository testen"
+
+msgid "GitHub sends you back here. Under “Test repository” enter a repository as owner/repository and click “Test connection” – ReviewRelay checks that it can create issues there."
+msgstr "GitHub schickt dich hierher zurück. Gib unter „Repository testen“ ein Repository im Format owner/repository ein und klicke auf „Verbindung testen“ – ReviewRelay prüft, ob es dort Issues anlegen kann."
+
+msgid "ReviewRelay GitHub page: notice “GitHub installation completed”, repository your-org/your-app entered and the test button highlighted."
+msgstr "GitHub-Seite in ReviewRelay: Hinweis „GitHub-Installation abgeschlossen“, Repository your-org/your-app eingetragen und Test-Button hervorgehoben."
+
+msgid "Assign the repository to your apps"
+msgstr "Repository deinen Apps zuordnen"
+
+msgid "Under Apps, enter the GitHub repository for each app. From then on escalations to development create issues in that repository."
+msgstr "Trage unter Apps bei jeder App das GitHub-Repository ein. Ab dann legen Eskalationen an die Entwicklung Issues in diesem Repository an."
+
+msgid "Add a repository later? Choose “Manage repository access” on this page – or on GitHub under Settings › Applications."
+msgstr "Später ein Repository dazunehmen? Nutze „Repository-Zugriff verwalten“ auf dieser Seite – oder auf GitHub unter Settings › Applications."
+
+msgid "Installed GitHub Apps"
+msgstr "Installierte GitHub Apps"
+
+msgid "GitHub Docs: change repository access"
+msgstr "GitHub-Doku: Repository-Zugriff ändern"
+
+msgid "ReviewRelay app settings with the field “GitHub repository” filled in and highlighted."
+msgstr "App-Einstellungen in ReviewRelay mit ausgefülltem, hervorgehobenem Feld „GitHub-Repository“."

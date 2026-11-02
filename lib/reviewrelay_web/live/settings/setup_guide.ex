@@ -1,8 +1,13 @@
-defmodule ReviewRelayWeb.StoreKeyGuide do
+defmodule ReviewRelayWeb.SetupGuide do
   @moduledoc """
-  Step-by-step guides for the onboarding store step: where to get the App Store Connect API key (Key ID, Issuer ID,
-  .p8 file) and the Google Play service account JSON. Each step has a schematic illustration of the vendor page
-  (HTML/CSS mock-ups, theme-aware, no external images); the labels inside the mock-ups follow the English vendor UI.
+  Illustrated step-by-step guides for connecting external services:
+
+    * `app_store/1` – App Store Connect API key (Key ID, Issuer ID, .p8 file), onboarding store step
+    * `google_play/1` – Google Play service account JSON, onboarding store step
+    * `github/1` – GitHub App (manifest registration, installation, repository test), GitHub page
+
+  Each step has a schematic illustration of the vendor page (HTML/CSS mock-ups, theme-aware, no external images);
+  the labels inside the mock-ups follow the English vendor UI.
   """
   use Phoenix.Component
   use Gettext, backend: ReviewRelayWeb.Gettext
@@ -24,7 +29,11 @@ defmodule ReviewRelayWeb.StoreKeyGuide do
       "https://docs.cloud.google.com/resource-manager/docs/organization-policy/restricting-service-accounts",
     play: "https://play.google.com/console",
     play_users_help: "https://support.google.com/googleplay/android-developer/answer/9844686",
-    play_api_doc: "https://developers.google.com/android-publisher/getting_started"
+    play_api_doc: "https://developers.google.com/android-publisher/getting_started",
+    gh_manifest_doc: "https://docs.github.com/en/apps/sharing-github-apps/registering-a-github-app-from-a-manifest",
+    gh_install_doc: "https://docs.github.com/en/apps/using-github-apps/installing-your-own-github-app",
+    gh_installations: "https://github.com/settings/installations",
+    gh_modify_doc: "https://docs.github.com/en/apps/using-github-apps/reviewing-and-modifying-installed-github-apps"
   }
   @sample_json """
   {
@@ -413,6 +422,197 @@ defmodule ReviewRelayWeb.StoreKeyGuide do
               )
             }>
               <pre class="kgCode kgHi"><span class="kgTag">→ {dgettext("settings", "copy everything")}</span>{@sample_json}</pre>
+            </:shot>
+          </.step>
+        </ol>
+      </div>
+    </details>
+    """
+  end
+
+  attr :id, :string, required: true
+
+  def github(assigns) do
+    assigns = assign(assigns, links: @links)
+
+    ~H"""
+    <details class="helpDisclosure kgGuide" id={@id} phx-mounted={JS.ignore_attributes("open")}>
+      <summary>{dgettext("settings", "Step-by-step guide: connect GitHub")}</summary>
+      <div class="kgBody">
+        <p class="kgIntro">
+          {dgettext(
+            "settings",
+            "Takes about 3 minutes. You need a GitHub account and, for repositories of an organization, owner rights there. No personal token is needed: ReviewRelay creates its own GitHub App. The illustrations are schematic."
+          )}
+        </p>
+        <.links>
+          <.vendor_link href={@links.gh_manifest_doc} docs>
+            {dgettext("settings", "GitHub Docs: apps from a manifest")}
+          </.vendor_link>
+        </.links>
+        <ol class="kgSteps">
+          <.step n={1} title={dgettext("settings", "Confirm and create the GitHub App")}>
+            <p>
+              {dgettext(
+                "settings",
+                "Below, confirm with your password or 2FA code and click “Create GitHub App”. ReviewRelay then sends you to GitHub with everything filled in – name, callback address and the single permission “Issues: Read & Write”."
+              )}
+            </p>
+            <:shot label={
+              dgettext(
+                "settings",
+                "ReviewRelay GitHub page: password confirmation, then the button “Create GitHub App” highlighted."
+              )
+            }>
+              <.window url="…/github">
+                <div class="kgDialog flat">
+                  <strong>{dgettext("settings", "Set up GitHub App")}</strong>
+                  <span class="kgLabel">{dgettext("auth", "Password")}</span>
+                  <span class="kgInput">••••••••••</span>
+                  <span class="kgActions start">
+                    <span class="kgBtn">{dgettext("auth", "Confirm with password or 2FA code")}</span>
+                  </span>
+                  <span class="kgActions start">
+                    <span class="kgBtn primary kgHi">{dgettext("settings", "Create GitHub App")}</span>
+                  </span>
+                </div>
+              </.window>
+            </:shot>
+          </.step>
+
+          <.step n={2} title={dgettext("settings", "Create the app on GitHub")}>
+            <p>
+              {dgettext(
+                "settings",
+                "GitHub shows the prepared app (sign in first if needed). Keep the suggested name ReviewRelay-… – or change it if GitHub reports it as taken – and click “Create GitHub App”. ReviewRelay receives the app’s key automatically and stores it encrypted."
+              )}
+            </p>
+            <p class="kgNote">
+              {dgettext(
+                "settings",
+                "The app belongs to your personal GitHub account. That is fine for organizations too: in the next step you install it there."
+              )}
+            </p>
+            <:shot label={
+              dgettext(
+                "settings",
+                "GitHub page “Create GitHub App” with the name ReviewRelay-1a2b3c4d and the create button highlighted."
+              )
+            }>
+              <.window url="github.com/settings/apps/new">
+                <div class="kgDialog flat">
+                  <strong>Create GitHub App</strong>
+                  <span class="kgLabel">GitHub App name</span>
+                  <span class="kgInput">ReviewRelay-1a2b3c4d</span>
+                  <span class="kgLabel">Permissions</span>
+                  <span class="kgMuted">Issues: Read and write</span>
+                  <span class="kgActions start">
+                    <span class="kgBtn primary kgHi">Create GitHub App</span>
+                  </span>
+                </div>
+              </.window>
+            </:shot>
+          </.step>
+
+          <.step n={3} title={dgettext("settings", "Install it and choose repositories")}>
+            <p>
+              {dgettext(
+                "settings",
+                "GitHub continues with “Install ReviewRelay-…”. Choose the account or organization the repositories belong to, select “Only select repositories” and pick the repositories issues should go to. Then click “Install”."
+              )}
+            </p>
+            <p class="kgNote">
+              {dgettext(
+                "settings",
+                "Not an owner of the organization? GitHub then sends an installation request to the owners – the connection works once one of them approves it."
+              )}
+            </p>
+            <.links>
+              <.vendor_link href={@links.gh_install_doc} docs>
+                {dgettext("settings", "GitHub Docs: install a GitHub App")}
+              </.vendor_link>
+            </.links>
+            <:shot label={
+              dgettext(
+                "settings",
+                "GitHub installation page: organization your-org, “Only select repositories” with your-org/your-app, and the Install button highlighted."
+              )
+            }>
+              <.window url="github.com/apps/reviewrelay-1a2b3c4d/installations/new">
+                <div class="kgDialog flat">
+                  <strong>Install ReviewRelay-1a2b3c4d</strong>
+                  <span class="kgLabel">Install on</span>
+                  <span class="kgInput kgHi">your-org <span class="kgCaret"></span></span>
+                  <span class="kgChecks">
+                    <span class="kgRadio">All repositories</span>
+                    <span class="kgRadio on kgHi">Only select repositories</span>
+                  </span>
+                  <span class="kgFile"><span class="kgFileIcon" aria-hidden="true"></span>your-org/your-app</span>
+                  <span class="kgLabel">Permissions</span>
+                  <span class="kgMuted">Read and write access to issues · Read access to metadata</span>
+                  <span class="kgActions start"><span class="kgBtn primary kgHi">Install</span></span>
+                </div>
+              </.window>
+            </:shot>
+          </.step>
+
+          <.step n={4} title={dgettext("settings", "Test a repository")}>
+            <p>
+              {dgettext(
+                "settings",
+                "GitHub sends you back here. Under “Test repository” enter a repository as owner/repository and click “Test connection” – ReviewRelay checks that it can create issues there."
+              )}
+            </p>
+            <:shot label={
+              dgettext(
+                "settings",
+                "ReviewRelay GitHub page: notice “GitHub installation completed”, repository your-org/your-app entered and the test button highlighted."
+              )
+            }>
+              <.window url="…/github?github_setup=1">
+                <span class="kgNotice">{dgettext("settings", "GitHub installation completed")}</span>
+                <div class="kgDialog flat">
+                  <strong>{dgettext("settings", "Test repository")}</strong>
+                  <span class="kgLabel">{dgettext("settings", "GitHub repository")}</span>
+                  <span class="kgInput kgMono">your-org/your-app</span>
+                  <span class="kgActions start">
+                    <span class="kgBtn primary kgHi">{dgettext("settings", "Test connection")}</span>
+                  </span>
+                </div>
+              </.window>
+            </:shot>
+          </.step>
+
+          <.step n={5} title={dgettext("settings", "Assign the repository to your apps")}>
+            <p>
+              {dgettext(
+                "settings",
+                "Under Apps, enter the GitHub repository for each app. From then on escalations to development create issues in that repository."
+              )}
+            </p>
+            <p class="kgNote">
+              {dgettext(
+                "settings",
+                "Add a repository later? Choose “Manage repository access” on this page – or on GitHub under Settings › Applications."
+              )}
+            </p>
+            <.links>
+              <.vendor_link href={@links.gh_installations}>{dgettext("settings", "Installed GitHub Apps")}</.vendor_link>
+              <.vendor_link href={@links.gh_modify_doc} docs>
+                {dgettext("settings", "GitHub Docs: change repository access")}
+              </.vendor_link>
+            </.links>
+            <:shot label={
+              dgettext("settings", "ReviewRelay app settings with the field “GitHub repository” filled in and highlighted.")
+            }>
+              <.window url="…/apps">
+                <div class="kgDialog flat">
+                  <strong>My App</strong>
+                  <span class="kgLabel">{dgettext("settings", "GitHub repository")}</span>
+                  <span class="kgInput kgMono kgHi">your-org/your-app</span>
+                  <span class="kgActions start"><span class="kgBtn primary">{dgettext("settings", "Save")}</span></span>
+                </div>
+              </.window>
             </:shot>
           </.step>
         </ol>

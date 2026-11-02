@@ -14,7 +14,7 @@ defmodule ReviewRelayWeb.OnboardingLive do
   alias ReviewRelay.Onboarding
   alias ReviewRelay.Reviews.{AppStoreConnection, GooglePlayConnection}
   alias ReviewRelay.Settings.Contracts
-  alias ReviewRelayWeb.{Feedback, OnboardingCopy, StoreKeyGuide}
+  alias ReviewRelayWeb.{Feedback, OnboardingCopy, SetupGuide}
   alias ReviewRelayWeb.SettingsLive.Helpers
 
   @impl true
@@ -625,7 +625,7 @@ defmodule ReviewRelayWeb.OnboardingLive do
           <span class="admChevron" aria-hidden="true"></span>
         </summary>
         <form id="onb-asc" phx-submit="connection_create" phx-change="validate" class="admForm onbChoiceBody">
-          <StoreKeyGuide.app_store id="onb-asc-guide" />
+          <SetupGuide.app_store id="onb-asc-guide" />
           <div class="admGrid2">
             <.field label={dgettext("settings", "Name")} hint={dgettext("settings", "Only used to tell connections apart.")}>
               <input name="name" required maxlength="100" value="App Store Connect" autocomplete="off" />
@@ -682,7 +682,7 @@ defmodule ReviewRelayWeb.OnboardingLive do
           <span class="admChevron" aria-hidden="true"></span>
         </summary>
         <form id="onb-gp" phx-submit="google_connection_save" class="admForm onbChoiceBody">
-          <StoreKeyGuide.google_play id="onb-gp-guide" />
+          <SetupGuide.google_play id="onb-gp-guide" />
           <.field label={dgettext("settings", "Name")}>
             <input name="name" required maxlength="100" value="Google Play" autocomplete="off" />
           </.field>

@@ -113,6 +113,7 @@ defmodule ReviewRelayWeb.SettingsLive.Github do
           )
         }
       >
+        <ReviewRelayWeb.SetupGuide.github id="github-guide" />
         <.fact_list items={[
           {dgettext("settings", "Required permission"), "Issues: Read & Write"},
           {dgettext("settings", "Repository access"), dgettext("settings", "You choose during installation")}
@@ -213,6 +214,7 @@ defmodule ReviewRelayWeb.SettingsLive.Github do
           <:action>
             <.link class="button secondary" navigate="/apps">{dgettext("settings", "Configure apps")}</.link>
           </:action>
+          <ReviewRelayWeb.SetupGuide.github id="github-guide" />
         </.adm_section>
 
         <.adm_section id="github-danger" tone="danger" title={dgettext("settings", "Danger zone")}>

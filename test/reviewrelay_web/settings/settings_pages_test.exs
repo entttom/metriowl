@@ -213,10 +213,24 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
       {:ok, view, html} = live(conn, "/github")
       assert html =~ "reviewrelay-abc"
       refute html =~ "BEGIN"
+      # Once connected the guide stays available as a reference (adding repositories later).
+      assert has_element?(view, "#github-usage #github-guide")
       view |> element("button.danger") |> render_click()
       assert GithubApp.get_config(a.id) == nil
       assert "github_app.disconnected" in audit_events(a)
     end
+  end
+
+  test "the GitHub page explains the GitHub App setup step by step", %{conn: conn} do
+    {:ok, view, _html} = live(conn, "/github")
+    guide = view |> element("#github-setup #github-guide") |> render()
+    assert guide =~ "Schritt-für-Schritt-Anleitung: GitHub verbinden"
+    assert guide =~ "Only select repositories"
+
+    assert guide =~
+             ~s(href="https://docs.github.com/en/apps/sharing-github-apps/registering-a-github-app-from-a-manifest")
+
+    assert guide =~ ~s(rel="noopener noreferrer")
   end
 
   describe "diagnostics" do

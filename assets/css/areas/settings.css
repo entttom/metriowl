@@ -82,6 +82,8 @@
 .kgRadio.on::before{border-color:var(--accent);background:radial-gradient(circle,var(--accent) 2.5px,var(--input) 3px)}
 .kgCheck.on::before{border-color:var(--accent-solid);background:var(--accent-solid)}
 .kgChecks{display:grid;gap:4px;padding:var(--space-2)}
+.kgMuted{color:var(--muted);font-size:10.5px}
+.kgNotice{justify-self:start;padding:3px 8px;border:1px solid var(--success-line);border-radius:var(--radius-sm);background:var(--success-bg);color:var(--success);font-weight:var(--weight-semibold)}
 .kgCode{position:relative;margin:0;padding:var(--space-3);overflow:auto;border-radius:var(--radius-lg);background:var(--panel3);font-family:var(--font-mono);font-size:10.5px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere}
 .kgCode .kgTag{position:absolute;top:var(--space-2);right:var(--space-2)}
 
