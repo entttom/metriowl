@@ -9,6 +9,8 @@ defmodule ReviewRelayWeb.SettingsComponents do
     * `focus_link/1` – `FocusTargetLink.tsx` (hook `FocusTargetLink`)
     * `backup_button/1` – `BackupButton.tsx` (hook `BackupButton`, encrypted download with inline step-up)
     * `step_up_fieldset/1` – `StepUpFields.tsx` (variant "adm") for forms that need a step-up
+    * `repo_picker/1` – `owner/repository` field with a searchable list of the GitHub App's repositories
+      (hook `RepoPicker`; GitHub page and the GitHub escalation of an app)
   """
   use Phoenix.Component
   use Gettext, backend: ReviewRelayWeb.Gettext
@@ -391,4 +393,122 @@ defmodule ReviewRelayWeb.SettingsComponents do
     </fieldset>
     """
   end
+
+  @doc """
+  GitHub repository field (`owner/repository`). With `repos` (the `AsyncResult` of
+  `ReviewRelay.Settings.GithubApp.list_repositories/1`) it becomes a combobox: typing filters the repositories the
+  GitHub App can access, arrow keys and Enter pick one, free input stays possible. A status line tells whether the
+  list is loading, how many repositories were found or why loading failed; `reload` names the event that loads it
+  again. Without `repos` (no GitHub App) it is a plain text field.
+  """
+  attr :id, :string, required: true
+  attr :name, :string, required: true
+  attr :value, :string, default: nil
+  attr :label, :string, required: true
+  attr :optional, :string, default: nil
+  attr :required, :boolean, default: false
+  attr :repos, :any, default: nil, doc: "Phoenix.LiveView.AsyncResult with a list of repositories, or nil"
+  attr :reload, :string, default: nil
+  attr :locale, :string, default: "de"
+
+  def repo_picker(assigns) do
+    assigns =
+      assign(assigns,
+        list:
+          case assigns.repos do
+            %{ok?: true, result: list} when is_list(list) -> list
+            _ -> []
+          end
+      )
+
+    ~H"""
+    <div id={@id} class="admField repoPicker" phx-hook={@repos && "RepoPicker"}>
+      <label class="admLabel" for={"#{@id}-input"}>
+        {@label}<span :if={@optional} class="fieldOptional admOptional">{@optional}</span>
+      </label>
+      <div class="repoPickerControl">
+        <input
+          id={"#{@id}-input"}
+          type="text"
+          name={@name}
+          value={@value}
+          required={@required}
+          pattern="[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+"
+          placeholder="owner/repository"
+          autocapitalize="none"
+          autocomplete="off"
+          spellcheck="false"
+          class="admMono"
+          role={@repos && "combobox"}
+          aria-autocomplete={@repos && "list"}
+          aria-expanded={@repos && "false"}
+          aria-controls={@repos && "#{@id}-list"}
+          aria-describedby={"#{@id}-status"}
+        />
+        <ul
+          :if={@repos}
+          id={"#{@id}-list"}
+          class="repoPickerList"
+          role="listbox"
+          aria-label={dgettext("settings", "Repositories of the GitHub App")}
+          hidden
+        >
+          <li
+            :for={{repo, index} <- Enum.with_index(@list)}
+            id={"#{@id}-opt-#{index}"}
+            class="repoPickerOption"
+            role="option"
+            aria-selected="false"
+            data-value={repo.full_name}
+          >
+            <span class="repoPickerName"><span class="repoPickerOwner">{repo.owner}/</span><span class="repoPickerRepo">{repo.name}</span></span>
+            <span :if={repo.private?} class="badge">{dgettext("settings", "private")}</span>
+          </li>
+          <li class="repoPickerEmpty" role="presentation" data-repo-empty hidden>
+            {dgettext("settings", "No match – you can still type the repository yourself.")}
+          </li>
+        </ul>
+      </div>
+      <small id={"#{@id}-status"} class="fieldHint admHint repoPickerStatus" aria-live="polite">
+        <%= cond do %>
+          <% is_nil(@repos) -> %>
+            {dgettext("settings", "Format: owner/repository")}
+          <% @repos.loading -> %>
+            <span class="repoPickerSpinner" aria-hidden="true"></span>{dgettext(
+              "settings",
+              "Loading the repositories of the GitHub App …"
+            )}
+          <% @repos.failed -> %>
+            {dgettext("settings", "The repositories could not be loaded: %{reason} You can still type owner/repository.",
+              reason: repo_error(@repos.failed, @locale)
+            )}
+          <% @list == [] -> %>
+            {dgettext(
+              "settings",
+              "The GitHub App cannot access any repository yet – add one under “Manage repository access”."
+            )}
+          <% true -> %>
+            {dngettext(
+              "settings",
+              "1 repository available – type to search or pick it from the list.",
+              "%{count} repositories available – type to search or pick one from the list.",
+              length(@list)
+            )}
+        <% end %>
+        <button
+          :if={@repos && @reload && !@repos.loading}
+          type="button"
+          class="linkButton repoPickerReload"
+          phx-click={@reload}
+        >
+          {dgettext("settings", "Reload")}
+        </button>
+      </small>
+    </div>
+    """
+  end
+
+  defp repo_error({:error, error}, locale), do: repo_error(error, locale)
+  defp repo_error({:exit, _}, locale), do: ReviewRelayWeb.I18n.tr(locale, "Zeitüberschreitung.", "Timed out.")
+  defp repo_error(error, locale), do: ReviewRelayWeb.I18n.error_message(error, locale)
 end

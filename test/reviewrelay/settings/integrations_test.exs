@@ -360,6 +360,53 @@ defmodule ReviewRelay.Settings.IntegrationsTest do
                "https://github.com/apps/reviewrelay-test/installations/new"
     end
 
+    test "list_repositories merges all installations, pages through them and sorts by name" do
+      t = TestTenants.a()
+      assert {:error, %ReviewRelay.UserError{}} = GithubApp.list_repositories(t.id)
+
+      pem = X509.PrivateKey.new_rsa(2048) |> X509.PrivateKey.to_pem()
+      {:ok, _} = GithubApp.save_config(t.id, %{app_id: 7, client_id: "Iv1.list", slug: "rv-list", private_key_pem: pem})
+
+      page_one = for i <- 1..100, do: %{full_name: "big-org/repo-#{String.pad_leading("#{i}", 3, "0")}", private: false}
+
+      stub_json(fn conn ->
+        ["Bearer " <> token] = Plug.Conn.get_req_header(conn, "authorization")
+        query = URI.decode_query(conn.query_string)
+
+        case {conn.method, conn.request_path, token} do
+          {"GET", "/app/installations", _jwt} ->
+            {200, [%{id: 1}, %{id: 2}]}
+
+          {"POST", "/app/installations/1/access_tokens", _jwt} ->
+            {201, %{token: "ghs_one"}}
+
+          {"POST", "/app/installations/2/access_tokens", _jwt} ->
+            {201, %{token: "ghs_two"}}
+
+          {"GET", "/installation/repositories", "ghs_one"} ->
+            {200,
+             %{repositories: [%{full_name: "Octo/zeta", private: true}, %{full_name: "octo/alpha", private: false}]}}
+
+          {"GET", "/installation/repositories", "ghs_two"} ->
+            if query["page"] == "1",
+              do: {200, %{repositories: page_one}},
+              else: {200, %{repositories: [%{full_name: "big-org/zz-last", private: true}, %{full_name: "../bad"}]}}
+        end
+      end)
+
+      assert {:ok, repos} = GithubApp.list_repositories(t.id)
+      assert length(repos) == 103
+      assert [%{full_name: "big-org/repo-001", owner: "big-org", name: "repo-001", private?: false} | _] = repos
+      names = Enum.map(repos, & &1.full_name)
+      assert "big-org/zz-last" in names and "octo/alpha" in names
+      refute "../bad" in names
+      assert List.last(repos) == %{full_name: "Octo/zeta", owner: "Octo", name: "zeta", private?: true}
+
+      stub_json(fn _conn -> {401, %{message: "Bad credentials"}} end)
+      assert {:error, %ReviewRelay.UserError{} = error} = GithubApp.list_repositories(t.id)
+      assert error.en =~ "401"
+    end
+
     test "PAT fallback and not_configured" do
       t = TestTenants.a()
       assert {:error, :not_configured} = Integrations.github_token(t.id, "octo", "none")

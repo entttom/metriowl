@@ -94,3 +94,24 @@
   .kgTable .kgTh,.kgTable .kgOpt,.kgDim{display:none}
   .kgTable > .kgCell:last-child{grid-column:1 / -1}
 }
+
+/* ---------- Repository picker (repo_picker/1, hook RepoPicker) ---------- */
+.repoPicker{position:relative}
+.repoPickerControl{position:relative}
+.repoPickerList{position:absolute;z-index:var(--z-dropdown);top:calc(100% + 4px);left:0;right:0;max-height:288px;margin:0;padding:var(--space-1);overflow-y:auto;list-style:none;border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--panel);box-shadow:var(--shadow-lg)}
+.repoPickerList[hidden]{display:none}
+.repoPickerOption{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);min-height:36px;padding:6px var(--space-2);border-radius:var(--radius-sm);cursor:pointer;font-size:var(--text-sm)}
+.repoPickerOption[hidden]{display:none}
+.repoPickerOption:hover,.repoPickerOption.isActive{background:var(--accent-soft)}
+.repoPickerOption.isActive{box-shadow:inset 2px 0 0 var(--accent)}
+.repoPickerName{min-width:0;overflow:hidden;font-family:var(--font-mono);font-size:12px;white-space:nowrap;text-overflow:ellipsis}
+.repoPickerOwner{color:var(--muted)}
+.repoPickerRepo{color:var(--text);font-weight:var(--weight-semibold)}
+.repoPickerName mark{border-radius:2px;background:var(--warning-bg);color:inherit;box-shadow:0 0 0 1px var(--warning-line)}
+.repoPickerEmpty{padding:var(--space-2);color:var(--muted);font-size:var(--text-sm)}
+.repoPickerStatus{display:flex;flex-wrap:wrap;align-items:center;gap:4px var(--space-2)}
+.repoPickerReload{font-size:inherit}
+.repoPickerSpinner{display:inline-block;width:10px;height:10px;margin-right:6px;border:1.5px solid var(--line-strong);border-top-color:var(--accent);border-radius:50%;animation:repoPickerSpin .8s linear infinite;vertical-align:-1px}
+@keyframes repoPickerSpin{to{transform:rotate(360deg)}}
+@media (prefers-reduced-motion:reduce){.repoPickerSpinner{animation:none}}
+

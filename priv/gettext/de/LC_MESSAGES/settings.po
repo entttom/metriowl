@@ -1763,3 +1763,31 @@ msgstr "GitHub-Doku: Repository-Zugriff ändern"
 
 msgid "ReviewRelay app settings with the field “GitHub repository” filled in and highlighted."
 msgstr "App-Einstellungen in ReviewRelay mit ausgefülltem, hervorgehobenem Feld „GitHub-Repository“."
+
+## Repository picker (SettingsComponents.repo_picker)
+
+msgid "Repositories of the GitHub App"
+msgstr "Repositories der GitHub App"
+
+msgid "private"
+msgstr "privat"
+
+msgid "No match – you can still type the repository yourself."
+msgstr "Kein Treffer – du kannst das Repository trotzdem selbst eintippen."
+
+msgid "Loading the repositories of the GitHub App …"
+msgstr "Repositories der GitHub App werden geladen …"
+
+msgid "The repositories could not be loaded: %{reason} You can still type owner/repository."
+msgstr "Die Repositories konnten nicht geladen werden: %{reason} Du kannst owner/repository trotzdem eintippen."
+
+msgid "The GitHub App cannot access any repository yet – add one under “Manage repository access”."
+msgstr "Die GitHub App hat noch auf kein Repository Zugriff – füge eines unter „Repository-Zugriff verwalten“ hinzu."
+
+msgid "1 repository available – type to search or pick it from the list."
+msgid_plural "%{count} repositories available – type to search or pick one from the list."
+msgstr[0] "1 Repository verfügbar – tippe zum Suchen oder wähle es aus der Liste."
+msgstr[1] "%{count} Repositories verfügbar – tippe zum Suchen oder wähle eines aus der Liste."
+
+msgid "Reload"
+msgstr "Neu laden"

@@ -11,7 +11,23 @@ defmodule ReviewRelayWeb.SettingsLive.Github do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, socket |> assign(page_title: "GitHub") |> ReviewRelayWeb.StepUpGuard.assign_state() |> load()}
+    {:ok, socket |> assign(page_title: "GitHub") |> ReviewRelayWeb.StepUpGuard.assign_state() |> load() |> load_repos()}
+  end
+
+  # Repositories of the connected GitHub App for the picker of the repository test (loaded in the background).
+  defp load_repos(%{assigns: %{config: nil}} = socket), do: assign(socket, repos: nil)
+
+  defp load_repos(socket) do
+    tenant_id = socket.assigns.current_actor.tenant_id
+
+    assign_async(
+      socket,
+      :repos,
+      fn ->
+        with {:ok, repos} <- GithubApp.list_repositories(tenant_id), do: {:ok, %{repos: repos}}
+      end,
+      reset: true
+    )
   end
 
   @impl true
@@ -60,6 +76,8 @@ defmodule ReviewRelayWeb.SettingsLive.Github do
     ReviewRelayWeb.StepUpGuard.run(socket, params, fn socket -> {:noreply, socket} end)
   end
 
+  def handle_event("repos_reload", _params, socket), do: {:noreply, load_repos(socket)}
+
   def handle_event("remove", _params, socket) do
     actor = socket.assigns.current_actor
     :ok = GithubApp.remove_config(actor.tenant_id, actor)
@@ -70,7 +88,8 @@ defmodule ReviewRelayWeb.SettingsLive.Github do
        {"GitHub-App-Zugangsdaten wurden aus ReviewRelay entfernt.",
         "GitHub App credentials were removed from ReviewRelay."}
      )
-     |> load()}
+     |> load()
+     |> load_repos()}
   end
 
   @impl true
@@ -179,22 +198,15 @@ defmodule ReviewRelayWeb.SettingsLive.Github do
             title={dgettext("settings", "Test repository")}
             description={dgettext("settings", "Checks whether the GitHub App can access the repository and create issues.")}
           >
-            <.field
+            <ReviewRelayWeb.SettingsComponents.repo_picker
+              id="github-test-repo"
+              name="repo"
+              required
               label={dgettext("settings", "GitHub repository")}
-              hint={dgettext("settings", "Format: owner/repository")}
-              error={dgettext("settings", "Format: owner/repository")}
-            >
-              <input
-                name="repo"
-                required
-                pattern="[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+"
-                placeholder="owner/repository"
-                autocapitalize="none"
-                autocomplete="off"
-                spellcheck="false"
-                class="admMono"
-              />
-            </.field>
+              repos={@repos}
+              reload="repos_reload"
+              locale={@locale}
+            />
             <:footer>
               <button class="button" type="submit" phx-disable-with="…">{dgettext("settings", "Test connection")}</button>
             </:footer>

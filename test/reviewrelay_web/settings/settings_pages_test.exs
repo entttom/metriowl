@@ -221,6 +221,18 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
     end
   end
 
+  test "the repository field explains when the repositories cannot be loaded", %{conn: conn, tenant: a} do
+    pem = X509.PrivateKey.new_rsa(2048) |> X509.PrivateKey.to_pem()
+    {:ok, _} = GithubApp.save_config(a.id, %{app_id: 1, client_id: "Iv1.t", slug: "rv", private_key_pem: pem})
+    stub_json(fn _conn -> {401, %{message: "Bad credentials"}} end)
+
+    {:ok, view, _} = live(conn, "/github")
+    html = render_async(view)
+    assert html =~ "Die Repositories konnten nicht geladen werden"
+    assert html =~ "trotzdem eintippen"
+    refute html =~ "repoPickerOption"
+  end
+
   test "the GitHub page explains the GitHub App setup step by step", %{conn: conn} do
     {:ok, view, _html} = live(conn, "/github")
     guide = view |> element("#github-setup #github-guide") |> render()
@@ -334,13 +346,39 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
 
       stub_json(fn conn ->
         cond do
-          String.ends_with?(conn.request_path, "/installation") -> {200, %{id: 5}}
-          String.ends_with?(conn.request_path, "/access_tokens") -> {201, %{token: "ghs_t"}}
-          conn.request_path == "/repos/octo/app" -> {200, %{full_name: "octo/app", private: true}}
+          conn.request_path == "/app/installations" ->
+            {200, [%{id: 5}]}
+
+          String.ends_with?(conn.request_path, "/installation") ->
+            {200, %{id: 5}}
+
+          String.ends_with?(conn.request_path, "/access_tokens") ->
+            {201, %{token: "ghs_t"}}
+
+          conn.request_path == "/installation/repositories" ->
+            {200, %{repositories: [%{full_name: "octo/app", private: true}]}}
+
+          conn.request_path == "/repos/octo/app" ->
+            {200, %{full_name: "octo/app", private: true}}
         end
       end)
 
       {:ok, view, _} = live(conn, "/github")
+
+      # The repository field offers the repositories of the app's installations (loaded in the background).
+      html = render_async(view)
+      assert html =~ ~s(role="combobox")
+      assert html =~ ~s(data-value="octo/app")
+      assert html =~ "1 Repository verfügbar"
+      assert view |> element("#github-test-repo button", "Neu laden") |> render_click() =~ "github-test-repo"
+      assert render_async(view) =~ "1 Repository verfügbar"
+
+      # Apps page: the GitHub escalation offers the same list.
+      app_fixture(a, %{name: "Picker App"})
+      {:ok, apps_view, _} = live(conn, "/apps")
+      apps_html = render_async(apps_view)
+      assert apps_html =~ ~s(phx-hook="RepoPicker")
+      assert apps_html =~ ~s(data-value="octo/app")
       html = view |> element("#github-test") |> render_submit(%{"repo" => "octo/app"})
       assert html =~ "octo/app (privat)"
       html = view |> element("#github-test") |> render_submit(%{"repo" => "../x"})

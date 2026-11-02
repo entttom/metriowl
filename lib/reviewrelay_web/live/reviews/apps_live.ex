@@ -9,7 +9,24 @@ defmodule ReviewRelayWeb.AppsLive.Index do
   alias ReviewRelayWeb.Format
 
   @impl true
-  def mount(_params, _session, socket), do: {:ok, socket |> assign(page_title: "Apps") |> load()}
+  def mount(_params, _session, socket), do: {:ok, socket |> assign(page_title: "Apps") |> load() |> load_github_repos()}
+
+  # Repositories of the connected GitHub App for the repository picker of the GitHub escalation (in the background).
+  defp load_github_repos(%{assigns: %{github_app: nil}} = socket), do: assign(socket, github_repos: nil)
+
+  defp load_github_repos(socket) do
+    tenant_id = actor(socket).tenant_id
+
+    assign_async(
+      socket,
+      :github_repos,
+      fn ->
+        with {:ok, repos} <- ReviewRelay.Settings.GithubApp.list_repositories(tenant_id),
+             do: {:ok, %{github_repos: repos}}
+      end,
+      reset: true
+    )
+  end
 
   defp load(socket) do
     actor = actor(socket)
@@ -34,6 +51,8 @@ defmodule ReviewRelayWeb.AppsLive.Index do
   def handle_event("save_app", params, socket) do
     {:noreply, socket |> result(AppSettings.update_app(actor(socket), params)) |> load()}
   end
+
+  def handle_event("github_repos_reload", _params, socket), do: {:noreply, load_github_repos(socket)}
 
   def handle_event("create_android", params, socket) do
     {:noreply, socket |> result(AppSettings.create_android(actor(socket), params)) |> load()}
@@ -335,23 +354,16 @@ defmodule ReviewRelayWeb.AppsLive.Index do
                     <.link class="button secondary" navigate="/github">{tx("GitHub App einrichten", "Set up GitHub App")}</.link>
                   <% end %>
                 </div>
-                <.field
+                <ReviewRelayWeb.SettingsComponents.repo_picker
+                  id={"app-github-repo-#{app.id}"}
+                  name="githubRepo"
+                  value={app.github_repo}
                   label={tx("GitHub-Repository", "GitHub repository")}
                   optional={tx("optional", "optional")}
-                  hint={tx("Format: owner/repository", "Format: owner/repository")}
-                  error={tx("Format: owner/repository", "Format: owner/repository")}
-                >
-                  <input
-                    name="githubRepo"
-                    value={app.github_repo}
-                    pattern="[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+"
-                    placeholder="owner/repository"
-                    autocapitalize="none"
-                    autocomplete="off"
-                    spellcheck="false"
-                    class="admMono"
-                  />
-                </.field>
+                  repos={@github_repos}
+                  reload="github_repos_reload"
+                  locale={@locale}
+                />
                 <details class="admTech admLegacy">
                   <summary>
                     {tx("Alternative: Persönlicher Zugriffstoken (PAT)", "Alternative: Personal Access Token (PAT)")}

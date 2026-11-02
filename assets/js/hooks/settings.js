@@ -209,4 +209,164 @@ const BackupButton = {
   }
 }
 
-export default {CopyButton, FocusTargetLink, HashFocus, LegacyPlatformHash, BackupButton}
+// Repository combobox (`repo_picker/1`): typing filters the GitHub App's repositories (substring, case-insensitive,
+// the match highlighted), ↑/↓ move, Enter picks, Escape closes; free input stays possible. Events are delegated
+// to the hook element so LiveView patches of the input or the options do not lose them.
+function renderOptionLabel(option, query) {
+  const full = option.dataset.value
+  const slash = full.indexOf("/") + 1
+  const at = query ? full.toLowerCase().indexOf(query) : -1
+  const name = option.querySelector(".repoPickerName")
+  if (!name) return
+  const part = (text, start, className) => {
+    const span = document.createElement("span")
+    span.className = className
+    const from = Math.max(at - start, 0)
+    const to = Math.min(at + query.length - start, text.length)
+    if (at < 0 || to <= 0 || from >= text.length) {
+      span.textContent = text
+    } else {
+      const mark = document.createElement("mark")
+      mark.textContent = text.slice(from, to)
+      span.append(text.slice(0, from), mark, text.slice(to))
+    }
+    return span
+  }
+  name.replaceChildren(part(full.slice(0, slash), 0, "repoPickerOwner"), part(full.slice(slash), slash, "repoPickerRepo"))
+}
+
+const RepoPicker = {
+  mounted() {
+    this.active = null
+    this.el.addEventListener("input", (event) => {
+      if (event.target.matches("[role=combobox]") && !this.choosing) this.open()
+    })
+    this.el.addEventListener("focusin", (event) => {
+      if (event.target.matches("[role=combobox]")) this.open()
+    })
+    this.el.addEventListener("keydown", (event) => {
+      if (event.target.matches("[role=combobox]")) this.onKey(event)
+    })
+    this.el.addEventListener("pointerdown", (event) => {
+      const option = event.target.closest("[role=option]")
+      if (!option) return
+      event.preventDefault()
+      this.choose(option)
+    })
+    this.onOutside = (event) => {
+      if (!this.el.contains(event.target)) this.close()
+    }
+    document.addEventListener("pointerdown", this.onOutside, true)
+    this.el.addEventListener("focusout", (event) => {
+      if (!this.el.contains(event.relatedTarget)) this.close()
+    })
+  },
+  updated() {
+    // A patch re-renders the list closed; keep the attributes consistent with that.
+    if (this.list() && this.list().hidden) this.close()
+  },
+  destroyed() {
+    document.removeEventListener("pointerdown", this.onOutside, true)
+  },
+  input() { return this.el.querySelector("[role=combobox]") },
+  list() { return this.el.querySelector("[role=listbox]") },
+  options() { return [...this.el.querySelectorAll("[role=option]")] },
+  visible() { return this.options().filter((option) => !option.hidden) },
+  open() {
+    const input = this.input()
+    const list = this.list()
+    const options = this.options()
+    if (!input || !list || options.length === 0) return
+    const query = input.value.trim().toLowerCase()
+    let shown = 0
+    for (const option of options) {
+      const match = !query || option.dataset.value.toLowerCase().includes(query)
+      option.hidden = !match
+      if (match) {
+        shown += 1
+        renderOptionLabel(option, query)
+      }
+    }
+    const empty = list.querySelector("[data-repo-empty]")
+    if (empty) empty.hidden = shown > 0
+    list.hidden = false
+    input.setAttribute("aria-expanded", "true")
+    if (!this.active || this.active.hidden) this.setActive(null)
+  },
+  close() {
+    const input = this.input()
+    const list = this.list()
+    if (list) list.hidden = true
+    if (input) input.setAttribute("aria-expanded", "false")
+    this.setActive(null)
+  },
+  isOpen() {
+    const list = this.list()
+    return Boolean(list && !list.hidden)
+  },
+  setActive(option) {
+    for (const item of this.options()) {
+      const on = item === option
+      item.setAttribute("aria-selected", on ? "true" : "false")
+      item.classList.toggle("isActive", on)
+    }
+    this.active = option
+    const input = this.input()
+    if (!input) return
+    if (option) {
+      input.setAttribute("aria-activedescendant", option.id)
+      option.scrollIntoView({block: "nearest"})
+    } else {
+      input.removeAttribute("aria-activedescendant")
+    }
+  },
+  move(step) {
+    if (!this.isOpen()) this.open()
+    const visible = this.visible()
+    if (visible.length === 0) return
+    const index = visible.indexOf(this.active)
+    const next = index < 0 ? (step > 0 ? 0 : visible.length - 1) : (index + step + visible.length) % visible.length
+    this.setActive(visible[next])
+  },
+  choose(option) {
+    const input = this.input()
+    if (!input) return
+    input.value = option.dataset.value
+    this.choosing = true
+    input.dispatchEvent(new Event("input", {bubbles: true}))
+    input.dispatchEvent(new Event("change", {bubbles: true}))
+    this.choosing = false
+    this.close()
+    input.focus()
+  },
+  onKey(event) {
+    switch (event.key) {
+      case "ArrowDown":
+        event.preventDefault()
+        this.move(1)
+        break
+      case "ArrowUp":
+        event.preventDefault()
+        this.move(-1)
+        break
+      case "Enter":
+        if (this.isOpen() && this.active) {
+          event.preventDefault()
+          this.choose(this.active)
+        }
+        break
+      case "Escape":
+        if (this.isOpen()) {
+          event.preventDefault()
+          this.close()
+        }
+        break
+      case "Tab":
+        this.close()
+        break
+      default:
+    }
+  }
+}
+
+export default {CopyButton, FocusTargetLink, HashFocus, LegacyPlatformHash, BackupButton, RepoPicker}

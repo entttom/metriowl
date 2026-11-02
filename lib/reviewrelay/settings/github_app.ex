@@ -365,6 +365,97 @@ defmodule ReviewRelay.Settings.GithubApp do
     end
   end
 
+  @repo_page 100
+  @max_repo_pages 10
+
+  @doc """
+  Repositories the GitHub App can access, over all its installations (for the repository picker of the settings
+  page): `{:ok, [%{full_name, owner, name, private?}]}` sorted by name, at most #{@repo_page * @max_repo_pages} per
+  installation. Uses short-lived installation tokens without a repository restriction; nothing is stored.
+  """
+  def list_repositories(tenant_id) do
+    case get_config(tenant_id) do
+      nil ->
+        {:error,
+         UserError.new(
+           "In ReviewRelay ist noch keine GitHub App eingerichtet.",
+           "No GitHub App has been set up in ReviewRelay yet."
+         )}
+
+      config ->
+        with {:ok, jwt} <- app_jwt(tenant_id, config),
+             {:ok, installations} <-
+               get_json(jwt, "https://api.github.com/app/installations?per_page=100", "GitHub Installations") do
+          installations
+          |> List.wrap()
+          |> Enum.reduce_while({:ok, []}, fn installation, {:ok, acc} ->
+            case installation_repositories(jwt, installation["id"]) do
+              {:ok, repos} -> {:cont, {:ok, repos ++ acc}}
+              error -> {:halt, error}
+            end
+          end)
+          |> case do
+            {:ok, repos} -> {:ok, repos |> Enum.uniq_by(& &1.full_name) |> Enum.sort_by(&String.downcase(&1.full_name))}
+            error -> error
+          end
+        end
+    end
+  end
+
+  defp installation_repositories(_jwt, nil), do: {:ok, []}
+
+  defp installation_repositories(jwt, installation_id) do
+    url = "https://api.github.com/app/installations/#{URI.encode_www_form(to_string(installation_id))}/access_tokens"
+
+    with {:ok, %{status: status} = response} <-
+           ExternalHTTP.vendor_request(:post, url, headers: headers(jwt), json: %{}, max_body: 1024 * 1024),
+         :ok <- ok_status(status, response, "GitHub Installation-Token"),
+         {:ok, %{"token" => token}} when is_binary(token) <- ExternalHTTP.json(response, "GitHub response") do
+      repository_pages(token, 1, [])
+    else
+      {:error, %UserError{}} = error ->
+        error
+
+      _ ->
+        {:error,
+         UserError.new(
+           "GitHub hat kein Installation-Token zurückgegeben.",
+           "GitHub did not return an installation token."
+         )}
+    end
+  end
+
+  defp repository_pages(_token, page, acc) when page > @max_repo_pages, do: {:ok, acc}
+
+  defp repository_pages(token, page, acc) do
+    url = "https://api.github.com/installation/repositories?per_page=#{@repo_page}&page=#{page}"
+
+    case get_json(token, url, "GitHub Repositories") do
+      {:ok, %{"repositories" => list}} when is_list(list) ->
+        repos = for %{"full_name" => full_name} = repo <- list, valid_repo?(full_name), do: repo_entry(full_name, repo)
+        if length(list) < @repo_page, do: {:ok, repos ++ acc}, else: repository_pages(token, page + 1, repos ++ acc)
+
+      {:ok, _} ->
+        {:ok, acc}
+
+      error ->
+        error
+    end
+  end
+
+  defp repo_entry(full_name, repo) do
+    [owner, name] = String.split(full_name, "/", parts: 2)
+    %{full_name: full_name, owner: owner, name: name, private?: repo["private"] == true}
+  end
+
+  defp get_json(token, url, label) do
+    with {:ok, %{status: status} = response} <-
+           ExternalHTTP.vendor_request(:get, url, headers: headers(token), max_body: 4 * 1024 * 1024),
+         :ok <- ok_status(status, response, label) do
+      ExternalHTTP.json(response, "GitHub response")
+    end
+  end
+
   @doc "Standard GitHub API headers (Bearer token optional)."
   def headers(nil),
     do: [
