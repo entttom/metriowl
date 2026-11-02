@@ -18,6 +18,11 @@ defmodule ReviewRelayWeb.Routes.AI do
   defmacro tenant_admin_live do
     quote do
       live "/openai", ReviewRelayWeb.AILive.Settings, :index
+      live "/openai/access", ReviewRelayWeb.AILive.Settings, :access
+      live "/openai/privacy", ReviewRelayWeb.AILive.Settings, :privacy
+      live "/openai/pricing", ReviewRelayWeb.AILive.Settings, :pricing
+      live "/openai/brand", ReviewRelayWeb.AILive.Settings, :brand
+      live "/openai/style", ReviewRelayWeb.AILive.Settings, :style
     end
   end
 

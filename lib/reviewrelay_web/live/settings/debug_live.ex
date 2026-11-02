@@ -348,7 +348,7 @@ defmodule ReviewRelayWeb.SettingsLive.Debug do
           <.not_configured
             :if={!@openai}
             text={dgettext("settings", "OpenAI is not configured yet.")}
-            href="/openai"
+            href="/openai/access"
             label={dgettext("settings", "Set up OpenAI")}
           />
           <:footer>
@@ -445,7 +445,7 @@ defmodule ReviewRelayWeb.SettingsLive.Debug do
           <.not_configured
             :if={!(@smtp && @smtp.enabled)}
             text={dgettext("settings", "SMTP is not enabled.")}
-            href="/settings/delivery"
+            href="/settings/delivery/email"
             label={dgettext("settings", "Set up under Email & push")}
           />
           <:footer>

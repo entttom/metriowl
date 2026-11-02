@@ -23,7 +23,7 @@ defmodule ReviewRelayWeb.SecurityReview.Finding04StepUpCoverageTest do
     assert render_submit(view, "collab_save", channel) =~ @required
     assert render_submit(view, "collab_link", %{"channelId" => "x", "externalUserId" => "U1"}) =~ @required
 
-    {:ok, view, _} = live(conn, "/settings/delivery")
+    {:ok, view, _} = live(conn, "/settings/delivery/email")
     smtp = %{"enabled" => "1", "host" => "smtp.example.com", "port" => "587", "fromEmail" => "a@example.com"}
     assert render_submit(view, "save_smtp", smtp) =~ @required
     assert ReviewRelay.Notifications.Mailer.settings(tenant.id) == nil
@@ -37,7 +37,7 @@ defmodule ReviewRelayWeb.SecurityReview.Finding04StepUpCoverageTest do
     {:ok, view, _} = live(conn, "/settings/google-play")
     assert render_submit(view, "save_connection", %{"name" => "GP", "serviceAccountJson" => "{}"}) =~ @required
 
-    {:ok, view, _} = live(conn, "/openai")
+    {:ok, view, _} = live(conn, "/openai/access")
     assert render_submit(view, "save_openai", %{"apiKey" => "sk-test", "model" => "gpt-4o-mini"}) =~ @required
 
     assert redirected_to(get(conn, "/api/github-app/register"), 303) == "/github"
@@ -47,7 +47,7 @@ defmodule ReviewRelayWeb.SecurityReview.Finding04StepUpCoverageTest do
   end
 
   test "finding 4: the inline password opens the window for the session", %{conn: conn, tenant: tenant} do
-    {:ok, view, _} = live(conn, "/settings/delivery")
+    {:ok, view, _} = live(conn, "/settings/delivery/email")
     assert render(view) =~ ~s(name="stepUpPassword")
 
     smtp = %{

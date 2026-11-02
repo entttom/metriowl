@@ -502,3 +502,63 @@ msgstr "Schlüssel entfernen"
 
 msgid "Demo mode: all AI features are answered by the free demo AI. No AI provider is called and no costs arise; own providers and API keys cannot be saved."
 msgstr "Demo-Modus: Alle KI-Funktionen beantwortet die kostenlose Demo-KI. Es wird kein KI-Anbieter aufgerufen und es entstehen keine Kosten; eigene Anbieter und API-Keys lassen sich nicht speichern."
+
+msgid "Access, cost limit & system prompt"
+msgstr "Zugang, Kostenlimit & System-Prompt"
+
+msgid "Which AI access response drafts use, the monthly cost limit and the base rules for all drafts."
+msgstr "Welchen KI-Zugang Antwortentwürfe nutzen, das monatliche Kostenlimit und die Grundregeln für alle Entwürfe."
+
+msgid "Settings"
+msgstr "Einstellungen"
+
+msgid "Open a topic to change it."
+msgstr "Zum Ändern einen Bereich öffnen."
+
+msgid "Masking"
+msgstr "Maskierung"
+
+msgid "Stored prices"
+msgstr "Hinterlegte Preise"
+
+msgid "Rules"
+msgstr "Regeln"
+
+msgid "Suggestions"
+msgstr "Vorschläge"
+
+msgid "No suggestions"
+msgstr "Keine Vorschläge"
+
+msgid "No AI access set up yet"
+msgstr "Noch kein KI-Zugang eingerichtet"
+
+msgid "Limit %{limit}"
+msgstr "Limit %{limit}"
+
+msgid "Custom system prompt"
+msgstr "Eigener System-Prompt"
+
+msgid "Default system prompt"
+msgstr "Standard-System-Prompt"
+
+msgid "Masks: %{items}"
+msgstr "Maskiert: %{items}"
+
+msgid "1 custom pattern"
+msgstr "1 eigenes Muster"
+
+msgid "%{count} custom patterns"
+msgstr "%{count} eigene Muster"
+
+msgid "Nothing selected to mask"
+msgstr "Nichts zum Maskieren ausgewählt"
+
+msgid "No price for %{model}"
+msgstr "Kein Preis für %{model}"
+
+msgid "%{count} inactive"
+msgstr "%{count} inaktiv"
+
+msgid "Accepted: %{accepted} of %{total}"
+msgstr "Angenommen: %{accepted} von %{total}"
