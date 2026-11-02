@@ -5,6 +5,8 @@ defmodule ReviewRelayWeb.SettingsLive.Support do
 
   Telemetry integrations belong to the Public area; this page lists them and triggers the documented
   `ReviewRelay.Public.Handoffs.sync_telemetry/1`. Saving a telemetry source needs a Public contract (see "Wünsche").
+
+  `/settings/support` lists everything; each support integration opens on its own page `/settings/support/:id`.
   """
   use ReviewRelayWeb, :live_view
 
@@ -16,8 +18,29 @@ defmodule ReviewRelayWeb.SettingsLive.Support do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, socket |> assign(page_title: dgettext("settings", "Tickets & signal sources"), ingest_secret: nil) |> load()}
+    {:ok, socket |> assign(integration_id: nil, ingest_secret: nil) |> load()}
   end
+
+  @impl true
+  def handle_params(%{"id" => id}, _uri, socket) do
+    socket = socket |> assign(integration_id: id) |> assign_integration()
+
+    case socket.assigns.integration do
+      nil -> raise ReviewRelayWeb.SettingsLive.NotFoundError
+      integration -> {:noreply, assign(socket, page_title: integration.name)}
+    end
+  end
+
+  def handle_params(_params, _uri, socket) do
+    {:noreply,
+     socket
+     |> assign(integration_id: nil, page_title: dgettext("settings", "Tickets & signal sources"))
+     |> assign_integration()}
+  end
+
+  # The support integration of the subpage (nil on the list), re-picked after every reload.
+  defp assign_integration(%{assigns: %{integration_id: id, support: support}} = socket),
+    do: assign(socket, integration: id && Enum.find(support, &(&1.id == id)))
 
   defp load(socket) do
     actor = socket.assigns.current_actor
@@ -34,9 +57,14 @@ defmodule ReviewRelayWeb.SettingsLive.Support do
       status_sources: ServiceStatus.list(tenant_id),
       summary: ReviewRelay.Onboarding.summary(tenant_id, actor.user_id)
     )
+    |> assign_integration()
   end
 
   defp app_name(names, id), do: (id && names[id]) || dgettext("settings", "All apps")
+
+  # "App · 3 tickets" under a support integration.
+  defp support_meta(names, s),
+    do: "#{app_name(names, s.app_id)} · #{dngettext("settings", "1 ticket", "%{count} tickets", s.ticket_count)}"
 
   @impl true
   def handle_event("support_save", params, socket) do
@@ -69,7 +97,7 @@ defmodule ReviewRelayWeb.SettingsLive.Support do
         {:noreply,
          socket
          |> Feedback.put_success({"Support-Integration „#{name}“ gelöscht.", "Support integration “#{name}” deleted."})
-         |> load()}
+         |> push_navigate(to: ~p"/settings/support")}
 
       {:error, error} ->
         {:noreply, Feedback.put_error(socket, error)}
@@ -185,6 +213,100 @@ defmodule ReviewRelayWeb.SettingsLive.Support do
   defp respond(socket, {:error, error}, _message), do: {:noreply, Feedback.put_error(socket, error)}
 
   @impl true
+  def render(%{integration: %{}} = assigns) do
+    ~H"""
+    <Layouts.settings
+      flash={@flash}
+      current_actor={@current_actor}
+      nav_counts={@nav_counts}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+      title={@integration.name}
+      description={support_meta(@app_names, @integration)}
+      back={%{href: ~p"/settings/support", label: dgettext("settings", "Tickets & signal sources")}}
+    >
+      <:actions><.active_pill enabled={@integration.enabled} /></:actions>
+
+      <form phx-submit="support_save" class="admForm admStack" id={"support-form-#{@integration.id}"}>
+        <input type="hidden" name="integrationId" value={@integration.id} />
+
+        <.adm_section id="support-general" title={dgettext("settings", "General")}>
+          <div class="admGrid2">
+            <.field label="App"><.app_select apps={@apps} selected={@integration.app_id} /></.field>
+            <.field label={dgettext("settings", "Name")} error={dgettext("settings", "Please enter a name.")}>
+              <input name="name" required maxlength="100" value={@integration.name} autocomplete="off" />
+            </.field>
+          </div>
+          <.check_field name="enabled" label={dgettext("settings", "Active")} checked={@integration.enabled} />
+        </.adm_section>
+
+        <.adm_section id="support-connection" title={dgettext("settings", "Connection")}>
+          <.secret_field
+            locale={@locale}
+            label={dgettext("settings", "Create endpoint")}
+            name="endpoint"
+            configured
+            placeholder="https://support.example/api/tickets"
+            hint={dgettext("settings", "Stored encrypted and never shown.")}
+          />
+          <.secret_field
+            locale={@locale}
+            label={dgettext("settings", "Status URL template")}
+            name="statusUrlTemplate"
+            configured={@integration.has_status_url}
+            placeholder="https://support.example/tickets/{id}"
+            clear_name="clearStatusUrlTemplate"
+            clear_label={dgettext("settings", "Remove stored template")}
+          />
+          <.secret_field
+            locale={@locale}
+            label="Bearer Token"
+            name="token"
+            configured={@integration.has_token}
+            clear_name="clearToken"
+            clear_label={dgettext("settings", "Remove stored token")}
+          />
+        </.adm_section>
+
+        <div class="admSaveBar">
+          <button class="button" type="submit">{dgettext("settings", "Save")}</button>
+        </div>
+      </form>
+
+      <.adm_section id="support-delete" tone="danger" title={dgettext("settings", "Danger zone")}>
+        <div class="admDangerRow">
+          <div>
+            <strong>{dgettext("settings", "Delete integration")}</strong>
+            <p class="fieldHint">
+              {if @integration.ticket_count > 0,
+                do:
+                  dgettext(
+                    "settings",
+                    "Linked to %{count} ticket(s), so it cannot be deleted. Disable the integration instead – the ticket links are kept.",
+                    count: @integration.ticket_count
+                  ),
+                else: dgettext("settings", "Permanently removes the integration and its credentials.")}
+            </p>
+          </div>
+          <button
+            :if={@integration.ticket_count == 0}
+            class="button danger"
+            type="button"
+            phx-click="support_delete"
+            phx-value-id={@integration.id}
+            data-confirm={
+              dgettext("settings", "Permanently delete the support integration “%{name}”?", name: @integration.name)
+            }
+          >
+            {dgettext("settings", "Delete")}
+          </button>
+        </div>
+      </.adm_section>
+    </Layouts.settings>
+    """
+  end
+
   def render(assigns) do
     ~H"""
     <Layouts.settings
@@ -218,91 +340,11 @@ defmodule ReviewRelayWeb.SettingsLive.Support do
         <:status><.count_pill count={Enum.count(@support, & &1.enabled)} /></:status>
         <div class="admSectionBody admFlush">
           <div :if={@support != []} class="admList">
-            <details :for={s <- @support} class="admDisclosure" id={"support-#{s.id}"}>
-              <summary>
-                <span class="admRowMain">
-                  <span class="admRowTitle">{s.name}<.active_pill enabled={s.enabled} /></span>
-                  <span class="admRowMeta">
-                    {app_name(@app_names, s.app_id)} · {dngettext(
-                      "settings",
-                      "1 ticket",
-                      "%{count} tickets",
-                      s.ticket_count
-                    )}
-                  </span>
-                </span>
-                <span class="admSummaryEnd">
-                  <span class="fieldHint">{dgettext("settings", "Edit")}</span><span class="admChevron" aria-hidden="true"></span>
-                </span>
-              </summary>
-              <div class="admDisclosureBody">
-                <form phx-submit="support_save" class="admForm" id={"support-form-#{s.id}"}>
-                  <input type="hidden" name="integrationId" value={s.id} />
-                  <div class="admGrid2">
-                    <.field label="App"><.app_select apps={@apps} selected={s.app_id} /></.field>
-                    <.field label={dgettext("settings", "Name")} error={dgettext("settings", "Please enter a name.")}>
-                      <input name="name" required maxlength="100" value={s.name} autocomplete="off" />
-                    </.field>
-                  </div>
-                  <.secret_field
-                    locale={@locale}
-                    label={dgettext("settings", "Create endpoint")}
-                    name="endpoint"
-                    configured
-                    placeholder="https://support.example/api/tickets"
-                    hint={dgettext("settings", "Stored encrypted and never shown.")}
-                  />
-                  <.secret_field
-                    locale={@locale}
-                    label={dgettext("settings", "Status URL template")}
-                    name="statusUrlTemplate"
-                    configured={s.has_status_url}
-                    placeholder="https://support.example/tickets/{id}"
-                    clear_name="clearStatusUrlTemplate"
-                    clear_label={dgettext("settings", "Remove stored template")}
-                  />
-                  <.secret_field
-                    locale={@locale}
-                    label="Bearer Token"
-                    name="token"
-                    configured={s.has_token}
-                    clear_name="clearToken"
-                    clear_label={dgettext("settings", "Remove stored token")}
-                  />
-                  <.check_field name="enabled" label={dgettext("settings", "Active")} checked={s.enabled} />
-                  <div class="admRowActions">
-                    <button class="button" type="submit">{dgettext("settings", "Save")}</button>
-                  </div>
-                </form>
-                <div class="admDangerRow admDangerInline">
-                  <div>
-                    <strong>{dgettext("settings", "Delete integration")}</strong>
-                    <p class="fieldHint">
-                      {if s.ticket_count > 0,
-                        do:
-                          dgettext(
-                            "settings",
-                            "Linked to %{count} ticket(s), so it cannot be deleted. Disable the integration instead – the ticket links are kept.",
-                            count: s.ticket_count
-                          ),
-                        else: dgettext("settings", "Permanently removes the integration and its credentials.")}
-                    </p>
-                  </div>
-                  <button
-                    :if={s.ticket_count == 0}
-                    class="button danger"
-                    type="button"
-                    phx-click="support_delete"
-                    phx-value-id={s.id}
-                    data-confirm={
-                      dgettext("settings", "Permanently delete the support integration “%{name}”?", name: s.name)
-                    }
-                  >
-                    {dgettext("settings", "Delete")}
-                  </button>
-                </div>
-              </div>
-            </details>
+            <.link_row :for={s <- @support} id={"support-#{s.id}"} navigate={~p"/settings/support/#{s.id}"}>
+              <:title>{s.name}</:title>
+              <:meta>{support_meta(@app_names, s)}</:meta>
+              <:status><.active_pill enabled={s.enabled} /></:status>
+            </.link_row>
           </div>
           <.empty_state :if={@support == [] and @apps != []} title={dgettext("settings", "No support integration yet")}>
             {dgettext("settings", "With an integration the team creates a ticket straight from a review.")}

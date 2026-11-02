@@ -1,3 +1,8 @@
+defmodule ReviewRelayWeb.SettingsLive.NotFoundError do
+  @moduledoc "Raised when a settings subpage names an entry that is missing or belongs to another tenant (renders 404)."
+  defexception message: "not found", plug_status: 404
+end
+
 defmodule ReviewRelayWeb.SettingsLive.Helpers do
   @moduledoc "Shared helpers of the settings LiveViews: client IP at mount, inline step-up (`requireStepUpOrInline`)."
 

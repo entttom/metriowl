@@ -384,9 +384,6 @@ msgstr "Sicherung herunterladen"
 msgid "Each tenant is a separate workspace with its own database, users and integrations."
 msgstr "Jeder Mandant ist ein eigener Arbeitsbereich mit eigener Datenbank, eigenen Benutzern und Integrationen."
 
-msgid "Edit"
-msgstr "Bearbeiten"
-
 msgid "Edit target"
 msgstr "Ziel bearbeiten"
 
@@ -485,6 +482,9 @@ msgstr "Format: owner/repository"
 
 msgid "From then on the work queue fills up on its own – nothing else to trigger."
 msgstr "Danach füllt sich die Arbeitsliste automatisch – du musst nichts mehr anstoßen."
+
+msgid "General"
+msgstr "Allgemein"
 
 msgid "Generic telemetry ingest secret"
 msgstr "Ingest-Secret für generische Telemetrie"

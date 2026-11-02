@@ -438,8 +438,20 @@ msgstr "%{count} aktive Admins"
 msgid "Users"
 msgstr "Benutzer"
 
-msgid "Expand a user to edit them."
-msgstr "Zum Bearbeiten einen Benutzer aufklappen."
+msgid "Open a user to edit them."
+msgstr "Zum Bearbeiten einen Benutzer öffnen."
+
+msgid "All users"
+msgstr "Alle Benutzer"
+
+msgid "Profile"
+msgstr "Profil"
+
+msgid "Role & app access"
+msgstr "Rolle & App-Zugriff"
+
+msgid "Password & account"
+msgstr "Passwort & Konto"
 
 msgid "1 user"
 msgstr "1 Benutzer"
