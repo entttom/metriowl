@@ -23,9 +23,15 @@ defmodule ReviewRelayWeb.Routes.Settings do
   defmacro tenant_admin_live do
     quote do
       live "/settings", ReviewRelayWeb.SettingsLive.Index
-      live "/settings/backups", ReviewRelayWeb.SettingsLive.Backups
+      live "/settings/backups", ReviewRelayWeb.SettingsLive.Backups, :index
+      live "/settings/backups/external", ReviewRelayWeb.SettingsLive.Backups, :external
+      live "/settings/backups/restore-check", ReviewRelayWeb.SettingsLive.Backups, :restore_check
       live "/settings/support", ReviewRelayWeb.SettingsLive.Support, :index
-      live "/settings/support/:id", ReviewRelayWeb.SettingsLive.Support, :edit
+      live "/settings/support/integrations", ReviewRelayWeb.SettingsLive.Support, :integrations
+      live "/settings/support/issues", ReviewRelayWeb.SettingsLive.Support, :issues
+      live "/settings/support/telemetry", ReviewRelayWeb.SettingsLive.Support, :telemetry
+      live "/settings/support/status", ReviewRelayWeb.SettingsLive.Support, :status
+      live "/settings/support/integrations/:id", ReviewRelayWeb.SettingsLive.Support, :edit
       live "/github", ReviewRelayWeb.SettingsLive.Github
       live "/debug", ReviewRelayWeb.SettingsLive.Debug
       live "/onboarding", ReviewRelayWeb.OnboardingLive

@@ -1,6 +1,6 @@
 defmodule ReviewRelay.Auth.Integrations do
   @moduledoc """
-  Webhook and Slack/Teams sections of the API settings page (`/settings/api`).
+  Webhook and Slack/Teams sections of the API settings pages (`/settings/api/webhooks`, `/settings/api/channels`).
 
   The resources and their write logic belong to Notifications: `ReviewRelay.Notifications.Webhooks.save_endpoint/2`
   and `delete_endpoint/2` (named actions `WebhookEndpoint :save/:edit/:remove` validate the URL, encrypt URL and

@@ -950,3 +950,27 @@ msgstr "Admin"
 
 msgid "Comma-separated. Required while SSO is enabled."
 msgstr "Kommagetrennt. Pflicht, solange SSO aktiv ist."
+
+msgid "Interfaces"
+msgstr "Schnittstellen"
+
+msgid "Open an area to configure it."
+msgstr "Zum Konfigurieren einen Bereich öffnen."
+
+msgid "API tokens"
+msgstr "API-Tokens"
+
+msgid "Channels"
+msgstr "Kanäle"
+
+msgid "1 token"
+msgstr "1 Token"
+
+msgid "%{count} tokens"
+msgstr "%{count} Tokens"
+
+msgid "%{count} active"
+msgstr "%{count} aktiv"
+
+msgid "Nothing delivered yet"
+msgstr "Noch nichts zugestellt"

@@ -15,10 +15,11 @@ defmodule ReviewRelayWeb.SecurityReview.Finding04StepUpCoverageTest do
   defp events(tenant), do: ReviewRelay.Accounts.AuditLog |> Ash.read!(as(tenant, TestTenants.admin(tenant)))
 
   test "finding 4: tenant actions refuse without step-up and do not write", %{conn: conn, tenant: tenant} do
-    {:ok, view, _} = live(conn, "/settings/api")
+    {:ok, view, _} = live(conn, "/settings/api/webhooks")
     hook = %{"name" => "Hook", "url" => "https://hooks.example.test/x", "events" => ["review.created"]}
     assert render_submit(view, "webhook_save", hook) =~ @required
 
+    {:ok, view, _} = live(conn, "/settings/api/channels")
     channel = %{"kind" => "slack", "name" => "C", "webhook" => "https://hooks.slack.com/services/T/B/X"}
     assert render_submit(view, "collab_save", channel) =~ @required
     assert render_submit(view, "collab_link", %{"channelId" => "x", "externalUserId" => "U1"}) =~ @required

@@ -1323,9 +1323,6 @@ msgstr "Ohne KI schreibst du Antworten weiterhin selbst."
 msgid "Without a status source ReviewRelay only detects outages from the reviews themselves."
 msgstr "Ohne Statusquelle erkennt ReviewRelay Ausfälle nur aus den Reviews selbst."
 
-msgid "Without an external target, backups only exist when you download them manually above."
-msgstr "Ohne externes Ziel existieren Sicherungen nur, wenn du sie oben manuell herunterlädst."
-
 msgid "Work queue"
 msgstr "Arbeitsliste"
 
@@ -1403,6 +1400,39 @@ msgstr "Fertig"
 msgctxt "short"
 msgid "Secure account"
 msgstr "Absichern"
+
+msgid "Connections"
+msgstr "Anbindungen"
+
+msgid "Open an area to configure it."
+msgstr "Zum Konfigurieren einen Bereich öffnen."
+
+msgid "Integrations"
+msgstr "Integrationen"
+
+msgid "Sources"
+msgstr "Quellen"
+
+msgid "Last synced %{when}"
+msgstr "Zuletzt synchronisiert %{when}"
+
+msgid "Automatic protection"
+msgstr "Automatischer Schutz"
+
+msgid "Target: %{target}"
+msgstr "Ziel: %{target}"
+
+msgid "No backup yet"
+msgstr "Noch kein Backup"
+
+msgid "Last check %{when}"
+msgstr "Letzte Prüfung %{when}"
+
+msgid "Recent checks"
+msgstr "Letzte Prüfungen"
+
+msgid "Without an external target, backups only exist when you download them manually."
+msgstr "Ohne externes Ziel existieren Sicherungen nur, wenn du sie manuell herunterlädst."
 
 msgid "1 app"
 msgid_plural "%{count} apps"

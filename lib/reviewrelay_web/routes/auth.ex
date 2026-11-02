@@ -32,6 +32,9 @@ defmodule ReviewRelayWeb.Routes.Auth do
       live "/users", ReviewRelayWeb.UsersLive.Index, :index
       live "/users/:id", ReviewRelayWeb.UsersLive.Index, :edit
       live "/settings/api", ReviewRelayWeb.SettingsLive.Api, :index
+      live "/settings/api/tokens", ReviewRelayWeb.SettingsLive.Api, :tokens
+      live "/settings/api/webhooks", ReviewRelayWeb.SettingsLive.Api, :webhooks
+      live "/settings/api/channels", ReviewRelayWeb.SettingsLive.Api, :channels
       live "/settings/sso", ReviewRelayWeb.SettingsLive.Sso, :index
       live "/activity", ReviewRelayWeb.ActivityLive.Index, :index
     end

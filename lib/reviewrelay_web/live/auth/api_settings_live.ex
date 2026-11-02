@@ -3,6 +3,9 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
   API & webhooks settings (`src/app/settings/api/page.tsx`): personal API tokens (creation needs a step-up), signed
   webhooks and Slack/Teams channels. New tokens and webhook secrets are shown once on the page (the Node.js version
   rendered a separate HTML page for that).
+
+  `/settings/api` is an overview of the three areas; each opens on its own page (`/settings/api/tokens`,
+  `/settings/api/webhooks`, `/settings/api/channels`) with a back link to the overview.
   """
   use ReviewRelayWeb, :live_view
 
@@ -16,12 +19,20 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(:page_title, dgettext("auth", "API & webhooks"))
      |> assign(:client_ip, Helpers.client_ip(socket))
      |> assign(:revealed, nil)
      |> assign(:nonce, 0)
      |> load()}
   end
+
+  @impl true
+  def handle_params(_params, _uri, socket),
+    do: {:noreply, assign(socket, :page_title, title(socket.assigns.live_action))}
+
+  defp title(:tokens), do: dgettext("auth", "Public API")
+  defp title(:webhooks), do: "Webhooks / n8n"
+  defp title(:channels), do: dgettext("auth", "Slack & Teams")
+  defp title(_), do: dgettext("auth", "API & webhooks")
 
   defp load(socket) do
     actor = socket.assigns.current_actor
@@ -272,6 +283,59 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
 
   defp day(value, locale), do: ReviewRelayWeb.Format.date(value, locale)
 
+  # One-line summaries of the overview rows.
+  defp tokens_meta([], _locale), do: dgettext("auth", "No API tokens yet")
+
+  defp tokens_meta(tokens, locale) do
+    count =
+      if length(tokens) == 1,
+        do: dgettext("auth", "1 token"),
+        else: dgettext("auth", "%{count} tokens", count: length(tokens))
+
+    used = tokens |> Enum.map(& &1.token.last_used_at) |> Enum.reject(&is_nil/1) |> Enum.max(DateTime, fn -> nil end)
+
+    if used,
+      do: "#{count} · #{dgettext("auth", "Last used")} #{ReviewRelayWeb.Format.date_time(used, locale)}",
+      else: "#{count} · #{dgettext("auth", "Never used")}"
+  end
+
+  defp webhooks_meta([], _locale), do: dgettext("auth", "No webhooks yet")
+
+  defp webhooks_meta(webhooks, locale) do
+    active = Enum.count(webhooks, & &1.enabled)
+
+    delivered =
+      webhooks |> Enum.map(& &1.last_delivery_at) |> Enum.reject(&is_nil/1) |> Enum.max(DateTime, fn -> nil end)
+
+    [
+      dgettext("auth", "%{count} active", count: active),
+      if(delivered,
+        do: "#{dgettext("auth", "Last delivered")} #{ReviewRelayWeb.Format.date_time(delivered, locale)}",
+        else: dgettext("auth", "Nothing delivered yet")
+      )
+    ]
+    |> Enum.join(" · ")
+  end
+
+  defp channels_meta([]), do: dgettext("auth", "No channels yet")
+
+  defp channels_meta(channels) do
+    services =
+      channels
+      |> Enum.map(&if(&1.channel.kind == "teams", do: "Teams", else: "Slack"))
+      |> Enum.uniq()
+      |> Enum.sort()
+
+    links = channels |> Enum.map(& &1.user_links) |> Enum.sum()
+
+    mappings =
+      if links == 1,
+        do: dgettext("auth", "1 user mapping"),
+        else: dgettext("auth", "%{count} user mappings", count: links)
+
+    Enum.join(services ++ [mappings], " · ")
+  end
+
   attr :enabled, :boolean, required: true
 
   defp active_pill(assigns) do
@@ -281,7 +345,431 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
     """
   end
 
+  attr :live_tokens, :integer, required: true
+
+  defp tokens_pill(assigns) do
+    ~H"""
+    <.status_pill tone={if @live_tokens > 0, do: "good", else: "neutral"}>
+      {cond do
+        @live_tokens == 1 -> dgettext("auth", "1 active token")
+        @live_tokens > 0 -> dgettext("auth", "%{count} active tokens", count: @live_tokens)
+        true -> dgettext("auth", "No tokens")
+      end}
+    </.status_pill>
+    """
+  end
+
+  attr :webhooks, :list, required: true
+  attr :failing, :integer, required: true
+
+  defp webhooks_pill(assigns) do
+    ~H"""
+    <.status_pill :if={@failing > 0} tone="bad">{dgettext("auth", "Error")}</.status_pill>
+    <.status_pill :if={@failing == 0} tone={if @webhooks != [], do: "good", else: "neutral"}>
+      {cond do
+        length(@webhooks) == 1 -> dgettext("auth", "1 webhook")
+        @webhooks != [] -> dgettext("auth", "%{count} webhooks", count: length(@webhooks))
+        true -> dgettext("auth", "Not configured")
+      end}
+    </.status_pill>
+    """
+  end
+
+  attr :channels, :list, required: true
+
+  defp channels_pill(assigns) do
+    ~H"""
+    <.status_pill tone={if Enum.any?(@channels, & &1.channel.enabled), do: "good", else: "neutral"}>
+      {cond do
+        length(@channels) == 1 -> dgettext("auth", "1 channel")
+        @channels != [] -> dgettext("auth", "%{count} channels", count: length(@channels))
+        true -> dgettext("auth", "Not configured")
+      end}
+    </.status_pill>
+    """
+  end
+
+  attr :revealed, :map, default: nil
+
+  defp revealed_secret(assigns) do
+    ~H"""
+    <div :if={@revealed} class="notice warn" role="status" id="revealed-secret">
+      <strong>{@revealed.title}</strong>
+      <p>{dgettext("auth", "This value is shown in plain text only this once. Please copy it somewhere safe.")}</p>
+      <code class="admSecretCode">{@revealed.value}</code>
+      <div class="admRowActions">
+        <button type="button" class="button secondary" phx-click="dismiss_secret">{dgettext("auth", "Done")}</button>
+      </div>
+    </div>
+    """
+  end
+
+  defp back, do: %{href: ~p"/settings/api", label: dgettext("auth", "API & webhooks")}
+
   @impl true
+  def render(%{live_action: :tokens} = assigns) do
+    ~H"""
+    <Layouts.settings
+      flash={@flash}
+      current_actor={@current_actor}
+      nav_counts={@nav_counts}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+      title={dgettext("auth", "Public API")}
+      description={dgettext("auth", "Personal API tokens for automations. A token never has more rights than its user.")}
+      back={back()}
+    >
+      <:actions><.tokens_pill live_tokens={@live_tokens} /></:actions>
+      <.revealed_secret revealed={@revealed} />
+
+      <.adm_section id="api" flush title={dgettext("auth", "API tokens")}>
+        <div :if={@tokens != []} class="admTableWrap admStackTable">
+          <table>
+            <thead>
+              <tr>
+                <th>{dgettext("auth", "Name")}</th>
+                <th>{dgettext("auth", "User")}</th>
+                <th>{dgettext("auth", "Permissions")}</th>
+                <th>{dgettext("auth", "Expires")}</th>
+                <th><span class="admVisuallyHidden">{dgettext("auth", "Actions")}</span></th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr :for={row <- @tokens} id={"token-#{row.token.id}"}>
+                <td data-label={dgettext("auth", "Name")}>
+                  <strong>{row.token.name}</strong><br /><small class="admMono">{row.token.token_prefix}…</small>
+                </td>
+                <td data-label={dgettext("auth", "User")}>{row.display_name}</td>
+                <td data-label={dgettext("auth", "Permissions")}>
+                  <small>{if row.scopes == [], do: "—", else: Enum.map_join(row.scopes, ", ", &scope_label/1)}</small>
+                </td>
+                <td data-label={dgettext("auth", "Expires")}>
+                  <%= if row.token.expires_at do %>
+                    {day(row.token.expires_at, @locale)}
+                    <.status_pill :if={expired?(row.token)} tone="warn">{dgettext("auth", "Expired")}</.status_pill>
+                  <% else %>
+                    <small>{dgettext("auth", "No expiry")}</small>
+                  <% end %>
+                  <%= if row.token.last_used_at do %>
+                    <br /><small>{dgettext("auth", "Last used")} {ReviewRelayWeb.Format.date_time(
+                      row.token.last_used_at,
+                      @locale
+                    )}</small>
+                  <% end %>
+                </td>
+                <td>
+                  <form :if={row.token.enabled && is_nil(row.token.revoked_at)} phx-submit="api_token_revoke">
+                    <input type="hidden" name="tokenId" value={row.token.id} />
+                    <button
+                      type="submit"
+                      class="button danger"
+                      data-confirm={
+                        dgettext("auth", "Revoke API token “%{name}”? Integrations using it will stop working.",
+                          name: row.token.name
+                        )
+                      }
+                    >
+                      {dgettext("auth", "Revoke")}
+                    </button>
+                  </form>
+                  <.status_pill :if={!(row.token.enabled && is_nil(row.token.revoked_at))}>
+                    {dgettext("auth", "Revoked")}
+                  </.status_pill>
+                </td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <.empty_state
+          :if={@tokens == []}
+          title={dgettext("auth", "No API tokens yet")}
+          text={dgettext("auth", "With a token, scripts or n8n read reviews and analytics through the REST API.")}
+        />
+        <details class="admDisclosure admAdd" open={@tokens == []}>
+          <summary>
+            <span class="admAddLabel">{dgettext("auth", "Create token")}</span><span class="admChevron" aria-hidden="true"></span>
+          </summary>
+          <form phx-submit="api_token_create" class="admDisclosureBody" id={"token-form-#{@nonce}"}>
+            <div class="admGrid3">
+              <.field label={dgettext("auth", "Name")} error={dgettext("auth", "Please enter a name.")}>
+                <input
+                  name="name"
+                  required
+                  maxlength="100"
+                  placeholder={dgettext("auth", "e.g. n8n export")}
+                  autocomplete="off"
+                />
+              </.field>
+              <.field label={dgettext("auth", "User")} hint={dgettext("auth", "The token acts with this user's rights.")}>
+                <select name="userId" required>
+                  <option :for={user <- @users} value={user.id}>{user.display_name} · {role_label(user.role)}</option>
+                </select>
+              </.field>
+              <.field
+                label={dgettext("auth", "Valid until (end of day, UTC)")}
+                optional={dgettext("auth", "optional")}
+                hint={dgettext("auth", "Blank = never expires.")}
+              >
+                <input type="date" name="expiresAt" min={@min_date} />
+              </.field>
+            </div>
+            <fieldset class="admFieldset">
+              <legend>{dgettext("auth", "Permissions")}</legend>
+              <div class="admCheckGrid">
+                <label :for={scope <- ApiTokens.scopes()} class="admCheck">
+                  <input type="checkbox" name="scopes[]" value={scope} />
+                  <span>
+                    <span class="admCheckLabel">{scope_label(scope)}</span>
+                    <small class="fieldHint admHint"><span class="admMono">{scope}</span></small>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+            <.step_up_fields actor={@current_actor} locale={@locale} active={@step_up_active} />
+            <div class="admRowActions">
+              <button class="button" type="submit">{dgettext("auth", "Create API token")}</button><span class="admHint">{dgettext(
+                "auth",
+                "The token is shown only once."
+              )}</span>
+            </div>
+          </form>
+        </details>
+      </.adm_section>
+    </Layouts.settings>
+    """
+  end
+
+  def render(%{live_action: :webhooks} = assigns) do
+    ~H"""
+    <Layouts.settings
+      flash={@flash}
+      current_actor={@current_actor}
+      nav_counts={@nav_counts}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+      title="Webhooks / n8n"
+      description={
+        dgettext("auth", "Sends signed JSON events to external systems such as n8n, Zapier or your own services.")
+      }
+      back={back()}
+    >
+      <:actions><.webhooks_pill webhooks={@webhooks} failing={@failing_hooks} /></:actions>
+      <.revealed_secret revealed={@revealed} />
+
+      <.adm_section id="webhooks" flush title="Webhooks">
+        <ul :if={@webhooks != []} class="admList">
+          <li :for={hook <- @webhooks} class="admRow" id={"webhook-#{hook.id}"}>
+            <div class="admRowMain">
+              <span class="admRowTitle">
+                {hook.name}
+                <.status_pill :if={hook.last_error not in [nil, ""]} tone="bad">{dgettext("auth", "Error")}</.status_pill><.active_pill
+                  :if={hook.last_error in [nil, ""]}
+                  enabled={hook.enabled}
+                />
+              </span>
+              <span class="admRowMeta">
+                {if hook.app_id, do: app_name(@apps, hook.app_id), else: dgettext("auth", "All apps")} · {case list_json(
+                                                                                                                 hook.events_json
+                                                                                                               ) do
+                  [] -> dgettext("auth", "No events")
+                  events -> Enum.map_join(events, ", ", &event_label/1)
+                end}{if hook.last_delivery_at,
+                  do:
+                    " · #{dgettext("auth", "Last delivered")} #{ReviewRelayWeb.Format.date_time(hook.last_delivery_at, @locale)}"}
+              </span>
+              <details :if={hook.last_error not in [nil, ""]} class="admTech">
+                <summary>{dgettext("auth", "Show last webhook error")}</summary>
+                <pre>{hook.last_error}</pre>
+              </details>
+            </div>
+            <form class="admRowActions" phx-submit="webhook_delete">
+              <input type="hidden" name="webhookId" value={hook.id} />
+              <button
+                type="submit"
+                class="button danger"
+                data-confirm={dgettext("auth", "Delete webhook “%{name}”?", name: hook.name)}
+              >
+                {dgettext("auth", "Delete")}
+              </button>
+            </form>
+          </li>
+        </ul>
+        <.empty_state
+          :if={@webhooks == []}
+          title={dgettext("auth", "No webhooks yet")}
+          text={
+            dgettext("auth", "Webhooks report new reviews, incidents or blocked responses to other systems right away.")
+          }
+        />
+        <details class="admDisclosure admAdd" open={@webhooks == []}>
+          <summary>
+            <span class="admAddLabel">{dgettext("auth", "Add webhook")}</span><span class="admChevron" aria-hidden="true"></span>
+          </summary>
+          <form phx-submit="webhook_save" class="admDisclosureBody" id={"webhook-form-#{@nonce}"}>
+            <div class="admGrid3">
+              <.field label={dgettext("auth", "Name")} error={dgettext("auth", "Please enter a name.")}>
+                <input name="name" required maxlength="100" autocomplete="off" />
+              </.field>
+              <.field label="App">
+                <select name="appId">
+                  <option value="">{dgettext("auth", "All apps")}</option>
+                  <option :for={app <- @apps} value={app.id}>{app.name}</option>
+                </select>
+              </.field>
+              <.field label="URL" error={dgettext("auth", "Please enter a full https URL.")}>
+                <input
+                  name="url"
+                  type="url"
+                  required
+                  placeholder="https://n8n.example/webhook/…"
+                  autocomplete="off"
+                  spellcheck="false"
+                />
+              </.field>
+            </div>
+            <fieldset class="admFieldset">
+              <legend>{dgettext("auth", "Events")}</legend>
+              <div class="admCheckGrid">
+                <label :for={event <- Integrations.webhook_events()} class="admCheck">
+                  <input type="checkbox" name="events[]" value={event} />
+                  <span>
+                    <span class="admCheckLabel">{event_label(event)}</span>
+                    <small class="fieldHint admHint"><span class="admMono">{event}</span></small>
+                  </span>
+                </label>
+              </div>
+            </fieldset>
+            <.check_field name="enabled" label={dgettext("auth", "Active")} checked />
+            <.step_up_fields actor={@current_actor} locale={@locale} active={@step_up_active} />
+            <div class="admRowActions">
+              <button class="button" type="submit">{dgettext("auth", "Add webhook")}</button><span class="admHint">{dgettext(
+                "auth",
+                "The signing secret is shown once after creation."
+              )}</span>
+            </div>
+          </form>
+        </details>
+      </.adm_section>
+    </Layouts.settings>
+    """
+  end
+
+  def render(%{live_action: :channels} = assigns) do
+    ~H"""
+    <Layouts.settings
+      flash={@flash}
+      current_actor={@current_actor}
+      nav_counts={@nav_counts}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+      title={dgettext("auth", "Slack & Teams")}
+      description={dgettext("auth", "Team channels for review notifications and actions right in chat.")}
+      back={back()}
+    >
+      <:actions><.channels_pill channels={@channels} /></:actions>
+      <.revealed_secret revealed={@revealed} />
+
+      <.adm_section id="channels" title={dgettext("auth", "Channels")}>
+        <ul :if={@channels != []} class="admList">
+          <li :for={row <- @channels} class="admRow" id={"channel-#{row.channel.id}"}>
+            <div class="admRowMain">
+              <span class="admRowTitle">{row.channel.name}<.active_pill enabled={row.channel.enabled} /></span>
+              <span class="admRowMeta">
+                {if row.channel.kind == "teams", do: "Teams", else: "Slack"} · {row.app_name ||
+                  dgettext("auth", "All apps")} · {if row.user_links == 1,
+                  do: dgettext("auth", "1 user mapping"),
+                  else: dgettext("auth", "%{count} user mappings", count: row.user_links)}
+              </span>
+              <form class="admRowActions" phx-submit="collab_link">
+                <input type="hidden" name="channelId" value={row.channel.id} />
+                <input
+                  name="externalUserId"
+                  aria-label={dgettext("auth", "External user ID")}
+                  placeholder={dgettext("auth", "External user ID (e.g. U012AB3CD)")}
+                  required
+                  maxlength="200"
+                  autocomplete="off"
+                />
+                <select name="userId" aria-label={dgettext("auth", "ReviewRelay user")}>
+                  <option :for={user <- @users} value={user.id}>{user.display_name}</option>
+                </select>
+                <.step_up_fields actor={@current_actor} locale={@locale} active={@step_up_active} />
+                <button class="button secondary sm" type="submit">{dgettext("auth", "Map user")}</button>
+              </form>
+            </div>
+            <form class="admRowActions" phx-submit="collab_delete">
+              <input type="hidden" name="channelId" value={row.channel.id} />
+              <button
+                type="submit"
+                class="button danger"
+                data-confirm={dgettext("auth", "Delete channel “%{name}”?", name: row.channel.name)}
+              >
+                {dgettext("auth", "Delete")}
+              </button>
+            </form>
+          </li>
+        </ul>
+        <.empty_state
+          :if={@channels == []}
+          title={dgettext("auth", "No channels yet")}
+          text={
+            dgettext(
+              "auth",
+              "A channel posts new reviews to Slack or Teams with buttons for AI draft, assign, support and approval."
+            )
+          }
+        />
+        <form :if={@channels != [] && @recent_reviews != []} class="admRowActions" phx-submit="collab_test">
+          <select name="reviewId" aria-label={dgettext("auth", "Review for the test message")}>
+            <option :for={review <- @recent_reviews} value={review.id}>
+              {review.app_name} · {review.rating}★ · {review.title || dgettext("auth", "Untitled")}
+            </option>
+          </select>
+          <button class="button secondary" type="submit">{dgettext("auth", "Send test review")}</button>
+        </form>
+        <details class="admDisclosure admAdd" open={@channels == []}>
+          <summary>
+            <span class="admAddLabel">{dgettext("auth", "Add channel")}</span><span class="admChevron" aria-hidden="true"></span>
+          </summary>
+          <form phx-submit="collab_save" class="admDisclosureBody" id={"channel-form-#{@nonce}"}>
+            <div class="admGrid3">
+              <.field label={dgettext("auth", "Name")} error={dgettext("auth", "Please enter a name.")}>
+                <input name="name" required maxlength="100" autocomplete="off" />
+              </.field>
+              <.field label={dgettext("auth", "Service")}>
+                <select name="kind">
+                  <option value="slack">Slack</option>
+                  <option value="teams">Teams</option>
+                </select>
+              </.field>
+              <.field label="App">
+                <select name="appId">
+                  <option value="">{dgettext("auth", "All apps")}</option>
+                  <option :for={app <- @apps} value={app.id}>{app.name}</option>
+                </select>
+              </.field>
+              <.field label={dgettext("auth", "Webhook URL")} error={dgettext("auth", "Please enter a full https URL.")}>
+                <input name="webhook" type="url" required autocomplete="off" spellcheck="false" />
+              </.field>
+              <.field label={dgettext("auth", "Slack signing secret")} optional={dgettext("auth", "for buttons in Slack")}>
+                <input name="signingSecret" type="password" autocomplete="off" />
+              </.field>
+            </div>
+            <.check_field name="enabled" label={dgettext("auth", "Active")} checked />
+            <.step_up_fields actor={@current_actor} locale={@locale} active={@step_up_active} />
+            <div class="admRowActions">
+              <button class="button" type="submit">{dgettext("auth", "Save channel")}</button>
+            </div>
+          </form>
+        </details>
+      </.adm_section>
+    </Layouts.settings>
+    """
+  end
+
   def render(assigns) do
     ~H"""
     <Layouts.settings
@@ -296,370 +784,30 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
         dgettext("auth", "Connect automations: API tokens for queries, webhooks for events, channels for team chats.")
       }
     >
-      <div :if={@revealed} class="notice warn" role="status" id="revealed-secret">
-        <strong>{@revealed.title}</strong>
-        <p>{dgettext("auth", "This value is shown in plain text only this once. Please copy it somewhere safe.")}</p>
-        <code class="admSecretCode">{@revealed.value}</code>
-        <div class="admRowActions">
-          <button type="button" class="button secondary" phx-click="dismiss_secret">{dgettext("auth", "Done")}</button>
-        </div>
-      </div>
-
-      <.section
-        id="api"
-        open
-        title={dgettext("auth", "Public API")}
-        description={dgettext("auth", "Personal API tokens for automations. A token never has more rights than its user.")}
-        class="admSection admCollapsible"
+      <.adm_section
+        flush
+        id="api-areas"
+        title={dgettext("auth", "Interfaces")}
+        description={dgettext("auth", "Open an area to configure it.")}
       >
-        <:status>
-          <.status_pill tone={if @live_tokens > 0, do: "good", else: "neutral"}>
-            {cond do
-              @live_tokens == 1 -> dgettext("auth", "1 active token")
-              @live_tokens > 0 -> dgettext("auth", "%{count} active tokens", count: @live_tokens)
-              true -> dgettext("auth", "No tokens")
-            end}
-          </.status_pill>
-        </:status>
-        <div class="admSectionBody admFlush">
-          <div :if={@tokens != []} class="admTableWrap admStackTable">
-            <table>
-              <thead>
-                <tr>
-                  <th>{dgettext("auth", "Name")}</th>
-                  <th>{dgettext("auth", "User")}</th>
-                  <th>{dgettext("auth", "Permissions")}</th>
-                  <th>{dgettext("auth", "Expires")}</th>
-                  <th><span class="admVisuallyHidden">{dgettext("auth", "Actions")}</span></th>
-                </tr>
-              </thead>
-              <tbody>
-                <tr :for={row <- @tokens} id={"token-#{row.token.id}"}>
-                  <td data-label={dgettext("auth", "Name")}>
-                    <strong>{row.token.name}</strong><br /><small class="admMono">{row.token.token_prefix}…</small>
-                  </td>
-                  <td data-label={dgettext("auth", "User")}>{row.display_name}</td>
-                  <td data-label={dgettext("auth", "Permissions")}>
-                    <small>{if row.scopes == [], do: "—", else: Enum.map_join(row.scopes, ", ", &scope_label/1)}</small>
-                  </td>
-                  <td data-label={dgettext("auth", "Expires")}>
-                    <%= if row.token.expires_at do %>
-                      {day(row.token.expires_at, @locale)}
-                      <.status_pill :if={expired?(row.token)} tone="warn">{dgettext("auth", "Expired")}</.status_pill>
-                    <% else %>
-                      <small>{dgettext("auth", "No expiry")}</small>
-                    <% end %>
-                    <%= if row.token.last_used_at do %>
-                      <br /><small>{dgettext("auth", "Last used")} {ReviewRelayWeb.Format.date_time(
-                        row.token.last_used_at,
-                        @locale
-                      )}</small>
-                    <% end %>
-                  </td>
-                  <td>
-                    <form :if={row.token.enabled && is_nil(row.token.revoked_at)} phx-submit="api_token_revoke">
-                      <input type="hidden" name="tokenId" value={row.token.id} />
-                      <button
-                        type="submit"
-                        class="button danger"
-                        data-confirm={
-                          dgettext("auth", "Revoke API token “%{name}”? Integrations using it will stop working.",
-                            name: row.token.name
-                          )
-                        }
-                      >
-                        {dgettext("auth", "Revoke")}
-                      </button>
-                    </form>
-                    <.status_pill :if={!(row.token.enabled && is_nil(row.token.revoked_at))}>
-                      {dgettext("auth", "Revoked")}
-                    </.status_pill>
-                  </td>
-                </tr>
-              </tbody>
-            </table>
-          </div>
-          <.empty_state
-            :if={@tokens == []}
-            title={dgettext("auth", "No API tokens yet")}
-            text={dgettext("auth", "With a token, scripts or n8n read reviews and analytics through the REST API.")}
-          />
-          <details class="admDisclosure admAdd" open={@tokens == []}>
-            <summary>
-              <span class="admAddLabel">{dgettext("auth", "Create token")}</span><span class="admChevron" aria-hidden="true"></span>
-            </summary>
-            <form phx-submit="api_token_create" class="admDisclosureBody" id={"token-form-#{@nonce}"}>
-              <div class="admGrid3">
-                <.field label={dgettext("auth", "Name")} error={dgettext("auth", "Please enter a name.")}>
-                  <input
-                    name="name"
-                    required
-                    maxlength="100"
-                    placeholder={dgettext("auth", "e.g. n8n export")}
-                    autocomplete="off"
-                  />
-                </.field>
-                <.field label={dgettext("auth", "User")} hint={dgettext("auth", "The token acts with this user's rights.")}>
-                  <select name="userId" required>
-                    <option :for={user <- @users} value={user.id}>{user.display_name} · {role_label(user.role)}</option>
-                  </select>
-                </.field>
-                <.field
-                  label={dgettext("auth", "Valid until (end of day, UTC)")}
-                  optional={dgettext("auth", "optional")}
-                  hint={dgettext("auth", "Blank = never expires.")}
-                >
-                  <input type="date" name="expiresAt" min={@min_date} />
-                </.field>
-              </div>
-              <fieldset class="admFieldset">
-                <legend>{dgettext("auth", "Permissions")}</legend>
-                <div class="admCheckGrid">
-                  <label :for={scope <- ApiTokens.scopes()} class="admCheck">
-                    <input type="checkbox" name="scopes[]" value={scope} />
-                    <span>
-                      <span class="admCheckLabel">{scope_label(scope)}</span>
-                      <small class="fieldHint admHint"><span class="admMono">{scope}</span></small>
-                    </span>
-                  </label>
-                </div>
-              </fieldset>
-              <.step_up_fields actor={@current_actor} locale={@locale} active={@step_up_active} />
-              <div class="admRowActions">
-                <button class="button" type="submit">{dgettext("auth", "Create API token")}</button><span class="admHint">{dgettext(
-                  "auth",
-                  "The token is shown only once."
-                )}</span>
-              </div>
-            </form>
-          </details>
+        <div class="admList">
+          <.link_row id="api-tokens-row" navigate={~p"/settings/api/tokens"}>
+            <:title>{dgettext("auth", "Public API")}</:title>
+            <:meta>{tokens_meta(@tokens, @locale)}</:meta>
+            <:status><.tokens_pill live_tokens={@live_tokens} /></:status>
+          </.link_row>
+          <.link_row id="api-webhooks-row" navigate={~p"/settings/api/webhooks"}>
+            <:title>Webhooks / n8n</:title>
+            <:meta>{webhooks_meta(@webhooks, @locale)}</:meta>
+            <:status><.webhooks_pill webhooks={@webhooks} failing={@failing_hooks} /></:status>
+          </.link_row>
+          <.link_row id="api-channels-row" navigate={~p"/settings/api/channels"}>
+            <:title>{dgettext("auth", "Slack & Teams")}</:title>
+            <:meta>{channels_meta(@channels)}</:meta>
+            <:status><.channels_pill channels={@channels} /></:status>
+          </.link_row>
         </div>
-      </.section>
-
-      <.section
-        id="webhooks"
-        title="Webhooks / n8n"
-        description={
-          dgettext("auth", "Sends signed JSON events to external systems such as n8n, Zapier or your own services.")
-        }
-        class="admSection admCollapsible"
-      >
-        <:status>
-          <.status_pill :if={@failing_hooks > 0} tone="bad">{dgettext("auth", "Error")}</.status_pill>
-          <.status_pill :if={@failing_hooks == 0} tone={if @webhooks != [], do: "good", else: "neutral"}>
-            {cond do
-              length(@webhooks) == 1 -> dgettext("auth", "1 webhook")
-              @webhooks != [] -> dgettext("auth", "%{count} webhooks", count: length(@webhooks))
-              true -> dgettext("auth", "Not configured")
-            end}
-          </.status_pill>
-        </:status>
-        <div class="admSectionBody admFlush">
-          <ul :if={@webhooks != []} class="admList">
-            <li :for={hook <- @webhooks} class="admRow" id={"webhook-#{hook.id}"}>
-              <div class="admRowMain">
-                <span class="admRowTitle">
-                  {hook.name}
-                  <.status_pill :if={hook.last_error not in [nil, ""]} tone="bad">{dgettext("auth", "Error")}</.status_pill><.active_pill
-                    :if={hook.last_error in [nil, ""]}
-                    enabled={hook.enabled}
-                  />
-                </span>
-                <span class="admRowMeta">
-                  {if hook.app_id, do: app_name(@apps, hook.app_id), else: dgettext("auth", "All apps")} · {case list_json(
-                                                                                                                   hook.events_json
-                                                                                                                 ) do
-                    [] -> dgettext("auth", "No events")
-                    events -> Enum.map_join(events, ", ", &event_label/1)
-                  end}{if hook.last_delivery_at,
-                    do:
-                      " · #{dgettext("auth", "Last delivered")} #{ReviewRelayWeb.Format.date_time(hook.last_delivery_at, @locale)}"}
-                </span>
-                <details :if={hook.last_error not in [nil, ""]} class="admTech">
-                  <summary>{dgettext("auth", "Show last webhook error")}</summary>
-                  <pre>{hook.last_error}</pre>
-                </details>
-              </div>
-              <form class="admRowActions" phx-submit="webhook_delete">
-                <input type="hidden" name="webhookId" value={hook.id} />
-                <button
-                  type="submit"
-                  class="button danger"
-                  data-confirm={dgettext("auth", "Delete webhook “%{name}”?", name: hook.name)}
-                >
-                  {dgettext("auth", "Delete")}
-                </button>
-              </form>
-            </li>
-          </ul>
-          <.empty_state
-            :if={@webhooks == []}
-            title={dgettext("auth", "No webhooks yet")}
-            text={
-              dgettext("auth", "Webhooks report new reviews, incidents or blocked responses to other systems right away.")
-            }
-          />
-          <details class="admDisclosure admAdd" open={@webhooks == []}>
-            <summary>
-              <span class="admAddLabel">{dgettext("auth", "Add webhook")}</span><span class="admChevron" aria-hidden="true"></span>
-            </summary>
-            <form phx-submit="webhook_save" class="admDisclosureBody" id={"webhook-form-#{@nonce}"}>
-              <div class="admGrid3">
-                <.field label={dgettext("auth", "Name")} error={dgettext("auth", "Please enter a name.")}>
-                  <input name="name" required maxlength="100" autocomplete="off" />
-                </.field>
-                <.field label="App">
-                  <select name="appId">
-                    <option value="">{dgettext("auth", "All apps")}</option>
-                    <option :for={app <- @apps} value={app.id}>{app.name}</option>
-                  </select>
-                </.field>
-                <.field label="URL" error={dgettext("auth", "Please enter a full https URL.")}>
-                  <input
-                    name="url"
-                    type="url"
-                    required
-                    placeholder="https://n8n.example/webhook/…"
-                    autocomplete="off"
-                    spellcheck="false"
-                  />
-                </.field>
-              </div>
-              <fieldset class="admFieldset">
-                <legend>{dgettext("auth", "Events")}</legend>
-                <div class="admCheckGrid">
-                  <label :for={event <- Integrations.webhook_events()} class="admCheck">
-                    <input type="checkbox" name="events[]" value={event} />
-                    <span>
-                      <span class="admCheckLabel">{event_label(event)}</span>
-                      <small class="fieldHint admHint"><span class="admMono">{event}</span></small>
-                    </span>
-                  </label>
-                </div>
-              </fieldset>
-              <.check_field name="enabled" label={dgettext("auth", "Active")} checked />
-              <.step_up_fields actor={@current_actor} locale={@locale} active={@step_up_active} />
-              <div class="admRowActions">
-                <button class="button" type="submit">{dgettext("auth", "Add webhook")}</button><span class="admHint">{dgettext(
-                  "auth",
-                  "The signing secret is shown once after creation."
-                )}</span>
-              </div>
-            </form>
-          </details>
-        </div>
-      </.section>
-
-      <.section
-        id="channels"
-        title={dgettext("auth", "Slack & Teams")}
-        description={dgettext("auth", "Team channels for review notifications and actions right in chat.")}
-        class="admSection admCollapsible"
-      >
-        <:status>
-          <.status_pill tone={if Enum.any?(@channels, & &1.channel.enabled), do: "good", else: "neutral"}>
-            {cond do
-              length(@channels) == 1 -> dgettext("auth", "1 channel")
-              @channels != [] -> dgettext("auth", "%{count} channels", count: length(@channels))
-              true -> dgettext("auth", "Not configured")
-            end}
-          </.status_pill>
-        </:status>
-        <div class="admSectionBody">
-          <ul :if={@channels != []} class="admList">
-            <li :for={row <- @channels} class="admRow" id={"channel-#{row.channel.id}"}>
-              <div class="admRowMain">
-                <span class="admRowTitle">{row.channel.name}<.active_pill enabled={row.channel.enabled} /></span>
-                <span class="admRowMeta">
-                  {if row.channel.kind == "teams", do: "Teams", else: "Slack"} · {row.app_name ||
-                    dgettext("auth", "All apps")} · {if row.user_links == 1,
-                    do: dgettext("auth", "1 user mapping"),
-                    else: dgettext("auth", "%{count} user mappings", count: row.user_links)}
-                </span>
-                <form class="admRowActions" phx-submit="collab_link">
-                  <input type="hidden" name="channelId" value={row.channel.id} />
-                  <input
-                    name="externalUserId"
-                    aria-label={dgettext("auth", "External user ID")}
-                    placeholder={dgettext("auth", "External user ID (e.g. U012AB3CD)")}
-                    required
-                    maxlength="200"
-                    autocomplete="off"
-                  />
-                  <select name="userId" aria-label={dgettext("auth", "ReviewRelay user")}>
-                    <option :for={user <- @users} value={user.id}>{user.display_name}</option>
-                  </select>
-                  <.step_up_fields actor={@current_actor} locale={@locale} active={@step_up_active} />
-                  <button class="button secondary sm" type="submit">{dgettext("auth", "Map user")}</button>
-                </form>
-              </div>
-              <form class="admRowActions" phx-submit="collab_delete">
-                <input type="hidden" name="channelId" value={row.channel.id} />
-                <button
-                  type="submit"
-                  class="button danger"
-                  data-confirm={dgettext("auth", "Delete channel “%{name}”?", name: row.channel.name)}
-                >
-                  {dgettext("auth", "Delete")}
-                </button>
-              </form>
-            </li>
-          </ul>
-          <.empty_state
-            :if={@channels == []}
-            title={dgettext("auth", "No channels yet")}
-            text={
-              dgettext(
-                "auth",
-                "A channel posts new reviews to Slack or Teams with buttons for AI draft, assign, support and approval."
-              )
-            }
-          />
-          <form :if={@channels != [] && @recent_reviews != []} class="admRowActions" phx-submit="collab_test">
-            <select name="reviewId" aria-label={dgettext("auth", "Review for the test message")}>
-              <option :for={review <- @recent_reviews} value={review.id}>
-                {review.app_name} · {review.rating}★ · {review.title || dgettext("auth", "Untitled")}
-              </option>
-            </select>
-            <button class="button secondary" type="submit">{dgettext("auth", "Send test review")}</button>
-          </form>
-          <details class="admDisclosure admAdd" open={@channels == []}>
-            <summary>
-              <span class="admAddLabel">{dgettext("auth", "Add channel")}</span><span class="admChevron" aria-hidden="true"></span>
-            </summary>
-            <form phx-submit="collab_save" class="admDisclosureBody" id={"channel-form-#{@nonce}"}>
-              <div class="admGrid3">
-                <.field label={dgettext("auth", "Name")} error={dgettext("auth", "Please enter a name.")}>
-                  <input name="name" required maxlength="100" autocomplete="off" />
-                </.field>
-                <.field label={dgettext("auth", "Service")}>
-                  <select name="kind">
-                    <option value="slack">Slack</option>
-                    <option value="teams">Teams</option>
-                  </select>
-                </.field>
-                <.field label="App">
-                  <select name="appId">
-                    <option value="">{dgettext("auth", "All apps")}</option>
-                    <option :for={app <- @apps} value={app.id}>{app.name}</option>
-                  </select>
-                </.field>
-                <.field label={dgettext("auth", "Webhook URL")} error={dgettext("auth", "Please enter a full https URL.")}>
-                  <input name="webhook" type="url" required autocomplete="off" spellcheck="false" />
-                </.field>
-                <.field label={dgettext("auth", "Slack signing secret")} optional={dgettext("auth", "for buttons in Slack")}>
-                  <input name="signingSecret" type="password" autocomplete="off" />
-                </.field>
-              </div>
-              <.check_field name="enabled" label={dgettext("auth", "Active")} checked />
-              <.step_up_fields actor={@current_actor} locale={@locale} active={@step_up_active} />
-              <div class="admRowActions">
-                <button class="button" type="submit">{dgettext("auth", "Save channel")}</button>
-              </div>
-            </form>
-          </details>
-        </div>
-      </.section>
+      </.adm_section>
     </Layouts.settings>
     """
   end
