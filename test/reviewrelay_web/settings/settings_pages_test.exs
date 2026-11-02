@@ -336,5 +336,24 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
       view |> element(".onbNotice button") |> render_click()
       refute ReviewRelay.Onboarding.tenant_flags(a.id).dismissed
     end
+
+    test "store step explains where the App Store key and the Google Play JSON come from", %{conn: conn} do
+      {:ok, view, _html} = live(conn, "/onboarding")
+
+      asc = view |> element("#onb-asc-guide") |> render()
+      assert asc =~ "Issuer ID kopieren"
+      assert asc =~ "Key ID kopieren und .p8-Datei herunterladen"
+      assert asc =~ ~s(href="https://appstoreconnect.apple.com/access/integrations/api")
+      assert asc =~ ~s(rel="noopener noreferrer")
+      assert asc =~ "creating-api-keys-for-app-store-connect-api"
+
+      gp = view |> element("#onb-gp-guide") |> render()
+      assert gp =~ "JSON-Schlüssel erstellen"
+      assert gp =~ "Auf Rezensionen antworten"
+      assert gp =~ "&quot;client_email&quot;"
+      assert gp =~ ~s(href="https://console.cloud.google.com/iam-admin/serviceaccounts")
+      assert gp =~ ~s(href="https://support.google.com/googleplay/android-developer/answer/9844686")
+      refute gp =~ ~r/<a [^>]*href="http(?!s:)/
+    end
   end
 end

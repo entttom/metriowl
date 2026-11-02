@@ -1477,3 +1477,182 @@ msgstr "Einrichtungs-Token"
 
 msgid "The value of REVIEWRELAY_SETUP_TOKEN from the server configuration."
 msgstr "Der Wert von REVIEWRELAY_SETUP_TOKEN aus der Serverkonfiguration."
+
+## Store key guide (StoreKeyGuide, onboarding store step)
+
+msgid "Step-by-step guide: how to get the Key ID, Issuer ID and .p8 file"
+msgstr "Schritt-für-Schritt-Anleitung: So bekommst du Key ID, Issuer ID und die .p8-Datei"
+
+msgid "Takes about 3 minutes. You need the Account Holder or Admin role in App Store Connect. The illustrations are schematic and show the English interface."
+msgstr "Dauert etwa 3 Minuten. Du brauchst in App Store Connect die Rolle Account Holder oder Admin. Die Abbildungen sind schematisch und zeigen die englische Oberfläche."
+
+msgid "Open the API keys in App Store Connect"
+msgstr "API-Schlüssel in App Store Connect öffnen"
+
+msgid "Sign in to App Store Connect and open “Users and Access” → “Integrations” → “App Store Connect API”."
+msgstr "Melde dich bei App Store Connect an und öffne „Benutzer und Zugriff“ (Users and Access) → „Integrationen“ (Integrations) → „App Store Connect API“."
+
+msgid "Using the API for the first time? The Account Holder has to click “Request Access” once and accept the terms."
+msgstr "Nutzt ihr die API zum ersten Mal? Dann muss der Account Holder einmalig auf „Zugriff anfordern“ (Request Access) klicken und die Bedingungen akzeptieren."
+
+msgid "Open App Store Connect"
+msgstr "App Store Connect öffnen"
+
+msgid "App Store Connect: “Users and Access”, tab “Integrations”, section “App Store Connect API” highlighted."
+msgstr "App Store Connect: „Users and Access“, Tab „Integrations“, Bereich „App Store Connect API“ hervorgehoben."
+
+msgid "Generate a Team Key"
+msgstr "Team Key erstellen"
+
+msgid "On the “Team Keys” tab click “+” (or “Generate API Key”). Enter a name such as ReviewRelay, choose the access “Customer Support” and click “Generate”."
+msgstr "Klicke im Tab „Team Keys“ auf „+“ (oder „Generate API Key“). Gib einen Namen wie ReviewRelay ein, wähle als Zugriff (Access) „Customer Support“ und klicke auf „Generate“."
+
+msgid "“Customer Support” is enough: with it ReviewRelay can read reviews and publish responses – the key needs no further rights. Creating the key itself still requires the Account Holder or Admin role."
+msgstr "„Customer Support“ reicht: Damit kann ReviewRelay Rezensionen lesen und Antworten veröffentlichen – mehr Rechte braucht der Schlüssel nicht. Zum Erstellen des Schlüssels selbst brauchst du weiterhin die Rolle Account Holder oder Admin."
+
+msgid "Dialog “Generate API Key” with the name ReviewRelay and the access “Customer Support” highlighted."
+msgstr "Dialog „Generate API Key“ mit dem Namen ReviewRelay und dem hervorgehobenen Zugriff „Customer Support“."
+
+msgid "Copy the Issuer ID"
+msgstr "Issuer ID kopieren"
+
+msgid "Above the key list you see the Issuer ID – a long ID with dashes that is the same for every key of your team. Copy it into the “Issuer ID” field below."
+msgstr "Über der Schlüsselliste steht die Issuer ID – eine lange ID mit Bindestrichen, die für alle Schlüssel deines Teams gleich ist. Kopiere sie unten in das Feld „Issuer ID“."
+
+msgid "Tab “Team Keys”: the Issuer ID above the key list is highlighted, with a Copy button."
+msgstr "Tab „Team Keys“: Die Issuer ID über der Schlüsselliste ist hervorgehoben, daneben ein Kopieren-Button."
+
+msgid "Copy the Key ID and download the .p8 file"
+msgstr "Key ID kopieren und .p8-Datei herunterladen"
+
+msgid "The new key appears in the list. Copy its Key ID (10 characters) into the “Key ID” field and click “Download API Key”."
+msgstr "Der neue Schlüssel erscheint in der Liste. Kopiere seine Key ID (10 Zeichen) in das Feld „Key ID“ und klicke auf „Download API Key“."
+
+msgid "Apple offers the download only once. Keep the file somewhere safe – if it is lost, revoke the key and generate a new one."
+msgstr "Apple bietet den Download nur ein einziges Mal an. Bewahre die Datei sicher auf – geht sie verloren, widerrufe den Schlüssel und erstelle einen neuen."
+
+msgid "Tip: the file name AuthKey_<Key ID>.p8 contains the Key ID as well."
+msgstr "Tipp: Auch der Dateiname AuthKey_<Key ID>.p8 enthält die Key ID."
+
+msgid "Key list with the row ReviewRelay: Key ID 2X9R4HXF34 and the link “Download API Key” are highlighted; the download is called AuthKey_2X9R4HXF34.p8."
+msgstr "Schlüsselliste mit der Zeile ReviewRelay: Key ID 2X9R4HXF34 und der Link „Download API Key“ sind hervorgehoben; die heruntergeladene Datei heißt AuthKey_2X9R4HXF34.p8."
+
+msgid "Enter everything here"
+msgstr "Alles hier eintragen"
+
+msgid "Key type “Team API Key”, the Key ID, the Issuer ID and the .p8 file (or its pasted contents) – then “Connect and test”. ReviewRelay checks the key with Apple right away."
+msgstr "Key-Typ „Team API Key“, die Key ID, die Issuer ID und die .p8-Datei (oder ihr eingefügter Inhalt) – dann „Verbinden und testen“. ReviewRelay prüft den Schlüssel sofort bei Apple."
+
+msgid "Mapping: Issuer ID to the Issuer ID field, Key ID to the Key ID field, AuthKey file to the private key field."
+msgstr "Zuordnung: Issuer ID ins Feld Issuer ID, Key ID ins Feld Key ID, AuthKey-Datei ins Feld für den privaten Schlüssel."
+
+msgid "Individual API Key instead?"
+msgstr "Lieber einen Individual API Key?"
+
+msgid "Click your name at the top right in App Store Connect → “Edit Profile” → “Individual API Key” → “Generate API Key”. Choose the key type “Individual API Key” here and leave the Issuer ID empty. The key acts with your own user’s permissions."
+msgstr "Klicke in App Store Connect oben rechts auf deinen Namen → „Profil bearbeiten“ (Edit Profile) → „Individual API Key“ → „Generate API Key“. Wähle hier den Key-Typ „Individual API Key“ und lass die Issuer ID leer. Der Schlüssel handelt mit den Rechten deines eigenen Benutzers."
+
+msgid "Step-by-step guide: how to get the service account JSON"
+msgstr "Schritt-für-Schritt-Anleitung: So bekommst du die Service-Account-JSON"
+
+msgid "Takes about 5 minutes. You need a Google Cloud project (free) and the Admin role in the Play Console. The illustrations are schematic and show the English interface."
+msgstr "Dauert etwa 5 Minuten. Du brauchst ein (kostenloses) Google-Cloud-Projekt und Admin-Rechte in der Play Console. Die Abbildungen sind schematisch und zeigen die englische Oberfläche."
+
+msgid "Enable the Google Play API"
+msgstr "Google-Play-API aktivieren"
+
+msgid "Open the Google Cloud Console, select a project at the top (or create one, e.g. “reviewrelay”) and enable the “Google Play Android Developer API”."
+msgstr "Öffne die Google Cloud Console, wähle oben ein Projekt (oder lege eines an, z. B. „reviewrelay“) und aktiviere die „Google Play Android Developer API“."
+
+msgid "Open the API in Google Cloud"
+msgstr "API in Google Cloud öffnen"
+
+msgid "Google Cloud API library: “Google Play Android Developer API” with the Enable button highlighted."
+msgstr "Google-Cloud-API-Bibliothek: „Google Play Android Developer API“ mit hervorgehobenem Button „Enable“ (Aktivieren)."
+
+msgid "Create a service account"
+msgstr "Service-Account anlegen"
+
+msgid "Under “IAM & Admin” → “Service Accounts” click “+ Create service account”. Enter a name such as reviewrelay and click “Create and continue”. Skip the optional roles and finish with “Done” – the permissions are granted in the Play Console."
+msgstr "Klicke unter „IAM & Admin“ (IAM und Verwaltung) → „Service Accounts“ (Dienstkonten) auf „+ Create service account“. Gib einen Namen wie reviewrelay ein und klicke auf „Create and continue“. Die optionalen Rollen überspringst du und schließt mit „Done“ ab – die Berechtigungen vergibst du in der Play Console."
+
+msgid "Open service accounts"
+msgstr "Dienstkonten öffnen"
+
+msgid "Form “Create service account” with the name reviewrelay; the email address ending in iam.gserviceaccount.com is highlighted."
+msgstr "Formular „Create service account“ mit dem Namen reviewrelay; die E-Mail-Adresse mit der Endung iam.gserviceaccount.com ist hervorgehoben."
+
+msgid "Create a JSON key"
+msgstr "JSON-Schlüssel erstellen"
+
+msgid "Open the new service account, switch to the “Keys” tab and choose “Add key” → “Create new key” → “JSON” → “Create”. Your browser downloads a .json file – that is the file ReviewRelay needs."
+msgstr "Öffne den neuen Service-Account, wechsle in den Tab „Keys“ (Schlüssel) und wähle „Add key“ → „Create new key“ → „JSON“ → „Create“. Dein Browser lädt eine .json-Datei herunter – genau die braucht ReviewRelay."
+
+msgid "Google says key creation is disabled? Then an organization policy blocks it (iam.disableServiceAccountKeyCreation) – an organization admin has to allow it for this project."
+msgstr "Google meldet, dass das Erstellen von Schlüsseln deaktiviert ist? Dann blockiert eine Organisationsrichtlinie es (iam.disableServiceAccountKeyCreation) – ein Admin eurer Organisation muss es für dieses Projekt erlauben."
+
+msgid "Tab “Keys” of the service account: menu “Add key” → “Create new key”, key type JSON selected; the download is a .json file."
+msgstr "Tab „Keys“ des Service-Accounts: Menü „Add key“ → „Create new key“, Schlüsseltyp JSON ausgewählt; heruntergeladen wird eine .json-Datei."
+
+msgid "Grant access in the Play Console"
+msgstr "Zugriff in der Play Console erteilen"
+
+msgid "In the Play Console open “Users and permissions” → “Invite new users”. Email address: the service account’s address (client_email in the JSON file). Under “App permissions” add your apps and allow “View app information and download bulk reports (read-only)” and “Reply to reviews”. Then click “Invite user” – a service account doesn’t have to accept."
+msgstr "Öffne in der Play Console „Nutzer und Berechtigungen“ (Users and permissions) → „Neue Nutzer einladen“ (Invite new users). E-Mail-Adresse: die Adresse des Service-Accounts (client_email in der JSON-Datei). Füge unter „App-Berechtigungen“ (App permissions) deine Apps hinzu und erlaube „App-Informationen ansehen und Bulk-Berichte herunterladen (schreibgeschützt)“ sowie „Auf Rezensionen antworten“ (Reply to reviews). Klicke dann auf „Nutzer einladen“ – ein Service-Account muss die Einladung nicht annehmen."
+
+msgid "Google can take a while – sometimes up to 24 hours – until new permissions take effect. If the test fails right away, try again later."
+msgstr "Bei Google kann es etwas dauern – manchmal bis zu 24 Stunden –, bis neue Berechtigungen greifen. Schlägt der Test direkt danach fehl, versuch es später noch einmal."
+
+msgid "Open the Play Console"
+msgstr "Play Console öffnen"
+
+msgid "Play Console “Invite new users”: service account email entered, app permissions “View app information” and “Reply to reviews” checked."
+msgstr "Play Console „Invite new users“: E-Mail des Service-Accounts eingetragen, App-Berechtigungen „View app information“ und „Reply to reviews“ angehakt."
+
+msgid "Paste the JSON here"
+msgstr "JSON hier einfügen"
+
+msgid "Open the downloaded .json file in a text editor, copy the entire contents and paste them into the “Service account JSON” field below. In the next step you add your Android app by its package name."
+msgstr "Öffne die heruntergeladene .json-Datei in einem Texteditor, kopiere den gesamten Inhalt und füge ihn unten in das Feld „Service-Account-JSON“ ein. Im nächsten Schritt fügst du deine Android-App über ihren Paketnamen hinzu."
+
+msgid "Contents of the JSON file with type, client_email and private_key – the whole file is copied."
+msgstr "Inhalt der JSON-Datei mit type, client_email und private_key – kopiert wird die ganze Datei."
+
+msgid "copy everything"
+msgstr "alles kopieren"
+
+msgid "(opens in a new tab)"
+msgstr "(öffnet in einem neuen Tab)"
+
+msgid "10 characters – also part of the file name AuthKey_<Key ID>.p8."
+msgstr "10 Zeichen – steht auch im Dateinamen AuthKey_<Key ID>.p8."
+
+msgid "Apple’s official guide"
+msgstr "Offizielle Anleitung von Apple"
+
+msgid "Apple Help: App Store Connect API"
+msgstr "Apple-Hilfe: App Store Connect API"
+
+msgid "Open Team Keys"
+msgstr "Team Keys öffnen"
+
+msgid "Apple Help: respond to reviews"
+msgstr "Apple-Hilfe: Auf Rezensionen antworten"
+
+msgid "Apple’s guide to individual keys"
+msgstr "Apples Anleitung zu Individual Keys"
+
+msgid "Google’s official guide"
+msgstr "Offizielle Anleitung von Google"
+
+msgid "Create a project"
+msgstr "Projekt anlegen"
+
+msgid "Google Help: create keys"
+msgstr "Google-Hilfe: Schlüssel erstellen"
+
+msgid "Google Help: organization policy"
+msgstr "Google-Hilfe: Organisationsrichtlinie"
+
+msgid "Play Console Help: users and permissions"
+msgstr "Play-Console-Hilfe: Nutzer und Berechtigungen"

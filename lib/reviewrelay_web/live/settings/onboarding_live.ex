@@ -10,7 +10,7 @@ defmodule ReviewRelayWeb.OnboardingLive do
   alias ReviewRelay.Onboarding
   alias ReviewRelay.Reviews.{AppStoreConnection, GooglePlayConnection}
   alias ReviewRelay.Settings.Contracts
-  alias ReviewRelayWeb.{Feedback, OnboardingCopy}
+  alias ReviewRelayWeb.{Feedback, OnboardingCopy, StoreKeyGuide}
   alias ReviewRelayWeb.SettingsLive.Helpers
 
   @impl true
@@ -524,6 +524,7 @@ defmodule ReviewRelayWeb.OnboardingLive do
           <span class="admChevron" aria-hidden="true"></span>
         </summary>
         <form id="onb-asc" phx-submit="connection_create" phx-change="validate" class="admForm onbChoiceBody">
+          <StoreKeyGuide.app_store id="onb-asc-guide" />
           <div class="admGrid2">
             <.field label={dgettext("settings", "Name")} hint={dgettext("settings", "Only used to tell connections apart.")}>
               <input name="name" required maxlength="100" value="App Store Connect" autocomplete="off" />
@@ -534,7 +535,11 @@ defmodule ReviewRelayWeb.OnboardingLive do
                 <option value="individual">Individual API Key</option>
               </select>
             </.field>
-            <.field label="Key ID" error={dgettext("settings", "Please enter the Key ID.")}>
+            <.field
+              label="Key ID"
+              hint={dgettext("settings", "10 characters – also part of the file name AuthKey_<Key ID>.p8.")}
+              error={dgettext("settings", "Please enter the Key ID.")}
+            >
               <input name="keyId" required placeholder="2X9R4HXF34" autocomplete="off" spellcheck="false" class="admMono" />
             </.field>
             <.field label="Issuer ID" hint={dgettext("settings", "Required for Team Keys only.")}>
@@ -576,6 +581,7 @@ defmodule ReviewRelayWeb.OnboardingLive do
           <span class="admChevron" aria-hidden="true"></span>
         </summary>
         <form id="onb-gp" phx-submit="google_connection_save" class="admForm onbChoiceBody">
+          <StoreKeyGuide.google_play id="onb-gp-guide" />
           <.field label={dgettext("settings", "Name")}>
             <input name="name" required maxlength="100" value="Google Play" autocomplete="off" />
           </.field>
