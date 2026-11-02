@@ -10,7 +10,7 @@ export const site = {
   // Public demo (demo mode of the app, own sandbox per visitor). Needs its own instance with
   // REVIEWRELAY_DEMO_MODE=1; keep demoLive false until that host answers, then flip it to true.
   demoUrl: "https://demo.reviewrelay.org/demo?utm_source=website",
-  demoLive: false,
+  demoLive: true,
   year: 2026,
 };
 
