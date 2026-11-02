@@ -135,7 +135,11 @@ defmodule ReviewRelayWeb.ServerLive.AITest do
     test "without own settings the server access is preselected with its model and limit",
          %{conn: conn, server_admin: server_admin} do
       configure_server(server_admin)
-      {:ok, view, html} = live(conn, ~p"/openai")
+      {:ok, view, _html} = live(conn, ~p"/openai")
+      assert has_element?(view, "#topic-access", "gpt-5.6-terra · Limit $7.00")
+      assert has_element?(view, "#topic-access", "Server-Zugang")
+
+      {:ok, view, html} = live(conn, ~p"/openai/access")
 
       assert has_element?(view, "input[name='accessMode'][value='server'][checked]")
       assert html =~ "Server-Zugang"
@@ -150,7 +154,7 @@ defmodule ReviewRelayWeb.ServerLive.AITest do
     end
 
     test "the server access is disabled when not available", %{conn: conn} do
-      {:ok, view, _} = live(conn, ~p"/openai")
+      {:ok, view, _} = live(conn, ~p"/openai/access")
       assert has_element?(view, "input[name='accessMode'][value='server'][disabled]")
       assert has_element?(view, "input[name='accessMode'][value='own'][checked]")
     end
@@ -176,7 +180,7 @@ defmodule ReviewRelayWeb.ServerLive.AITest do
     end
 
     test "own settings still save with OpenAI as before", %{conn: conn, tenant: tenant} do
-      {:ok, view, _} = live(conn, ~p"/openai")
+      {:ok, view, _} = live(conn, ~p"/openai/access")
 
       view
       |> form("#openai-form", %{

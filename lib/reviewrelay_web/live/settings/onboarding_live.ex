@@ -243,7 +243,7 @@ defmodule ReviewRelayWeb.OnboardingLive do
   defp manage_href("store", assigns), do: if(assigns.asc_ok != [], do: "/connections", else: "/settings/google-play")
   defp manage_href("apps", _), do: "/apps"
   defp manage_href("reviews", _), do: "/reviews"
-  defp manage_href("ai", _), do: "/openai"
+  defp manage_href("ai", _), do: "/openai/access"
   defp manage_href("team", _), do: "/users"
   defp manage_href("notifications", _), do: "/notification-settings"
   defp manage_href("security", _), do: "/security"

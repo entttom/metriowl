@@ -25,6 +25,8 @@ defmodule ReviewRelayWeb.Routes.Notifications do
     quote do
       live "/approvals", ReviewRelayWeb.ApprovalsLive.Index, :index
       live "/settings/delivery", ReviewRelayWeb.SettingsLive.Delivery, :index
+      live "/settings/delivery/email", ReviewRelayWeb.SettingsLive.Delivery, :email
+      live "/settings/delivery/push", ReviewRelayWeb.SettingsLive.Delivery, :push
       live "/telegram", ReviewRelayWeb.SettingsLive.Telegram, :index
       live "/telegram/bots/:id", ReviewRelayWeb.SettingsLive.Telegram, :bot
       live "/telegram/targets/:id", ReviewRelayWeb.SettingsLive.Telegram, :target

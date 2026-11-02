@@ -5,7 +5,7 @@ defmodule ReviewRelayWeb.NotificationsAdminPagesTest do
 
   import ReviewRelay.Fixtures.Notifications
   import ReviewRelay.Fixtures.NotificationsTelegram
-  alias ReviewRelay.Notifications.{Data, PushSubscription, WebPush}
+  alias ReviewRelay.Notifications.{Data, Mailer, PushSubscription, WebPush}
 
   setup %{conn: conn} do
     tenant = TestTenants.a()
@@ -18,14 +18,57 @@ defmodule ReviewRelayWeb.NotificationsAdminPagesTest do
       editor = user_fixture(tenant, %{role: "editor"})
       conn = log_in_user(build_conn(), tenant, editor)
       assert {:error, {:redirect, %{to: "/"}}} = live(conn, "/settings/delivery")
+      assert {:error, {:redirect, %{to: "/"}}} = live(conn, "/settings/delivery/email")
+      assert {:error, {:redirect, %{to: "/"}}} = live(conn, "/settings/delivery/push")
       assert {:error, {:redirect, %{to: "/"}}} = live(conn, "/telegram")
       assert {:error, {:redirect, %{to: "/"}}} = live(conn, "/approvals")
     end
 
-    test "SMTP save: host SSRF guard, port guard and success", %{conn: conn, tenant: tenant} do
+    test "the overview links each channel forward, each channel page links back", %{conn: conn} do
       {:ok, view, html} = live(conn, "/settings/delivery")
+      refute html =~ "uiSection"
+      refute has_element?(view, "#smtp-form")
+      assert has_element?(view, ~s(a#channel-email[href="/settings/delivery/email"][data-nav-transition="forward"]))
+      assert has_element?(view, ~s(a#channel-push[href="/settings/delivery/push"][data-nav-transition="forward"]))
+      assert has_element?(view, "#channel-email", "Noch kein SMTP-Server eingerichtet.")
+      assert has_element?(view, "#channel-push", "Noch keine VAPID-Schlüssel erzeugt.")
+
+      for path <- ["/settings/delivery/email", "/settings/delivery/push"] do
+        {:ok, view, html} = live(conn, path)
+        assert has_element?(view, ~s(a.pageBack[href="/settings/delivery"][data-nav-transition="back"]))
+        refute html =~ "uiSection"
+      end
+
+      {:ok, view, _html} = live(conn, "/settings/delivery/email")
+      assert has_element?(view, "#smtp-form .admSaveBar button[type=submit]")
+      assert has_element?(view, "#test-email-form")
+    end
+
+    test "a tenant-B admin's SMTP save does not touch tenant A", %{tenant: tenant} do
+      other = TestTenants.b()
+      conn = build_conn() |> log_in_user(other, TestTenants.admin(other)) |> with_step_up()
+      {:ok, view, _html} = live(conn, "/settings/delivery/email")
+
+      params = %{
+        "enabled" => "1",
+        "host" => "smtp.example.com",
+        "port" => "587",
+        "fromName" => "B",
+        "fromEmail" => "b@example.com"
+      }
+
+      assert {:error, {:live_redirect, %{to: "/settings/delivery/email"}}} =
+               view |> form("#smtp-form", params) |> render_submit()
+
+      assert %{host: "smtp.example.com"} = Mailer.settings(other.id)
+      assert Mailer.settings(tenant.id) == nil
+    end
+
+    test "SMTP save: host SSRF guard, port guard and success", %{conn: conn, tenant: tenant} do
+      {:ok, _view, html} = live(conn, "/settings/delivery")
       assert html =~ "E-Mail-Versand (SMTP)"
       assert html =~ "Nicht eingerichtet"
+      {:ok, view, _html} = live(conn, "/settings/delivery/email")
 
       params = %{
         "enabled" => "1",
@@ -40,30 +83,35 @@ defmodule ReviewRelayWeb.NotificationsAdminPagesTest do
       assert render_submit(view, "save_smtp", %{params | "host" => "smtp.example.com", "port" => "26"}) =~
                "nicht freigegeben"
 
-      assert {:error, {:live_redirect, %{to: "/settings/delivery"}}} =
-               render_submit(view, "save_smtp", %{params | "host" => "smtp.example.com"})
+      # saving stays on the subpage
+      assert {:error, {:live_redirect, %{to: "/settings/delivery/email"}}} =
+               view |> form("#smtp-form", %{params | "host" => "smtp.example.com"}) |> render_submit()
 
-      assert %{enabled: true, host: "smtp.example.com"} = ReviewRelay.Notifications.Mailer.settings(tenant.id)
+      assert %{enabled: true, host: "smtp.example.com"} = Mailer.settings(tenant.id)
+
+      {:ok, view, _html} = live(conn, "/settings/delivery")
+      assert has_element?(view, "#channel-email", "smtp.example.com:587 · noreply@example.com")
+      assert has_element?(view, "#channel-email", "Aktiv")
     end
 
     test "test email goes through the configured SMTP client", %{conn: conn, tenant: tenant} do
       fake_smtp()
       smtp_fixture(tenant)
-      {:ok, view, _html} = live(conn, "/settings/delivery")
+      {:ok, view, _html} = live(conn, "/settings/delivery/email")
 
-      assert render_submit(view, "test_email", %{"to" => "ops@example.com"}) =~
+      assert view |> form("#test-email-form", %{"to" => "ops@example.com"}) |> render_submit() =~
                "Test-E-Mail wurde an ops@example.com gesendet."
 
       assert_received {:smtp, :deliver, _email, _config}
     end
 
     test "VAPID generate enables push; regenerating wipes subscriptions; toggle", %{conn: conn, tenant: tenant} do
-      {:ok, view, _html} = live(conn, "/settings/delivery")
+      {:ok, view, _html} = live(conn, "/settings/delivery/push")
       assert render_submit(view, "toggle_push", %{"enabled" => "1"}) =~ "Web Push ist noch nicht eingerichtet."
       assert render_submit(view, "generate_vapid", %{"subject" => ""}) =~ "Bitte einen VAPID-Kontakt angeben."
 
-      assert {:error, {:live_redirect, _}} =
-               render_submit(view, "generate_vapid", %{"subject" => "mailto:ops@example.com"})
+      assert {:error, {:live_redirect, %{to: "/settings/delivery/push"}}} =
+               view |> form("#push-generate-form", %{"subject" => "mailto:ops@example.com"}) |> render_submit()
 
       assert %{enabled: true} = first = WebPush.settings(tenant.id)
 
@@ -76,7 +124,10 @@ defmodule ReviewRelayWeb.NotificationsAdminPagesTest do
         auth: String.duplicate("b", 22)
       })
 
-      {:ok, view, html} = live(conn, "/settings/delivery")
+      {:ok, view, _html} = live(conn, "/settings/delivery")
+      assert has_element?(view, "#channel-push", "1 registrierter Browser · mailto:ops@example.com")
+
+      {:ok, view, html} = live(conn, "/settings/delivery/push")
       assert html =~ "1 registrierter Browser"
       assert has_element?(view, ~s(#push-device-link[href="/notification-settings#push-device"]))
 
@@ -86,11 +137,11 @@ defmodule ReviewRelayWeb.NotificationsAdminPagesTest do
       refute WebPush.settings(tenant.id).public_key == first.public_key
       assert Ash.read!(PushSubscription, ReviewRelay.Tenancy.system_opts(tenant.id)) == []
 
-      {:ok, view, _html} = live(conn, "/settings/delivery")
+      {:ok, view, _html} = live(conn, "/settings/delivery/push")
       assert {:error, {:live_redirect, _}} = render_submit(view, "toggle_push", %{})
       assert %{enabled: false} = WebPush.settings(tenant.id)
 
-      {:ok, view, _html} = live(conn, "/settings/delivery")
+      {:ok, view, _html} = live(conn, "/settings/delivery/push")
       refute has_element?(view, "#push-device-link")
     end
   end

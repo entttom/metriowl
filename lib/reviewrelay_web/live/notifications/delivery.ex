@@ -1,12 +1,13 @@
 defmodule ReviewRelayWeb.SettingsLive.Delivery do
   @moduledoc """
   Workspace delivery settings for admins (port of src/app/settings/delivery/page.tsx with the smtp, test-email and
-  web-push routes): SMTP, test email, Web Push (VAPID) set-up and on/off.
+  web-push routes). `/settings/delivery` is the overview with one row per channel; `/settings/delivery/email` holds
+  SMTP and the test email, `/settings/delivery/push` the Web Push (VAPID) set-up and on/off. Saving stays on the
+  channel's page.
   """
   use ReviewRelayWeb, :live_view
 
   require Ash.Query
-  import ReviewRelayWeb.NotificationsComponents
   alias ReviewRelay.Notifications.{Mailer, Notification, PushSubscription, SmtpSettings, WebPush}
   alias ReviewRelay.Tenancy
   alias ReviewRelayWeb.I18n
@@ -19,6 +20,22 @@ defmodule ReviewRelayWeb.SettingsLive.Delivery do
      |> ReviewRelayWeb.StepUpGuard.assign_state()
      |> load()}
   end
+
+  @impl true
+  def handle_params(_params, _uri, socket),
+    do: {:noreply, assign(socket, :page_title, page_title(socket.assigns))}
+
+  defp page_title(%{live_action: :email} = assigns), do: t(assigns, "E-Mail-Versand", "Email delivery")
+
+  defp page_title(%{live_action: :push} = assigns),
+    do: t(assigns, "Browser-Push (Arbeitsbereich)", "Browser push (workspace)")
+
+  defp page_title(assigns), do: t(assigns, "E-Mail & Push", "Email & push")
+
+  # The page a save returns to: the channel's own page.
+  defp page_path(:email), do: ~p"/settings/delivery/email"
+  defp page_path(:push), do: ~p"/settings/delivery/push"
+  defp page_path(_index), do: ~p"/settings/delivery"
 
   defp load(socket) do
     actor = socket.assigns.current_actor
@@ -123,7 +140,7 @@ defmodule ReviewRelayWeb.SettingsLive.Delivery do
     socket =
       put_flash(socket, :info, ReviewRelayWeb.NotificationsLive.Settings.flash(message, detail, socket.assigns.locale))
 
-    {:noreply, if(navigate, do: push_navigate(socket, to: "/settings/delivery"), else: load(socket))}
+    {:noreply, if(navigate, do: push_navigate(socket, to: page_path(socket.assigns.live_action)), else: load(socket))}
   end
 
   defp respond({:error, message, detail}, socket, _navigate),
@@ -137,9 +154,81 @@ defmodule ReviewRelayWeb.SettingsLive.Delivery do
 
   defp t(assigns, de, en), do: I18n.tr(assigns.locale, de, en)
 
+  defp back(assigns), do: %{href: ~p"/settings/delivery", label: t(assigns, "E-Mail & Push", "Email & push")}
+
+  defp join_meta(parts), do: parts |> Enum.filter(&(is_binary(&1) and &1 != "")) |> Enum.join(" · ")
+
+  defp failed_emails_label(assigns) do
+    if assigns.failed_emails == 1,
+      do: t(assigns, "1 fehlgeschlagene E-Mail-Zustellung", "1 failed email delivery"),
+      else:
+        t(
+          assigns,
+          "#{assigns.failed_emails} fehlgeschlagene E-Mail-Zustellungen",
+          "#{assigns.failed_emails} failed email deliveries"
+        )
+  end
+
+  defp subscriptions_label(assigns) do
+    if assigns.subscriptions == 1,
+      do: t(assigns, "1 registrierter Browser", "1 registered browser"),
+      else: t(assigns, "#{assigns.subscriptions} registrierte Browser", "#{assigns.subscriptions} registered browsers")
+  end
+
+  # "smtp.example.com:587 · noreply@example.com · 2 failed email deliveries"
+  defp email_meta(%{smtp: nil} = assigns),
+    do: t(assigns, "Noch kein SMTP-Server eingerichtet.", "No SMTP server set up yet.")
+
+  defp email_meta(%{smtp: smtp} = assigns) do
+    join_meta([
+      smtp.host && "#{smtp.host}:#{smtp.port}",
+      smtp.from_email,
+      assigns.failed_emails > 0 && failed_emails_label(assigns)
+    ])
+  end
+
+  # "1 registered browser · mailto:admin@example.com"
+  defp push_meta(%{web_push: nil} = assigns),
+    do: t(assigns, "Noch keine VAPID-Schlüssel erzeugt.", "No VAPID keys generated yet.")
+
+  defp push_meta(%{web_push: web_push} = assigns), do: join_meta([subscriptions_label(assigns), web_push.subject])
+
+  defp admin_email(assigns), do: (assigns.current_actor.user && assigns.current_actor.user.email) || ""
+
+  attr :smtp, :any, required: true
+  attr :failed_emails, :integer, required: true
+  attr :locale, :string, required: true
+
+  defp smtp_status(assigns) do
+    ~H"""
+    <%= cond do %>
+      <% @smtp && @smtp.enabled && @failed_emails > 0 -> %>
+        <.status_pill tone="warn">{t(assigns, "Aktiv · Zustellfehler", "Active · delivery errors")}</.status_pill>
+      <% @smtp && @smtp.enabled -> %>
+        <.status_pill tone="good">{t(assigns, "Aktiv", "Active")}</.status_pill>
+      <% @smtp -> %>
+        <.status_pill>{t(assigns, "Deaktiviert", "Disabled")}</.status_pill>
+      <% true -> %>
+        <.status_pill>{t(assigns, "Nicht eingerichtet", "Not configured")}</.status_pill>
+    <% end %>
+    """
+  end
+
+  attr :web_push, :any, required: true
+  attr :locale, :string, required: true
+
+  defp push_status(assigns) do
+    ~H"""
+    <.status_pill :if={@web_push} tone={if @web_push.enabled, do: "good", else: "warn"}>
+      {if @web_push.enabled, do: t(assigns, "Aktiv", "Active"), else: t(assigns, "Deaktiviert", "Disabled")}
+    </.status_pill>
+    <.status_pill :if={!@web_push}>{t(assigns, "Nicht eingerichtet", "Not configured")}</.status_pill>
+    """
+  end
+
   @impl true
-  def render(assigns) do
-    assigns = assign(assigns, :admin_email, (assigns.current_actor.user && assigns.current_actor.user.email) || "")
+  def render(%{live_action: :email} = assigns) do
+    assigns = assign(assigns, :admin_email, admin_email(assigns))
 
     ~H"""
     <Layouts.settings
@@ -149,56 +238,27 @@ defmodule ReviewRelayWeb.SettingsLive.Delivery do
       current_path={@current_path}
       locale={@locale}
       theme={@theme}
-      title={t(assigns, "E-Mail & Push", "Email & push")}
+      title={t(assigns, "E-Mail-Versand", "Email delivery")}
       description={
         t(
           assigns,
-          "Versandwege für den ganzen Arbeitsbereich. Was jede Person erhält, legt sie selbst unter „Meine Benachrichtigungen“ fest.",
-          "Delivery channels for the whole workspace. What each person receives is set by them under “My notifications”."
+          "SMTP-Server für den ganzen Arbeitsbereich und eine Test-E-Mail, die ihn prüft.",
+          "SMTP server for the whole workspace, plus a test email that verifies it."
         )
       }
+      back={back(assigns)}
     >
-      <:actions>
-        <.link class="button secondary" navigate="/notification-settings">{t(
-          assigns,
-          "Meine Benachrichtigungen",
-          "My notifications"
-        )}</.link>
-      </:actions>
-
-      <form id="smtp-form" phx-submit="save_smtp">
-        <.adm_collapsible
+      <form id="smtp-form" phx-submit="save_smtp" class="admForm admStack">
+        <.adm_section
           id="smtp"
-          open
           title={t(assigns, "E-Mail-Versand (SMTP)", "Email delivery (SMTP)")}
           description={
             t(assigns, "Gilt für alle Benutzer dieses Arbeitsbereichs.", "Applies to all users of this workspace.")
           }
         >
-          <:status>
-            <%= cond do %>
-              <% @smtp && @smtp.enabled && @failed_emails > 0 -> %>
-                <.status_pill tone="warn">{t(assigns, "Aktiv · Zustellfehler", "Active · delivery errors")}</.status_pill>
-              <% @smtp && @smtp.enabled -> %>
-                <.status_pill tone="good">{t(assigns, "Aktiv", "Active")}</.status_pill>
-              <% @smtp -> %>
-                <.status_pill>{t(assigns, "Deaktiviert", "Disabled")}</.status_pill>
-              <% true -> %>
-                <.status_pill>{t(assigns, "Nicht eingerichtet", "Not configured")}</.status_pill>
-            <% end %>
-          </:status>
-          <:footer><button class="button" type="submit">{t(assigns, "SMTP speichern", "Save SMTP")}</button></:footer>
+          <:status><.smtp_status smtp={@smtp} failed_emails={@failed_emails} locale={@locale} /></:status>
           <div :if={@failed_emails > 0} class="notice warn">
-            <strong>
-              {if @failed_emails == 1,
-                do: t(assigns, "1 fehlgeschlagene E-Mail-Zustellung", "1 failed email delivery"),
-                else:
-                  t(
-                    assigns,
-                    "#{@failed_emails} fehlgeschlagene E-Mail-Zustellungen",
-                    "#{@failed_emails} failed email deliveries"
-                  )}
-            </strong>
+            <strong>{failed_emails_label(assigns)}</strong>
             <p>
               {t(
                 assigns,
@@ -312,13 +372,16 @@ defmodule ReviewRelayWeb.SettingsLive.Delivery do
             locale={@locale}
             active={@step_up_active}
           />
-        </.adm_collapsible>
+        </.adm_section>
+
+        <div class="admSaveBar">
+          <button class="button" type="submit">{t(assigns, "SMTP speichern", "Save SMTP")}</button>
+        </div>
       </form>
 
       <form id="test-email-form" phx-submit="test_email">
-        <.adm_collapsible
+        <.adm_section
           id="test-email"
-          open={@smtp != nil and @smtp.enabled}
           title={t(assigns, "Test-E-Mail", "Test email")}
           description={
             t(
@@ -353,43 +416,48 @@ defmodule ReviewRelayWeb.SettingsLive.Delivery do
           >
             <input type="email" name="to" required value={@admin_email} autocomplete="email" />
           </.field>
-        </.adm_collapsible>
+        </.adm_section>
       </form>
+    </Layouts.settings>
+    """
+  end
 
-      <.adm_collapsible
-        id="web-push"
-        open={@web_push == nil}
-        title={t(assigns, "Browser-Push (Arbeitsbereich)", "Browser push (workspace)")}
-        description={
-          t(
-            assigns,
-            "Push-Infrastruktur (VAPID) für unterstützte Browser und installierte Web-Apps. Jede Person aktiviert Push danach auf ihrem Gerät.",
-            "Push infrastructure (VAPID) for supported browsers and installed web apps. Each person then enables push on their device."
-          )
-        }
-      >
-        <:status>
-          <.status_pill :if={@web_push} tone={if @web_push.enabled, do: "good", else: "warn"}>
-            {if @web_push.enabled, do: t(assigns, "Aktiv", "Active"), else: t(assigns, "Deaktiviert", "Disabled")}
-          </.status_pill>
-          <.status_pill :if={!@web_push}>{t(assigns, "Nicht eingerichtet", "Not configured")}</.status_pill>
-        </:status>
-        <form :if={@web_push} id="push-toggle-form" phx-submit="toggle_push" class="admDangerRow">
+  def render(%{live_action: :push} = assigns) do
+    assigns = assign(assigns, :admin_email, admin_email(assigns))
+
+    ~H"""
+    <Layouts.settings
+      flash={@flash}
+      current_actor={@current_actor}
+      nav_counts={@nav_counts}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+      title={t(assigns, "Browser-Push (Arbeitsbereich)", "Browser push (workspace)")}
+      description={
+        t(
+          assigns,
+          "Push-Infrastruktur (VAPID) für unterstützte Browser und installierte Web-Apps. Jede Person aktiviert Push danach auf ihrem Gerät.",
+          "Push infrastructure (VAPID) for supported browsers and installed web apps. Each person then enables push on their device."
+        )
+      }
+      back={back(assigns)}
+    >
+      <:actions><.push_status web_push={@web_push} locale={@locale} /></:actions>
+
+      <.adm_section :if={@web_push} id="web-push" title={t(assigns, "Status", "Status")}>
+        <form id="push-toggle-form" phx-submit="toggle_push" class="admDangerRow">
           <div>
             <.check_field
               name="enabled"
               label={t(assigns, "Browser-Push aktiv", "Enable browser push")}
-              description={
-                if @subscriptions == 1,
-                  do: t(assigns, "1 registrierter Browser", "1 registered browser"),
-                  else: t(assigns, "#{@subscriptions} registrierte Browser", "#{@subscriptions} registered browsers")
-              }
+              description={subscriptions_label(assigns)}
               checked={@web_push.enabled}
             />
           </div>
           <button class="button" type="submit">{t(assigns, "Status speichern", "Save status")}</button>
         </form>
-        <div :if={@web_push && @web_push.enabled} class="notice info admNoticeRow">
+        <div :if={@web_push.enabled} class="notice info admNoticeRow">
           <p>
             {t(
               assigns,
@@ -403,10 +471,25 @@ defmodule ReviewRelayWeb.SettingsLive.Delivery do
             "Enable push on this device"
           )}</.link>
         </div>
-        <form id="push-generate-form" phx-submit="generate_vapid" class="admForm">
-          <h3 class="admSubhead">
-            {if @web_push, do: t(assigns, "Neu einrichten", "Reconfigure"), else: t(assigns, "Einrichten", "Set up")}
-          </h3>
+      </.adm_section>
+
+      <form id="push-generate-form" phx-submit="generate_vapid">
+        <.adm_section
+          id="push-setup"
+          title={if @web_push, do: t(assigns, "Neu einrichten", "Reconfigure"), else: t(assigns, "Einrichten", "Set up")}
+        >
+          <:footer>
+            <button :if={@web_push} class="button secondary danger" type="submit">{t(
+              assigns,
+              "Browser-Push neu einrichten",
+              "Reconfigure browser push"
+            )}</button>
+            <button :if={!@web_push} class="button" type="submit">{t(
+              assigns,
+              "Browser-Push einrichten",
+              "Set up browser push"
+            )}</button>
+          </:footer>
           <.field
             label={t(assigns, "Kontaktadresse", "Contact address")}
             hint={
@@ -437,20 +520,57 @@ defmodule ReviewRelayWeb.SettingsLive.Delivery do
               )}
             </p>
           </div>
-          <div class="admRowActions">
-            <button :if={@web_push} class="button secondary danger" type="submit">{t(
-              assigns,
-              "Browser-Push neu einrichten",
-              "Reconfigure browser push"
-            )}</button>
-            <button :if={!@web_push} class="button" type="submit">{t(
-              assigns,
-              "Browser-Push einrichten",
-              "Set up browser push"
-            )}</button>
-          </div>
-        </form>
-      </.adm_collapsible>
+        </.adm_section>
+      </form>
+    </Layouts.settings>
+    """
+  end
+
+  def render(assigns) do
+    ~H"""
+    <Layouts.settings
+      flash={@flash}
+      current_actor={@current_actor}
+      nav_counts={@nav_counts}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+      title={t(assigns, "E-Mail & Push", "Email & push")}
+      description={
+        t(
+          assigns,
+          "Versandwege für den ganzen Arbeitsbereich. Was jede Person erhält, legt sie selbst unter „Meine Benachrichtigungen“ fest.",
+          "Delivery channels for the whole workspace. What each person receives is set by them under “My notifications”."
+        )
+      }
+    >
+      <:actions>
+        <.link class="button secondary" navigate="/notification-settings">{t(
+          assigns,
+          "Meine Benachrichtigungen",
+          "My notifications"
+        )}</.link>
+      </:actions>
+
+      <.adm_section
+        id="delivery-channels"
+        flush
+        title={t(assigns, "Versandwege", "Delivery channels")}
+        description={t(assigns, "Zum Einrichten einen Versandweg öffnen.", "Open a channel to set it up.")}
+      >
+        <div class="admList">
+          <.link_row id="channel-email" navigate={~p"/settings/delivery/email"}>
+            <:title>{t(assigns, "E-Mail-Versand (SMTP)", "Email delivery (SMTP)")}</:title>
+            <:meta>{email_meta(assigns)}</:meta>
+            <:status><.smtp_status smtp={@smtp} failed_emails={@failed_emails} locale={@locale} /></:status>
+          </.link_row>
+          <.link_row id="channel-push" navigate={~p"/settings/delivery/push"}>
+            <:title>{t(assigns, "Browser-Push (Arbeitsbereich)", "Browser push (workspace)")}</:title>
+            <:meta>{push_meta(assigns)}</:meta>
+            <:status><.push_status web_push={@web_push} locale={@locale} /></:status>
+          </.link_row>
+        </div>
+      </.adm_section>
     </Layouts.settings>
     """
   end
