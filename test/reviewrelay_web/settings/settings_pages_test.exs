@@ -33,6 +33,16 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
     end
   end
 
+  test "editors are sent away from the backup and support subpages", %{tenant: a} do
+    editor = user_fixture(a, %{role: "editor"})
+    conn = log_in_user(build_conn(), a, editor)
+
+    for path <- ~w(/settings/backups/external /settings/backups/restore-check /settings/support/integrations
+                   /settings/support/issues /settings/support/telemetry /settings/support/status) do
+      assert {:error, {:redirect, %{to: "/"}}} = live(conn, path)
+    end
+  end
+
   test "settings hub shows every group with status pills", %{conn: conn, tenant: a} do
     app_fixture(a)
     {:ok, _view, html} = live(conn, "/settings")
@@ -43,9 +53,23 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
   end
 
   describe "backups" do
-    test "saving an external target needs a step-up; restore drill runs from the page", %{conn: conn, tenant: a} do
-      {:ok, view, html} = live(conn, "/settings/backups")
+    test "the overview keeps the download and opens each area on its own page", %{conn: conn} do
+      {:ok, _view, html} = live(conn, "/settings/backups")
       assert html =~ "backupButtonForm"
+      refute html =~ ~s(id="backup-settings")
+      refute html =~ "restore_drill"
+
+      for path <- ~w(/settings/backups/external /settings/backups/restore-check) do
+        assert html =~ ~r/<a[^>]*href="#{Regex.escape(path)}"[^>]*data-nav-transition="forward"/
+        {:ok, _page, page_html} = live(conn, path)
+        assert page_html =~ ~r/<a[^>]*href="\/settings\/backups"[^>]*data-nav-transition="back"/
+      end
+
+      assert get(conn, "/settings/backups/unknown").status == 404
+    end
+
+    test "saving an external target needs a step-up; restore drill runs from the page", %{conn: conn, tenant: a} do
+      {:ok, view, html} = live(conn, "/settings/backups/external")
       assert html =~ "stepUpPassword"
 
       params = %{
@@ -62,7 +86,12 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
       view |> element("#backup-settings") |> render_submit(Map.put(params, "stepUpPassword", "correct-password"))
       assert ReviewRelay.Settings.ExternalBackup.get(a.id).enabled
       assert "backup.external_settings_saved" in audit_events(a)
+      # Saving stays on the subpage; the overview row now names the target.
+      assert render(view) =~ ~s(id="backup-settings")
+      {:ok, _overview, html} = live(conn, "/settings/backups")
+      assert html =~ "Ziel: WebDAV"
 
+      {:ok, view, _} = live(conn, "/settings/backups/restore-check")
       html = view |> element("button[phx-click=restore_drill]") |> render_click()
       assert html =~ "drill-"
     end
@@ -104,7 +133,7 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
   describe "support" do
     test "support integrations are created, listed and deleted from the page", %{conn: conn, tenant: a} do
       app = app_fixture(a, %{name: "Support App"})
-      {:ok, view, html} = live(conn, "/settings/support")
+      {:ok, view, html} = live(conn, "/settings/support/integrations")
       assert html =~ "support-new"
 
       view
@@ -122,10 +151,12 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
       refute html =~ "desk.example.com/api"
 
       # The list opens each integration on its own page (slides in), the page leads back to the list (slides back).
-      assert html =~ ~r/<a[^>]*href="\/settings\/support\/#{integration.id}"[^>]*data-nav-transition="forward"/
+      assert html =~
+               ~r/<a[^>]*href="\/settings\/support\/integrations\/#{integration.id}"[^>]*data-nav-transition="forward"/
+
       refute html =~ "support-form-#{integration.id}"
-      {:ok, page, page_html} = live(conn, "/settings/support/#{integration.id}")
-      assert page_html =~ ~r/<a[^>]*href="\/settings\/support"[^>]*data-nav-transition="back"/
+      {:ok, page, page_html} = live(conn, "/settings/support/integrations/#{integration.id}")
+      assert page_html =~ ~r/<a[^>]*href="\/settings\/support\/integrations"[^>]*data-nav-transition="back"/
       refute page_html =~ "desk.example.com/api"
 
       # Saving stays on the integration's page.
@@ -143,7 +174,7 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
         page
         |> element("#support-delete button.danger")
         |> render_click()
-        |> follow_redirect(conn, "/settings/support")
+        |> follow_redirect(conn, "/settings/support/integrations")
 
       assert html =~ "Support-Integration „Help desk“ gelöscht."
       assert SupportTickets.list(a.id) == []
@@ -164,15 +195,34 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
       [foreign] = SupportTickets.list(b.id)
 
       assert_raise ReviewRelayWeb.SettingsLive.NotFoundError, fn ->
-        live(conn, "/settings/support/#{foreign.id}")
+        live(conn, "/settings/support/integrations/#{foreign.id}")
       end
 
-      assert_raise ReviewRelayWeb.SettingsLive.NotFoundError, fn -> live(conn, "/settings/support/unknown") end
+      assert_raise ReviewRelayWeb.SettingsLive.NotFoundError, fn ->
+        live(conn, "/settings/support/integrations/unknown")
+      end
+
+      # The integration pages moved below /settings/support/integrations; other slugs have no route.
+      assert get(conn, "/settings/support/#{foreign.id}").status == 404
+      assert get(conn, "/settings/support/unknown").status == 404
+    end
+
+    test "the overview opens each area on its own page with a back link", %{conn: conn, tenant: a} do
+      app_fixture(a)
+      {:ok, _view, html} = live(conn, "/settings/support")
+      refute html =~ "support-new"
+
+      for path <-
+            ~w(/settings/support/integrations /settings/support/issues /settings/support/telemetry /settings/support/status) do
+        assert html =~ ~r/<a[^>]*href="#{Regex.escape(path)}"[^>]*data-nav-transition="forward"/
+        {:ok, _page, page_html} = live(conn, path)
+        assert page_html =~ ~r/<a[^>]*href="\/settings\/support"[^>]*data-nav-transition="back"/
+      end
     end
 
     test "issue, status and telemetry sources are saved (telemetry through the Public area)", %{conn: conn, tenant: a} do
       app = app_fixture(a)
-      {:ok, view, _} = live(conn, "/settings/support")
+      {:ok, view, _} = live(conn, "/settings/support/issues")
 
       view
       |> element("#issue-new")
@@ -188,6 +238,8 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
 
       assert [_] = ReviewRelay.Settings.IssueSync.list(a.id)
 
+      {:ok, view, _} = live(conn, "/settings/support/status")
+
       view
       |> element("#status-new")
       |> render_submit(%{
@@ -198,6 +250,7 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
       })
 
       assert [_] = ReviewRelay.Settings.ServiceStatus.list(a.id)
+      {:ok, view, _} = live(conn, "/settings/support/telemetry")
       html = view |> element("#telemetry-new") |> render_submit(%{"appId" => app.id, "name" => "Sentry"})
       assert html =~ "Telemetry-Integration gespeichert."
 

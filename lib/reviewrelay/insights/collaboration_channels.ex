@@ -1,7 +1,7 @@
 defmodule ReviewRelay.Insights.CollaborationChannels do
   @moduledoc """
   Slack/Teams channel actions of the former `/api/intelligence/analyst` route (`collab_save`, `collab_link`,
-  `collab_delete`, `collab_test`). The forms live on `/settings/api#channels` (`ReviewRelayWeb.SettingsLive.Api`).
+  `collab_delete`, `collab_test`). The forms live on `/settings/api/channels` (`ReviewRelayWeb.SettingsLive.Api`).
 
   Validation, encryption and the policies live in the Notifications resources (`CollaborationChannel :save/:edit/
   :remove`, `CollaborationUserLink :link`), reached through `ReviewRelay.Notifications.Collaboration`. This module only

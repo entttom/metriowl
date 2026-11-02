@@ -164,8 +164,32 @@ defmodule ReviewRelayWeb.Auth.LiveTest do
   end
 
   describe "/settings/api" do
+    test "the overview opens tokens, webhooks and channels on their own pages", %{tenant: tenant, admin: admin} do
+      conn = log_in_user(build_conn(), tenant, admin)
+      {:ok, _view, html} = live(conn, "/settings/api")
+      refute html =~ "api_token_create"
+      assert html =~ ~s(id="api-tokens-row")
+
+      for path <- ~w(/settings/api/tokens /settings/api/webhooks /settings/api/channels) do
+        assert html =~ ~r/<a[^>]*href="#{Regex.escape(path)}"[^>]*data-nav-transition="forward"/
+        {:ok, _page, page_html} = live(conn, path)
+        assert page_html =~ ~r/<a[^>]*href="\/settings\/api"[^>]*data-nav-transition="back"/
+      end
+
+      assert get(conn, "/settings/api/unknown").status == 404
+    end
+
+    test "editors are sent away from the API subpages", %{tenant: tenant} do
+      editor = user_fixture(tenant, %{role: "editor"})
+      conn = log_in_user(build_conn(), tenant, editor)
+
+      for path <- ~w(/settings/api /settings/api/tokens /settings/api/webhooks /settings/api/channels) do
+        assert {:error, {:redirect, %{to: "/"}}} = live(conn, path)
+      end
+    end
+
     test "creating a token needs a step-up and shows the token once", %{tenant: tenant, admin: admin} do
-      {:ok, view, _} = live(log_in_user(build_conn(), tenant, admin), "/settings/api")
+      {:ok, view, _} = live(log_in_user(build_conn(), tenant, admin), "/settings/api/tokens")
       fields = %{"name" => "n8n", "userId" => admin.id, "scopes" => ["reviews:read"]}
 
       html = view |> form("form[phx-submit=api_token_create]", fields) |> render_submit()
@@ -178,6 +202,9 @@ defmodule ReviewRelayWeb.Auth.LiveTest do
 
       assert html =~ "Neuer ReviewRelay API-Token"
       assert [%{token: token}] = ApiTokens.list(actor(tenant, admin))
+      # The new token is shown once on the tokens page, next to the list that now contains it.
+      assert has_element?(view, "#revealed-secret")
+      assert has_element?(view, "#api #token-#{token.id}")
       assert html =~ token.token_prefix
       assert html =~ ~r/rr_[A-Za-z0-9_-]{40,}/
 
@@ -186,7 +213,7 @@ defmodule ReviewRelayWeb.Auth.LiveTest do
     end
 
     test "webhooks are validated and their secret is shown once", %{tenant: tenant, admin: admin} do
-      {:ok, view, _} = live(build_conn() |> log_in_user(tenant, admin) |> with_step_up(), "/settings/api")
+      {:ok, view, _} = live(build_conn() |> log_in_user(tenant, admin) |> with_step_up(), "/settings/api/webhooks")
 
       html =
         view
@@ -214,7 +241,7 @@ defmodule ReviewRelayWeb.Auth.LiveTest do
     end
 
     test "collaboration channels are validated and saved", %{tenant: tenant, admin: admin} do
-      {:ok, view, _} = live(build_conn() |> log_in_user(tenant, admin) |> with_step_up(), "/settings/api")
+      {:ok, view, _} = live(build_conn() |> log_in_user(tenant, admin) |> with_step_up(), "/settings/api/channels")
 
       html =
         view
