@@ -16,6 +16,14 @@
 .onbBar{height:8px}
 .onbBar > span{transition:width var(--dur) ease}
 
+/* Finished setup: a green status block instead of the progress bar, so "done" reads at a glance. */
+.onbComplete{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);border:1px solid var(--success-line);border-radius:var(--radius-lg);background:var(--success-bg)}
+.onbCompleteMark{display:inline-grid;place-items:center;flex:0 0 44px;width:44px;height:44px;border-radius:50%;background:var(--success);color:var(--panel)}
+.onbCompleteText{display:grid;gap:2px;min-width:0}
+.onbCompleteText strong{color:var(--success);font-size:var(--text-md);line-height:var(--leading-tight)}
+.onbCompleteText small{color:var(--text-secondary);font-size:var(--text-xs)}
+.onbHead.isComplete{grid-template-columns:minmax(0,1fr) minmax(0,300px);align-items:center}
+
 .main > .onbNotice,.onbNotice{display:flex;align-items:center;gap:var(--space-3);flex-wrap:wrap}
 .onbNotice > svg{flex:0 0 auto;color:var(--muted)}
 .onbNotice > p{flex:1 1 280px;margin:0}
@@ -58,6 +66,20 @@
 .onbMore > summary:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px;border-radius:var(--radius-xs)}
 .onbMore > summary .admChevron{border-color:var(--accent)}
 .onbMore[open] > summary .admChevron{transform:rotate(225deg)}
+
+/* Finished setup: done and skipped steps fold into one row. */
+.onbDoneSteps{border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--panel)}
+.onbDoneSteps > summary{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-5);cursor:pointer;list-style:none;border-radius:inherit;transition:background-color var(--dur-fast) ease}
+.onbDoneSteps > summary::-webkit-details-marker{display:none}
+.onbDoneSteps > summary:hover{background:var(--hover)}
+.onbDoneSteps > summary:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
+.onbDoneStepsMark{display:inline-grid;place-items:center;flex:0 0 28px;width:28px;height:28px;border-radius:50%;background:var(--success-bg);color:var(--success);box-shadow:inset 0 0 0 1.5px var(--success-line)}
+.onbDoneStepsText{display:grid;gap:1px;flex:1;min-width:0}
+.onbDoneStepsText strong{font-size:var(--text-md)}
+.onbDoneStepsText small{color:var(--muted);font-size:var(--text-xs)}
+.onbDoneSteps[open] > summary{border-bottom:1px solid var(--line);border-radius:var(--radius-lg) var(--radius-lg) 0 0}
+.onbDoneSteps[open] > summary .admChevron{transform:rotate(225deg)}
+.onbDoneSteps > .onbSteps{padding:var(--space-3)}
 .onbMore > .onbStepBody{padding:var(--space-3) 0 var(--space-2)}
 
 /* Store choice (App Store Connect / Google Play) */
@@ -184,7 +206,7 @@
 .onbEmptyNote{color:var(--muted);font-size:var(--text-sm)}
 
 @media (max-width:860px){
-  .onbHead{grid-template-columns:minmax(0,1fr);align-items:start}
+  .onbHead,.onbHead.isComplete{grid-template-columns:minmax(0,1fr);align-items:start}
   .onbSuggest{grid-template-columns:minmax(0,1fr)}
   .onbHero{grid-template-columns:minmax(0,1fr)}
 }

@@ -60,8 +60,11 @@ const FocusTargetLink = {
 
 // ifNeeded: only scroll when the target is (partly) off-screen, and then smoothly – for focus changes on the same page.
 function focusElement(selector, {ifNeeded = false} = {}) {
-  const target = document.querySelector(selector)
+  let target = document.querySelector(selector)
   if (!target) return false
+  // Inside a folded <details> (e.g. a step that just moved into "done and skipped"): its summary takes the focus.
+  const folded = target.closest("details:not([open])")
+  if (folded && folded.querySelector(":scope > summary") !== target) target = folded.querySelector(":scope > summary") || target
   if (!target.hasAttribute("tabindex") && !/^(A|BUTTON|INPUT|SELECT|TEXTAREA|SUMMARY)$/.test(target.tagName)) target.tabIndex = -1
   target.focus({preventScroll: true})
   if (!ifNeeded) {

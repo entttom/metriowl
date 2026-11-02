@@ -267,6 +267,23 @@ defmodule ReviewRelayWeb.OnboardingLive do
 
     assigns = assign(assigns, :step_assigns, assigns_for_step(assigns))
 
+    # Once the required steps are done, finished and skipped steps fold away; open optional steps stay in view.
+    {settled, open} = s.steps |> Enum.with_index(1) |> Enum.split_with(fn {step, _} -> step.done or step.skipped end)
+
+    assigns =
+      assign(assigns,
+        open_steps: open,
+        settled_steps: settled,
+        ctx: %{
+          copy: assigns.copy,
+          facts: assigns.facts,
+          asc_ok: assigns.asc_ok,
+          gp: assigns.gp,
+          locale: assigns.locale,
+          step_assigns: assigns.step_assigns
+        }
+      )
+
     ~H"""
     <Layouts.app
       flash={@flash}
@@ -286,29 +303,49 @@ defmodule ReviewRelayWeb.OnboardingLive do
         hidden
       >
       </div>
-      <header class="onbHead">
+      <header class={["onbHead", @summary.required_complete && "isComplete"]}>
         <div class="onbHeadText">
           <span class="admEyebrow">{dgettext("settings", "Setup")}</span>
           <h1>
             {if @summary.required_complete,
-              do: dgettext("settings", "You’re all set."),
+              do: dgettext("settings", "Setup complete."),
               else: dgettext("settings", "Welcome to ReviewRelay, %{name}", name: @first_name)}
           </h1>
           <p>
-            {if @summary.required_complete,
-              do:
-                dgettext(
+            <%= cond do %>
+              <% @summary.all_settled -> %>
+                {dgettext(
                   "settings",
-                  "The essential setup is complete. The optional steps make ReviewRelay even more useful – do them whenever it suits you."
-                ),
-              else:
-                dgettext(
+                  "Every step is done or skipped. You can change any of them at any time with “Manage”."
+                )}
+              <% @summary.required_complete -> %>
+                {dngettext(
+                  "settings",
+                  "The required steps are done and ReviewRelay is running. One optional step is left – do it whenever it suits you.",
+                  "The required steps are done and ReviewRelay is running. %{count} optional steps are left – do them whenever it suits you.",
+                  @remaining_optional
+                )}
+              <% true -> %>
+                {dgettext(
                   "settings",
                   "Three required steps to your first reviews. Everything else is optional and can be done any time."
                 )}
+            <% end %>
           </p>
         </div>
-        <div class="onbProgress">
+        <div :if={@summary.required_complete} class="onbComplete" role="status">
+          <span class="onbCompleteMark" aria-hidden="true"><.icon name="check" size={22} /></span>
+          <div class="onbCompleteText">
+            <strong>{dgettext("settings", "All required steps done")}</strong>
+            <small>
+              {dgettext("settings", "%{done} of %{total} steps done or skipped overall",
+                done: @summary.settled,
+                total: @summary.total
+              )}
+            </small>
+          </div>
+        </div>
+        <div :if={!@summary.required_complete} class="onbProgress">
           <p class="onbProgressText" role="status" aria-live="polite">
             <strong>
               {dgettext("settings", "%{done} of %{total}", done: @summary.required_done, total: @summary.required_total)}
@@ -336,17 +373,6 @@ defmodule ReviewRelayWeb.OnboardingLive do
           </small>
         </div>
       </header>
-
-      <div :if={@summary.dismissed} class="notice onbNotice" role="note">
-        <.icon name="setup" />
-        <p>
-          {dgettext(
-            "settings",
-            "Setup is hidden: the dashboard and navigation no longer show hints. Progress and steps stay available here."
-          )}
-        </p>
-        <button class="button secondary sm" type="button" phx-click="restore">{dgettext("settings", "Show again")}</button>
-      </div>
 
       <section :if={@summary.required_complete} class="card onbDone" aria-labelledby="onb-done-title">
         <span class="onbSuccessMark" aria-hidden="true"><.icon name="check" size={18} /></span>
@@ -400,103 +426,54 @@ defmodule ReviewRelayWeb.OnboardingLive do
         </div>
       </section>
 
+      <div :if={@summary.dismissed} class="notice onbNotice" role="note">
+        <.icon name="setup" />
+        <p>
+          {dgettext(
+            "settings",
+            "Setup is hidden: the dashboard and navigation no longer show hints. Progress and steps stay available here."
+          )}
+        </p>
+        <button class="button secondary sm" type="button" phx-click="restore">{dgettext("settings", "Show again")}</button>
+      </div>
+
       <section aria-labelledby="onb-steps-title" class="onbStepsWrap">
-        <h2 id="onb-steps-title" class="onbStepsTitle">
-          {if @summary.required_complete and @remaining_optional > 0,
-            do: dgettext("settings", "All steps · %{count} optional open", count: @remaining_optional),
-            else: dgettext("settings", "All steps")}
-        </h2>
-        <ol class="onbSteps">
-          <li
-            :for={{step, index} <- Enum.with_index(@summary.steps, 1)}
-            id={"step-#{step.id}"}
-            class="onbStep"
-            data-status={step.status}
-            aria-current={if step.status == "next", do: "step"}
+        <%= if @summary.required_complete do %>
+          <h2 :if={@open_steps != []} id="onb-steps-title" class="onbStepsTitle">
+            {dngettext(
+              "settings",
+              "Still open · 1 optional step",
+              "Still open · %{count} optional steps",
+              length(@open_steps)
+            )}
+          </h2>
+          <ol :if={@open_steps != []} class="onbSteps">
+            <.step_item :for={{step, index} <- @open_steps} step={step} index={index} ctx={@ctx} />
+          </ol>
+          <details
+            id="onb-done-steps"
+            class="onbDoneSteps"
+            phx-mounted={JS.ignore_attributes("open")}
           >
-            <div class="onbStepHead">
-              <span class="onbMark" aria-hidden="true">
-                <%= cond do %>
-                  <% step.done -> %>
-                    <.icon name="check" size={14} />
-                  <% step.skipped -> %>
-                    –
-                  <% true -> %>
-                    {index}
-                <% end %>
+            <summary id={if @open_steps == [], do: "onb-steps-title"}>
+              <span class="onbDoneStepsMark" aria-hidden="true"><.icon name="check" size={14} /></span>
+              <span class="onbDoneStepsText">
+                <strong>{dgettext("settings", "Done and skipped steps")}</strong>
+                <small>{dgettext("settings", "Show details, manage or resume")}</small>
               </span>
-              <div class="onbStepText">
-                <h3 id={"step-#{step.id}-title"} tabindex="-1" data-onb-focus={if step.status == "next", do: ""}>
-                  {@copy[step.id].title}<span class="srOnly"> – {OnboardingCopy.status_label(step)}{if step.kind ==
-                                                                                                         "required" and
-                                                                                                         !step.done,
-                                                                                                       do:
-                                                                                                         dgettext(
-                                                                                                           "settings",
-                                                                                                           ", required"
-                                                                                                         )}</span>
-                </h3>
-                <p>{@copy[step.id].why}</p>
-                <p :if={step.done and done_fact(step.id, assigns) not in [nil, ""]} class="onbStepFact">
-                  <.icon name="check" size={12} />{done_fact(step.id, assigns)}
-                </p>
-                <p :if={step.done and step.id == "reviews"} class="onbStepFact">
-                  <.icon name="check" size={12} />{if @facts.reviews > 0,
-                    do: dgettext("settings", "Reviews are being imported"),
-                    else: dgettext("settings", "Fetch succeeded – no new reviews yet")}<span :if={@facts.last_polled_at}> · {dgettext(
-                    "settings",
-                    "last"
-                  )}
-                  <time
-                    datetime={DateTime.to_iso8601(@facts.last_polled_at)}
-                    title={ReviewRelayWeb.Format.date_time(@facts.last_polled_at, @locale)}
-                  >{ReviewRelayWeb.Format.relative(@facts.last_polled_at, @locale)}</time></span>
-                </p>
-              </div>
-              <div class="onbStepSide">
-                <span class={["badge", badge_tone(step.status)]} aria-hidden="true">{OnboardingCopy.status_label(step)}</span>
-                <.link :if={step.done} class="onbManage" navigate={manage_href(step.id, assigns)}>{dgettext(
-                  "settings",
-                  "Manage"
-                )}</.link>
-                <button :if={step.skipped} class="button ghost sm" type="button" phx-click="resume" phx-value-step={step.id}>
-                  {dgettext("settings", "Resume")}
-                </button>
-                <button
-                  :if={!step.done and !step.skipped and step.status != "next" and Onboarding.skippable?(step.id)}
-                  class="button ghost sm"
-                  type="button"
-                  phx-click="skip"
-                  phx-value-step={step.id}
-                >
-                  {dgettext("settings", "Skip")}
-                </button>
-              </div>
-            </div>
-            <div :if={!step.done and !step.skipped and step.status == "next"} class="onbStepBody">
-              <.step_content step={step.id} {@step_assigns} />
-              <div :if={Onboarding.skippable?(step.id)} class="onbStepFoot">
-                <button class="button ghost sm" type="button" phx-click="skip" phx-value-step={step.id}>
-                  {dgettext("settings", "Skip")}
-                </button>
-              </div>
-            </div>
-            <details
-              :if={!step.done and !step.skipped and step.status != "next"}
-              id={"step-#{step.id}-more"}
-              class="onbMore"
-              phx-mounted={JS.ignore_attributes("open")}
-            >
-              <summary>
-                {if step.kind == "required", do: dgettext("settings", "Show"), else: dgettext("settings", "Set up now")}<span
-                  class="admChevron"
-                  aria-hidden="true"
-                ></span>
-              </summary>
-              <div class="onbStepBody"><.step_content step={step.id} {@step_assigns} /></div>
-            </details>
-          </li>
-        </ol>
+              <span class="badge good">{length(@settled_steps)}</span>
+              <span class="admChevron" aria-hidden="true"></span>
+            </summary>
+            <ol class="onbSteps">
+              <.step_item :for={{step, index} <- @settled_steps} step={step} index={index} ctx={@ctx} />
+            </ol>
+          </details>
+        <% else %>
+          <h2 id="onb-steps-title" class="onbStepsTitle">{dgettext("settings", "All steps")}</h2>
+          <ol class="onbSteps">
+            <.step_item :for={{step, index} <- Enum.with_index(@summary.steps, 1)} step={step} index={index} ctx={@ctx} />
+          </ol>
+        <% end %>
       </section>
 
       <footer :if={!@summary.dismissed} class="onbFooter">
@@ -509,6 +486,103 @@ defmodule ReviewRelayWeb.OnboardingLive do
         <button class="button ghost sm" type="button" phx-click="dismiss">{dgettext("settings", "Hide setup")}</button>
       </footer>
     </Layouts.app>
+    """
+  end
+
+  attr :step, :map, required: true
+  attr :index, :integer, required: true
+  attr :ctx, :map, required: true, doc: "copy, facts, asc_ok, gp, locale and step_assigns of the page"
+
+  defp step_item(assigns) do
+    ~H"""
+    <li
+      id={"step-#{@step.id}"}
+      class="onbStep"
+      data-status={@step.status}
+      aria-current={if @step.status == "next", do: "step"}
+    >
+      <div class="onbStepHead">
+        <span class="onbMark" aria-hidden="true">
+          <%= cond do %>
+            <% @step.done -> %>
+              <.icon name="check" size={14} />
+            <% @step.skipped -> %>
+              –
+            <% true -> %>
+              {@index}
+          <% end %>
+        </span>
+        <div class="onbStepText">
+          <h3 id={"step-#{@step.id}-title"} tabindex="-1" data-onb-focus={if @step.status == "next", do: ""}>
+            {@ctx.copy[@step.id].title}<span class="srOnly"> – {OnboardingCopy.status_label(@step)}{if @step.kind ==
+                                                                                                         "required" and
+                                                                                                         !@step.done,
+                                                                                                       do:
+                                                                                                         dgettext(
+                                                                                                           "settings",
+                                                                                                           ", required"
+                                                                                                         )}</span>
+          </h3>
+          <p>{@ctx.copy[@step.id].why}</p>
+          <p :if={@step.done and done_fact(@step.id, @ctx) not in [nil, ""]} class="onbStepFact">
+            <.icon name="check" size={12} />{done_fact(@step.id, @ctx)}
+          </p>
+          <p :if={@step.done and @step.id == "reviews"} class="onbStepFact">
+            <.icon name="check" size={12} />{if @ctx.facts.reviews > 0,
+              do: dgettext("settings", "Reviews are being imported"),
+              else: dgettext("settings", "Fetch succeeded – no new reviews yet")}<span :if={@ctx.facts.last_polled_at}> · {dgettext(
+              "settings",
+              "last"
+            )}
+            <time
+              datetime={DateTime.to_iso8601(@ctx.facts.last_polled_at)}
+              title={ReviewRelayWeb.Format.date_time(@ctx.facts.last_polled_at, @ctx.locale)}
+            >{ReviewRelayWeb.Format.relative(@ctx.facts.last_polled_at, @ctx.locale)}</time></span>
+          </p>
+        </div>
+        <div class="onbStepSide">
+          <span class={["badge", badge_tone(@step.status)]} aria-hidden="true">{OnboardingCopy.status_label(@step)}</span>
+          <.link :if={@step.done} class="onbManage" navigate={manage_href(@step.id, @ctx)}>{dgettext(
+            "settings",
+            "Manage"
+          )}</.link>
+          <button :if={@step.skipped} class="button ghost sm" type="button" phx-click="resume" phx-value-step={@step.id}>
+            {dgettext("settings", "Resume")}
+          </button>
+          <button
+            :if={!@step.done and !@step.skipped and @step.status != "next" and Onboarding.skippable?(@step.id)}
+            class="button ghost sm"
+            type="button"
+            phx-click="skip"
+            phx-value-step={@step.id}
+          >
+            {dgettext("settings", "Skip")}
+          </button>
+        </div>
+      </div>
+      <div :if={!@step.done and !@step.skipped and @step.status == "next"} class="onbStepBody">
+        <.step_content step={@step.id} {@ctx.step_assigns} />
+        <div :if={Onboarding.skippable?(@step.id)} class="onbStepFoot">
+          <button class="button ghost sm" type="button" phx-click="skip" phx-value-step={@step.id}>
+            {dgettext("settings", "Skip")}
+          </button>
+        </div>
+      </div>
+      <details
+        :if={!@step.done and !@step.skipped and @step.status != "next"}
+        id={"step-#{@step.id}-more"}
+        class="onbMore"
+        phx-mounted={JS.ignore_attributes("open")}
+      >
+        <summary>
+          {if @step.kind == "required", do: dgettext("settings", "Show"), else: dgettext("settings", "Set up now")}<span
+            class="admChevron"
+            aria-hidden="true"
+          ></span>
+        </summary>
+        <div class="onbStepBody"><.step_content step={@step.id} {@ctx.step_assigns} /></div>
+      </details>
+    </li>
     """
   end
 

@@ -1656,3 +1656,30 @@ msgstr "Google-Hilfe: Organisationsrichtlinie"
 
 msgid "Play Console Help: users and permissions"
 msgstr "Play-Console-Hilfe: Nutzer und Berechtigungen"
+
+## Finished setup (onboarding header)
+
+msgid "Setup complete."
+msgstr "Einrichtung abgeschlossen."
+
+msgid "All required steps done"
+msgstr "Alle Pflichtschritte erledigt"
+
+msgid "Every step is done or skipped. You can change any of them at any time with “Manage”."
+msgstr "Alle Schritte sind erledigt oder übersprungen. Über „Verwalten“ kannst du jeden davon jederzeit anpassen."
+
+msgid "The required steps are done and ReviewRelay is running. One optional step is left – do it whenever it suits you."
+msgid_plural "The required steps are done and ReviewRelay is running. %{count} optional steps are left – do them whenever it suits you."
+msgstr[0] "Die Pflichtschritte sind erledigt und ReviewRelay läuft. Ein optionaler Schritt ist noch offen – erledige ihn, wann es dir passt."
+msgstr[1] "Die Pflichtschritte sind erledigt und ReviewRelay läuft. %{count} optionale Schritte sind noch offen – erledige sie, wann es dir passt."
+
+msgid "Still open · 1 optional step"
+msgid_plural "Still open · %{count} optional steps"
+msgstr[0] "Noch offen · 1 optionaler Schritt"
+msgstr[1] "Noch offen · %{count} optionale Schritte"
+
+msgid "Done and skipped steps"
+msgstr "Erledigte und übersprungene Schritte"
+
+msgid "Show details, manage or resume"
+msgstr "Details ansehen, verwalten oder wieder aufnehmen"

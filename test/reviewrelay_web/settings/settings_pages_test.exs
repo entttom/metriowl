@@ -355,6 +355,49 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
       assert html =~ ~s(data-return-scope=".onbStep")
     end
 
+    test "a finished setup is marked as such at the top of the page", %{conn: conn, tenant: a, admin: admin} do
+      {:ok, _view, html} = live(conn, "/onboarding")
+      assert html =~ "onbProgress"
+      refute html =~ "onbComplete"
+
+      # Required steps: a Google Play connection, an Android app and a successful poll.
+      gp = google_play_connection_fixture(a)
+
+      app_fixture(a, %{
+        name: "Done App",
+        bundle_id: nil,
+        connection_id: nil,
+        google_play_connection_id: gp.id,
+        google_package_name: "com.example.done",
+        google_play_enabled: true,
+        google_last_polled_at: DateTime.utc_now()
+      })
+
+      {:ok, view, html} = live(conn, "/onboarding")
+      assert html =~ "Einrichtung abgeschlossen."
+      assert html =~ "Alle Pflichtschritte erledigt"
+      assert html =~ "optionale Schritte sind noch offen"
+      refute html =~ "onbProgress"
+
+      # Finished steps fold into one row; the open optional steps stay in view.
+      folded = view |> element("#onb-done-steps") |> render()
+      assert folded =~ ~s(id="step-store") and folded =~ ~s(id="step-reviews")
+      refute folded =~ ~s(id="step-ai")
+      assert has_element?(view, ".onbStepsWrap > ol #step-ai")
+
+      # Every optional step skipped: nothing is left open.
+      summary = ReviewRelay.Onboarding.summary(a.id, admin.id)
+
+      for step <- summary.steps, not step.done and not step.skipped do
+        :ok = ReviewRelay.Onboarding.skip_step(a.id, actor(a, admin), step.id)
+      end
+
+      {:ok, view, html} = live(conn, "/onboarding")
+      assert html =~ "Alle Schritte sind erledigt oder übersprungen."
+      refute has_element?(view, ".onbStepsWrap > ol")
+      assert has_element?(view, "#onb-done-steps #step-ai")
+    end
+
     test "security and notification settings offer the way back while the setup is open", %{conn: conn, tenant: a} do
       for path <- ~w(/security /notification-settings) do
         {:ok, _view, html} = live(conn, path)
