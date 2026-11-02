@@ -96,7 +96,11 @@ defmodule ReviewRelayWeb.CoreComponents do
   attr :title, :string, required: true
   attr :description, :string, default: nil
   attr :eyebrow, :string, default: nil
-  attr :back, :map, default: nil, doc: "%{href: ..., label: ...}"
+
+  attr :back, :map,
+    default: nil,
+    doc: "%{href: ..., label: ..., transition: \"back\"?} (transition: the page it leads to slides in from the left)"
+
   attr :breadcrumbs, :list, default: [], doc: "[%{label: ..., href: ...}]"
   attr :class, :any, default: nil
   slot :actions
@@ -105,7 +109,9 @@ defmodule ReviewRelayWeb.CoreComponents do
     ~H"""
     <header class={["header pageHeader", @class]}>
       <div class="pageHeaderText">
-        <.link :if={@back} navigate={@back.href} class="pageBack"><.icon name="arrowLeft" size={14} />{@back.label}</.link>
+        <.link :if={@back} navigate={@back.href} class="pageBack" data-nav-transition={@back[:transition]}>
+          <.icon name="arrowLeft" size={14} />{@back.label}
+        </.link>
         <nav :if={!@back && @breadcrumbs != []} aria-label="Breadcrumb">
           <ol class="breadcrumbs">
             <li :for={{crumb, index} <- Enum.with_index(@breadcrumbs)}>
@@ -181,6 +187,31 @@ defmodule ReviewRelayWeb.CoreComponents do
       <div :if={@inner_block != []} class={["admSectionBody", @flush && "admFlush"]}>{render_slot(@inner_block)}</div>
       <div :if={@footer != []} class="cardFooter admSectionFoot">{render_slot(@footer)}</div>
     </section>
+    """
+  end
+
+  @doc """
+  Row of a settings list that opens the entry's own page (title, meta line, status, chevron). The page slides in
+  from the right; its back link (`Layouts.settings back=…`) slides the list back in from the left.
+  """
+  attr :navigate, :string, required: true
+  attr :id, :string, default: nil
+  slot :title, required: true
+  slot :meta
+  slot :status
+
+  def link_row(assigns) do
+    ~H"""
+    <.link navigate={@navigate} id={@id} class="admLinkRow" data-nav-transition="forward">
+      <span class="admRowMain">
+        <span class="admRowTitle">{render_slot(@title)}</span>
+        <span :if={@meta != []} class="admRowMeta">{render_slot(@meta)}</span>
+      </span>
+      <span class="admSummaryEnd">
+        {render_slot(@status)}
+        <span class="admChevron admChevronNext" aria-hidden="true"></span>
+      </span>
+    </.link>
     """
   end
 

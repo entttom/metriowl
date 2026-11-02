@@ -496,9 +496,6 @@ msgstr "Übergabeverlauf"
 msgid "Exception approval"
 msgstr "Ausnahmefreigabe"
 
-msgid "Expand an app to configure it."
-msgstr "Zum Konfigurieren eine App aufklappen."
-
 msgid "Export"
 msgstr "Exportieren"
 
@@ -894,6 +891,9 @@ msgstr "Öffnen"
 
 msgid "Open & respond"
 msgstr "Öffnen & antworten"
+
+msgid "Open an app to configure it."
+msgstr "Zum Konfigurieren eine App öffnen."
 
 msgid "Open approvals"
 msgstr "Zu den Freigaben"

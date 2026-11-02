@@ -374,14 +374,14 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
       assert render_async(view) =~ "1 Repository verfügbar"
 
       # Apps page: the GitHub escalation offers the same list.
-      app_fixture(a, %{name: "Picker App"})
-      {:ok, apps_view, _} = live(conn, "/apps")
+      picker = app_fixture(a, %{name: "Picker App"})
+      {:ok, apps_view, _} = live(conn, "/apps/#{picker.id}")
       apps_html = render_async(apps_view)
       assert apps_html =~ ~s(phx-hook="RepoPicker")
       assert apps_html =~ ~s(data-value="octo/app")
 
-      # Saving an app keeps its section open (the browser owns the open state, no fold-and-jump).
-      assert apps_html =~ ~r/<details[^>]*id="app-[^"]+"[^>]*phx-mounted="[^"]*ignore_attrs/
+      # Saving an app keeps its PAT section open (the browser owns the open state, no fold-and-jump).
+      assert apps_html =~ ~r/<details[^>]*id="app-[^"]+-pat"[^>]*phx-mounted="[^"]*ignore_attrs/
       html = view |> element("#github-test") |> render_submit(%{"repo" => "octo/app"})
       assert html =~ "octo/app (privat)"
       html = view |> element("#github-test") |> render_submit(%{"repo" => "../x"})

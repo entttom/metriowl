@@ -86,6 +86,7 @@ defmodule ReviewRelayWeb.Layouts do
   attr :title, :string, required: true
   attr :description, :string, default: nil
   attr :wide, :boolean, default: false
+  attr :back, :map, default: nil, doc: "subpage of a settings list: %{href: ..., label: ...} (slides the list back in)"
   attr :nav_counts, :map, default: nil, doc: "badge counts kept live by `ReviewRelayWeb.LiveHooks` (nil: computed here)"
   slot :actions
   slot :inner_block, required: true
@@ -106,7 +107,12 @@ defmodule ReviewRelayWeb.Layouts do
           <SettingsNav.subnav current_path={@current_path} locale={@locale} />
           <div class={["admContent", @wide && "admContentWide"]}>
             <ReviewRelayWeb.SettingsComponents.setup_return_bar summary={@nav_counts && @nav_counts.setup} />
-            <.page_header class="admPageHeader" title={@title} description={@description}>
+            <.page_header
+              class="admPageHeader"
+              title={@title}
+              description={@description}
+              back={@back && Map.put(@back, :transition, "back")}
+            >
               <:actions :if={@actions != []}>{render_slot(@actions)}</:actions>
             </.page_header>
             {render_slot(@inner_block)}

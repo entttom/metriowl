@@ -122,6 +122,24 @@ label.admField,.admField{display:grid;gap:6px;min-width:0;align-content:start;co
 .admSummaryEnd{display:flex;align-items:center;gap:var(--space-3)}
 .admUserHead{display:flex;align-items:center;gap:var(--space-3);min-width:0;flex:1 1 260px}
 
+/* Row that opens the entry's own page (link_row) */
+.admLinkRow{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2) var(--space-4);padding:var(--space-3) var(--space-5);border-top:1px solid var(--line);color:inherit;text-decoration:none;min-width:0;transition:background-color var(--dur-fast) ease}
+.admList>.admLinkRow:first-child{border-top:0}
+.admLinkRow:hover{background:var(--hover)}
+.admLinkRow:focus-visible{outline:2px solid var(--focus-ring);outline-offset:-2px}
+.admLinkRow>.admRowMain{flex:1 1 auto}
+.admLinkRow>.admSummaryEnd{flex:0 0 auto}
+.admChevronNext{transform:rotate(-45deg)}
+.admLinkRow:hover .admChevronNext{transform:translateX(2px) rotate(-45deg)}
+
+/* Subpage transition (assets/js/page_transitions.js): a link_row slides its page in from the right, the back link
+   slides the list back in from the left. The browser's own back/forward stays without it. */
+@keyframes adm-enter-next{from{transform:translateX(24px);opacity:0}to{transform:none;opacity:1}}
+@keyframes adm-enter-back{from{transform:translateX(-24px);opacity:0}to{transform:none;opacity:1}}
+html[data-nav-transition="forward"] .admContent{animation:adm-enter-next 240ms cubic-bezier(.2,.8,.2,1) both}
+html[data-nav-transition="back"] .admContent{animation:adm-enter-back 240ms cubic-bezier(.2,.8,.2,1) both}
+html[data-nav-transition] .admLayout{overflow-x:clip}
+
 /* Nested lists inside a body */
 .admDisclosureBody>.admList,.admSectionBody:not(.admFlush)>.admList{border:1px solid var(--line);border-radius:var(--radius-lg);overflow:hidden}
 .admNested>summary{padding:10px 14px}
@@ -234,7 +252,7 @@ label.admField,.admField{display:grid;gap:6px;min-width:0;align-content:start;co
   .admSection>.admSectionFoot{padding:var(--space-3) var(--space-4)}
   .admSectionFoot .button{flex:1 1 auto}
   .admSectionFoot .admFootNote{flex:1 1 100%}
-  .admRow,.admDisclosure>summary{padding:var(--space-3) var(--space-4)}
+  .admRow,.admDisclosure>summary,.admLinkRow{padding:var(--space-3) var(--space-4)}
   .admDisclosureBody{padding:var(--space-4)}
   .admTableWrap th:first-child,.admTableWrap td:first-child{padding-left:var(--space-4)}
   .admTableWrap th:last-child,.admTableWrap td:last-child{padding-right:var(--space-4)}

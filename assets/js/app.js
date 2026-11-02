@@ -15,6 +15,7 @@ import settings from "./hooks/settings"
 import publicHooks from "./hooks/public"
 import demo from "./hooks/demo"
 import {installScrollMemory} from "./scroll_memory"
+import {installPageTransitions} from "./page_transitions"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
@@ -28,6 +29,7 @@ window.addEventListener("phx:page-loading-start", _info => topbar.show(300))
 window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
 
 installScrollMemory()
+installPageTransitions()
 liveSocket.connect()
 window.liveSocket = liveSocket
 registerServiceWorker()

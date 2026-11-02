@@ -33,6 +33,7 @@ defmodule ReviewRelayWeb.Routes.Reviews do
   defmacro tenant_admin_live do
     quote do
       live "/apps", ReviewRelayWeb.AppsLive.Index, :index
+      live "/apps/:id", ReviewRelayWeb.AppsLive.Index, :edit
       live "/connections", ReviewRelayWeb.ConnectionsLive.Index, :index
       live "/templates", ReviewRelayWeb.TemplatesLive.Index, :index
       live "/settings/google-play", ReviewRelayWeb.SettingsLive.GooglePlay, :index

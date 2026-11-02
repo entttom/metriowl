@@ -376,13 +376,21 @@ defmodule ReviewRelayWeb.ReviewsLiveTest do
 
     test "apps page saves settings and creates Android-only apps", %{conn: conn, tenant: tenant, app: app} do
       gp = google_connection_fixture(tenant)
-      {:ok, view, _} = live(conn, ~p"/apps")
+      {:ok, view, html} = live(conn, ~p"/apps")
 
-      view
+      # The list opens each app on its own page (slides in), the page leads back to the list (slides back).
+      assert html =~ ~r/<a[^>]*href="\/apps\/#{app.id}"[^>]*data-nav-transition="forward"/
+      refute html =~ "app-form-#{app.id}"
+      {:ok, app_view, app_html} = live(conn, ~p"/apps/#{app.id}")
+      assert app_html =~ ~r/<a[^>]*href="\/apps"[^>]*data-nav-transition="back"/
+      assert app_html =~ "Alle Apps"
+
+      app_view
       |> form("#app-form-#{app.id}", %{tone: "freundlich", enabled: "1", slaLowHours: "4", slaNormalHours: "24"})
       |> render_submit()
 
-      assert render(view) =~ "wurden gespeichert"
+      assert render(app_view) =~ "wurden gespeichert"
+      assert render(app_view) =~ ~s(id="app-form-#{app.id}")
       assert reload(tenant, app).tone == "freundlich"
 
       view
@@ -395,6 +403,17 @@ defmodule ReviewRelayWeb.ReviewsLiveTest do
     test "editors are redirected away from admin pages", %{tenant: tenant} do
       editor = user_fixture(tenant)
       assert {:error, {:redirect, %{to: "/"}}} = live(log_in_user(build_conn(), tenant, editor), ~p"/templates")
+    end
+
+    test "an app page of another tenant or an unknown app is not found", %{conn: conn} do
+      foreign = app_fixture(TestTenants.b())
+      assert_raise ReviewRelayWeb.ReviewsLive.NotFoundError, fn -> live(conn, ~p"/apps/#{foreign.id}") end
+      assert_raise ReviewRelayWeb.ReviewsLive.NotFoundError, fn -> live(conn, ~p"/apps/unknown") end
+    end
+
+    test "editors are redirected away from app pages", %{tenant: tenant, app: app} do
+      editor = user_fixture(tenant)
+      assert {:error, {:redirect, %{to: "/"}}} = live(log_in_user(build_conn(), tenant, editor), ~p"/apps/#{app.id}")
     end
   end
 
