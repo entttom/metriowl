@@ -379,6 +379,9 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
       apps_html = render_async(apps_view)
       assert apps_html =~ ~s(phx-hook="RepoPicker")
       assert apps_html =~ ~s(data-value="octo/app")
+
+      # Saving an app keeps its section open (the browser owns the open state, no fold-and-jump).
+      assert apps_html =~ ~r/<details[^>]*id="app-[^"]+"[^>]*phx-mounted="[^"]*ignore_attrs/
       html = view |> element("#github-test") |> render_submit(%{"repo" => "octo/app"})
       assert html =~ "octo/app (privat)"
       html = view |> element("#github-test") |> render_submit(%{"repo" => "../x"})

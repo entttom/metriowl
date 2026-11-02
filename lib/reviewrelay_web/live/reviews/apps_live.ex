@@ -5,6 +5,7 @@ defmodule ReviewRelayWeb.AppsLive.Index do
   import ReviewRelayWeb.ReviewComponents
   import ReviewRelayWeb.ReviewsLive.Helpers
 
+  alias Phoenix.LiveView.JS
   alias ReviewRelay.Reviews.AppSettings
   alias ReviewRelayWeb.Format
 
@@ -112,7 +113,14 @@ defmodule ReviewRelayWeb.AppsLive.Index do
         </:status>
         <%= if @apps != [] do %>
           <div class="admList">
-            <details :for={app <- @apps} class="admDisclosure" open={length(@apps) == 1} id={"app-#{app.id}"}>
+            <%!-- Open/closed belongs to the browser: saving an app must not fold the list (and jump the page). --%>
+            <details
+              :for={app <- @apps}
+              class="admDisclosure"
+              open={length(@apps) == 1}
+              id={"app-#{app.id}"}
+              phx-mounted={JS.ignore_attributes("open")}
+            >
               <summary>
                 <span class="admRowMain">
                   <span class="admRowTitle">{app.name}</span>
@@ -140,7 +148,12 @@ defmodule ReviewRelayWeb.AppsLive.Index do
               </summary>
               <form class="admDisclosureBody" phx-submit="save_app" id={"app-form-#{app.id}"}>
                 <input type="hidden" name="appId" value={app.id} />
-                <details :if={if is_nil(app.connection_id), do: app.google_last_error, else: app.last_error} class="admTech">
+                <details
+                  :if={if is_nil(app.connection_id), do: app.google_last_error, else: app.last_error}
+                  id={"app-#{app.id}-error"}
+                  class="admTech"
+                  phx-mounted={JS.ignore_attributes("open")}
+                >
                   <summary>{tx("Technische Fehlerdetails", "Technical error details")}</summary>
                   <pre>{if is_nil(app.connection_id), do: app.google_last_error, else: app.last_error}</pre>
                 </details>
@@ -364,7 +377,7 @@ defmodule ReviewRelayWeb.AppsLive.Index do
                   reload="github_repos_reload"
                   locale={@locale}
                 />
-                <details class="admTech admLegacy">
+                <details id={"app-#{app.id}-pat"} class="admTech admLegacy" phx-mounted={JS.ignore_attributes("open")}>
                   <summary>
                     {tx("Alternative: Persönlicher Zugriffstoken (PAT)", "Alternative: Personal Access Token (PAT)")}
                   </summary>
