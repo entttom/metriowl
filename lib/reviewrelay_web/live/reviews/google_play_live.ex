@@ -190,6 +190,7 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
             ></span>
           </summary>
           <form class="admDisclosureBody" phx-submit="save_connection" id="gp-create-form">
+            <ReviewRelayWeb.SetupGuide.google_play id="gp-guide" onboarding={false} />
             <.field label={tx("Name", "Name")} error={tx("Bitte einen Namen eingeben.", "Please enter a name.")}>
               <input name="name" required maxlength="100" autocomplete="off" />
             </.field>

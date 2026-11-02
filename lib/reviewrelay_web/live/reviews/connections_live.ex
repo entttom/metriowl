@@ -269,37 +269,10 @@ defmodule ReviewRelayWeb.ConnectionsLive.Index do
             )
           }
         >
-          <details class="helpDisclosure">
-            <summary>{tx("Wo finde ich die API-Zugangsdaten?", "Where do I find the API credentials?")}</summary>
-            <div class="helpDisclosureBody">
-              <ol>
-                <li>
-                  {tx(
-                    "Öffne in App Store Connect „Benutzer und Zugriff“ → „Integrationen“.",
-                    "Open “Users and Access” → “Integrations” in App Store Connect."
-                  )}
-                </li>
-                <li>
-                  {tx(
-                    "Erstelle einen Team Key oder Individual API Key und lade die .p8-Datei herunter.",
-                    "Create a Team Key or Individual API Key and download the .p8 file."
-                  )}
-                </li>
-                <li>
-                  {tx(
-                    "Übertrage Key ID und – bei Team Keys – Issuer ID hierher.",
-                    "Enter the Key ID and, for Team Keys, the Issuer ID here."
-                  )}
-                </li>
-              </ol>
-              <p>
-                {tx(
-                  "Apple stellt die .p8-Datei nur einmal zum Download bereit. Bewahre sie sicher auf.",
-                  "Apple only lets you download the .p8 file once. Keep it secure."
-                )}
-              </p>
-            </div>
-          </details>
+          <ReviewRelayWeb.SetupGuide.app_store
+            id="connections-guide"
+            submit={tx("Speichern und testen", "Save and test")}
+          />
           <div class="admGrid2">
             <.field
               label={tx("Name", "Name")}

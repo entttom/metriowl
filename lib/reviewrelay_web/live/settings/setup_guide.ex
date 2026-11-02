@@ -47,9 +47,10 @@ defmodule ReviewRelayWeb.SetupGuide do
   """
 
   attr :id, :string, required: true
+  attr :submit, :string, default: nil, doc: "label of the form's submit button (default: the onboarding's)"
 
   def app_store(assigns) do
-    assigns = assign(assigns, links: @links)
+    assigns = assign(assigns, links: @links, submit: assigns.submit || dgettext("settings", "Connect and test"))
 
     ~H"""
     <details class="helpDisclosure kgGuide" id={@id} phx-mounted={JS.ignore_attributes("open")}>
@@ -207,7 +208,8 @@ defmodule ReviewRelayWeb.SetupGuide do
             <p>
               {dgettext(
                 "settings",
-                "Key type “Team API Key”, the Key ID, the Issuer ID and the .p8 file (or its pasted contents) – then “Connect and test”. ReviewRelay checks the key with Apple right away."
+                "Key type “Team API Key”, the Key ID, the Issuer ID and the .p8 file (or its pasted contents) – then “%{button}”. ReviewRelay checks the key with Apple right away.",
+                button: @submit
               )}
             </p>
             <:shot label={
@@ -246,6 +248,7 @@ defmodule ReviewRelayWeb.SetupGuide do
   end
 
   attr :id, :string, required: true
+  attr :onboarding, :boolean, default: true, doc: "false on the Google Play settings page (apps are mapped there)"
 
   def google_play(assigns) do
     assigns =
@@ -412,8 +415,11 @@ defmodule ReviewRelayWeb.SetupGuide do
             <p>
               {dgettext(
                 "settings",
-                "Open the downloaded .json file in a text editor, copy the entire contents and paste them into the “Service account JSON” field below. In the next step you add your Android app by its package name."
+                "Open the downloaded .json file in a text editor, copy the entire contents and paste them into the “Service account JSON” field below."
               )}
+              {if @onboarding,
+                do: dgettext("settings", "In the next step you add your Android app by its package name."),
+                else: dgettext("settings", "Then map your apps to their package names under “Map apps”.")}
             </p>
             <:shot label={
               dgettext(

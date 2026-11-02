@@ -1540,8 +1540,8 @@ msgstr "Schlüsselliste mit der Zeile ReviewRelay: Key ID 2X9R4HXF34 und der Lin
 msgid "Enter everything here"
 msgstr "Alles hier eintragen"
 
-msgid "Key type “Team API Key”, the Key ID, the Issuer ID and the .p8 file (or its pasted contents) – then “Connect and test”. ReviewRelay checks the key with Apple right away."
-msgstr "Key-Typ „Team API Key“, die Key ID, die Issuer ID und die .p8-Datei (oder ihr eingefügter Inhalt) – dann „Verbinden und testen“. ReviewRelay prüft den Schlüssel sofort bei Apple."
+msgid "Key type “Team API Key”, the Key ID, the Issuer ID and the .p8 file (or its pasted contents) – then “%{button}”. ReviewRelay checks the key with Apple right away."
+msgstr "Key-Typ „Team API Key“, die Key ID, die Issuer ID und die .p8-Datei (oder ihr eingefügter Inhalt) – dann „%{button}“. ReviewRelay prüft den Schlüssel sofort bei Apple."
 
 msgid "Mapping: Issuer ID to the Issuer ID field, Key ID to the Key ID field, AuthKey file to the private key field."
 msgstr "Zuordnung: Issuer ID ins Feld Issuer ID, Key ID ins Feld Key ID, AuthKey-Datei ins Feld für den privaten Schlüssel."
@@ -1612,8 +1612,14 @@ msgstr "Play Console „Invite new users“: E-Mail des Service-Accounts eingetr
 msgid "Paste the JSON here"
 msgstr "JSON hier einfügen"
 
-msgid "Open the downloaded .json file in a text editor, copy the entire contents and paste them into the “Service account JSON” field below. In the next step you add your Android app by its package name."
-msgstr "Öffne die heruntergeladene .json-Datei in einem Texteditor, kopiere den gesamten Inhalt und füge ihn unten in das Feld „Service-Account-JSON“ ein. Im nächsten Schritt fügst du deine Android-App über ihren Paketnamen hinzu."
+msgid "Open the downloaded .json file in a text editor, copy the entire contents and paste them into the “Service account JSON” field below."
+msgstr "Öffne die heruntergeladene .json-Datei in einem Texteditor, kopiere den gesamten Inhalt und füge ihn unten in das Feld „Service-Account-JSON“ ein."
+
+msgid "In the next step you add your Android app by its package name."
+msgstr "Im nächsten Schritt fügst du deine Android-App über ihren Paketnamen hinzu."
+
+msgid "Then map your apps to their package names under “Map apps”."
+msgstr "Ordne danach unter „Apps zuordnen“ deine Apps ihren Package-Namen zu."
 
 msgid "Contents of the JSON file with type, client_email and private_key – the whole file is copied."
 msgstr "Inhalt der JSON-Datei mit type, client_email und private_key – kopiert wird die ganze Datei."
