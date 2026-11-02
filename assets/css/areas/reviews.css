@@ -1,1 +1,8 @@
 /* Styles of the reviews area (owned by that area). Prefer the shared classes from the design system. */
+
+/* Review workspace: "back to the list" names the remembered work-queue view (hook ReviewListBack). */
+.rdBackWrap{display:inline-flex;min-width:0}
+.rdCrumbs a.rdBack{margin:0 0 0 -6px;color:var(--text);text-decoration:none}
+.rdCrumbs a.rdBack:hover{color:var(--text);text-decoration:none}
+.rdBackDetail{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-weight:var(--weight-regular,400)}
+.rdBackDetail::before{content:"·";margin-right:6px}

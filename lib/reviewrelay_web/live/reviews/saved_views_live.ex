@@ -100,7 +100,7 @@ defmodule ReviewRelayWeb.ReviewsLive.SavedViews do
             <div class="inline">
               <.link
                 class="button"
-                navigate={if view.query_string == "", do: "/reviews", else: "/reviews?" <> view.query_string}
+                navigate={if view.query_string == "", do: "/reviews?scope=open", else: "/reviews?" <> view.query_string}
               >{tx("Öffnen", "Open")}</.link>
               <button
                 type="button"

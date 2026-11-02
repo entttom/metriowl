@@ -51,6 +51,7 @@ defmodule ReviewRelayWeb.ReviewsLive.Index do
        result: result,
        now: now,
        export_query: query,
+       restorable: params == %{},
        saved_views: SavedViews.for_user(actor)
      )}
   end
@@ -77,6 +78,15 @@ defmodule ReviewRelayWeb.ReviewsLive.Index do
   defp page_href(filters, page) when page > 1, do: filters |> with_param("page", Integer.to_string(page)) |> href()
   defp page_href(filters, _page), do: filters |> with_param("page", nil) |> href()
 
+  # Query of the current view as ReviewListMemory remembers it; the default view ("open", page 1) is "".
+  defp page_query(filters, page) do
+    filters
+    |> with_param("page", if(page > 1, do: Integer.to_string(page)))
+    |> URI.decode_query()
+    |> then(&if(filters.scope == "open", do: Map.delete(&1, "scope"), else: &1))
+    |> ordered()
+  end
+
   defp reset_href(%{scope: "open"}), do: "/reviews"
   defp reset_href(%{scope: scope}), do: "/reviews?scope=#{scope}"
 
@@ -99,6 +109,15 @@ defmodule ReviewRelayWeb.ReviewsLive.Index do
       |> ordered()
 
     {:noreply, push_patch(socket, to: href(query))}
+  end
+
+  # A bare /reviews (nav, breadcrumb, "back to the list") reopens the view this tab used last (hook ReviewListMemory).
+  def handle_event("restore_view", %{"query" => query}, socket) when is_binary(query) do
+    if socket.assigns.restorable do
+      {:noreply, push_patch(socket, to: query |> decode_query() |> ordered() |> href(), replace: true)}
+    else
+      {:noreply, socket}
+    end
   end
 
   def handle_event("claim", %{"reviewId" => review_id, "editVersion" => version}, socket) do
@@ -154,6 +173,12 @@ defmodule ReviewRelayWeb.ReviewsLive.Index do
       end
 
     {:noreply, push_patch(socket, to: page_href(socket.assigns.filters, socket.assigns.result.current_page))}
+  end
+
+  defp decode_query(query) do
+    URI.decode_query(query)
+  rescue
+    ArgumentError -> %{}
   end
 
   defp label_enabled?(socket, {:label, id, _}), do: Enum.any?(socket.assigns.labels, &(&1.id == id))
@@ -296,6 +321,20 @@ defmodule ReviewRelayWeb.ReviewsLive.Index do
     end)
   end
 
+  # "Alle · App X · +2 Filter" – names the remembered view on the review workspace's back link.
+  defp list_label(assigns, tabs, active) do
+    f = assigns.filters
+    others = Enum.count(active, fn {key, _} -> key != "app" end)
+
+    [
+      Enum.find_value(tabs, &(&1.key == f.scope && &1.label)),
+      f.app_id != "" && Enum.find_value(assigns.apps, f.app_id, &(&1.id == f.app_id && &1.name)),
+      others > 0 && ReviewRelayWeb.I18n.tr(assigns.locale, "+#{others} Filter", "+#{others} filters")
+    ]
+    |> Enum.filter(& &1)
+    |> Enum.join(" · ")
+  end
+
   defp meta(review) do
     [
       (review.app && review.app.name) || "—",
@@ -321,10 +360,14 @@ defmodule ReviewRelayWeb.ReviewsLive.Index do
 
   @impl true
   def render(assigns) do
+    active = active_filters(assigns)
+    tabs = scope_tabs(assigns)
+
     assigns =
       assign(assigns,
-        active: active_filters(assigns),
-        tabs: scope_tabs(assigns),
+        active: active,
+        tabs: tabs,
+        list_label: list_label(assigns, tabs, active),
         saved_views_href:
           if(assigns.export_query == "",
             do: "/reviews/views",
@@ -392,6 +435,16 @@ defmodule ReviewRelayWeb.ReviewsLive.Index do
           <.link :if={@can_edit} class="button" navigate="/reviews/inbox-zero">{tx("Fokusmodus", "Focus mode")}</.link>
         </:actions>
       </.page_header>
+
+      <div
+        id="rq-list-memory"
+        phx-hook="ReviewListMemory"
+        data-query={page_query(@filters, @result.current_page)}
+        data-label={@list_label}
+        data-restorable={if @restorable, do: "1"}
+        hidden
+      >
+      </div>
 
       <.tabs
         class={["rqScopeTabs", @result.scope_counts.overdue > 0 && "rqHasOverdue"]}

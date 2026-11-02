@@ -7,6 +7,8 @@
 // OfflineComposer  – offline queue for manual drafts and notes (IndexedDB "reviewrelay-offline", POST /api/offline/sync)
 // MentionTextarea  – @mention suggestions in internal notes (MentionTextarea.tsx)
 // InboxZeroKeys    – single-key shortcuts of the focus mode (InboxZeroKeys.tsx)
+// ReviewListMemory – remembers the work-queue view (scope, app, filters, page) per tab; a bare /reviews reopens it
+// ReviewListBack   – "back to the list" in the review workspace opens the remembered view and names it
 
 const DB_NAME = "reviewrelay-offline"
 const DB_VERSION = 1
@@ -491,4 +493,50 @@ const P8File = {
   },
 }
 
-export default {RowLink, BulkPageToggle, BulkBar, ComposerText, OfflineComposer, MentionTextarea, InboxZeroKeys, P8File}
+const LIST_VIEW_KEY = "reviewrelay.reviews.listView"
+
+function readListView() {
+  try {
+    const saved = JSON.parse(window.sessionStorage.getItem(LIST_VIEW_KEY) || "null")
+    return saved && typeof saved.query === "string" ? saved : null
+  } catch {
+    return null
+  }
+}
+
+const ReviewListMemory = {
+  mounted() {
+    const saved = readListView()
+    if (this.el.dataset.restorable === "1" && saved?.query) {
+      this.pushEvent("restore_view", {query: saved.query})
+      return
+    }
+    this.save()
+  },
+  updated() {
+    this.save()
+  },
+  save() {
+    try {
+      const {query = "", label = ""} = this.el.dataset
+      window.sessionStorage.setItem(LIST_VIEW_KEY, JSON.stringify({query, label}))
+    } catch {
+      // storage unavailable (private mode): the list simply opens with its defaults
+    }
+  },
+}
+
+const ReviewListBack = {
+  mounted() {
+    const saved = readListView()
+    if (!saved) return
+    this.el.querySelector("a")?.setAttribute("href", saved.query ? `/reviews?${saved.query}` : "/reviews")
+    const detail = this.el.querySelector("[data-list-label]")
+    if (detail && saved.label) {
+      detail.textContent = saved.label
+      detail.hidden = false
+    }
+  },
+}
+
+export default {RowLink, BulkPageToggle, BulkBar, ComposerText, OfflineComposer, MentionTextarea, InboxZeroKeys, P8File, ReviewListMemory, ReviewListBack}

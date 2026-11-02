@@ -201,12 +201,22 @@ defmodule ReviewRelayWeb.ReviewComponents do
         subnav: subnav,
         subnav_label: if(group == "context", do: t.("Kontext", "Context"), else: t.("Aktionen", "Actions")),
         crumb_label: t.("Brotkrumen", "Breadcrumb"),
+        back_label: t.("Zurück zur Liste", "Back to list"),
         tabs_label: t.("Review-Bereiche", "Review sections")
       )
 
     ~H"""
     <nav class="rdCrumbs" aria-label={@crumb_label}>
-      <.link navigate="/reviews">Reviews</.link><span aria-hidden="true">/</span><span>{@app_name}</span>
+      <span id="rd-list-back" class="rdBackWrap" phx-hook="ReviewListBack" phx-update="ignore">
+        <.link navigate="/reviews" class="pageBack rdBack">
+          <ReviewRelayWeb.CoreComponents.icon name="arrowLeft" size={14} />{@back_label}<span
+            class="rdBackDetail"
+            data-list-label
+            hidden
+          ></span>
+        </.link>
+      </span>
+      <span aria-hidden="true">/</span><span>{@app_name}</span>
       <%= if @subtitle do %>
         <span aria-hidden="true">/</span><span>{@subtitle}</span>
       <% end %>

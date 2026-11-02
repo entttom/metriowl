@@ -50,6 +50,32 @@ defmodule ReviewRelayWeb.ReviewsLiveTest do
       assert reload(tenant, b).status == "no_reply"
     end
 
+    test "names the current view for the back link and restores a remembered view on a bare /reviews", %{
+      conn: conn,
+      app: app
+    } do
+      {:ok, view, html} = live(conn, ~p"/reviews?scope=all&app=#{app.id}")
+      memory = view |> element("#rq-list-memory") |> render()
+      assert memory =~ ~s(data-query="scope=all&amp;app=#{app.id}")
+      assert memory =~ ~s(data-label="Alle · Testapp")
+      refute html =~ "data-restorable"
+
+      {:ok, view, _html} = live(conn, ~p"/reviews")
+      assert view |> element("#rq-list-memory[data-restorable='1']") |> has_element?()
+
+      render_hook(view, "restore_view", %{"query" => "scope=all&app=#{app.id}&page=1&evil=1"})
+      assert_patched(view, "/reviews?scope=all&app=#{app.id}&page=1")
+      assert view |> element("#rq-list-memory") |> render() =~ "Alle · Testapp"
+
+      # once a view is chosen, a late restore no longer overrides it
+      render_hook(view, "restore_view", %{"query" => "scope=mine"})
+      refute_patched(view)
+
+      {:ok, view, _html} = live(conn, ~p"/reviews")
+      render_hook(view, "restore_view", %{"query" => "%zz"})
+      assert_patched(view, "/reviews")
+    end
+
     test "viewers see no bulk bar and cannot claim", %{tenant: tenant, app: app} do
       viewer = user_fixture(tenant, %{role: "viewer"})
       review_fixture(tenant, app)
@@ -173,6 +199,21 @@ defmodule ReviewRelayWeb.ReviewsLiveTest do
   end
 
   describe "review tabs" do
+    test "every workspace page leads back to the list through the remembered view", %{
+      conn: conn,
+      tenant: tenant,
+      app: app
+    } do
+      review = review_fixture(tenant, app)
+
+      for path <- ["", "/similar", "/tools"] do
+        {:ok, view, _html} = live(conn, "/reviews/#{review.id}#{path}")
+        back = view |> element("#rd-list-back[phx-hook='ReviewListBack'][phx-update='ignore'] a.pageBack") |> render()
+        assert back =~ ~s(href="/reviews")
+        assert back =~ "Zurück zur Liste"
+      end
+    end
+
     test "tools: labels, spam state; operations: follow-up draft; context pages render", %{
       conn: conn,
       tenant: tenant,
