@@ -35,8 +35,14 @@ defmodule ReviewRelayWeb.Routes.Reviews do
       live "/apps", ReviewRelayWeb.AppsLive.Index, :index
       live "/apps/:id", ReviewRelayWeb.AppsLive.Index, :edit
       live "/connections", ReviewRelayWeb.ConnectionsLive.Index, :index
+      live "/connections/:id", ReviewRelayWeb.ConnectionsLive.Index, :edit
       live "/templates", ReviewRelayWeb.TemplatesLive.Index, :index
+      # Before /templates/:id (same LiveView; labels have their own subpage).
+      live "/templates/labels/:id", ReviewRelayWeb.TemplatesLive.Index, :edit_label
+      live "/templates/:id", ReviewRelayWeb.TemplatesLive.Index, :edit_template
       live "/settings/google-play", ReviewRelayWeb.SettingsLive.GooglePlay, :index
+      live "/settings/google-play/connections/:id", ReviewRelayWeb.SettingsLive.GooglePlay, :connection
+      live "/settings/google-play/apps/:id", ReviewRelayWeb.SettingsLive.GooglePlay, :app
     end
   end
 

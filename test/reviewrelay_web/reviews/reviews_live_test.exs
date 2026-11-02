@@ -417,6 +417,168 @@ defmodule ReviewRelayWeb.ReviewsLiveTest do
     end
   end
 
+  describe "settings subpages (templates, App Store Connect, Google Play)" do
+    defp template_fixture(tenant, attrs \\ %{}) do
+      ReviewRelay.Fixtures.create!(
+        tenant,
+        ReviewRelay.Reviews.ResponseTemplate,
+        Map.merge(%{name: "Dank", kind: "text", body: "Danke {{reviewer}}"}, Map.new(attrs))
+      )
+    end
+
+    defp forward_link?(html, path),
+      do: html =~ ~r/<a[^>]*href="#{Regex.escape(path)}"[^>]*data-nav-transition="forward"/
+
+    defp back_link?(html, path), do: html =~ ~r/<a[^>]*href="#{Regex.escape(path)}"[^>]*data-nav-transition="back"/
+
+    test "templates: each template and label opens on its own page and is saved there", %{
+      conn: conn,
+      tenant: tenant
+    } do
+      template = template_fixture(tenant)
+      label = label_fixture(tenant, %{name: "Sync", slug: "sync"})
+
+      {:ok, _view, html} = live(conn, ~p"/templates")
+      assert forward_link?(html, "/templates/#{template.id}")
+      assert forward_link?(html, "/templates/labels/#{label.id}")
+      refute html =~ "template-form-#{template.id}"
+      refute html =~ "label-form-#{label.id}"
+
+      {:ok, view, html} = live(conn, ~p"/templates/#{template.id}")
+      assert back_link?(html, "/templates")
+      html = view |> form("#template-form-#{template.id}", %{name: "Dank 2", body: "Danke!"}) |> render_submit()
+      assert html =~ "Vorlage „Dank 2“ wurde gespeichert."
+      assert html =~ ~s(id="template-form-#{template.id}")
+      assert reload(tenant, template).name == "Dank 2"
+
+      {:ok, view, html} = live(conn, ~p"/templates/labels/#{label.id}")
+      assert back_link?(html, "/templates")
+      html = view |> form("#label-form-#{label.id}", %{name: "Sync 2", description: "Abgleich"}) |> render_submit()
+      assert html =~ ~s(id="label-form-#{label.id}")
+      assert html =~ "Sync 2"
+      assert reload(tenant, label).description == "Abgleich"
+    end
+
+    test "App Store Connect: each connection opens on its own page; save and delete there", %{
+      conn: conn,
+      tenant: tenant
+    } do
+      connection = asc_connection_fixture(tenant, %{name: "Firma"})
+
+      {:ok, _view, html} = live(conn, ~p"/connections")
+      assert forward_link?(html, "/connections/#{connection.id}")
+      refute html =~ "connection-form-#{connection.id}"
+
+      {:ok, view, html} = live(conn, ~p"/connections/#{connection.id}")
+      assert back_link?(html, "/connections")
+
+      html =
+        view
+        |> form("#connection-form-#{connection.id}", %{name: "Firma 2", stepUpPassword: TestTenants.password()})
+        |> render_submit()
+
+      assert html =~ "Verbindung „Firma 2“ wurde gespeichert."
+      assert html =~ ~s(id="connection-form-#{connection.id}")
+
+      {:ok, _list, html} =
+        view
+        |> element("#connection-delete button", "Löschen")
+        |> render_click()
+        |> follow_redirect(conn, ~p"/connections")
+
+      assert html =~ "App-Store-Verbindung „Firma 2“ wurde gelöscht."
+      refute html =~ ~s(href="/connections/#{connection.id}")
+    end
+
+    test "Google Play: service accounts and app mappings open on their own pages", %{
+      conn: conn,
+      tenant: tenant,
+      app: app
+    } do
+      gp = google_connection_fixture(tenant, %{name: "Konto"})
+
+      {:ok, _view, html} = live(conn, ~p"/settings/google-play")
+      assert forward_link?(html, "/settings/google-play/connections/#{gp.id}")
+      assert forward_link?(html, "/settings/google-play/apps/#{app.id}")
+      refute html =~ "gp-form-#{gp.id}"
+      refute html =~ "gp-app-form-#{app.id}"
+      # The add form stays a disclosure on the list.
+      assert html =~ ~s(id="gp-create-form")
+
+      {:ok, view, html} = live(conn, ~p"/settings/google-play/apps/#{app.id}")
+      assert back_link?(html, "/settings/google-play")
+
+      html =
+        view
+        |> form("#gp-app-form-#{app.id}", %{
+          googleConnectionId: gp.id,
+          packageName: "com.example.testapp",
+          enabled: "1"
+        })
+        |> render_submit()
+
+      assert html =~ "Google-Play-Zuordnung gespeichert."
+      assert html =~ ~s(id="gp-app-form-#{app.id}")
+      assert reload(tenant, app).google_package_name == "com.example.testapp"
+
+      {:ok, view, html} = live(conn, ~p"/settings/google-play/connections/#{gp.id}")
+      assert back_link?(html, "/settings/google-play")
+      # Still assigned to the app: no delete button.
+      refute has_element?(view, "#gp-connection-delete button")
+
+      html =
+        view
+        |> form("#gp-form-#{gp.id}", %{name: "Konto 2", stepUpPassword: TestTenants.password()})
+        |> render_submit()
+
+      assert html =~ "Google-Play-Verbindung „Konto 2“ gespeichert."
+      assert html =~ ~s(id="gp-form-#{gp.id}")
+
+      unused = google_connection_fixture(tenant, %{name: "Alt"})
+      {:ok, view, _html} = live(conn, ~p"/settings/google-play/connections/#{unused.id}")
+
+      {:ok, _list, html} =
+        view
+        |> element("#gp-connection-delete button", "Löschen")
+        |> render_click()
+        |> follow_redirect(conn, ~p"/settings/google-play")
+
+      assert html =~ "Google-Play-Verbindung „Alt“ gelöscht."
+    end
+
+    test "subpages of another tenant or with an unknown id are not found", %{conn: conn, tenant: tenant} do
+      b = TestTenants.b()
+      own_label = label_fixture(tenant)
+
+      paths = [
+        ~p"/templates/#{template_fixture(b).id}",
+        ~p"/templates/labels/#{label_fixture(b).id}",
+        ~p"/connections/#{asc_connection_fixture(b).id}",
+        ~p"/settings/google-play/connections/#{google_connection_fixture(b).id}",
+        ~p"/settings/google-play/apps/#{app_fixture(b).id}",
+        # A label is not a template.
+        ~p"/templates/#{own_label.id}",
+        "/templates/unknown",
+        "/templates/labels/unknown",
+        "/connections/unknown",
+        "/settings/google-play/connections/unknown",
+        "/settings/google-play/apps/unknown"
+      ]
+
+      for path <- paths do
+        assert_raise ReviewRelayWeb.ReviewsLive.NotFoundError, fn -> live(conn, path) end
+      end
+    end
+
+    test "editors are redirected away from the subpages", %{tenant: tenant, app: app} do
+      editor_conn = log_in_user(build_conn(), tenant, user_fixture(tenant))
+
+      for path <- [~p"/templates/#{template_fixture(tenant).id}", ~p"/settings/google-play/apps/#{app.id}"] do
+        assert {:error, {:redirect, %{to: "/"}}} = live(editor_conn, path)
+      end
+    end
+  end
+
   describe "controllers" do
     test "CSV and JSON export stream accessible reviews only", %{conn: conn, tenant: tenant, app: app} do
       review_fixture(tenant, app, %{title: "Export \"eins\"", body: "Zeile"})

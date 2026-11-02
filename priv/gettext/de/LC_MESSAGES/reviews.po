@@ -466,17 +466,20 @@ msgstr "Mit KI entwerfen"
 msgid "Drafts & versions"
 msgstr "Entwürfe & Versionen"
 
-msgid "Edit"
-msgstr "Bearbeiten"
-
 msgid "Edit connection"
 msgstr "Verbindung bearbeiten"
 
 msgid "Edit in composer"
 msgstr "Im Editor bearbeiten"
 
+msgid "Edit label"
+msgstr "Label bearbeiten"
+
 msgid "Edit labels"
 msgstr "Labels bearbeiten"
+
+msgid "Edit template"
+msgstr "Vorlage bearbeiten"
 
 msgid "Enter the Key ID and, for Team Keys, the Issuer ID here."
 msgstr "Übertrage Key ID und – bei Team Keys – Issuer ID hierher."
@@ -1303,8 +1306,8 @@ msgstr "Fokusmodus starten"
 msgid "Status"
 msgstr "Status"
 
-msgid "Still assigned to %{count} app(s). Reassign them under “Map apps” below or disable the connection instead."
-msgstr "Noch %{count} App(s) zugeordnet. Ordne sie unten unter „Apps zuordnen“ neu zu oder deaktiviere die Verbindung stattdessen."
+msgid "Still assigned to %{count} app(s). Reassign them under “Map apps” or disable the connection instead."
+msgstr "Noch %{count} App(s) zugeordnet. Ordne sie unter „Apps zuordnen“ neu zu oder deaktiviere die Verbindung stattdessen."
 
 msgid "Still used by %{apps}, so it cannot be deleted. Disable the connection instead – apps, reviews and responses are kept."
 msgstr "Wird noch von %{apps} verwendet und kann deshalb nicht gelöscht werden. Deaktiviere die Verbindung stattdessen – Apps, Reviews und Antworten bleiben erhalten."

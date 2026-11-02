@@ -1,5 +1,8 @@
 defmodule ReviewRelayWeb.TemplatesLive.Index do
-  @moduledoc "Templates & labels `/templates` (`src/app/templates/page.tsx`): response template and review label CRUD."
+  @moduledoc """
+  Templates & labels (`src/app/templates/page.tsx`): `/templates` lists response templates and review labels (and
+  creates them), `/templates/:id` is the page of one template, `/templates/labels/:id` the page of one label.
+  """
   use ReviewRelayWeb, :live_view
 
   import ReviewRelayWeb.ReviewComponents
@@ -9,13 +12,47 @@ defmodule ReviewRelayWeb.TemplatesLive.Index do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok,
+    {:ok, socket |> assign(form_nonce: 0, template_id: nil, label_id: nil) |> load()}
+  end
+
+  @impl true
+  def handle_params(%{"id" => id}, _uri, %{assigns: %{live_action: :edit_label}} = socket) do
+    socket = socket |> assign(template_id: nil, label_id: id) |> assign_entry()
+
+    case socket.assigns.label do
+      nil -> raise ReviewRelayWeb.ReviewsLive.NotFoundError
+      label -> {:noreply, assign(socket, page_title: label.name)}
+    end
+  end
+
+  def handle_params(%{"id" => id}, _uri, socket) do
+    socket = socket |> assign(template_id: id, label_id: nil) |> assign_entry()
+
+    case socket.assigns.template do
+      nil -> raise ReviewRelayWeb.ReviewsLive.NotFoundError
+      template -> {:noreply, assign(socket, page_title: template.name)}
+    end
+  end
+
+  def handle_params(_params, _uri, socket) do
+    {:noreply,
      socket
      |> assign(
-       page_title: ReviewRelayWeb.I18n.tr(socket.assigns.locale, "Vorlagen & Labels", "Templates & labels"),
-       form_nonce: 0
+       template_id: nil,
+       label_id: nil,
+       page_title: ReviewRelayWeb.I18n.tr(socket.assigns.locale, "Vorlagen & Labels", "Templates & labels")
      )
-     |> load()}
+     |> assign_entry()}
+  end
+
+  # The template or label of the subpage, picked from the (tenant-scoped) lists.
+  defp assign_entry(socket) do
+    %{template_id: template_id, label_id: label_id, templates: templates, labels: labels} = socket.assigns
+
+    assign(socket,
+      template: template_id && Enum.find(templates, &(&1.id == template_id)),
+      label: label_id && Enum.find(labels, &(&1.id == label_id))
+    )
   end
 
   defp load(socket) do
@@ -36,13 +73,13 @@ defmodule ReviewRelayWeb.TemplatesLive.Index do
     do: {:noreply, socket |> created(Templates.create(actor(socket), params)) |> load()}
 
   def handle_event("update_template", params, socket),
-    do: {:noreply, socket |> result(Templates.update(actor(socket), params)) |> load()}
+    do: {:noreply, socket |> result(Templates.update(actor(socket), params)) |> load() |> assign_entry()}
 
   def handle_event("create_label", params, socket),
     do: {:noreply, socket |> created(Labels.create(actor(socket), params)) |> load()}
 
   def handle_event("update_label", params, socket),
-    do: {:noreply, socket |> result(Labels.update(actor(socket), params)) |> load()}
+    do: {:noreply, socket |> result(Labels.update(actor(socket), params)) |> load() |> assign_entry()}
 
   # Flash plus a fresh (empty) create form after a success.
   defp created(socket, {:ok, _} = ok), do: socket |> result(ok) |> Phoenix.Component.update(:form_nonce, &(&1 + 1))
@@ -90,10 +127,111 @@ defmodule ReviewRelayWeb.TemplatesLive.Index do
   defp kind_label("ai_instruction", locale), do: ReviewRelayWeb.I18n.tr(locale, "KI-Anweisung", "AI instruction")
   defp kind_label(_, locale), do: ReviewRelayWeb.I18n.tr(locale, "Antworttext", "Response text")
 
+  defp scope_label(%{app_id: nil}, _app_names), do: tx("Alle Apps", "All apps")
+  defp scope_label(%{app_id: app_id}, app_names), do: Map.get(app_names, app_id) || tx("Unbekannte App", "Unknown app")
+
+  defp variables_hint(variables), do: tx("Variablen:", "Variables:") <> " " <> Enum.join(variables, " ")
+
   @impl true
+  def render(%{template: %{}} = assigns) do
+    ~H"""
+    <Layouts.settings
+      flash={@flash}
+      current_actor={@current_actor}
+      nav_counts={@nav_counts}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+      title={@template.name}
+      description={"#{scope_label(@template, @app_names)} · #{kind_label(@template.kind, @locale)}"}
+      back={%{href: ~p"/templates", label: tx("Vorlagen & Labels", "Templates & labels")}}
+    >
+      <:actions :if={!@template.enabled}>
+        <.status_pill>{tx("Inaktiv", "Inactive")}</.status_pill>
+      </:actions>
+      <form class="admForm admStack" phx-submit="update_template" id={"template-form-#{@template.id}"}>
+        <input type="hidden" name="templateId" value={@template.id} />
+
+        <.adm_section id="template-edit" title={tx("Vorlage bearbeiten", "Edit template")}>
+          <.field label={tx("Name", "Name")} error={tx("Bitte einen Namen eingeben.", "Please enter a name.")}>
+            <input name="name" value={@template.name} required maxlength="120" />
+          </.field>
+          <div class="admGrid2">
+            <.scope_select value={@template.app_id} apps={@apps} locale={@locale} /><.kind_select
+              value={@template.kind}
+              locale={@locale}
+            />
+          </div>
+          <.field
+            label={tx("Inhalt", "Content")}
+            hint={variables_hint(@variables)}
+            error={tx("Bitte einen Inhalt eingeben.", "Please enter content.")}
+          >
+            <textarea name="body" required>{@template.body}</textarea>
+          </.field>
+          <.check_field
+            name="enabled"
+            label={tx("Aktiv", "Active")}
+            description={
+              tx(
+                "Inaktive Vorlagen werden beim Antworten nicht angeboten.",
+                "Inactive templates are not offered when answering."
+              )
+            }
+            checked={@template.enabled}
+          />
+        </.adm_section>
+
+        <div class="admSaveBar">
+          <button class="button" type="submit">{tx("Vorlage speichern", "Save template")}</button>
+        </div>
+      </form>
+    </Layouts.settings>
+    """
+  end
+
+  def render(%{label: %{}} = assigns) do
+    ~H"""
+    <Layouts.settings
+      flash={@flash}
+      current_actor={@current_actor}
+      nav_counts={@nav_counts}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+      title={@label.name}
+      description={@label.slug}
+      back={%{href: ~p"/templates", label: tx("Vorlagen & Labels", "Templates & labels")}}
+    >
+      <:actions :if={!@label.enabled}>
+        <.status_pill>{tx("Inaktiv", "Inactive")}</.status_pill>
+      </:actions>
+      <form class="admForm admStack" phx-submit="update_label" id={"label-form-#{@label.id}"}>
+        <input type="hidden" name="labelId" value={@label.id} />
+
+        <.adm_section id="label-edit" title={tx("Label bearbeiten", "Edit label")}>
+          <.field label={tx("Name", "Name")} error={tx("Bitte einen Namen eingeben.", "Please enter a name.")}>
+            <input name="name" value={@label.name} required maxlength="80" />
+          </.field>
+          <.field
+            label={tx("Beschreibung", "Description")}
+            hint={tx("Hilft der KI, das Label korrekt zuzuordnen.", "Helps the AI assign the label correctly.")}
+          >
+            <textarea name="description">{@label.description}</textarea>
+          </.field>
+          <.check_field name="enabled" label={tx("Aktiv", "Active")} checked={@label.enabled} />
+        </.adm_section>
+
+        <div class="admSaveBar">
+          <button class="button" type="submit">{tx("Label speichern", "Save label")}</button>
+        </div>
+      </form>
+    </Layouts.settings>
+    """
+  end
+
   def render(assigns) do
-    assigns =
-      assign(assigns, variables_hint: tx("Variablen:", "Variables:") <> " " <> Enum.join(assigns.variables, " "))
+    assigns = assign(assigns, variables_hint: variables_hint(assigns.variables))
 
     ~H"""
     <Layouts.settings
@@ -126,51 +264,13 @@ defmodule ReviewRelayWeb.TemplatesLive.Index do
         </:status>
         <%= if @templates != [] do %>
           <div class="admList">
-            <details :for={template <- @templates} class="admDisclosure" id={"template-#{template.id}"}>
-              <summary>
-                <span class="admRowMain">
-                  <span class="admRowTitle">{template.name}
-                  <.status_pill :if={!template.enabled}>{tx("Inaktiv", "Inactive")}</.status_pill></span>
-                  <span class="admRowMeta">{if template.app_id,
-                    do: Map.get(@app_names, template.app_id) || tx("Unbekannte App", "Unknown app"),
-                    else: tx("Alle Apps", "All apps")} · {kind_label(template.kind, @locale)}</span>
-                </span>
-                <span class="admChevron" aria-hidden="true"></span>
-              </summary>
-              <form class="admDisclosureBody" phx-submit="update_template" id={"template-form-#{template.id}"}>
-                <input type="hidden" name="templateId" value={template.id} />
-                <.field label={tx("Name", "Name")} error={tx("Bitte einen Namen eingeben.", "Please enter a name.")}>
-                  <input name="name" value={template.name} required maxlength="120" />
-                </.field>
-                <div class="admGrid2">
-                  <.scope_select value={template.app_id} apps={@apps} locale={@locale} /><.kind_select
-                    value={template.kind}
-                    locale={@locale}
-                  />
-                </div>
-                <.field
-                  label={tx("Inhalt", "Content")}
-                  hint={@variables_hint}
-                  error={tx("Bitte einen Inhalt eingeben.", "Please enter content.")}
-                >
-                  <textarea name="body" required>{template.body}</textarea>
-                </.field>
-                <.check_field
-                  name="enabled"
-                  label={tx("Aktiv", "Active")}
-                  description={
-                    tx(
-                      "Inaktive Vorlagen werden beim Antworten nicht angeboten.",
-                      "Inactive templates are not offered when answering."
-                    )
-                  }
-                  checked={template.enabled}
-                />
-                <div class="admRowActions">
-                  <button class="button" type="submit">{tx("Vorlage speichern", "Save template")}</button>
-                </div>
-              </form>
-            </details>
+            <.link_row :for={template <- @templates} id={"template-#{template.id}"} navigate={~p"/templates/#{template.id}"}>
+              <:title>{template.name}</:title>
+              <:meta>{scope_label(template, @app_names)} · {kind_label(template.kind, @locale)}</:meta>
+              <:status :if={!template.enabled}>
+                <.status_pill>{tx("Inaktiv", "Inactive")}</.status_pill>
+              </:status>
+            </.link_row>
           </div>
         <% else %>
           <.empty_state title={tx("Noch keine Vorlagen", "No templates yet")}>
@@ -219,33 +319,13 @@ defmodule ReviewRelayWeb.TemplatesLive.Index do
         </:status>
         <%= if @labels != [] do %>
           <div class="admList">
-            <details :for={label <- @labels} class="admDisclosure" id={"label-#{label.id}"}>
-              <summary>
-                <span class="admRowMain">
-                  <span class="admRowTitle">{label.name}
-                  <.status_pill :if={!label.enabled}>{tx("Inaktiv", "Inactive")}</.status_pill></span>
-                  <span class="admRowMeta"><span class="admMono">{label.slug}</span>{if label.description,
-                    do: " · #{label.description}"}</span>
-                </span>
-                <span class="admChevron" aria-hidden="true"></span>
-              </summary>
-              <form class="admDisclosureBody" phx-submit="update_label" id={"label-form-#{label.id}"}>
-                <input type="hidden" name="labelId" value={label.id} />
-                <.field label={tx("Name", "Name")} error={tx("Bitte einen Namen eingeben.", "Please enter a name.")}>
-                  <input name="name" value={label.name} required maxlength="80" />
-                </.field>
-                <.field
-                  label={tx("Beschreibung", "Description")}
-                  hint={tx("Hilft der KI, das Label korrekt zuzuordnen.", "Helps the AI assign the label correctly.")}
-                >
-                  <textarea name="description">{label.description}</textarea>
-                </.field>
-                <.check_field name="enabled" label={tx("Aktiv", "Active")} checked={label.enabled} />
-                <div class="admRowActions">
-                  <button class="button" type="submit">{tx("Label speichern", "Save label")}</button>
-                </div>
-              </form>
-            </details>
+            <.link_row :for={label <- @labels} id={"label-#{label.id}"} navigate={~p"/templates/labels/#{label.id}"}>
+              <:title>{label.name}</:title>
+              <:meta><span class="admMono">{label.slug}</span>{if label.description, do: " · #{label.description}"}</:meta>
+              <:status :if={!label.enabled}>
+                <.status_pill>{tx("Inaktiv", "Inactive")}</.status_pill>
+              </:status>
+            </.link_row>
           </div>
         <% else %>
           <.empty_state title={tx("Noch keine Labels", "No labels yet")}>
