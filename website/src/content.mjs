@@ -169,6 +169,10 @@ export const copy = {
           a: "Mit Docker Compose: eine App und PostgreSQL 17. Beim ersten Aufruf legt der Einrichtungsassistent den ersten Administrator an, danach lassen sich Mandanten und Apps hinzufügen.",
         },
         {
+          q: "Unter welcher Lizenz steht ReviewRelay?",
+          a: "Unter der Elastic License 2.0. Sie dürfen ReviewRelay im eigenen Unternehmen oder privat frei nutzen, anpassen und selbst betreiben, auch kommerziell. Nicht erlaubt ist, es Dritten als gehosteten oder verwalteten Dienst (SaaS) anzubieten. Für andere Vereinbarungen sprechen Sie uns an.",
+        },
+        {
           q: "Gibt es die Oberfläche auch auf Englisch?",
           a: "Ja. Die gesamte Oberfläche gibt es auf Deutsch und Englisch, jeweils im hellen und dunklen Design.",
         },
@@ -195,7 +199,7 @@ export const copy = {
     footer: {
       tagline: "Selbst gehosteter Arbeitsbereich für App-Reviews und Kundenfeedback.",
       product: "Produkt",
-      rights: "Alle Rechte vorbehalten.",
+      rights: "Lizenz: Elastic License 2.0.",
     },
   },
 
@@ -329,6 +333,10 @@ export const copy = {
           a: "With Docker Compose: one app and PostgreSQL 17. On first visit the setup wizard creates the first administrator, after which you can add tenants and apps.",
         },
         {
+          q: "Which license does ReviewRelay use?",
+          a: "The Elastic License 2.0. You may use, modify and self-host ReviewRelay freely inside your own company or for yourself, including commercially. You may not offer it to third parties as a hosted or managed service (SaaS). For any other arrangement, get in touch.",
+        },
+        {
           q: "Is the interface available in English?",
           a: "Yes. The whole interface comes in German and English, each in light and dark mode.",
         },
@@ -355,7 +363,7 @@ export const copy = {
     footer: {
       tagline: "Self-hosted workspace for app reviews and customer feedback.",
       product: "Product",
-      rights: "All rights reserved.",
+      rights: "License: Elastic License 2.0.",
     },
   },
 };

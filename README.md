@@ -93,4 +93,16 @@ For a public installation, put a reverse proxy with HTTPS in front and set `REVI
 - [Porting notes](PORTING.md) and [contributor rules](AGENTS.md)
 - Running your own public demo: set `REVIEWRELAY_DEMO_MODE=1` on a separate instance (never on a real installation)
 
+## License
+
+ReviewRelay is source-available under the [Elastic License 2.0](LICENSE) (ELv2).
+
+In short (the [license text](LICENSE) is authoritative):
+
+- You may use, copy, modify and self-host ReviewRelay, including commercially inside your own company or organization.
+- You may **not** provide ReviewRelay to third parties as a hosted or managed service (SaaS) that gives them access to a substantial set of its features.
+- You may not remove or obscure licensing, copyright or other notices, and modified copies must carry a prominent notice that they were modified.
+
+For other licensing arrangements, contact the copyright holder.
+
 © 2026 ReviewRelay

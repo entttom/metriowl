@@ -94,4 +94,16 @@ Für eine öffentliche Installation setzen Sie einen Reverse-Proxy mit HTTPS dav
 - [Portierungsnotizen](PORTING.md) und [Regeln für Mitwirkende](AGENTS.md)
 - Eigene öffentliche Demo betreiben: `REVIEWRELAY_DEMO_MODE=1` auf einer separaten Instanz setzen (nie bei einer echten Installation)
 
+## Lizenz
+
+ReviewRelay ist unter der [Elastic License 2.0](LICENSE) (ELv2) quelloffen einsehbar (source-available).
+
+Kurz gefasst (maßgeblich ist der [Lizenztext](LICENSE)):
+
+- Sie dürfen ReviewRelay nutzen, kopieren, ändern und selbst betreiben, auch kommerziell im eigenen Unternehmen oder in der eigenen Organisation.
+- Sie dürfen ReviewRelay Dritten **nicht** als gehosteten oder verwalteten Dienst (SaaS) bereitstellen, der ihnen Zugriff auf einen wesentlichen Teil der Funktionen gibt.
+- Lizenz-, Urheberrechts- und andere Hinweise dürfen nicht entfernt oder unkenntlich gemacht werden, und geänderte Kopien müssen deutlich als geändert gekennzeichnet sein.
+
+Für andere Lizenzvereinbarungen wenden Sie sich an den Rechteinhaber.
+
 © 2026 ReviewRelay
