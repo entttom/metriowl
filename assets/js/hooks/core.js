@@ -70,9 +70,23 @@ const NetworkStatus = {
   destroyed() { window.removeEventListener("online", this.on); window.removeEventListener("offline", this.off) }
 }
 
+// Subpage back bar (page_header with a back link): shown once the page's own back link has scrolled above the top.
+const StickyBack = {
+  mounted() {
+    const target = this.el.nextElementSibling?.querySelector(".pageBack")
+    if (!target || !("IntersectionObserver" in window)) return
+    const top = parseFloat(window.getComputedStyle(this.el).top) || 0
+    this.observer = new IntersectionObserver(([entry]) => {
+      this.el.toggleAttribute("data-shown", !entry.isIntersecting && entry.boundingClientRect.top < top)
+    }, {rootMargin: `-${Math.round(top)}px 0px 0px 0px`})
+    this.observer.observe(target)
+  },
+  destroyed() { this.observer?.disconnect() }
+}
+
 export function registerServiceWorker() {
   if (!window.isSecureContext || !("serviceWorker" in navigator)) return
   window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}))
 }
 
-export default {Preferences, Flash, AccountMenu, NetworkStatus}
+export default {Preferences, Flash, AccountMenu, NetworkStatus, StickyBack}

@@ -384,6 +384,10 @@ defmodule ReviewRelayWeb.ReviewsLiveTest do
       {:ok, app_view, app_html} = live(conn, ~p"/apps/#{app.id}")
       assert app_html =~ ~r/<a[^>]*href="\/apps"[^>]*data-nav-transition="back"/
       assert app_html =~ "Alle Apps"
+      # Slim back bar for when the header has scrolled away (shown by the StickyBack hook), not on the list itself.
+      assert app_html =~ ~r/id="sticky-back"[^>]*phx-hook="StickyBack"/
+      assert app_html =~ ~r/class="stickyBackLink"[^>]*data-nav-transition="back"/
+      refute html =~ "sticky-back"
 
       app_view
       |> form("#app-form-#{app.id}", %{tone: "freundlich", enabled: "1", slaLowHours: "4", slaNormalHours: "24"})

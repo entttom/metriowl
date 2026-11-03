@@ -107,6 +107,22 @@ defmodule ReviewRelayWeb.CoreComponents do
 
   def page_header(assigns) do
     ~H"""
+    <%!-- Subpage (back link slides the overview back in): once the header scrolls away, a slim bar with the same
+         link stays at the top (StickyBack hook, components.css). --%>
+    <div
+      :if={@back && @back[:transition] == "back"}
+      id="sticky-back"
+      class="stickyBack"
+      phx-hook="StickyBack"
+      phx-mounted={JS.ignore_attributes(["data-shown"])}
+    >
+      <div class="stickyBackBar">
+        <.link navigate={@back.href} class="stickyBackLink" data-nav-transition="back" data-scroll-back>
+          <.icon name="arrowLeft" size={14} />{@back.label}
+        </.link>
+        <span class="stickyBackTitle" aria-hidden="true">{@title}</span>
+      </div>
+    </div>
     <header class={["header pageHeader", @class]}>
       <div class="pageHeaderText">
         <.link :if={@back} navigate={@back.href} class="pageBack" data-nav-transition={@back[:transition]}>
