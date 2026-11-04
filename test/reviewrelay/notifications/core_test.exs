@@ -72,12 +72,12 @@ defmodule ReviewRelay.Notifications.CoreTest do
     assert_receive :notifications_changed
   end
 
-  test "matrix save writes all 40 cells; missing cells are disabled", %{tenant: tenant} do
+  test "matrix save writes all 44 cells; missing cells are disabled", %{tenant: tenant} do
     user = user_fixture(tenant)
     actor = actor(tenant, user)
     assert :ok = Preferences.save_matrix(tenant.id, actor, user.id, %{"assigned:web" => true})
     matrix = Preferences.matrix(tenant.id, user.id)
-    assert map_size(matrix) == 40
+    assert map_size(matrix) == 44
     assert matrix["assigned:web"]
     refute matrix["mention:web"]
   end

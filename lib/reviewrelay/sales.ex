@@ -6,5 +6,18 @@ defmodule ReviewRelay.Sales do
   use Ash.Domain, otp_app: :reviewrelay
 
   resources do
+    resource ReviewRelay.Sales.SalesSource
+    resource ReviewRelay.Sales.SalesImport
+    resource ReviewRelay.Sales.SalesProduct
+    resource ReviewRelay.Sales.SalesFact
+    resource ReviewRelay.Sales.SalesDaily
+    resource ReviewRelay.Sales.SalesEngagement
+    resource ReviewRelay.Sales.SalesFinanceLine
+    resource ReviewRelay.Sales.SalesSubscriptionEvent
+    resource ReviewRelay.Sales.SalesSubscriptionState
+    resource ReviewRelay.Sales.SalesInsight
+    resource ReviewRelay.Sales.SalesAlertRule
+    resource ReviewRelay.Sales.SalesReport
+    resource ReviewRelay.Sales.SalesFinancialAccess
   end
 end

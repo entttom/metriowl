@@ -1,7 +1,7 @@
 defmodule ReviewRelay.Notifications.Preferences do
   @moduledoc """
   Personal notification preferences (port of the preference part of src/lib/notifications.ts): channel master
-  toggles, the 10 × 4 event/channel matrix (a missing row means enabled), digest settings and quiet hours.
+  toggles, the 11 × 4 event/channel matrix (a missing row means enabled), digest settings and quiet hours.
 
   Background code loads a user's settings once with `load/2` (`%{prefs, matrix}`) and asks `channel_enabled?/4`.
   """
@@ -10,7 +10,7 @@ defmodule ReviewRelay.Notifications.Preferences do
   alias ReviewRelay.Notifications.{LocalTime, NotificationChannelPreference, NotificationPreference}
   alias ReviewRelay.Tenancy
 
-  @types ~w(new_review assigned mention draft_ready publish_error approval_required sla_warning sla_breach trend_alert escalation)
+  @types ~w(new_review assigned mention draft_ready publish_error approval_required sla_warning sla_breach trend_alert escalation sales_alert)
   @channels ~w(web email push telegram)
   @critical ~w(publish_error sla_breach escalation)
 
@@ -108,7 +108,7 @@ defmodule ReviewRelay.Notifications.Preferences do
   def channel_enabled_for?(tenant_id, user_id, type, channel, rating \\ nil),
     do: channel_enabled?(load(tenant_id, user_id), type, channel, rating)
 
-  @doc "Writes all 40 matrix cells of the user (`matrix` maps \"type:channel\" to boolean; missing = false)."
+  @doc "Writes all 44 matrix cells of the user (`matrix` maps \"type:channel\" to boolean; missing = false)."
   def save_matrix(tenant_id, actor_or_system, user_id, matrix) do
     opts = ash_opts(tenant_id, actor_or_system)
 

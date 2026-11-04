@@ -6,5 +6,10 @@ defmodule ReviewRelay.ASO do
   use Ash.Domain, otp_app: :reviewrelay
 
   resources do
+    resource ReviewRelay.ASO.AsoListing
+    resource ReviewRelay.ASO.AsoListingSnapshot
+    resource ReviewRelay.ASO.AsoAnalysis
+    resource ReviewRelay.ASO.AsoSuggestion
+    resource ReviewRelay.ASO.AsoKeywordIdea
   end
 end

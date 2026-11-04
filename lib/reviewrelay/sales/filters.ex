@@ -1,0 +1,364 @@
+defmodule ReviewRelay.Sales.Filters do
+  @moduledoc """
+  The filter map of all sales metrics and its normalisation (pure, no database). Owner: intelligence agent; the UI
+  agent calls `normalize_filters/2` for every URL/param set, the metrics agent can rely on the invariants below.
+
+  ## The filters map (`t:t/0`)
+
+  | key | type | default / normalisation |
+  |---|---|---|
+  | `app_ids` | `nil \\| [String.t()]` | `nil` = all apps the actor may access. A list is intersected with `:allowed_app_ids` (may become `[]` = nothing accessible, results must be empty) |
+  | `from` | `Date` | inclusive; default `to - 29` (30 days) |
+  | `to` | `Date` | inclusive; default **yesterday PT**; never later than yesterday PT (Apple has no report for today) |
+  | `granularity` | `:day \\| :week \\| :month \\| :year` | explicit value kept; default by range length: up to 92 days `:day`, up to 400 days `:week`, longer `:month` |
+  | `compare` | `:previous_period \\| :previous_year \\| :none` | default `:previous_period` |
+  | `country` | `nil \\| "DE"` | two letters, upper-cased; anything else `nil` |
+  | `platform` | `nil \\| "ios" \\| "macos" \\| "tvos" \\| "visionos" \\| "other"` | lower-cased; anything else `nil` |
+  | `currency` | `nil \\| "EUR"` | three letters, upper-cased; anything else `nil`. Filters money to one currency; never converts |
+
+  Invariants after `normalize_filters/2`: `from <= to`, `to <= yesterday PT`, `to >= 2008-07-10`, the range spans
+  at most 1826 days (5 years); wrong or missing input is replaced by the default (or clamped), it never raises.
+  Dates are Apple report days (Pacific time), see `pacific_date/1`.
+
+  ## Buckets
+
+  `buckets/3` defines the time buckets of a range for a granularity; every series of every module (overview, combined,
+  funnel, previous period) must use it so that the UI can align current and previous series by index. Weeks start on
+  Monday (ISO). The first/last bucket is clipped to the range and flagged `partial: true`.
+  """
+
+  @type granularity :: :day | :week | :month | :year
+  @type compare :: :previous_period | :previous_year | :none
+  @type t :: %{
+          app_ids: [String.t()] | nil,
+          from: Date.t(),
+          to: Date.t(),
+          granularity: granularity(),
+          compare: compare(),
+          country: String.t() | nil,
+          platform: String.t() | nil,
+          currency: String.t() | nil
+        }
+
+  @typedoc """
+  A time bucket: covers `date..period_end` (inclusive, both inside the filter range), `days` = number of days covered,
+  `partial` = shorter than the calendar week/month/year because the range starts or ends inside it.
+  """
+  @type bucket :: %{date: Date.t(), period_end: Date.t(), days: pos_integer(), partial: boolean()}
+
+  @min_date ~D[2008-07-10]
+  @default_days 30
+  @max_range_days 1826
+  @granularities [:day, :week, :month, :year]
+  @compares [:previous_period, :previous_year, :none]
+  @platforms ~w(ios macos tvos visionos other)
+
+  @doc "Longest allowed range in days."
+  @spec max_range_days() :: pos_integer()
+  def max_range_days, do: @max_range_days
+
+  @doc "Granularities in display order."
+  @spec granularities() :: [granularity()]
+  def granularities, do: @granularities
+
+  # ------------------------------------------------------------------------------------------------ time
+
+  @doc """
+  The Apple report day (Pacific time, US DST rules: second Sunday of March 02:00 to first Sunday of November 02:00)
+  of a UTC `DateTime`. Used for "yesterday" everywhere; there is no time zone database in the dependencies.
+
+      iex> ReviewRelay.Sales.Filters.pacific_date(~U[2026-11-04 06:59:00Z])
+      ~D[2026-11-03]
+      iex> ReviewRelay.Sales.Filters.pacific_date(~U[2026-07-01 06:59:00Z])
+      ~D[2026-06-30]
+      iex> ReviewRelay.Sales.Filters.pacific_date(~U[2026-07-01 07:00:00Z])
+      ~D[2026-07-01]
+  """
+  @spec pacific_date(DateTime.t()) :: Date.t()
+  def pacific_date(%DateTime{} = utc) do
+    offset_hours = if dst?(utc), do: -7, else: -8
+    utc |> DateTime.add(offset_hours * 3600, :second) |> DateTime.to_date()
+  end
+
+  @doc "Today in Pacific time (`pacific_date(DateTime.utc_now())`)."
+  @spec pacific_today() :: Date.t()
+  def pacific_today, do: pacific_date(DateTime.utc_now())
+
+  @doc "Latest day with a possible Apple report: yesterday in Pacific time."
+  @spec latest_report_day(Date.t()) :: Date.t()
+  def latest_report_day(%Date{} = today), do: Date.add(today, -1)
+
+  defp dst?(utc) do
+    year = utc.year
+    start = DateTime.new!(nth_sunday(year, 3, 2), ~T[10:00:00], "Etc/UTC")
+    stop = DateTime.new!(nth_sunday(year, 11, 1), ~T[09:00:00], "Etc/UTC")
+    DateTime.compare(utc, start) != :lt and DateTime.compare(utc, stop) == :lt
+  end
+
+  defp nth_sunday(year, month, n) do
+    first = Date.new!(year, month, 1)
+    first_sunday = 1 + rem(7 - Date.day_of_week(first), 7)
+    Date.new!(year, month, first_sunday + 7 * (n - 1))
+  end
+
+  # ------------------------------------------------------------------------------------------------ normalisation
+
+  @doc """
+  Builds a valid filters map from URL params or a partial map (string or atom keys, strings or typed values).
+
+  Options: `:today` (a `Date`, default `pacific_today/0` – pass it in tests), `:allowed_app_ids` (`:all` or the list of
+  app ids of `Sales.Access.scope(actor)`; default `:all`).
+
+      iex> f = ReviewRelay.Sales.Filters.normalize_filters(%{}, today: ~D[2026-11-04])
+      iex> {f.from, f.to, f.granularity, f.compare, f.app_ids}
+      {~D[2026-10-05], ~D[2026-11-03], :day, :previous_period, nil}
+      iex> f = ReviewRelay.Sales.Filters.normalize_filters(%{"from" => "2026-09-10", "to" => "2026-09-01", "country" => "de"}, today: ~D[2026-11-04])
+      iex> {f.from, f.to, f.country}
+      {~D[2026-09-01], ~D[2026-09-10], "DE"}
+  """
+  @spec normalize_filters(map() | keyword(), keyword()) :: t()
+  def normalize_filters(params, opts \\ [])
+
+  def normalize_filters(params, opts) when is_list(params), do: normalize_filters(Map.new(params), opts)
+
+  def normalize_filters(params, opts) when is_map(params) do
+    today = Keyword.get_lazy(opts, :today, &pacific_today/0)
+    latest = latest_report_day(today)
+
+    to = (date(params, :to) || latest) |> clamp_day(latest)
+    from = (date(params, :from) || Date.add(to, -(@default_days - 1))) |> clamp_day(latest)
+    {from, to} = from |> order(to) |> limit_range()
+
+    %{
+      app_ids: app_ids(params, Keyword.get(opts, :allowed_app_ids, :all)),
+      from: from,
+      to: to,
+      granularity: granularity(fetch(params, :granularity), from, to),
+      compare: compare(fetch(params, :compare)),
+      country: country(fetch(params, :country)),
+      platform: platform(fetch(params, :platform)),
+      currency: ReviewRelay.Sales.Money.normalize_currency(fetch(params, :currency))
+    }
+  end
+
+  @doc """
+  Range for a preset of `days` days ending yesterday (7, 30, 90, 365 or any positive number).
+
+      iex> ReviewRelay.Sales.Filters.preset_range(7, ~D[2026-11-04])
+      {~D[2026-10-28], ~D[2026-11-03]}
+  """
+  @spec preset_range(pos_integer(), Date.t()) :: {Date.t(), Date.t()}
+  def preset_range(days, %Date{} = today) when is_integer(days) and days > 0 do
+    to = latest_report_day(today)
+    {Date.add(to, -(min(days, @max_range_days) - 1)), to}
+  end
+
+  @doc """
+  Default granularity for a range: `:day` up to 92 days, `:week` up to 400 days, otherwise `:month`.
+
+      iex> ReviewRelay.Sales.Filters.default_granularity(~D[2026-10-05], ~D[2026-11-03])
+      :day
+      iex> ReviewRelay.Sales.Filters.default_granularity(~D[2025-11-04], ~D[2026-11-03])
+      :week
+  """
+  @spec default_granularity(Date.t(), Date.t()) :: granularity()
+  def default_granularity(from, to) do
+    days = Date.diff(to, from) + 1
+
+    cond do
+      days <= 92 -> :day
+      days <= 400 -> :week
+      true -> :month
+    end
+  end
+
+  @doc """
+  Filters as URL params (string keys, only non-`nil` values; dates ISO 8601, `app_ids` comma separated).
+  `normalize_filters(to_params(f), today: today)` gives `f` back (except `app_ids: []`, which is not representable in a URL).
+  """
+  @spec to_params(t()) :: %{String.t() => String.t()}
+  def to_params(filters) do
+    [
+      {"from", Date.to_iso8601(filters.from)},
+      {"to", Date.to_iso8601(filters.to)},
+      {"granularity", Atom.to_string(filters.granularity)},
+      {"compare", Atom.to_string(filters.compare)},
+      {"apps", filters.app_ids && Enum.join(filters.app_ids, ",")},
+      {"country", filters.country},
+      {"platform", filters.platform},
+      {"currency", filters.currency}
+    ]
+    |> Enum.reject(fn {_key, value} -> is_nil(value) or value == "" end)
+    |> Map.new()
+  end
+
+  # ------------------------------------------------------------------------------------------------ ranges, buckets
+
+  @doc """
+  The comparison range for `compare`, or `nil` for `:none`. `:previous_period` is the range of the same length
+  directly before `from`; `:previous_year` shifts both ends back one year (29 February becomes 28 February).
+
+      iex> f = %{from: ~D[2026-10-05], to: ~D[2026-11-03], compare: :previous_period}
+      iex> ReviewRelay.Sales.Filters.compare_range(f)
+      {~D[2026-09-05], ~D[2026-10-04]}
+      iex> ReviewRelay.Sales.Filters.compare_range(%{f | compare: :previous_year})
+      {~D[2025-10-05], ~D[2025-11-03]}
+      iex> ReviewRelay.Sales.Filters.compare_range(%{f | compare: :none})
+      nil
+  """
+  @spec compare_range(%{from: Date.t(), to: Date.t(), compare: compare()}) :: {Date.t(), Date.t()} | nil
+  def compare_range(%{compare: :none}), do: nil
+
+  def compare_range(%{compare: :previous_year, from: from, to: to}),
+    do: {Date.shift(from, year: -1), Date.shift(to, year: -1)}
+
+  def compare_range(%{compare: :previous_period, from: from, to: to}) do
+    days = Date.diff(to, from) + 1
+    previous_to = Date.add(from, -1)
+    {Date.add(previous_to, -(days - 1)), previous_to}
+  end
+
+  @doc """
+  Calendar start of the bucket that contains `date` (the grouping key of raw rows).
+
+      iex> ReviewRelay.Sales.Filters.bucket_start(~D[2026-11-04], :week)
+      ~D[2026-11-02]
+      iex> ReviewRelay.Sales.Filters.bucket_start(~D[2026-11-04], :month)
+      ~D[2026-11-01]
+  """
+  @spec bucket_start(Date.t(), granularity()) :: Date.t()
+  def bucket_start(date, :day), do: date
+  def bucket_start(date, :week), do: Date.beginning_of_week(date)
+  def bucket_start(date, :month), do: Date.beginning_of_month(date)
+  def bucket_start(date, :year), do: Date.new!(date.year, 1, 1)
+
+  defp bucket_end(date, :day), do: date
+  defp bucket_end(date, :week), do: Date.end_of_week(date)
+  defp bucket_end(date, :month), do: Date.end_of_month(date)
+  defp bucket_end(date, :year), do: Date.new!(date.year, 12, 31)
+
+  @doc """
+  All buckets of `from..to` (inclusive) for a granularity, clipped to the range, ascending.
+
+      iex> ReviewRelay.Sales.Filters.buckets(~D[2026-11-04], ~D[2026-11-10], :week)
+      [
+        %{date: ~D[2026-11-04], period_end: ~D[2026-11-08], days: 5, partial: true},
+        %{date: ~D[2026-11-09], period_end: ~D[2026-11-10], days: 2, partial: true}
+      ]
+  """
+  @spec buckets(Date.t(), Date.t(), granularity()) :: [bucket()]
+  def buckets(%Date{} = from, %Date{} = to, granularity) when granularity in @granularities do
+    if Date.compare(from, to) == :gt, do: [], else: build_buckets(from, to, granularity, [])
+  end
+
+  defp build_buckets(cursor, to, granularity, acc) do
+    calendar_start = bucket_start(cursor, granularity)
+    calendar_end = bucket_end(cursor, granularity)
+    stop = if Date.compare(calendar_end, to) == :gt, do: to, else: calendar_end
+
+    bucket = %{
+      date: cursor,
+      period_end: stop,
+      days: Date.diff(stop, cursor) + 1,
+      partial: cursor != calendar_start or stop != calendar_end
+    }
+
+    next = Date.add(stop, 1)
+
+    if Date.compare(next, to) == :gt,
+      do: Enum.reverse([bucket | acc]),
+      else: build_buckets(next, to, granularity, [bucket | acc])
+  end
+
+  # ------------------------------------------------------------------------------------------------ parsing
+
+  defp fetch(params, key), do: Map.get(params, key, Map.get(params, Atom.to_string(key)))
+
+  defp date(params, key) do
+    case fetch(params, key) do
+      %Date{} = date ->
+        date
+
+      value when is_binary(value) ->
+        case Date.from_iso8601(String.trim(value)) do
+          {:ok, date} -> date
+          _ -> nil
+        end
+
+      _ ->
+        nil
+    end
+  end
+
+  defp clamp_day(day, latest) do
+    day |> min_date(latest) |> max_date(@min_date)
+  end
+
+  defp min_date(a, b), do: if(Date.compare(a, b) == :gt, do: b, else: a)
+  defp max_date(a, b), do: if(Date.compare(a, b) == :lt, do: b, else: a)
+
+  defp order(from, to), do: if(Date.compare(from, to) == :gt, do: {to, from}, else: {from, to})
+
+  defp limit_range({from, to}) do
+    earliest = Date.add(to, -(@max_range_days - 1))
+    {max_date(from, earliest), to}
+  end
+
+  defp granularity(value, from, to) do
+    parsed =
+      case value do
+        atom when atom in @granularities -> atom
+        text when is_binary(text) -> Enum.find(@granularities, &(Atom.to_string(&1) == String.downcase(text)))
+        _ -> nil
+      end
+
+    parsed || default_granularity(from, to)
+  end
+
+  defp compare(value) do
+    parsed =
+      case value do
+        atom when atom in @compares -> atom
+        text when is_binary(text) -> Enum.find(@compares, &(Atom.to_string(&1) == String.downcase(text)))
+        _ -> nil
+      end
+
+    parsed || :previous_period
+  end
+
+  defp country(value) when is_binary(value) do
+    code = value |> String.trim() |> String.upcase()
+    if Regex.match?(~r/\A[A-Z]{2}\z/, code), do: code, else: nil
+  end
+
+  defp country(_), do: nil
+
+  defp platform(value) when is_binary(value) do
+    value = value |> String.trim() |> String.downcase()
+    if value in @platforms, do: value
+  end
+
+  defp platform(_), do: nil
+
+  defp app_ids(params, allowed) do
+    requested =
+      case fetch(params, :app_ids) || fetch(params, :apps) || fetch(params, :app_id) do
+        list when is_list(list) -> list
+        text when is_binary(text) -> String.split(text, ",")
+        _ -> []
+      end
+
+    ids =
+      requested
+      |> Enum.filter(&is_binary/1)
+      |> Enum.map(&String.trim/1)
+      |> Enum.reject(&(&1 == ""))
+      |> Enum.uniq()
+
+    cond do
+      ids == [] -> nil
+      allowed == :all -> ids
+      is_list(allowed) -> Enum.filter(ids, &(&1 in allowed))
+    end
+  end
+end

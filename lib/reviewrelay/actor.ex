@@ -7,6 +7,10 @@ defmodule ReviewRelay.Actor do
   * `:server_admin` – a server administrator (control data only, never tenant data).
   * `:system` – background jobs, the importer and tenant provisioning.
 
+  `financial?` is filled when a tenant user's actor is built (`ReviewRelay.Auth.Access.actor_for_user/3`): true for
+  admins and for users with an explicit `sales_financial_access` grant. Ask with `financial?/1`, which also covers
+  the system actor and never says yes to API tokens.
+
   `app_ids` is `:all` for admins and users with `access_all_apps`, otherwise the list of accessible app ids.
   Policy checks compare `tenant_id` with the tenant of the query, so a user of tenant A can never read tenant B
   even if a tenant is passed by mistake.
@@ -24,7 +28,8 @@ defmodule ReviewRelay.Actor do
             server_admin_id: nil,
             server_admin: nil,
             session_jti: nil,
-            label: nil
+            label: nil,
+            financial?: false
 
   @type t :: %__MODULE__{}
 
@@ -46,6 +51,15 @@ defmodule ReviewRelay.Actor do
     do: is_binary(id)
 
   def tenant_member?(_), do: false
+
+  @doc """
+  True when the actor may see financial data (proceeds, revenue, payouts of the sales area): the system actor, admin
+  users and users with an explicit grant. API tokens and server administrators never may.
+  """
+  def financial?(%__MODULE__{kind: :system}), do: true
+  def financial?(%__MODULE__{kind: :user, role: "admin"}), do: true
+  def financial?(%__MODULE__{kind: :user, financial?: true}), do: true
+  def financial?(_), do: false
 
   def server_admin?(%__MODULE__{kind: :server_admin, server_admin_id: id}), do: is_binary(id)
   def server_admin?(_), do: false

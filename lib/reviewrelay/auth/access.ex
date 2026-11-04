@@ -34,8 +34,13 @@ defmodule ReviewRelay.Auth.Access do
 
   def user_can_access_app?(_tenant_id, _user, _app_id), do: false
 
-  @doc "Actor for a tenant user (web session)."
+  @doc """
+  Actor for a tenant user (web session). `financial?` is true for admins and for users holding a `sales_financial_access` grant
+  (one small query on the tenant schema; admins and API tokens skip it, see `ReviewRelay.Actor.financial?/1`).
+  """
   def actor_for_user(%{id: tenant_id, slug: slug}, %User{} = user, extra \\ []) do
+    role = normalize_role(user.role)
+
     struct!(
       Actor,
       Keyword.merge(
@@ -45,13 +50,19 @@ defmodule ReviewRelay.Auth.Access do
           tenant_slug: to_string(slug),
           user_id: user.id,
           user: user,
-          role: normalize_role(user.role),
-          app_ids: accessible_app_ids(tenant_id, user)
+          role: role,
+          app_ids: accessible_app_ids(tenant_id, user),
+          financial?: financial_access?(tenant_id, user, role, extra[:kind])
         ],
         extra
       )
     )
   end
+
+  # Admins always see financial data and API tokens never do, so neither needs the lookup.
+  defp financial_access?(_tenant_id, _user, _role, :api_token), do: false
+  defp financial_access?(_tenant_id, _user, "admin", _kind), do: true
+  defp financial_access?(tenant_id, user, _role, _kind), do: ReviewRelay.Sales.Access.granted?(tenant_id, user.id)
 
   @doc "Drops knowledge-graph nodes of apps the actor cannot access (and every edge touching them). Root is kept."
   def filter_graph_for_actor(nil, _actor), do: nil
