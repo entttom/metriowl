@@ -19,7 +19,13 @@ defmodule ReviewRelay.Sales.DemoData do
      subscription events and states, Finance lines for the closed months;
   3. a release with a measurable positive effect, one with a negative effect, a purchase and conversion dip after the
      newest Pulse release - aligned with the release notes and review clusters the demo seed creates;
-  4. `Sales.Insights.run_tenant/2` and `Sales.Reports.generate_due/3` over this data, a few alert rules and finally
+  4. for the demo apps that have a Google package name (Kochbuch Pro, Haushaltsbuch Plus) a second source of the
+     **Google Play** kind (`demo: true`, a fake bucket, no connection): monthly sales imports, 365 days of `SalesDaily`
+     (buyer currencies EUR/CHF/GBP/USD/PLN, customer billing only, **no proceeds**), `SalesFact` order rows for the last
+     90 days, install statistics (`overview` and `country` rows, 120 days) and earnings lines for the closed months
+     (`DemoData.GoogleModel`); a purchase dip with more refunds after Kochbuch Pro 5.2.1 and halved in-app purchases
+     for Haushaltsbuch Plus fit the release notes and review clusters;
+  5. `Sales.Insights.run_tenant/2` and `Sales.Reports.generate_due/3` over this data, a few alert rules and finally
      `ReviewRelay.ASO.DemoData.seed/1`.
 
   Around 20 000 rows in total, inserted in bulk (a few hundred milliseconds). Context without a tenant (the stubs test
@@ -27,10 +33,12 @@ defmodule ReviewRelay.Sales.DemoData do
   """
 
   alias ReviewRelay.Repo
-  alias ReviewRelay.Sales.{DemoData.Model, Filters, Insights, Reports}
+  alias ReviewRelay.Sales.{DemoData.GoogleModel, DemoData.Model, Filters, Insights, Reports}
 
   @history_days 365
   @fact_days 90
+  @engagement_days 120
+  @fake_bucket "pubsite_prod_rev_00000000000000000000"
   @fake_vendor "00000000"
 
   @doc "Seeds the sample data into the tenant of `ctx` (see the moduledoc)."
@@ -72,6 +80,7 @@ defmodule ReviewRelay.Sales.DemoData do
     )
 
     insert_alert_rules(prefix, ts)
+    seed_google(prefix, apps, ts, today, first)
 
     Insights.run_tenant(tenant_id, today: today)
     Reports.generate_due(tenant_id, now, weeks: 4, months: 2)
@@ -80,6 +89,231 @@ defmodule ReviewRelay.Sales.DemoData do
   end
 
   def seed(_ctx), do: :ok
+
+  # ------------------------------------------------------------------------------------------------ Google Play
+
+  defp seed_google(prefix, apps, ts, today, first) do
+    model = GoogleModel.build(%{today: today, apps: apps, days: @history_days, engagement_days: @engagement_days})
+
+    if model.keys != [] do
+      yesterday = Date.add(today, -1)
+      source_id = Ash.UUID.generate()
+      imports = google_imports(source_id, ts, first, yesterday, today, model)
+      by_month = fn kind -> for i <- imports, i.kind == kind, into: %{}, do: {i.period_start, i.id} end
+      sales_imports = by_month.("google_sales")
+      earnings_imports = by_month.("google_earnings")
+      install_imports = by_month.("google_installs")
+
+      insert(prefix, "sales_sources", [google_source_row(source_id, ts, first, yesterday, today)])
+      insert(prefix, "sales_imports", imports)
+      insert(prefix, "sales_products", google_product_rows(source_id, apps, model.keys, ts, first, yesterday))
+
+      insert(
+        prefix,
+        "sales_daily",
+        Enum.map(model.daily, &Map.merge(&1, %{id: Ash.UUID.generate(), source_id: source_id, created_at: ts, updated_at: ts}))
+      )
+
+      insert(
+        prefix,
+        "sales_facts",
+        google_fact_rows(source_id, sales_imports, model.lines, ts, Date.add(today, -@fact_days))
+      )
+
+      insert(prefix, "sales_engagement", google_engagement_rows(source_id, install_imports, model.engagement, ts))
+      insert(prefix, "sales_finance_lines", google_finance_rows(source_id, earnings_imports, model.finance, ts))
+    end
+
+    :ok
+  end
+
+  defp google_source_row(id, ts, first, yesterday, today) do
+    closed = today |> Date.beginning_of_month() |> Date.shift(month: -1) |> Calendar.strftime("%Y-%m")
+
+    %{
+      id: id,
+      store: "google_play",
+      name: "Google Play Berichte (Beispieldaten)",
+      connection_id: nil,
+      google_play_connection_id: nil,
+      gcs_bucket: @fake_bucket,
+      vendor_number: nil,
+      enabled: true,
+      sales_enabled: true,
+      subscriptions_enabled: false,
+      finance_enabled: true,
+      analytics_enabled: true,
+      demo: true,
+      status: "ok",
+      capabilities_json: Jason.encode!(%{"sales" => "ok", "finance" => "ok", "analytics" => "ok"}),
+      sales_synced_through: yesterday,
+      history_from: first,
+      finance_synced_through: closed,
+      last_sync_started_at: ts,
+      last_success_at: ts,
+      analytics_json: "{}",
+      created_at: ts,
+      updated_at: ts
+    }
+  end
+
+  # One import reference per monthly file: sales files for every month of the history, earnings for the closed months,
+  # install statistics for the months of the engagement window.
+  defp google_imports(source_id, ts, first, yesterday, today, model) do
+    sales_months = months_between(next_month_start(first), yesterday)
+    closed_before = Date.beginning_of_month(today)
+    earnings_months = Enum.filter(sales_months, &(Date.compare(&1, closed_before) == :lt))
+    install_months = months_between(Date.beginning_of_month(Date.add(yesterday, -(@engagement_days - 1))), yesterday)
+
+    rows = fn kind, months, prefix, count ->
+      for month <- months do
+        %{
+          id: Ash.UUID.generate(),
+          source_id: source_id,
+          kind: kind,
+          frequency: "MONTHLY",
+          period_start: month,
+          period_end: Date.end_of_month(month),
+          discriminator: "#{prefix}_#{Calendar.strftime(month, "%Y%m")}",
+          status: "complete",
+          row_count: count,
+          byte_size: 0,
+          revision: 1,
+          attempts: 1,
+          fetched_at: ts,
+          created_at: ts,
+          updated_at: ts
+        }
+      end
+    end
+
+    rows.("google_sales", sales_months, "salesreport", div(length(model.daily), max(length(sales_months), 1))) ++
+      rows.("google_earnings", earnings_months, "earnings", div(length(model.finance), max(length(earnings_months), 1))) ++
+      rows.("google_installs", install_months, "installs_demo", div(length(model.engagement), max(length(install_months), 1)))
+  end
+
+  defp next_month_start(date), do: date |> Date.beginning_of_month() |> Date.shift(month: 1)
+
+  defp months_between(from, to) do
+    from
+    |> Stream.iterate(&Date.shift(&1, month: 1))
+    |> Enum.take_while(&(Date.compare(&1, to) != :gt))
+  end
+
+  defp google_product_rows(source_id, apps, keys, ts, first, yesterday) do
+    for key <- keys, product <- GoogleModel.products(key, apps[key].google_package_name) do
+      %{
+        id: Ash.UUID.generate(),
+        source_id: source_id,
+        sku: product.sku,
+        apple_identifier: nil,
+        title: product.title,
+        product_type_identifier: product.type,
+        kind: google_kind(product.kind),
+        parent_sku: if(product.kind == "download", do: nil, else: apps[key].google_package_name),
+        app_id: apps[key].id,
+        first_seen_on: first,
+        last_seen_on: yesterday,
+        created_at: ts,
+        updated_at: ts
+      }
+    end
+  end
+
+  defp google_kind("download"), do: "app"
+  defp google_kind(kind), do: kind
+
+  # One fact per order row: a line of n orders becomes n rows of one unit (refunds -1), so the facts add up to the daily
+  # figures exactly.
+  defp google_fact_rows(source_id, imports, lines, ts, from) do
+    for line <- lines, Date.compare(line.date, from) != :lt, index <- 1..abs(line.units)//1 do
+      sign = if line.units < 0, do: -1, else: 1
+      month = Date.beginning_of_month(line.date)
+
+      %{
+        id: Ash.UUID.generate(),
+        source_id: source_id,
+        import_id: Map.get(imports, month),
+        app_id: line.app_id,
+        report_date: line.date,
+        begin_date: line.date,
+        end_date: line.date,
+        sku: line.sku,
+        apple_identifier: nil,
+        parent_identifier: line.package,
+        title: line.title,
+        version: nil,
+        product_type_identifier: line.type,
+        product_kind: line.product_kind,
+        units: sign,
+        developer_proceeds: nil,
+        proceeds_currency: nil,
+        customer_price: line.price,
+        customer_currency: line.currency,
+        country_code: line.country,
+        device: "Pixel 8",
+        supported_platforms: "android",
+        platform: "android",
+        subscription: line.subscription,
+        preserved_pricing: false,
+        proceeds_total: nil,
+        customer_total: Decimal.mult(line.price, sign),
+        row_key: row_key(["gplay", line.date, line.app_id, line.sku, line.country, line.subscription, sign, index]),
+        created_at: ts,
+        updated_at: ts
+      }
+    end
+  end
+
+  defp google_engagement_rows(source_id, imports, engagement, ts) do
+    for row <- engagement, row.count > 0 do
+      %{
+        id: Ash.UUID.generate(),
+        source_id: source_id,
+        import_id: Map.get(imports, Date.beginning_of_month(row.date)),
+        app_id: row.app_id,
+        metric_date: row.date,
+        measure: row.measure,
+        source_type: row.source_type,
+        territory: row.territory,
+        count: row.count,
+        row_key: row_key(["gplay-eng", row.date, row.app_id, row.source_type, row.territory, row.measure]),
+        created_at: ts,
+        updated_at: ts
+      }
+    end
+  end
+
+  defp google_finance_rows(source_id, imports, finance, ts) do
+    for line <- finance, month_start = Date.from_iso8601!(line.month <> "-01"), Map.has_key?(imports, month_start) do
+      %{
+        id: Ash.UUID.generate(),
+        source_id: source_id,
+        import_id: Map.get(imports, month_start),
+        store: "google_play",
+        fiscal_month: line.month,
+        region_code: "GP",
+        # The demo lines are monthly sums: dated on the last day of the month.
+        start_date: Date.end_of_month(month_start),
+        end_date: Date.end_of_month(month_start),
+        sku: line.sku,
+        apple_identifier: line.package,
+        title: line.title,
+        country_of_sale: line.country,
+        quantity: line.quantity,
+        partner_share: nil,
+        extended_partner_share: line.amount,
+        partner_share_currency: GoogleModel.merchant_currency(),
+        sale_or_return: if(String.contains?(line.type, "refund"), do: "R", else: "S"),
+        customer_currency: line.buyer_currency,
+        transaction_type: line.type,
+        app_id: line.app_id,
+        row_key: row_key(["gplay-fin", line.month, line.app_id, line.country, line.type]),
+        created_at: ts,
+        updated_at: ts
+      }
+    end
+  end
 
   # ------------------------------------------------------------------------------------------------ rows
 

@@ -25,8 +25,19 @@ defmodule ReviewRelay.Sales.Export do
   ## Kinds
 
   `daily` (one row per bucket of the filter granularity), `daily_detail` (raw `sales_daily` rows: day, app, country,
-  platform, kind), `countries`, `platforms`, `products`, `funnel`, `combined`, `payouts` (financial only) and
+  platform, store, kind), `countries`, `platforms`, `products`, `funnel` (Apple analytics), `installs` (Google Play
+  install statistics: user/device installs, uninstalls, device updates per bucket), `combined`, `payouts` (financial
+  only: Apple fiscal months and Google Play earnings lines per calendar month, one `store` column tells them apart) and
   `insights`.
+
+  ## Stores
+
+  Every row says which store it comes from: `store` is `apple` or `google_play` in `daily_detail`, `products`,
+  `platforms` and `payouts`, `all` (both stores) or the store filter in `daily`, `stores` (`;`-separated) in
+  `countries`. `downloads` is Apple's measure and stays empty for Google rows, `installs` is Google's; `units_sold`,
+  `transactions` and the customer billing `revenue` are the same measures in both stores. Google `proceeds` columns are
+  empty (not reported), never `0`. The Google earnings lines of `payouts` are exported per transaction type exactly as
+  reported (no net amount is computed).
 
   ## BOM
 
@@ -38,14 +49,25 @@ defmodule ReviewRelay.Sales.Export do
   alias ReviewRelay.Sales.{Access, Combined, Filters, Insights, Metrics, Money, Query, Rollup}
   alias ReviewRelay.UserError
 
-  @kinds ~w(daily daily_detail countries platforms products funnel combined payouts insights)a
-  @counts ~w(downloads first_downloads redownloads updates impressions page_views units_sold refund_units transactions)
-  @count_keys ~w(downloads first_downloads redownloads updates impressions page_views units_sold refund_units transactions)a
+  @kinds ~w(daily daily_detail countries platforms products funnel installs combined payouts insights)a
+  @counts ~w(downloads first_downloads redownloads updates impressions page_views installs uninstalls device_installs
+    device_uninstalls device_updates units_sold refund_units transactions)
+  @count_keys ~w(downloads first_downloads redownloads updates impressions page_views installs uninstalls device_installs
+    device_uninstalls device_updates units_sold refund_units transactions)a
   @money ~w(currency proceeds revenue refund_proceeds)
   @bom <<0xEF, 0xBB, 0xBF>>
 
   @type kind ::
-          :daily | :daily_detail | :countries | :platforms | :products | :funnel | :combined | :payouts | :insights
+          :daily
+          | :daily_detail
+          | :countries
+          | :platforms
+          | :products
+          | :funnel
+          | :installs
+          | :combined
+          | :payouts
+          | :insights
 
   @doc "Export kinds."
   @spec kinds() :: [kind()]
@@ -67,37 +89,41 @@ defmodule ReviewRelay.Sales.Export do
       ["date", "period_end", "impressions", "page_views", "first_downloads", "redownloads", "view_rate", "download_rate"]
   """
   @spec columns(kind(), boolean()) :: [String.t()]
-  def columns(:daily, financial?), do: ["date", "period_end"] ++ @counts ++ if(financial?, do: @money, else: [])
+  def columns(:daily, financial?), do: ["date", "period_end", "store"] ++ @counts ++ if(financial?, do: @money, else: [])
 
   def columns(:daily_detail, financial?) do
-    base = ~w(date app_id app country platform kind units gross_units refund_units transactions)
+    base = ~w(date app_id app country platform store kind units gross_units refund_units transactions)
     base ++ if(financial?, do: @money, else: [])
   end
 
   def columns(:countries, financial?),
-    do: ["country"] ++ @counts ++ ["share_of_downloads"] ++ if(financial?, do: @money, else: [])
+    do: ["country", "stores"] ++ @counts ++ ["share_of_downloads"] ++ if(financial?, do: @money, else: [])
 
   def columns(:platforms, financial?),
-    do: ["platform"] ++ @counts ++ ["share_of_downloads"] ++ if(financial?, do: @money, else: [])
+    do: ["platform", "store"] ++ @counts ++ ["share_of_downloads"] ++ if(financial?, do: @money, else: [])
 
   def columns(:products, financial?),
     do:
-      ["sku", "apple_identifier", "title", "kind", "parent_sku", "app"] ++
+      ["sku", "apple_identifier", "title", "kind", "store", "parent_sku", "app"] ++
         @counts ++ ["share_of_downloads"] ++ if(financial?, do: @money, else: [])
 
   def columns(:funnel, _financial?),
     do: ~w(date period_end impressions page_views first_downloads redownloads view_rate download_rate)
 
+  def columns(:installs, _financial?),
+    do: ~w(date period_end store installs uninstalls device_installs device_uninstalls device_updates)
+
   def columns(:combined, financial?) do
-    base = ~w(date period_end downloads review_count avg_rating negative_reviews releases)
-    base ++ if(financial?, do: ["currency", "proceeds"], else: [])
+    base = ~w(date period_end downloads installs units_sold review_count avg_rating negative_reviews releases)
+    base ++ if(financial?, do: ["currency", "proceeds", "revenue"], else: [])
   end
 
-  def columns(:payouts, _financial?), do: ~w(fiscal_month currency earnings returns quantity regions)
+  def columns(:payouts, _financial?),
+    do: ~w(store fiscal_month currency transaction_type lines earnings returns quantity regions)
 
   def columns(:insights, _financial?),
     do:
-      ~w(period_start period_end app kind metric severity confidence state change_pct observed baseline currency sample_size release_version)
+      ~w(period_start period_end app store kind metric severity confidence state change_pct observed baseline currency sample_size release_version)
 
   @doc """
   File name for an export.
@@ -136,19 +162,48 @@ defmodule ReviewRelay.Sales.Export do
 
     {:ok,
      Enum.flat_map(series, fn b ->
-       money_rows(b, financial?, [b.date, b.period_end], b)
+       money_rows(b, financial?, [b.date, b.period_end, filters.store || "all"], b)
      end)}
   end
 
-  defp rows(actor, :countries, filters, opts),
-    do: {:ok, breakdown_rows(actor, Metrics.by_country(actor, filters, opts), fn row -> [row.country] end)}
+  defp rows(actor, :countries, filters, opts) do
+    lead = fn row -> [row.country, Enum.join(row.stores, ";")] end
+    {:ok, breakdown_rows(actor, Metrics.by_country(actor, filters, opts), lead)}
+  end
 
-  defp rows(actor, :platforms, filters, opts),
-    do: {:ok, breakdown_rows(actor, Metrics.by_platform(actor, filters, opts), fn row -> [row.platform] end)}
+  defp rows(actor, :platforms, filters, opts) do
+    lead = fn row -> [row.platform, Filters.store_of_platform(row.platform)] end
+    {:ok, breakdown_rows(actor, Metrics.by_platform(actor, filters, opts), lead)}
+  end
 
   defp rows(actor, :products, filters, opts) do
-    lead = fn row -> [row.sku, row.apple_identifier, row.title, row.kind, row.parent_sku, row.app && row.app.name] end
+    lead = fn row ->
+      [row.sku, row.apple_identifier, row.title, row.kind, row.store, row.parent_sku, row.app && row.app.name]
+    end
+
     {:ok, breakdown_rows(actor, Metrics.by_product(actor, filters, opts), lead)}
+  end
+
+  defp rows(actor, :installs, filters, opts) do
+    case Metrics.funnel(actor, filters, opts).google do
+      nil ->
+        {:ok, []}
+
+      google ->
+        {:ok,
+         for b <- google.series do
+           encode_row([
+             b.date,
+             b.period_end,
+             "google_play",
+             b.installs,
+             b.uninstalls,
+             b.device_installs,
+             b.device_uninstalls,
+             b.device_updates
+           ])
+         end}
+    end
   end
 
   defp rows(actor, :funnel, filters, opts) do
@@ -174,18 +229,29 @@ defmodule ReviewRelay.Sales.Export do
     {:ok,
      Enum.flat_map(result.buckets, fn b ->
        releases = Enum.map_join(b.releases, "; ", &"#{&1.app_name} #{&1.version}")
-       lead = [b.date, b.period_end, b.downloads, b.review_count, rating(b.avg_rating), b.negative_reviews, releases]
+       lead = [
+         b.date,
+         b.period_end,
+         b.downloads,
+         b.installs,
+         b.units_sold,
+         b.review_count,
+         rating(b.avg_rating),
+         b.negative_reviews,
+         releases
+       ]
 
        if financial? do
-         case money_entries(Map.get(b, :proceeds)) do
+         case currencies(b) do
            [] ->
-             [encode_row(lead ++ [nil, nil])]
+             [encode_row(lead ++ [nil, nil, nil])]
 
-           entries ->
-             entries
+           codes ->
+             codes
              |> Enum.with_index()
-             |> Enum.map(fn {{cur, amt}, i} ->
-               encode_row(if(i == 0, do: lead, else: blank(lead)) ++ [cur, amount(amt)])
+             |> Enum.map(fn {cur, i} ->
+               money = [cur, amount(get_money(b, :proceeds, cur)), amount(get_money(b, :revenue, cur))]
+               encode_row(if(i == 0, do: lead, else: blank(lead)) ++ money)
              end)
          end
        else
@@ -196,8 +262,11 @@ defmodule ReviewRelay.Sales.Export do
 
   defp rows(actor, :payouts, filters, opts) do
     case Metrics.payouts(actor, filters, opts) do
-      {:ok, %{months: months}} -> {:ok, Enum.flat_map(months, &payout_rows/1)}
-      {:error, :forbidden} -> {:error, forbidden()}
+      {:ok, %{months: months, google: google}} ->
+        {:ok, Enum.flat_map(months, &payout_rows/1) ++ Enum.flat_map(google.months, &google_payout_rows/1)}
+
+      {:error, :forbidden} ->
+        {:error, forbidden()}
     end
   end
 
@@ -267,7 +336,7 @@ defmodule ReviewRelay.Sales.Export do
 
     case money_entries(month.earnings) do
       [] ->
-        [encode_row([month.fiscal_month, nil, nil, nil, month.quantity, lead_regions])]
+        [encode_row(["apple", month.fiscal_month, nil, nil, nil, nil, nil, month.quantity, lead_regions])]
 
       entries ->
         entries
@@ -275,8 +344,29 @@ defmodule ReviewRelay.Sales.Export do
         |> Enum.map(fn {{cur, earnings}, index} ->
           returns = month.returns && Map.get(month.returns, cur)
           quantity = if index == 0, do: month.quantity
-          encode_row([month.fiscal_month, cur, amount(earnings), amount(returns), quantity, lead_regions])
+
+          encode_row([
+            "apple",
+            month.fiscal_month,
+            cur,
+            nil,
+            nil,
+            amount(earnings),
+            amount(returns),
+            quantity,
+            lead_regions
+          ])
         end)
+    end
+  end
+
+  # Google Play earnings lines: one row per calendar month, merchant currency and transaction type, the amount with
+  # the sign of the report. No net amount is exported (the sign convention of fee and tax lines is not verified).
+  defp google_payout_rows(%{report_available: false}), do: []
+
+  defp google_payout_rows(month) do
+    for currency <- month.currencies, type <- currency.types do
+      encode_row(["google_play", month.month, currency.currency, type.type, type.lines, amount(type.amount), nil, nil, "GP"])
     end
   end
 
@@ -315,6 +405,7 @@ defmodule ReviewRelay.Sales.Export do
         Map.get(apps, row.app_id),
         row.country,
         row.platform,
+        row.store,
         row.kind,
         row.units,
         row.gross,
@@ -358,6 +449,7 @@ defmodule ReviewRelay.Sales.Export do
       i.period_start,
       i.period_end,
       i.app_name,
+      i.store,
       i.kind,
       i.metric,
       i.severity,

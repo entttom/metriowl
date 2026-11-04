@@ -18,15 +18,21 @@ defmodule ReviewRelay.Sales.Combined do
   ## Shapes
 
   * `t:bucket/0` – per `Filters.buckets/3` bucket:
-    * `date`, `period_end`, `days`, `partial`, `complete` as in `Metrics.bucket/0`
-    * `downloads` (first-time + re-downloads, Sales reports) – `nil` without data
-    * `proceeds` – `Money.t() | nil`, **omitted** for non-financial actors
+    * `date`, `period_end`, `days`, `partial`, `complete` as in `Metrics.bucket/0` (`complete` needs every active store)
+    * `downloads` (Apple first-time + re-downloads, Sales reports) – `nil` without Apple data
+    * `installs` (Google Play daily user installs, install statistics) – `nil` without Google data. The two are
+      different measures and are drawn as two series, never added
+    * `units_sold` – net units of paid apps, IAP and subscriptions of both stores
+    * `proceeds` – `Money.t() | nil`, Apple only, **omitted** for non-financial actors
+    * `revenue` – customer billing per currency of both stores, **omitted** for non-financial actors
     * `review_count` – reviews received in the bucket (all stores of the filtered apps), `0` is a real value when the
       review sync covered the period; `nil` if no review data exists for the period
     * `avg_rating` – mean star rating of those reviews, `nil` without reviews
     * `negative_reviews` – reviews with 1 or 2 stars
+    * `reviews_by_store` – the same three figures per review source (`"app_store"`, `"google_play"`)
     * `releases` – `[release_marker]` released in the bucket
-  * `t:release_marker/0` – `%{app_id, app_name, version, platform, released_at}` (`released_at` `DateTime` UTC).
+  * `t:release_marker/0` – `%{app_id, app_name, version, platform, source, store, released_at}` (`released_at`
+    `DateTime` UTC; `store` is `"apple"` or `"google_play"`, from the release source).
   * `t:result/0` – buckets, the totals of the whole period (`totals`: same keys as a bucket without the span keys),
     all release markers of the range, `review_availability` (are reviews synced for the period?) and the sales
     `availability`, plus the fixed `note` text about correlation.
@@ -40,8 +46,12 @@ defmodule ReviewRelay.Sales.Combined do
           app_name: String.t(),
           version: String.t(),
           platform: String.t() | nil,
+          source: String.t() | nil,
+          store: String.t() | nil,
           released_at: DateTime.t() | nil
         }
+
+  @type review_figures :: %{count: non_neg_integer() | nil, avg_rating: float() | nil, negative: non_neg_integer() | nil}
 
   @type bucket :: %{
           required(:date) => Date.t(),
@@ -50,10 +60,14 @@ defmodule ReviewRelay.Sales.Combined do
           required(:partial) => boolean(),
           required(:complete) => boolean(),
           required(:downloads) => non_neg_integer() | nil,
+          required(:installs) => non_neg_integer() | nil,
+          required(:units_sold) => non_neg_integer() | nil,
           optional(:proceeds) => Money.t() | nil,
+          optional(:revenue) => Money.t() | nil,
           required(:review_count) => non_neg_integer() | nil,
           required(:avg_rating) => float() | nil,
           required(:negative_reviews) => non_neg_integer() | nil,
+          required(:reviews_by_store) => %{String.t() => review_figures()},
           required(:releases) => [release_marker()],
           required(:incidents) => [incident_marker()]
         }
@@ -73,7 +87,9 @@ defmodule ReviewRelay.Sales.Combined do
 
   @type totals :: %{
           required(:downloads) => non_neg_integer() | nil,
+          required(:installs) => non_neg_integer() | nil,
           optional(:proceeds) => Money.t() | nil,
+          optional(:revenue) => Money.t() | nil,
           required(:review_count) => non_neg_integer() | nil,
           required(:avg_rating) => float() | nil,
           required(:negative_reviews) => non_neg_integer() | nil
@@ -119,9 +135,12 @@ defmodule ReviewRelay.Sales.Combined do
         Enum.map(period.series, fn bucket ->
           in_bucket = fn day -> in_range?(day, bucket.date, bucket.period_end) end
 
+          in_reviews = Enum.filter(reviews, &in_bucket.(&1.day))
+
           bucket
           |> Map.take(base_keys(ctx.financial?))
-          |> Map.merge(review_figures(Enum.filter(reviews, &in_bucket.(&1.day)), review_data?))
+          |> Map.merge(review_figures(in_reviews, review_data?))
+          |> Map.put(:reviews_by_store, reviews_by_store(in_reviews, review_data?))
           |> Map.put(:releases, Enum.filter(markers, &in_bucket.(release_day(&1))))
           |> Map.put(:incidents, Enum.filter(incident_markers, &in_bucket.(incident_day(&1))))
         end)
@@ -134,7 +153,7 @@ defmodule ReviewRelay.Sales.Combined do
         releases: markers,
         incidents: incident_markers,
         review_availability: review_availability(review_total, reviews),
-        availability: Metrics.build_availability(data.sources, data.covered, data.presence, range, ctx),
+        availability: Metrics.availability_for(ctx, data, range),
         note: note(),
         caveat: caveat()
       }
@@ -150,7 +169,7 @@ defmodule ReviewRelay.Sales.Combined do
       filters: filters,
       financial?: Access.financial?(actor),
       buckets: [],
-      totals: %{downloads: nil, review_count: nil, avg_rating: nil, negative_reviews: nil},
+      totals: %{downloads: nil, installs: nil, review_count: nil, avg_rating: nil, negative_reviews: nil},
       releases: [],
       incidents: [],
       review_availability: availability,
@@ -168,8 +187,23 @@ defmodule ReviewRelay.Sales.Combined do
     }
   end
 
-  defp base_keys(true), do: [:date, :period_end, :days, :partial, :complete, :downloads, :proceeds]
-  defp base_keys(false), do: [:date, :period_end, :days, :partial, :complete, :downloads]
+  defp base_keys(true),
+    do: [:date, :period_end, :days, :partial, :complete, :downloads, :installs, :units_sold, :proceeds, :revenue]
+
+  defp base_keys(false), do: [:date, :period_end, :days, :partial, :complete, :downloads, :installs, :units_sold]
+
+  # Reviews per store (review source); a store without reviews in the bucket has `count: 0` when the review sync has
+  # data at all.
+  defp reviews_by_store(_rows, false), do: %{}
+
+  defp reviews_by_store(rows, true) do
+    rows
+    |> Enum.group_by(& &1.source)
+    |> Map.new(fn {source, list} ->
+      figures = review_figures(list, true)
+      {source, %{count: figures.review_count, avg_rating: figures.avg_rating, negative: figures.negative_reviews}}
+    end)
+  end
 
   defp review_figures(_rows, false), do: %{review_count: nil, avg_rating: nil, negative_reviews: nil}
 
@@ -185,7 +219,11 @@ defmodule ReviewRelay.Sales.Combined do
   end
 
   defp totals(kpis, reviews, review_data?, financial?) do
-    base = Map.take(kpis, if(financial?, do: [:downloads, :proceeds], else: [:downloads]))
+    base =
+      Map.take(
+        kpis,
+        if(financial?, do: [:downloads, :installs, :proceeds, :revenue], else: [:downloads, :installs])
+      )
     Map.merge(base, review_figures(reviews, review_data?))
   end
 
@@ -210,9 +248,15 @@ defmodule ReviewRelay.Sales.Combined do
       app_name: row.app_name,
       version: row.version,
       platform: row.platform,
+      source: row.source,
+      store: store_of_source(row.source),
       released_at: row.released_at
     }
   end
+
+  defp store_of_source("app_store"), do: "apple"
+  defp store_of_source("google_play"), do: "google_play"
+  defp store_of_source(_), do: nil
 
   defp incident_marker(row) do
     Map.take(row, [:id, :app_id, :app_name, :title, :severity, :status, :app_version, :created_at, :resolved_at])

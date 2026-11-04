@@ -21,6 +21,7 @@ defmodule ReviewRelay.Sales.FiltersTest do
                compare: :previous_period,
                country: nil,
                platform: nil,
+               store: nil,
                currency: nil
              }
     end

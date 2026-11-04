@@ -9,24 +9,33 @@ defmodule ReviewRelay.Sales.Kpis do
 
   | key | meaning | source |
   |---|---|---|
-  | `downloads` | `first_downloads + redownloads` (units of app rows); `nil` if both are `nil` | Sales reports (`SalesDaily`) |
-  | `first_downloads` | first-time downloads (`kind "download"`, free and paid) | Sales reports |
-  | `redownloads` | re-downloads (`kind "redownload"`) | Sales reports |
-  | `updates` | updates (`kind "update"`), not part of `downloads` | Sales reports |
-  | `impressions` | app viewed for more than a second (Apple definition, counts, not unique devices) | Analytics reports (`SalesEngagement`) |
-  | `page_views` | product page views | Analytics reports |
-  | `units_sold` | net units of paid-app downloads, IAP and subscriptions (`ProductKinds.unit_sold?/2`); a count, not financial | Sales reports |
-  | `refund_units` | absolute value of negative units | Sales reports |
-  | `transactions` | number of report rows (purchases), *not* units | Sales reports |
+  | `downloads` | `first_downloads + redownloads` (units of **Apple** app rows); `nil` if both are `nil`, also for Google Play only data (Google reports no downloads, see `installs`) | Sales reports (`SalesDaily`) |
+  | `first_downloads` | first-time downloads (`kind "download"`, free and paid) of **Apple** app rows | Sales reports |
+  | `redownloads` | re-downloads (`kind "redownload"`), Apple only (Google has no equivalent) | Sales reports |
+  | `updates` | updates (`kind "update"`), Apple only, not part of `downloads` | Sales reports |
+  | `impressions` | app viewed for more than a second (Apple definition, counts, not unique devices); Apple only, `nil` for Google | Analytics reports (`SalesEngagement`) |
+  | `page_views` | product page views; Apple only, `nil` for Google | Analytics reports |
+  | `installs` | **Google Play** daily user installs (`install_user`: users who installed the app on at least one device that day), from the `overview` rows only (never added to the `country` rows). **Not** Apple downloads | Install statistics |
+  | `uninstalls` | Google Play daily user uninstalls (`uninstall_user`) | Install statistics |
+  | `device_installs` | Google Play daily device installs (`install_device`, a user with two devices counts twice) | Install statistics |
+  | `device_uninstalls` | Google Play daily device uninstalls (`uninstall_device`) | Install statistics |
+  | `device_updates` | Google Play daily device updates (`update_device`), not comparable to Apple's `updates` | Install statistics |
+  | `units_sold` | net units of paid-app purchases, IAP and subscriptions of **both stores** (`ProductKinds.unit_sold?/2`); a count, not financial. A Google paid app purchase (`download` row) is a purchase, never a download | Sales reports |
+  | `refund_units` | absolute value of negative units (both stores; Google partial refunds count as one unit, UNVERIFIED) | Sales reports |
+  | `transactions` | number of report rows (purchases) of both stores, *not* units | Sales reports |
+
+  The Google active-device snapshot (`active_device`) is not additive and therefore not a KPI (see `Metrics.funnel/3`).
+  `downloads` and `installs` are different measures of different stores and are never added up; every view that
+  shows both says so.
 
   Money keys exist **only for financial actors** (`Actor.financial?/1`); for everybody else the keys are *absent* (not
   `nil`, not `0`). Value: `nil` (no data) or `ReviewRelay.Sales.Money.t()` (per currency, never converted):
 
   | key | meaning |
   |---|---|
-  | `proceeds` | `developer_proceeds x units` after Apple's commission/tax (net of refunds) |
-  | `revenue` | customer billing `customer_price x units`, includes taxes – label it as such |
-  | `refund_proceeds` | absolute value of negative proceeds |
+  | `proceeds` | `developer_proceeds x units` after Apple's commission/tax (net of refunds). **Apple only**: Google Play reports no proceeds per sale, so they are unknown (absent from this map or `nil` for Google-only data), never `0` |
+  | `revenue` | customer billing `customer_price x units`, includes taxes, **per currency of the customer, both stores** – label it as such. Amounts of different currencies are never added |
+  | `refund_proceeds` | absolute value of negative proceeds (Apple only, like `proceeds`) |
 
   Payouts are a separate concept (Finance reports, fiscal month, `Metrics.payouts/2`); actual bank payments are not
   available through the API.
@@ -40,7 +49,8 @@ defmodule ReviewRelay.Sales.Kpis do
 
   alias ReviewRelay.Sales.{Money, Stats}
 
-  @count_keys ~w(downloads first_downloads redownloads updates impressions page_views units_sold refund_units transactions)a
+  @count_keys ~w(downloads first_downloads redownloads updates impressions page_views installs uninstalls device_installs
+    device_uninstalls device_updates units_sold refund_units transactions)a
   @money_keys ~w(proceeds revenue refund_proceeds)a
 
   @type count_key ::
@@ -50,6 +60,11 @@ defmodule ReviewRelay.Sales.Kpis do
           | :updates
           | :impressions
           | :page_views
+          | :installs
+          | :uninstalls
+          | :device_installs
+          | :device_uninstalls
+          | :device_updates
           | :units_sold
           | :refund_units
           | :transactions

@@ -20,20 +20,30 @@ defmodule ReviewRelay.Sales.Availability do
   * `missing_days` – days inside the requested range without data (capped at 62 entries; `nil`-free, ascending)
   * `note` – `nil` or `%{de:, en:}`: a user-facing explanation (e.g. "Analytics reports not requested yet")
   * `source_count` – number of sources the result is based on
-  * `measures` – which measures the period has data for; keys `:sales`, `:analytics`, `:subscriptions`, `:finance` with a
-    boolean each (finance is always `false` for actors without financial access, so it does not leak)
+  * `stores` – only when more than one store is in scope: the same structure per store (`"apple"`, `"google_play"`),
+    so the UI can say which store lags behind. The combined `status` is that of the stores that have data (`:partial`
+    when they differ), `data_through` the oldest of their last days and `missing_days` the union of their gaps.
+  * `measures` – which measures the period has data for; keys `:sales`, `:analytics` (Apple Analytics reports),
+    `:installs` (Google Play install statistics), `:subscriptions`, `:finance` with a boolean each (finance is always `false` for actors without financial access, so it does not leak)
   """
 
   @type status :: :ok | :empty | :stale | :partial | :no_source
   @type text :: %{de: String.t(), en: String.t()}
   @type t :: %{
+          optional(:stores) => %{String.t() => t()},
           status: status(),
           last_success_at: DateTime.t() | nil,
           data_through: Date.t() | nil,
           missing_days: [Date.t()],
           note: text() | nil,
           source_count: non_neg_integer(),
-          measures: %{sales: boolean(), analytics: boolean(), subscriptions: boolean(), finance: boolean()}
+          measures: %{
+            sales: boolean(),
+            analytics: boolean(),
+            installs: boolean(),
+            subscriptions: boolean(),
+            finance: boolean()
+          }
         }
 
   @statuses [:ok, :empty, :stale, :partial, :no_source]
@@ -55,7 +65,7 @@ defmodule ReviewRelay.Sales.Availability do
         en: "No sales data source is connected yet."
       },
       source_count: 0,
-      measures: %{sales: false, analytics: false, subscriptions: false, finance: false}
+      measures: %{sales: false, analytics: false, installs: false, subscriptions: false, finance: false}
     }
   end
 

@@ -8,10 +8,18 @@ defmodule ReviewRelay.Sales.DemoDataTest do
   @moduletag timeout: 300_000
   @now ~U[2026-11-04 15:00:00Z]
 
-  defp ctx(tenant) do
+  defp ctx(tenant, google? \\ false) do
     pulse = app_fixture(tenant, %{name: "Pulse Fitness", apple_id: "6450001001"})
-    cook = app_fixture(tenant, %{name: "Kochbuch Pro", apple_id: "6450001003"})
-    budget = app_fixture(tenant, %{name: "Haushaltsbuch Plus"})
+
+    cook =
+      app_fixture(tenant, %{
+        name: "Kochbuch Pro",
+        apple_id: "6450001003",
+        google_package_name: if(google?, do: "de.demo.kochbuch")
+      })
+
+    budget =
+      app_fixture(tenant, %{name: "Haushaltsbuch Plus", google_package_name: if(google?, do: "de.demo.haushaltsbuch")})
 
     %{
       tenant: tenant,
@@ -183,7 +191,8 @@ defmodule ReviewRelay.Sales.DemoDataTest do
       prefix = ReviewRelay.Tenancy.prefix(tenant.id)
       admin = ReviewRelay.Auth.Access.actor_for_user(tenant, TestTenants.admin(tenant))
 
-      assert Repo.aggregate(from(s in "sales_sources", where: s.demo == true), :count, prefix: prefix) == 1
+      # one Apple and one Google Play demo source
+      assert Repo.aggregate(from(s in "sales_sources", where: s.demo == true), :count, prefix: prefix) == 2
       assert Repo.aggregate("sales_daily", :count, prefix: prefix) > 4_000
 
       insights = Insights.list(admin, limit: 100)

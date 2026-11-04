@@ -116,6 +116,7 @@ defmodule ReviewRelay.Sales.AISummary do
     "You explain one detected change in an app's sales data (Apple report days, Pacific time) to a product team. " <>
       "Use ONLY the JSON facts supplied. Never invent numbers, dates, causes, competitors, forecasts or revenue; every number you write must occur in the facts. " <>
       "Never claim a cause: write 'coincides with' / 'in the same period' and state explicitly that this is correlation, not a proven cause. " <>
+      "The data comes from two stores (App Store and Google Play) with different definitions: always name the store of a figure, never add or equate Apple downloads and Google Play installs (daily user installs), never compare their sizes, and never claim proceeds for Google Play (not reported). " <>
       "Mention the confidence and the most relevant caveats. At most 120 words. Write in #{language}. " <>
       "Return ONLY JSON: {\"summary\":\"...\",\"evidence\":[\"<evidence id>\"],\"caveats\":[\"...\"]}. Evidence ids must come from the facts (the \"evidence\" list)."
   end
@@ -143,6 +144,7 @@ defmodule ReviewRelay.Sales.AISummary do
       [
         {"figures", "observed value, baseline and change", figures},
         {"series", "daily values against their weekday baseline", insight.evidence["series"]},
+        {"store", "store and measure definition", store_facts(insight)},
         {"release", "release around the period", release(insight)},
         {"reviews", "aggregated review figures (no texts)", insight.evidence["reviews"]},
         {"details", "language-neutral parameters of the detection", params}
@@ -153,6 +155,7 @@ defmodule ReviewRelay.Sales.AISummary do
       "type" => "insight",
       "kind" => insight.kind,
       "metric" => insight.metric,
+      "store" => insight.store,
       "app" => Privacy.redact_text(tenant_id, insight.app_name),
       "period" => %{"from" => Date.to_iso8601(insight.period_start), "to" => Date.to_iso8601(insight.period_end)},
       "severity" => insight.severity,
@@ -176,6 +179,8 @@ defmodule ReviewRelay.Sales.AISummary do
         {"previous", "counts of the previous period", body.previous && counts(body.previous)},
         {"change", "relative change against the previous period", body.delta && change(body.delta)},
         {"reviews", "aggregated review figures (no texts)", body.reviews},
+        {"stores", "counts per store (different definitions: Apple downloads, Google Play installs; do not add them)",
+         body |> Map.get(:stores, []) |> Enum.map(&%{store: &1.store, counts: counts(&1.kpis)})},
         {"countries", "top countries by downloads", body.top_countries},
         {"insights", "notable changes detected in the period",
          Enum.map(body.insights, &Map.take(&1, [:kind, :severity, :confidence]))},
@@ -194,6 +199,28 @@ defmodule ReviewRelay.Sales.AISummary do
 
     %{facts: facts, ids: Enum.map(evidence, &elem(&1, 0)), numbers: numbers(facts)}
   end
+
+  # What the measure of the insight means in its store (so the model does not equate the stores).
+  defp store_facts(%{store: store, metric: metric}) when is_binary(store) do
+    case {store, metric} do
+      {"google_play", "installs"} ->
+        %{"store" => "Google Play", "measure" => "daily user installs from the Google install statistics (not downloads)"}
+
+      {"google_play", "customer_billing"} ->
+        %{"store" => "Google Play", "measure" => "customer billing incl. taxes in the buyer currency (no proceeds reported)"}
+
+      {"all", _} ->
+        %{"store" => "App Store and Google Play", "measure" => "customer billing per currency of both stores, only on days both stores imported"}
+
+      {"apple", _} ->
+        %{"store" => "App Store", "measure" => "Apple sales and trends figures (downloads = first-time + re-downloads)"}
+
+      _ ->
+        nil
+    end
+  end
+
+  defp store_facts(_insight), do: nil
 
   defp release(%{release_version: nil}), do: nil
 

@@ -24,21 +24,32 @@ defmodule ReviewRelay.Sales.ReportText do
     {from, to} = {Date.to_iso8601(body.period_start), Date.to_iso8601(body.period_end)}
     k = body.kpis
 
+    installs = Map.get(k, :installs)
+
     head =
-      if is_nil(k.downloads),
-        do:
-          text(
-            "#{name_de}: Für #{from} bis #{to} liegen keine Download-Zahlen vor.",
-            "#{name_en}: There are no download figures for #{from} to #{to}."
-          ),
-        else:
+      cond do
+        not is_nil(k.downloads) ->
           text(
             "#{name_de}: Vom #{from} bis #{to} gab es #{F.number(k.downloads, "de")} Downloads#{change(body, :downloads, "de")}.",
             "#{name_en}: From #{from} to #{to} there were #{F.number(k.downloads, "en")} downloads#{change(body, :downloads, "en")}."
           )
 
+        not is_nil(installs) ->
+          text(
+            "#{name_de}: Vom #{from} bis #{to} gab es #{F.number(installs, "de")} Installationen auf Google Play#{change(body, :installs, "de")}.",
+            "#{name_en}: From #{from} to #{to} there were #{F.number(installs, "en")} installs on Google Play#{change(body, :installs, "en")}."
+          )
+
+        true ->
+          text(
+            "#{name_de}: Für #{from} bis #{to} liegen keine Download-Zahlen vor.",
+            "#{name_en}: There are no download figures for #{from} to #{to}."
+          )
+      end
+
     parts = [
       head,
+      google_installs(k, body),
       units(k),
       engagement(k),
       reviews(body.reviews),
@@ -62,6 +73,17 @@ defmodule ReviewRelay.Sales.ReportText do
   end
 
   defp change(_body, _key, _locale), do: ""
+
+  # Next to Apple downloads: Google Play user installs - a different measure, said so in the sentence.
+  defp google_installs(%{downloads: downloads, installs: installs}, body)
+       when not is_nil(downloads) and is_integer(installs) do
+    text(
+      "Auf Google Play gab es #{F.number(installs, "de")} Installationen (Nutzer-Installationen laut Google; nicht mit den Downloads im App Store gleichzusetzen)#{change(body, :installs, "de")}.",
+      "On Google Play there were #{F.number(installs, "en")} installs (user installs according to Google; not equal to App Store downloads)#{change(body, :installs, "en")}."
+    )
+  end
+
+  defp google_installs(_k, _body), do: nil
 
   defp units(%{units_sold: units}) when is_integer(units) and units > 0 do
     text(
@@ -102,9 +124,48 @@ defmodule ReviewRelay.Sales.ReportText do
 
   @doc "Summary of the finance part (money; financial actors only)."
   @spec finance_summary(map()) :: text()
-  def finance_summary(%{proceeds: nil}), do: text("Keine Erlösdaten im Zeitraum.", "No proceeds data in this period.")
-
   def finance_summary(finance) do
+    case {proceeds_summary(finance), billing_summary(finance)} do
+      {nil, nil} -> text("Keine Erlösdaten im Zeitraum.", "No proceeds data in this period.")
+      {proceeds, nil} -> proceeds
+      {nil, billing} -> billing
+      {proceeds, billing} -> text(proceeds.de <> " " <> billing.de, proceeds.en <> " " <> billing.en)
+    end
+  end
+
+  # Customer billing per store and currency, only where Google Play is involved (Apple-only reports keep their text).
+  # Google reports no proceeds per sale, so the Google part is customer billing only.
+  defp billing_summary(%{stores: [_ | _] = stores}) do
+    if Enum.any?(stores, &(&1.store == "google_play")) do
+      per_store = fn locale ->
+        stores
+        |> Enum.map(fn %{store: store, revenue: revenue} ->
+          name = F.store_name(store, locale)
+          amounts = revenue |> Money.entries() |> Enum.map_join("; ", fn {cur, amount} -> F.money(amount, cur, locale) end)
+          if amounts == "", do: nil, else: "#{name}: #{amounts}"
+        end)
+        |> Enum.reject(&is_nil/1)
+        |> Enum.join(" · ")
+      end
+
+      de = per_store.("de")
+      en = per_store.("en")
+
+      if de == "",
+        do: nil,
+        else:
+          text(
+            "Kundenzahlungen (inkl. Steuern, je Währung und Store, nicht umgerechnet): #{de}. Google Play meldet keinen Erlös je Verkauf.",
+            "Customer billing (incl. taxes, per currency and store, not converted): #{en}. Google Play reports no proceeds per sale."
+          )
+    end
+  end
+
+  defp billing_summary(_finance), do: nil
+
+  defp proceeds_summary(%{proceeds: nil}), do: nil
+
+  defp proceeds_summary(finance) do
     entries = Money.entries(finance.proceeds)
 
     if entries == [] do
@@ -233,7 +294,21 @@ defmodule ReviewRelay.Sales.ReportText do
     end
   end
 
-  defp analytics_missing(%{kpis: %{impressions: nil}, availability: %{measures: %{sales: true}}}, %{sources?: true}) do
+  defp analytics_missing(%{kpis: %{impressions: nil}, availability: %{measures: %{sales: true}}} = body, %{sources?: true}) do
+    if apple_in_scope?(body), do: analytics_missing_rec()
+  end
+
+  defp analytics_missing(_body, _facts), do: nil
+
+  # Impressions are an Apple measure: a report of a Google-only app has nothing to request.
+  defp apple_in_scope?(body) do
+    case Map.get(body, :stores) do
+      [_ | _] = stores -> Enum.any?(stores, &(&1.store == "apple"))
+      _ -> true
+    end
+  end
+
+  defp analytics_missing_rec do
     rec(
       "analytics_missing",
       "Impressionen und Konversion fehlen, weil keine Analytics-Daten vorliegen. Fordern Sie die Analytics-Berichte in den Einstellungen an.",
@@ -241,8 +316,6 @@ defmodule ReviewRelay.Sales.ReportText do
       %{}
     )
   end
-
-  defp analytics_missing(_body, _facts), do: nil
 
   @doc "Finance recommendations (financial actors only): proceeds falling in a currency."
   @spec finance_recommendations(map()) :: [recommendation()]

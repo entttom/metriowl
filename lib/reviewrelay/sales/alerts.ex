@@ -614,9 +614,26 @@ defmodule ReviewRelay.Sales.Alerts do
   defp to_utc(%NaiveDateTime{} = naive), do: DateTime.from_naive!(naive, "Etc/UTC")
   defp to_utc(other), do: other
 
-  defp involved_sources(%{app_id: app_id}, info) do
+  # The sources behind an insight: those with products of the app (all sources for workspace-wide insights), limited
+  # to the insight's store ("apple", "google_play"; a combination "all" needs every store) - a Google source that is
+  # still backfilling must not hold back an App Store insight.
+  defp involved_sources(%{app_id: app_id} = insight, info) do
     ids = (app_id && Map.get(info.by_app, app_id)) || Map.keys(info.sources)
-    Enum.map(ids, &Map.get(info.sources, &1)) |> Enum.reject(&is_nil/1)
+    store = insight_store(insight)
+
+    ids
+    |> Enum.map(&Map.get(info.sources, &1))
+    |> Enum.reject(&is_nil/1)
+    |> Enum.filter(&(store in [nil, "all"] or &1.source.store == store))
+  end
+
+  defp insight_store(%{kind: "sync_failure"}), do: nil
+
+  defp insight_store(insight) do
+    case decode(Map.get(insight, :evidence_json)) do
+      %{"params" => %{"store" => store}} when is_binary(store) -> store
+      _ -> "apple"
+    end
   end
 
   defp data_ready?(%{kind: "sync_failure"}, _rule, _info, _ctx), do: true

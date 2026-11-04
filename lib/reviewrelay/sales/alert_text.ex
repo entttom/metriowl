@@ -164,11 +164,13 @@ defmodule ReviewRelay.Sales.AlertText do
   @spec insight(map(), String.t() | nil, locale()) :: {String.t(), String.t()}
   def insight(insight, app_name, locale \\ "de") do
     subject = app_name || t(locale, "Alle Apps", "All apps")
-    {label_de, label_en} = insight_label(insight.kind, insight.financial)
-    title = t(locale, label_de, label_en) <> ": " <> subject
+    {label_de, label_en} = insight_label(insight.kind, insight.financial, Map.get(insight, :metric))
+    store = insight_store(insight)
+    title = t(locale, label_de, label_en) <> ": " <> subject <> title_store(store)
 
     lines =
       [
+        store_line(store, locale),
         insight_line(insight, locale),
         t(locale, "Zeitraum: ", "Period: ") <> period(insight.period_start, insight.period_end, locale),
         confidence_line(insight.confidence, locale),
@@ -183,26 +185,67 @@ defmodule ReviewRelay.Sales.AlertText do
     {title, Enum.join(lines, "\n")}
   end
 
-  defp insight_label("sales_drop", true), do: {"Umsatzrückgang", "Revenue drop"}
-  defp insight_label("sales_drop", _), do: {"Verkäufe gesunken", "Sales dropped"}
-  defp insight_label("sales_surge", _), do: {"Verkäufe gestiegen", "Sales increased"}
-  defp insight_label("downloads_drop", _), do: {"Downloads gesunken", "Downloads dropped"}
-  defp insight_label("downloads_surge", _), do: {"Downloads gestiegen", "Downloads increased"}
-  defp insight_label("conversion_decline", _), do: {"Conversion gesunken", "Conversion declined"}
+  defp insight_label("sales_drop", true, "customer_billing"), do: {"Kundenzahlungen gesunken", "Customer billing dropped"}
+  defp insight_label("sales_drop", true, _), do: {"Umsatzrückgang", "Revenue drop"}
+  defp insight_label("sales_drop", _, _), do: {"Verkäufe gesunken", "Sales dropped"}
+  defp insight_label("sales_surge", _, _), do: {"Verkäufe gestiegen", "Sales increased"}
+  defp insight_label("downloads_drop", _, "installs"), do: {"Installationen gesunken", "Installs dropped"}
+  defp insight_label("downloads_surge", _, "installs"), do: {"Installationen gestiegen", "Installs increased"}
+  defp insight_label("downloads_drop", _, _), do: {"Downloads gesunken", "Downloads dropped"}
+  defp insight_label("downloads_surge", _, _), do: {"Downloads gestiegen", "Downloads increased"}
+  defp insight_label("conversion_decline", _, _), do: {"Conversion gesunken", "Conversion declined"}
 
-  defp insight_label("rating_drop_after_release", _),
+  defp insight_label("rating_drop_after_release", _, _),
     do: {"Bewertung nach Release gesunken", "Rating dropped after release"}
 
-  defp insight_label("release_effect", _), do: {"Veränderung nach Release", "Change after release"}
+  defp insight_label("release_effect", _, _), do: {"Veränderung nach Release", "Change after release"}
 
-  defp insight_label("revenue_up_negative_reviews_up", _),
+  defp insight_label("revenue_up_negative_reviews_up", _, _),
     do: {"Umsatz und negative Reviews steigen", "Revenue and negative reviews rising"}
 
-  defp insight_label("negative_reviews_sales_down", _),
+  defp insight_label("negative_reviews_sales_down", _, _),
     do: {"Negative Reviews bei sinkenden Verkäufen", "Negative reviews while sales fall"}
 
-  defp insight_label("sync_failure", _), do: {"Verkaufsdaten-Abruf gestört", "Sales data import failing"}
-  defp insight_label(_kind, _), do: {"Umsatz-Hinweis", "Sales alert"}
+  defp insight_label("sync_failure", _, _), do: {"Verkaufsdaten-Abruf gestört", "Sales data import failing"}
+  defp insight_label(_kind, _, _), do: {"Umsatz-Hinweis", "Sales alert"}
+
+  # The store an insight is about, read from its evidence; insights from before Google Play are the App Store's.
+  defp insight_store(%{kind: "sync_failure"}), do: nil
+
+  defp insight_store(insight) do
+    case insight |> Map.get(:evidence_json) |> decode_json() do
+      %{"params" => %{"store" => store}} when is_binary(store) -> store
+      _ -> "apple"
+    end
+  end
+
+  defp decode_json(json) when is_binary(json) do
+    case Jason.decode(json) do
+      {:ok, map} -> map
+      _ -> %{}
+    end
+  end
+
+  defp decode_json(_), do: %{}
+
+  # Only Google Play and the combination are marked in the title (App Store titles stay as they were); the body names
+  # every store.
+  defp title_store("google_play"), do: " (Google Play)"
+  defp title_store("all"), do: " (App Store + Google Play)"
+  defp title_store(_), do: ""
+
+  defp store_line("apple", locale), do: t(locale, "Store: App Store.", "Store: App Store.")
+  defp store_line("google_play", locale), do: t(locale, "Store: Google Play.", "Store: Google Play.")
+
+  defp store_line("all", locale),
+    do:
+      t(
+        locale,
+        "Store: App Store und Google Play zusammen (Kundenzahlungen je Währung, keine Umrechnung).",
+        "Stores: App Store and Google Play combined (customer billing per currency, no conversion)."
+      )
+
+  defp store_line(_none, _locale), do: nil
 
   defp insight_line(%{kind: kind} = insight, locale) do
     change = signed_percent(change_percent(insight), locale)
@@ -252,12 +295,23 @@ defmodule ReviewRelay.Sales.AlertText do
   @doc "Title and body for a source whose import keeps failing (`last_error` is shown sanitised and shortened)."
   @spec source_failure(map(), locale()) :: {String.t(), String.t()}
   def source_failure(source, locale \\ "de") do
-    title = t(locale, "Verkaufsdaten-Abruf gestört: ", "Sales data import failing: ") <> to_string(source.name)
+    google? = Map.get(source, :store) == "google_play"
+    store_mark = if google?, do: " (Google Play)", else: ""
+
+    title =
+      t(locale, "Verkaufsdaten-Abruf gestört: ", "Sales data import failing: ") <>
+        to_string(source.name) <> store_mark
+
+    last_error = to_string(source.last_error)
 
     detail =
-      case source.last_error |> to_string() |> ReviewRelay.ExternalHTTP.sanitize_upstream_text(200) do
-        "" -> nil
-        text -> text
+      if google? and ReviewRelay.Sales.Google.Errors.stored?(last_error) do
+        ReviewRelay.Sales.Sources.error_message(last_error, locale)
+      else
+        case ReviewRelay.ExternalHTTP.sanitize_upstream_text(last_error, 200) do
+          "" -> nil
+          text -> text
+        end
       end
 
     status =

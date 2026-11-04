@@ -34,6 +34,16 @@ defmodule ReviewRelay.Sales.InsightRules do
 
   Every candidate carries `evidence` (language-neutral parameters and the series snippet) and `caveats` (codes, see
   `ReviewRelay.Sales.Insights.caveat/1`).
+
+  ## Stores
+
+  A candidate belongs to one **store** (`store`: `"apple"`, `"google_play"`, or `"all"` for a combination of the
+  stores; also `evidence["params"]["store"]`) because the stores define their measures differently: the download
+  rules read Apple downloads, the same rule on Google Play reads daily **user installs** (`metric: "installs"`,
+  install statistics) - never a sum of both. Conversion needs Apple impressions/page views and exists for Apple only.
+  The money rule on `"all"` reads the customer billing (what customers paid, per currency) of the stores that have
+  imported the same days; Apple proceeds have their own rule because Google reports none. Keys of Apple candidates
+  keep their pre-Google form; other stores add their name (see `ReviewRelay.Sales.Insights.key/1`).
   """
 
   alias ReviewRelay.Sales.{ReleaseImpact, Rollup, Stats}
@@ -198,10 +208,12 @@ defmodule ReviewRelay.Sales.InsightRules do
           financial: spec.financial,
           release_version: ctx.release && ctx.release.version,
           key_part: spec.currency || "",
+          store: Map.get(ctx, :store, "apple"),
           caveats: caveats(result.level, spec.min_baseline, ctx.release),
           evidence: %{
             "method" => "weekday_median_residual",
             "params" => %{
+              "store" => Map.get(ctx, :store, "apple"),
               "metric" => spec.metric,
               "observed" => result.observed,
               "baseline" => result.expected,
@@ -348,6 +360,7 @@ defmodule ReviewRelay.Sales.InsightRules do
           financial: false,
           release_version: release.version,
           key_part: "#{release.version}|#{release.source}",
+          store: store_of_source(release.source),
           caveats:
             ["correlation", overlap? && "overlapping_release", days_after < 14 && "window_not_complete"]
             |> Enum.filter(& &1),
@@ -355,7 +368,8 @@ defmodule ReviewRelay.Sales.InsightRules do
             "params" => %{
               "metric" => "avg_rating",
               "release_version" => release.version,
-              "store" => release.source,
+              "store" => store_of_source(release.source),
+              "review_source" => release.source,
               "avg_before" => r.avg_before,
               "avg_after" => r.avg_after,
               "n_before" => before_stats.n,
@@ -421,9 +435,11 @@ defmodule ReviewRelay.Sales.InsightRules do
           financial: false,
           release_version: nil,
           key_part: "",
+          store: "apple",
           caveats: ["correlation", "analytics_counts"],
           evidence: %{
             "params" => %{
+              "store" => "apple",
               "metric" => "download_rate",
               "rate_obs" => p_obs,
               "rate_base" => p_base,
@@ -540,10 +556,12 @@ defmodule ReviewRelay.Sales.InsightRules do
       financial: extra.financial,
       release_version: ctx.release && ctx.release.version,
       key_part: extra.key_part,
+      store: Map.get(ctx, :store, "apple"),
       caveats: ["correlation", ctx.release && "overlapping_release", "low_volume"] |> Enum.filter(& &1),
       evidence: %{
         "params" =>
           Map.merge(extra.params, %{
+            "store" => Map.get(ctx, :store, "apple"),
             "metric" => metric,
             "observed" => res.observed,
             "baseline" => res.expected,
@@ -561,37 +579,48 @@ defmodule ReviewRelay.Sales.InsightRules do
 
   # ------------------------------------------------------------------------------------------------ release effect
 
-  @doc "Candidate for a release effect on downloads from a `ReleaseImpact` entry (confidence at least medium, |change| >= 20 %)."
+  @doc """
+  Candidate for a release effect from a `ReleaseImpact` entry (confidence at least medium, |change| >= 20 %): the
+  downloads of an App Store release, the user installs of a Google Play release (`impact.primary_metric`).
+  """
   @spec release_candidates(ReleaseImpact.impact()) :: [candidate()]
-  def release_candidates(%{release: %{source: "app_store"}, delta: %{downloads: %{pct: pct}} = delta} = impact)
-      when is_float(pct) do
+  def release_candidates(%{store: store, primary_metric: metric, delta: %{} = delta} = impact)
+      when store in ["apple", "google_play"] do
+    pct = get_in(delta, [metric, :pct])
     code_ok? = Enum.all?(impact.caveats, &(&1.code not in ["window_not_complete", "no_data"]))
 
-    if abs(pct) >= 0.20 and impact.confidence in [:medium, :high] and code_ok? do
+    if is_float(pct) and abs(pct) >= 0.20 and impact.confidence in [:medium, :high] and code_ok? do
+      name = Atom.to_string(metric)
+      observed = Map.get(impact.after, metric)
+      baseline = Map.get(impact.before, metric)
+
       [
         %{
           kind: "release_effect",
-          metric: "downloads",
+          metric: name,
           app_id: impact.app_id,
           severity: if(pct <= -0.25, do: "warning", else: "info"),
           confidence: impact.confidence,
           period_start: elem(impact.ranges.after, 0),
           period_end: elem(impact.ranges.after, 1),
-          observed: impact.after.downloads,
-          baseline: impact.before.downloads,
+          observed: observed,
+          baseline: baseline,
           change: pct,
           currency: nil,
-          sample_size: impact.after.downloads,
+          sample_size: observed,
           financial: false,
           release_version: impact.release.version,
-          key_part: impact.release.version,
+          key_part: if(store == "apple", do: impact.release.version, else: "#{impact.release.version}|#{store}"),
+          store: store,
           caveats: ["correlation" | Enum.map(impact.caveats, & &1.code)] |> Enum.uniq(),
           evidence: %{
             "params" => %{
-              "metric" => "downloads",
+              "store" => store,
+              "metric" => name,
               "release_version" => impact.release.version,
-              "observed" => impact.after.downloads,
-              "baseline" => impact.before.downloads,
+              "release_platform" => impact.release.platform,
+              "observed" => observed,
+              "baseline" => baseline,
               "change" => pct,
               "window_days" => impact.window_days,
               "z" => impact.z,
@@ -615,4 +644,10 @@ defmodule ReviewRelay.Sales.InsightRules do
   end
 
   def release_candidates(_impact), do: []
+
+  @doc "The store (`\"apple\"` / `\"google_play\"`) of a release or review source (`\"app_store\"` / `\"google_play\"`)."
+  @spec store_of_source(String.t() | nil) :: String.t() | nil
+  def store_of_source("app_store"), do: "apple"
+  def store_of_source("google_play"), do: "google_play"
+  def store_of_source(_), do: nil
 end

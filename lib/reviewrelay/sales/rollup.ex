@@ -4,28 +4,41 @@ defmodule ReviewRelay.Sales.Rollup do
   clock). Owner: intelligence agent (3). Shared by `Metrics`, `Combined`, `ReleaseImpact`, `Insights`, `Reports`.
 
   A *row* is `%{kind, currency, units, gross, refund_units, tx, proceeds, refund_proceeds, customer_total}` (money as
-  `Decimal` or `nil`); `currency` is `""` for rows without money.
+  `Decimal` or `nil`) with the optional keys `customer_currency` and `store` (`"apple"` when absent, `"google_play"`);
+  `currency` is `""` for rows without money.
 
   ## Definitions (hard product rule 2)
 
-  * `first_downloads` / `redownloads` / `updates` – **gross** units of the kind (positive report units): a refund of a
-    paid app does not un-download it; refunds are counted separately in `refund_units`.
-  * `downloads` = `first_downloads + redownloads`.
-  * `units_sold` – **net** units of `iap`, `subscription` and *paid* `download` rows (a download row with a proceeds
-    currency; free app rows carry none).
-  * `transactions` – report rows (purchases) of the same sold kinds, not units.
+  * `first_downloads` / `redownloads` / `updates` - **gross** units of the kind (positive report units) of **Apple**
+    rows: a refund of a paid app does not un-download it; refunds are counted separately in `refund_units`. Google
+    Play rows never add to these counts: the Google sales report holds paid purchases only (no free installs, no
+    re-downloads), so a Google `download` row is a *purchase* (`units_sold`, `transactions`, `paid_app_units`), not a
+    download. Installs of Google apps come from the install statistics (`installs`, see `kpis/4`).
+  * `downloads` = `first_downloads + redownloads`; `nil` for an accumulator without Apple rows (Google-only data has
+    no downloads, not zero downloads).
+  * `units_sold` - **net** units of `iap`, `subscription` and *paid* `download` rows (an Apple download row with a
+    proceeds currency; free app rows carry none; a Google download row is always a paid purchase). Both stores use
+    this definition, so the combined figure is sound; the split by store stays visible in `Metrics.by_store/3`.
+  * `transactions` - report rows (purchases) of the same sold kinds, not units.
   * Money (`proceeds`, `revenue` = customer billing incl. taxes, `refund_proceeds`) is summed per currency over all
     kinds; rows without currency add nothing. Nothing is ever converted. `nil` amounts (Google Play reports no
     proceeds) add nothing: a currency whose proceeds are unknown does not appear in `proceeds`/`refund_proceeds`,
-    it is never `0`. Revenue is grouped by the optional row key `customer_currency` (falls back to `currency`), so
-    Google rows (`currency: ""`, `customer_currency: "EUR"`) show up as customer billing in EUR, and count as paid
-    `download` rows (a Google sales row is always a charge).
+    it is never `0`, and an accumulator without Apple rows has `nil` proceeds (unknown) rather than an empty map.
+    Revenue is grouped by the optional row key `customer_currency` (falls back to `currency`), so Google rows
+    (`currency: ""`, `customer_currency: "EUR"`) show up as customer billing in EUR - the customer billing of both
+    stores is one sound figure per currency (amounts paid by customers, incl. taxes).
   """
 
   alias ReviewRelay.Sales.{Kpis, Money, Stats}
 
   @type acc :: %{
+          scope: String.t() | nil,
           rows: non_neg_integer(),
+          apple_rows: non_neg_integer(),
+          google_rows: non_neg_integer(),
+          paid_app_units: integer(),
+          iap_units: integer(),
+          subscription_units: integer(),
           first: integer(),
           re: integer(),
           updates: integer(),
@@ -39,11 +52,20 @@ defmodule ReviewRelay.Sales.Rollup do
 
   @type eng :: %{optional(atom()) => non_neg_integer()}
 
-  @doc "An accumulator without rows."
-  @spec new() :: acc()
-  def new do
+  @doc """
+  An accumulator without rows. `scope` is `"google_play"` for a day that a Google-only scope has covered without any
+  row: such a day has no Apple downloads at all (`nil`, not `0`), whereas an empty day of an App Store scope has `0`.
+  """
+  @spec new(String.t() | nil) :: acc()
+  def new(scope \\ nil) do
     %{
+      scope: scope,
       rows: 0,
+      apple_rows: 0,
+      google_rows: 0,
+      paid_app_units: 0,
+      iap_units: 0,
+      subscription_units: 0,
       first: 0,
       re: 0,
       updates: 0,
@@ -61,6 +83,7 @@ defmodule ReviewRelay.Sales.Rollup do
   def add_row(acc, row) do
     acc
     |> Map.update!(:rows, &(&1 + 1))
+    |> count_store(row)
     |> count_kind(row)
     |> Map.update!(:refund_units, &(&1 + int(row.refund_units)))
     |> Map.update!(:proceeds, &Money.add(&1, row.currency, row[:proceeds]))
@@ -83,21 +106,39 @@ defmodule ReviewRelay.Sales.Rollup do
 
   defp add_refund(money, _currency, _amount), do: money
 
-  defp count_kind(acc, %{kind: "download"} = row) do
-    acc = Map.update!(acc, :first, &(&1 + int(row.gross)))
+  defp store_of(row), do: Map.get(row, :store) || "apple"
 
-    if row.currency != "" or billing_currency(row) != "",
-      do: %{acc | sold: acc.sold + int(row.units), tx: acc.tx + int(row.tx)},
-      else: acc
+  defp count_store(acc, row) do
+    if store_of(row) == "google_play",
+      do: Map.update!(acc, :google_rows, &(&1 + 1)),
+      else: Map.update!(acc, :apple_rows, &(&1 + 1))
+  end
+
+  # A Google download row is a paid app purchase (the sales report holds no free installs): never a download.
+  defp count_kind(acc, %{kind: "download"} = row) do
+    if store_of(row) == "google_play" do
+      sold(acc, row, :paid_app_units)
+    else
+      acc = Map.update!(acc, :first, &(&1 + int(row.gross)))
+
+      if row.currency != "" or billing_currency(row) != "",
+        do: sold(acc, row, :paid_app_units),
+        else: acc
+    end
   end
 
   defp count_kind(acc, %{kind: "redownload"} = row), do: Map.update!(acc, :re, &(&1 + int(row.gross)))
   defp count_kind(acc, %{kind: "update"} = row), do: Map.update!(acc, :updates, &(&1 + int(row.gross)))
-
-  defp count_kind(acc, %{kind: kind} = row) when kind in ["iap", "subscription"],
-    do: %{acc | sold: acc.sold + int(row.units), tx: acc.tx + int(row.tx)}
-
+  defp count_kind(acc, %{kind: "iap"} = row), do: sold(acc, row, :iap_units)
+  defp count_kind(acc, %{kind: "subscription"} = row), do: sold(acc, row, :subscription_units)
   defp count_kind(acc, _row), do: acc
+
+  defp sold(acc, row, part) do
+    units = int(row.units)
+
+    %{acc | sold: acc.sold + units, tx: acc.tx + int(row.tx)}
+    |> Map.update!(part, &(&1 + units))
+  end
 
   @doc "Folds rows into one accumulator."
   @spec from_rows([map()]) :: acc()
@@ -108,6 +149,11 @@ defmodule ReviewRelay.Sales.Rollup do
   def merge(a, b) do
     %{
       rows: a.rows + b.rows,
+      apple_rows: a.apple_rows + b.apple_rows,
+      google_rows: a.google_rows + b.google_rows,
+      paid_app_units: a.paid_app_units + b.paid_app_units,
+      iap_units: a.iap_units + b.iap_units,
+      subscription_units: a.subscription_units + b.subscription_units,
       first: a.first + b.first,
       re: a.re + b.re,
       updates: a.updates + b.updates,
@@ -156,6 +202,9 @@ defmodule ReviewRelay.Sales.Rollup do
   @doc """
   KPI map for an accumulator (`nil` = no sales data: every count is `nil`) and engagement. Money keys only when
   `financial?`; `currency` (or `nil`) restricts the money to one currency.
+
+  The Apple counts (`downloads` ...) are `nil` for an accumulator without Apple rows; the Google install counts
+  (`installs` ...) come from the engagement map (measures `install_user` ...) and are `nil` without install statistics.
   """
   @spec kpis(acc() | nil, eng() | nil, boolean(), String.t() | nil) :: Kpis.t()
   def kpis(acc, eng, financial?, currency \\ nil) do
@@ -165,11 +214,13 @@ defmodule ReviewRelay.Sales.Rollup do
           Kpis.empty(false)
 
         _ ->
+          apple? = apple_counts?(acc)
+
           %{
-            downloads: acc.first + acc.re,
-            first_downloads: acc.first,
-            redownloads: acc.re,
-            updates: acc.updates,
+            downloads: if(apple?, do: acc.first + acc.re),
+            first_downloads: if(apple?, do: acc.first),
+            redownloads: if(apple?, do: acc.re),
+            updates: if(apple?, do: acc.updates),
             impressions: nil,
             page_views: nil,
             units_sold: acc.sold,
@@ -181,7 +232,21 @@ defmodule ReviewRelay.Sales.Rollup do
     base
     |> Map.put(:impressions, eng && Map.get(eng, :impression))
     |> Map.put(:page_views, eng && Map.get(eng, :page_view))
+    |> Map.merge(install_counts(eng))
     |> add_money(acc, financial?, currency)
+  end
+
+  # Apple counts exist when the accumulator has Apple rows, or no rows at all in a scope that includes the App Store.
+  defp apple_counts?(acc), do: acc.apple_rows > 0 or (acc.google_rows == 0 and Map.get(acc, :scope) != "google_play")
+
+  defp install_counts(eng) do
+    %{
+      installs: eng && Map.get(eng, :install_user),
+      uninstalls: eng && Map.get(eng, :uninstall_user),
+      device_installs: eng && Map.get(eng, :install_device),
+      device_uninstalls: eng && Map.get(eng, :uninstall_device),
+      device_updates: eng && Map.get(eng, :update_device)
+    }
   end
 
   defp add_money(kpis, _acc, false, _currency), do: kpis
@@ -189,10 +254,13 @@ defmodule ReviewRelay.Sales.Rollup do
   defp add_money(kpis, nil, true, _currency), do: Map.merge(kpis, Map.new(Kpis.money_keys(), &{&1, nil}))
 
   defp add_money(kpis, acc, true, currency) do
+    # Proceeds exist for Apple rows only; Google-only data has unknown (nil) proceeds, not an empty or zero amount.
+    apple? = apple_counts?(acc)
+
     Map.merge(kpis, %{
-      proceeds: only(acc.proceeds, currency),
+      proceeds: if(apple?, do: only(acc.proceeds, currency)),
       revenue: only(acc.revenue, currency),
-      refund_proceeds: only(acc.refund_proceeds, currency)
+      refund_proceeds: if(apple?, do: only(acc.refund_proceeds, currency))
     })
   end
 

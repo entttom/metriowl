@@ -39,7 +39,10 @@ defmodule ReviewRelay.Sales.Reports do
 
   @type review_stats :: %{count: non_neg_integer() | nil, avg_rating: float() | nil, negative: non_neg_integer() | nil}
 
+  @type store_part :: %{store: String.t(), kpis: body_kpis(), previous: body_kpis() | nil, status: atom() | nil}
+
   @type body :: %{
+          stores: [store_part()],
           kpis: body_kpis(),
           previous: body_kpis() | nil,
           delta: Kpis.delta() | nil,
@@ -52,6 +55,7 @@ defmodule ReviewRelay.Sales.Reports do
         }
 
   @type finance :: %{
+          stores: [%{store: String.t(), revenue: Money.t() | nil, proceeds: Money.t() | nil}],
           proceeds: Money.t() | nil,
           revenue: Money.t() | nil,
           refund_proceeds: Money.t() | nil,
@@ -150,7 +154,8 @@ defmodule ReviewRelay.Sales.Reports do
     availability = Metrics.availability(actor, filters, today: today)
 
     complete? =
-      availability.measures.sales and availability.data_through != nil and
+      (availability.measures.sales or Map.get(availability.measures, :installs, false)) and
+        availability.data_through != nil and
         Date.compare(availability.data_through, to) != :lt and
         Enum.all?(availability.missing_days, &(not in_range?(&1, from, to)))
 
@@ -196,6 +201,15 @@ defmodule ReviewRelay.Sales.Reports do
       kpis: body_kpis,
       previous: body_prev,
       delta: delta,
+      stores:
+        for s <- overview.stores do
+          %{
+            store: s.store,
+            kpis: Kpis.strip_money(s.kpis.current),
+            previous: s.kpis.previous && Kpis.strip_money(s.kpis.previous),
+            status: s.availability.status
+          }
+        end,
       top_countries:
         actor
         |> Metrics.by_country(filters, opts)
@@ -215,6 +229,7 @@ defmodule ReviewRelay.Sales.Reports do
     summary = ReportText.summary(Map.merge(body, %{period_start: from, period_end: to}), app && app.name)
 
     finance = %{
+      stores: for(s <- overview.stores, do: %{store: s.store, revenue: s.kpis.current.revenue, proceeds: s.kpis.current.proceeds}),
       proceeds: current.proceeds,
       revenue: current.revenue,
       refund_proceeds: current.refund_proceeds,
@@ -290,6 +305,10 @@ defmodule ReviewRelay.Sales.Reports do
 
   defp encode_finance(finance, extra) do
     %{
+      "stores" =>
+        Enum.map(finance.stores, fn s ->
+          %{"store" => s.store, "revenue" => Money.to_json(s.revenue), "proceeds" => Money.to_json(s.proceeds)}
+        end),
       "proceeds" => Money.to_json(finance.proceeds),
       "revenue" => Money.to_json(finance.revenue),
       "refund_proceeds" => Money.to_json(finance.refund_proceeds),
@@ -445,6 +464,15 @@ defmodule ReviewRelay.Sales.Reports do
       kpis: kpis(m["kpis"]) || Kpis.empty(false),
       previous: kpis(m["previous"]),
       delta: delta(m["delta"]),
+      stores:
+        Enum.map(m["stores"] || [], fn st ->
+          %{
+            store: st["store"],
+            kpis: kpis(st["kpis"]) || Kpis.empty(false),
+            previous: kpis(st["previous"]),
+            status: st["status"] && Enum.find(Availability.statuses(), :no_source, &(Atom.to_string(&1) == st["status"]))
+          }
+        end),
       top_countries:
         Enum.map(m["top_countries"] || [], fn c ->
           %{country: c["country"], downloads: c["downloads"], share_of_downloads: c["share_of_downloads"]}
@@ -489,6 +517,7 @@ defmodule ReviewRelay.Sales.Reports do
       measures: %{
         sales: get_in(m, ["measures", "sales"]) == true,
         analytics: get_in(m, ["measures", "analytics"]) == true,
+        installs: get_in(m, ["measures", "installs"]) == true,
         subscriptions: get_in(m, ["measures", "subscriptions"]) == true,
         finance: false
       }
@@ -515,6 +544,10 @@ defmodule ReviewRelay.Sales.Reports do
 
   defp decode_finance(m) do
     %{
+      stores:
+        Enum.map(m["stores"] || [], fn st ->
+          %{store: st["store"], revenue: Money.from_json(st["revenue"]), proceeds: Money.from_json(st["proceeds"])}
+        end),
       proceeds: Money.from_json(m["proceeds"]),
       revenue: Money.from_json(m["revenue"]),
       refund_proceeds: Money.from_json(m["refund_proceeds"]),

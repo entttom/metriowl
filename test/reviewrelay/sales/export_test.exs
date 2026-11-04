@@ -59,13 +59,14 @@ defmodule ReviewRelay.Sales.ExportTest do
       assert filename == "sales-daily-2026-10-30_2026-10-31.csv"
 
       assert header ==
-               "date,period_end,downloads,first_downloads,redownloads,updates,impressions,page_views,units_sold,refund_units,transactions,currency,proceeds,revenue,refund_proceeds"
+               "date,period_end,store,downloads,first_downloads,redownloads,updates,impressions,page_views,installs,uninstalls,device_installs,device_uninstalls,device_updates,units_sold,refund_units,transactions,currency,proceeds,revenue,refund_proceeds"
 
-      # Oct 30: EUR row (with counts), USD row (counts empty); Oct 31: one row without money
+      # Oct 30: EUR row (with counts), USD row (counts empty); Oct 31: one row without money. The Google install
+      # columns stay empty for Apple data (no data is not zero).
       assert rows == [
-               "2026-10-30,2026-10-30,10,10,0,0,,,3,1,3,EUR,1.40,1.98,",
-               ",,,,,,,,,,,USD,-0.50,0.99,",
-               "2026-10-31,2026-10-31,10,10,0,0,,,0,0,0,,,,"
+               "2026-10-30,2026-10-30,all,10,10,0,0,,,,,,,,3,1,3,EUR,1.40,1.98,",
+               String.duplicate(",", 17) <> "USD,-0.50,0.99,",
+               "2026-10-31,2026-10-31,all,10,10,0,0,,,,,,,,0,0,0,,,,"
              ]
     end
 
@@ -74,7 +75,10 @@ defmodule ReviewRelay.Sales.ExportTest do
       refute header =~ "proceeds"
       refute header =~ "currency"
       refute header =~ "revenue"
-      assert rows == ["2026-10-30,2026-10-30,10,10,0,0,,,3,1,3", "2026-10-31,2026-10-31,10,10,0,0,,,0,0,0"]
+      assert rows == [
+               "2026-10-30,2026-10-30,all,10,10,0,0,,,,,,,,3,1,3",
+               "2026-10-31,2026-10-31,all,10,10,0,0,,,,,,,,0,0,0"
+             ]
     end
 
     test "no data is an empty cell, never zero", %{tenant: tenant} do
@@ -83,8 +87,8 @@ defmodule ReviewRelay.Sales.ExportTest do
       {[_header | rows], _} = export(empty, :daily, %{app_ids: [other.id]})
 
       assert rows == [
-               "2026-10-30,2026-10-30" <> String.duplicate(",", 13),
-               "2026-10-31,2026-10-31" <> String.duplicate(",", 13)
+               "2026-10-30,2026-10-30,all" <> String.duplicate(",", 18),
+               "2026-10-31,2026-10-31,all" <> String.duplicate(",", 18)
              ]
     end
 
@@ -102,15 +106,15 @@ defmodule ReviewRelay.Sales.ExportTest do
   describe "breakdowns" do
     test "countries: one row per country, shares as plain decimals", %{admin: admin} do
       {[header, de, us], _} = export(admin, :countries)
-      assert String.starts_with?(header, "country,downloads,")
-      assert String.starts_with?(de, "DE,20,20,0,0,,,2,0,2,1,EUR,1.40,1.98,")
-      assert String.starts_with?(us, "US,0,0,0,0,,,1,1,1,0,USD,-0.50,0.99,")
+      assert String.starts_with?(header, "country,stores,downloads,")
+      assert String.starts_with?(de, "DE,apple,20,20,0,0,,,,,,,,2,0,2,1,EUR,1.40,1.98,")
+      assert String.starts_with?(us, "US,apple,0,0,0,0,,,,,,,,1,1,1,0,USD,-0.50,0.99,")
     end
 
     test "platforms", %{viewer: viewer} do
       {[header, ios], _} = export(viewer, :platforms)
-      assert header =~ "platform,downloads"
-      assert String.starts_with?(ios, "ios,20,")
+      assert header =~ "platform,store,downloads"
+      assert String.starts_with?(ios, "ios,apple,20,")
     end
 
     test "product titles are protected against formula injection", %{
@@ -175,8 +179,9 @@ defmodule ReviewRelay.Sales.ExportTest do
       release!(tenant, app, "2.0", @from)
 
       {[header, first | _], _} = export(admin, :combined)
-      assert header =~ "currency,proceeds"
-      assert String.starts_with?(first, "2026-10-30,2026-10-30,10,1,2,1,")
+      assert header =~ "currency,proceeds,revenue"
+      # downloads (Apple), installs (Google, empty here), units sold, then the reviews
+      assert String.starts_with?(first, "2026-10-30,2026-10-30,10,,3,1,2,1,")
       assert first =~ "2.0"
 
       {[viewer_header | _], _} = export(viewer, :combined)
@@ -194,8 +199,8 @@ defmodule ReviewRelay.Sales.ExportTest do
       })
 
       {[header, row | _], _} = export(admin, :payouts)
-      assert header == "fiscal_month,currency,earnings,returns,quantity,regions"
-      assert row == "2026-10,EUR,2.10,,3,ZZ"
+      assert header == "store,fiscal_month,currency,transaction_type,lines,earnings,returns,quantity,regions"
+      assert row == "apple,2026-10,EUR,,,2.10,,3,ZZ"
     end
 
     test "insights: financial insights are not exported to non-financial actors", %{
@@ -233,7 +238,7 @@ defmodule ReviewRelay.Sales.ExportTest do
       {[header | rows], _} = export(admin, :daily_detail)
 
       assert header ==
-               "date,app_id,app,country,platform,kind,units,gross_units,refund_units,transactions,currency,proceeds,revenue,refund_proceeds"
+               "date,app_id,app,country,platform,store,kind,units,gross_units,refund_units,transactions,currency,proceeds,revenue,refund_proceeds"
 
       assert length(rows) == 4
 

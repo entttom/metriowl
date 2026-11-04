@@ -114,12 +114,14 @@ defmodule ReviewRelay.Sales.Google.SecurityTest do
     end
   end
 
-  describe "metrics over Google data (before the metrics layer learns Google)" do
+  describe "metrics over Google data" do
     test "customer billing per buyer currency, no proceeds anywhere, nothing zero", ctx do
       filters = SalesIntelFixtures.filters(%{from: ~D[2026-10-01], to: ~D[2026-10-31]})
       %{kpis: %{current: kpis}} = Metrics.overview(ctx.admin, filters, today: @today)
 
-      assert kpis.proceeds == %{} and kpis.refund_proceeds == %{}
+      # Google reports no proceeds: unknown (nil), neither an empty map nor zero; and a purchase is no download.
+      assert is_nil(kpis.proceeds) and is_nil(kpis.refund_proceeds)
+      assert is_nil(kpis.downloads) and is_nil(kpis.first_downloads)
       assert Map.keys(kpis.revenue) |> Enum.sort() == ["EUR", "JPY", "USD"]
       assert Decimal.equal?(kpis.revenue["JPY"], 1100)
       assert Decimal.equal?(kpis.revenue["USD"], "2.99")

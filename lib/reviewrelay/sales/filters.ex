@@ -13,7 +13,8 @@ defmodule ReviewRelay.Sales.Filters do
   | `granularity` | `:day \\| :week \\| :month \\| :year` | explicit value kept; default by range length: up to 92 days `:day`, up to 400 days `:week`, longer `:month` |
   | `compare` | `:previous_period \\| :previous_year \\| :none` | default `:previous_period` |
   | `country` | `nil \\| "DE"` | two letters, upper-cased; anything else `nil` |
-  | `platform` | `nil \\| "ios" \\| "macos" \\| "tvos" \\| "visionos" \\| "other"` | lower-cased; anything else `nil` |
+  | `platform` | `nil \\| "ios" \\| "macos" \\| "tvos" \\| "visionos" \\| "android" \\| "other"` | lower-cased; anything else `nil`. `"android"` is Google Play |
+  | `store` | `nil \\| "apple" \\| "google_play"` | `nil` = both stores. Other values become `nil`. Platform `"android"` belongs to `"google_play"`, every other platform to `"apple"`: a contradicting pair (`store: "apple"`, `platform: "android"`) is allowed and simply yields no rows |
   | `currency` | `nil \\| "EUR"` | three letters, upper-cased; anything else `nil`. Filters money to one currency; never converts |
 
   Invariants after `normalize_filters/2`: `from <= to`, `to <= yesterday PT`, `to >= 2008-07-10`, the range spans
@@ -37,6 +38,7 @@ defmodule ReviewRelay.Sales.Filters do
           compare: compare(),
           country: String.t() | nil,
           platform: String.t() | nil,
+          store: String.t() | nil,
           currency: String.t() | nil
         }
 
@@ -51,7 +53,8 @@ defmodule ReviewRelay.Sales.Filters do
   @max_range_days 1826
   @granularities [:day, :week, :month, :year]
   @compares [:previous_period, :previous_year, :none]
-  @platforms ~w(ios macos tvos visionos other)
+  @platforms ~w(ios macos tvos visionos android other)
+  @stores ~w(apple google_play)
 
   @doc "Longest allowed range in days."
   @spec max_range_days() :: pos_integer()
@@ -137,6 +140,7 @@ defmodule ReviewRelay.Sales.Filters do
       compare: compare(fetch(params, :compare)),
       country: country(fetch(params, :country)),
       platform: platform(fetch(params, :platform)),
+      store: store(fetch(params, :store)),
       currency: ReviewRelay.Sales.Money.normalize_currency(fetch(params, :currency))
     }
   end
@@ -186,6 +190,7 @@ defmodule ReviewRelay.Sales.Filters do
       {"apps", filters.app_ids && Enum.join(filters.app_ids, ",")},
       {"country", filters.country},
       {"platform", filters.platform},
+      {"store", Map.get(filters, :store)},
       {"currency", filters.currency}
     ]
     |> Enum.reject(fn {_key, value} -> is_nil(value) or value == "" end)
@@ -339,6 +344,29 @@ defmodule ReviewRelay.Sales.Filters do
   end
 
   defp platform(_), do: nil
+
+  defp store(value) when is_binary(value) do
+    value = value |> String.trim() |> String.downcase()
+    if value in @stores, do: value
+  end
+
+  defp store(_), do: nil
+
+  @doc "The stores a sales source can belong to."
+  @spec stores() :: [String.t()]
+  def stores, do: @stores
+
+  @doc """
+  The store a `platform` value belongs to: `"android"` is Google Play, everything else App Store.
+
+      iex> ReviewRelay.Sales.Filters.store_of_platform("android")
+      "google_play"
+      iex> ReviewRelay.Sales.Filters.store_of_platform("ios")
+      "apple"
+  """
+  @spec store_of_platform(String.t() | nil) :: String.t()
+  def store_of_platform("android"), do: "google_play"
+  def store_of_platform(_), do: "apple"
 
   defp app_ids(params, allowed) do
     requested =

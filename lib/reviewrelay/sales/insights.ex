@@ -18,6 +18,16 @@ defmodule ReviewRelay.Sales.Insights do
   | `release_effect` | KPIs differ before/after a release (`ReleaseImpact`) |
   | `sync_failure` | a source has failed or lacks permission (operational, not a metric) |
 
+  ## Stores
+
+  Rules run **per app and store** where the stores define a measure differently (`downloads` for the App Store,
+  `installs` - daily user installs - for Google Play; conversion for the App Store only) and on the combined customer
+  billing (`metric: "customer_billing"`, per currency, `store: "all"`) of apps that sell in both stores or on Google Play. Each unit has its own
+  freshness check: a store that is backfilling or stale is skipped (its insights stay as they are), and the
+  combination only looks at days **every** store of the app has imported. The store of an insight is
+  `insight.store` (`"apple"`, `"google_play"` or `"all"`, from `evidence["params"]["store"]`; insights written before
+  Google Play existed count as `"apple"`). Apple keys keep their old form, other keys end with the store name.
+
   Binding rules: minimum sample sizes and minimum baselines, incomplete days excluded, `confidence` from
   `Stats.classify_confidence/1`, insights below `:low` suppressed; wording "coincides with", never "caused by"; every
   insight carries `caveats`; `insight_key` is deterministic (kind, app, metric, period) so re-runs upsert instead of
@@ -75,6 +85,7 @@ defmodule ReviewRelay.Sales.Insights do
           insight_key: String.t(),
           app_id: String.t() | nil,
           app_name: String.t() | nil,
+          store: String.t() | nil,
           kind: String.t(),
           metric: String.t() | nil,
           severity: String.t(),
@@ -218,61 +229,80 @@ defmodule ReviewRelay.Sales.Insights do
     latest = Filters.latest_report_day(today)
     actor = Query.system_actor(tenant_id)
     ctx = Query.ctx(actor, today: today)
-    q = %{apps: nil, country: nil, platform: nil}
+    q = %{apps: nil, country: nil, platform: nil, store: nil}
     sources = Query.run(ctx, fn -> Query.sources(ctx) end)
 
-    if sources != [] and not Enum.any?(sources, &(&1.status == "backfilling")) do
+    if sources != [] do
       range = {Date.add(latest, -100), latest}
       data = Metrics.load(ctx, q, range, nil)
-      synced = sources |> Enum.map(& &1.sales_synced_through) |> Enum.reject(&is_nil/1) |> Enum.max(Date, fn -> nil end)
-      through = Rollup.max_date(synced, data.presence.sales_max_date)
 
-      if through && Date.diff(latest, through) <= 2 do
-        as_of = Rollup.min_date(through, latest)
-        detect_and_store(ctx, actor, data, as_of, today)
-      end
+      # Per store: skipped while it is backfilling or its data is stale; the others are still evaluated.
+      as_of_by_store =
+        for store <- data.source_stores,
+            store_data = Metrics.restrict(data, store),
+            not Enum.any?(store_data.sources, &(&1.status == "backfilling")),
+            through = store_through(store_data),
+            Date.diff(latest, through) <= 2,
+            into: %{},
+            do: {store, Rollup.min_date(through, latest)}
+
+      if as_of_by_store != %{}, do: detect_and_store(ctx, actor, data, as_of_by_store, today)
     end
   end
 
-  defp detect_and_store(ctx, actor, data, as_of, today) do
-    from = Date.add(as_of, -100)
-    release_from = Date.add(as_of, -75)
+  # Newest day the store has data for (imported sales file/report or install statistics).
+  defp store_through(store_data) do
+    synced =
+      store_data.sources |> Enum.map(& &1.sales_synced_through) |> Enum.reject(&is_nil/1) |> Enum.max(Date, fn -> nil end)
+
+    synced
+    |> Rollup.max_date(store_data.presence.sales_max_date)
+    |> Rollup.max_date(Map.get(store_data.presence, :install_max_date))
+  end
+
+  defp detect_and_store(ctx, actor, data, as_of_by_store, today) do
+    newest = as_of_by_store |> Map.values() |> Enum.max(Date)
+    from = Date.add(newest, -100)
+    release_from = Date.add(newest, -75)
 
     {apps, reviews, releases} =
       Query.run(ctx, fn ->
         {Query.apps(ctx, nil),
-         Map.new(["app_store", "google_play"], &{&1, Query.review_rows(ctx, nil, from, as_of, &1)}),
-         Query.releases(ctx, nil, release_from, as_of)}
+         Map.new(["app_store", "google_play"], &{&1, Query.review_rows(ctx, nil, from, newest, &1)}),
+         Query.releases(ctx, nil, release_from, newest)}
       end)
 
-    sales_by_app =
-      data.sales_rows
-      |> Enum.group_by(& &1.app_id)
-      |> Map.new(fn {app_id, rows} ->
-        {app_id, rows |> Enum.group_by(& &1.date) |> Map.new(fn {day, list} -> {day, Rollup.from_rows(list)} end)}
-      end)
+    sales = group_days(data.sales_rows, & &1.date, &Rollup.from_rows/1)
 
-    eng_by_app = data.eng_rows |> Enum.group_by(& &1.app_id) |> Map.new(fn {id, rows} -> {id, eng_days(rows)} end)
+    eng =
+      data.eng_rows
+      |> Enum.group_by(&{&1.app_id, &1.store})
+      |> Map.new(fn {key, rows} -> {key, eng_days(rows)} end)
 
-    inputs = %{
-      as_of: as_of,
+    base = %{
       today: today,
-      covered: data.covered,
       reviews: reviews,
       releases: Enum.group_by(releases, & &1.app_id),
-      eng_by_app: eng_by_app
+      covered_by_store: data.covered_by_store,
+      as_of_by_store: as_of_by_store
     }
 
     results =
-      for app <- apps, accs = Map.get(sales_by_app, app.id), reduce: %{candidates: [], evaluated: []} do
+      for app <- apps, unit <- units(app, as_of_by_store, sales, eng), reduce: %{candidates: [], evaluated: MapSet.new()} do
         acc ->
-          case app_candidates(actor, app, accs, inputs) do
+          case unit_candidates(actor, app, unit, sales, eng, base) do
             :skip -> acc
-            list -> %{candidates: acc.candidates ++ list, evaluated: [app.id | acc.evaluated]}
+            list -> %{candidates: acc.candidates ++ list, evaluated: MapSet.put(acc.evaluated, unit_key(app.id, unit))}
           end
       end
 
     store(ctx, results.candidates, results.evaluated)
+  end
+
+  defp group_days(rows, day_fun, fold) do
+    rows
+    |> Enum.group_by(&{&1.app_id, &1.store})
+    |> Map.new(fn {key, list} -> {key, list |> Enum.group_by(day_fun) |> Map.new(fn {d, l} -> {d, fold.(l)} end)} end)
   end
 
   defp eng_days(rows) do
@@ -281,48 +311,100 @@ defmodule ReviewRelay.Sales.Insights do
     end)
   end
 
-  # Candidates of one app, or :skip when its observation window is incomplete or the history too short.
-  defp app_candidates(actor, app, accs, inputs) do
-    as_of = inputs.as_of
-    obs = InsightRules.obs_dates(as_of)
-    base = InsightRules.base_dates(as_of)
-    covered = inputs.covered
+  defp unit_key(app_id, store), do: "#{app_id}|#{store}"
 
-    if Enum.all?(obs, &MapSet.member?(covered, &1)) and Enum.count(base, &MapSet.member?(covered, &1)) >= 21 do
+  # The evaluation units of an app: each store with data, plus "all" when a customer-billing combination exists.
+  defp units(app, as_of_by_store, sales, eng) do
+    stores =
+      Enum.filter(Map.keys(as_of_by_store), fn store ->
+        Map.has_key?(sales, {app.id, store}) or Map.has_key?(eng, {app.id, store})
+      end)
+
+    billing? = "google_play" in stores
+    stores ++ if(billing?, do: ["all"], else: [])
+  end
+
+  # Candidates of one unit (an app in one store, or the combination of its stores).
+  defp unit_candidates(_actor, app, "all", sales, _eng, base) do
+    stores = Enum.filter(["apple", "google_play"], &(Map.has_key?(sales, {app.id, &1}) and Map.has_key?(base.as_of_by_store, &1)))
+    as_of = stores |> Enum.map(&Map.fetch!(base.as_of_by_store, &1)) |> Enum.min(Date)
+    covered = stores |> Enum.map(&Map.get(base.covered_by_store, &1, MapSet.new())) |> Enum.reduce(&MapSet.intersection/2)
+    obs = InsightRules.obs_dates(as_of)
+    basis = InsightRules.base_dates(as_of)
+
+    if Enum.all?(obs, &MapSet.member?(covered, &1)) and Enum.count(basis, &MapSet.member?(covered, &1)) >= 21 do
+      days = Rollup.days(Date.add(as_of, -34), as_of)
+      accs = Enum.map(stores, &Map.fetch!(sales, {app.id, &1}))
+
+      currencies =
+        accs |> Enum.flat_map(&Map.values/1) |> Rollup.merge_all() |> then(&if(&1, do: Map.keys(&1.revenue), else: []))
+
+      ctx = %{app_id: app.id, as_of: as_of, release: nil, store: if(length(stores) == 1, do: hd(stores), else: "all")}
+
+      specs =
+        for cur <- Enum.sort(currencies) do
+          vals =
+            for day <- days, MapSet.member?(covered, day), into: %{} do
+              total =
+                accs
+                |> Enum.map(fn by_day -> by_day |> Map.get(day) |> then(&(&1 && Map.get(&1.revenue, cur))) end)
+                |> Enum.reject(&is_nil/1)
+                |> Enum.reduce(0.0, fn amount, sum -> sum + (Stats.to_float(amount) || 0.0) end)
+
+              {day, total}
+            end
+
+          %{
+            metric: "customer_billing",
+            values: vals,
+            min_baseline: 10,
+            noise: :money,
+            drop_kind: "sales_drop",
+            surge_kind: "sales_surge",
+            financial: true,
+            currency: cur
+          }
+        end
+
+      specs |> Enum.flat_map(&InsightRules.change_candidates(&1, ctx)) |> Enum.map(&Map.put(&1, :app_name, app.name))
+    else
+      :skip
+    end
+  end
+
+  defp unit_candidates(actor, app, store, sales, eng, base) do
+    as_of = Map.fetch!(base.as_of_by_store, store)
+    covered = Map.get(base.covered_by_store, store, MapSet.new())
+    accs = Map.get(sales, {app.id, store}, %{})
+    eng_by_day = Map.get(eng, {app.id, store}, %{})
+    obs = InsightRules.obs_dates(as_of)
+    basis = InsightRules.base_dates(as_of)
+
+    if Enum.all?(obs, &MapSet.member?(covered, &1)) and Enum.count(basis, &MapSet.member?(covered, &1)) >= 21 do
       days = Rollup.days(Date.add(as_of, -34), as_of)
 
       values = fn fun ->
         for day <- days, MapSet.member?(covered, day), into: %{}, do: {day, fun.(Map.get(accs, day))}
       end
 
-      releases = Map.get(inputs.releases, app.id, [])
+      source = source_of(store)
+      store_reviews = %{source => Map.get(base.reviews, source, [])}
+      releases = base.releases |> Map.get(app.id, []) |> Enum.filter(&(&1.source == source))
       release = near_release(releases, as_of)
-      ctx = %{app_id: app.id, as_of: as_of, release: release}
+      ctx = %{app_id: app.id, as_of: as_of, release: release, store: store}
 
-      downloads = values.(fn acc -> (acc && acc.first + acc.re) || 0 end)
       units = values.(fn acc -> (acc && acc.sold) || 0 end)
+      measure = measure_spec(store, days, covered, accs, eng_by_day, values)
+
       currencies = accs |> Map.values() |> Rollup.merge_all() |> Rollup.currencies()
+      proceeds = if store == "apple", do: proceeds_by_currency(currencies, values), else: %{}
 
-      proceeds =
-        Map.new(currencies, fn cur ->
-          {cur, values.(fn acc -> (acc && Stats.to_float(Map.get(acc.proceeds, cur))) || 0.0 end)}
-        end)
-
-      neg_daily = negative_days(inputs.reviews)
-      totals = review_totals(inputs.reviews, Date.add(as_of, -34), as_of)
+      neg_daily = negative_days(store_reviews)
+      totals = review_totals(store_reviews, Date.add(as_of, -34), as_of)
 
       specs =
         [
-          %{
-            metric: "downloads",
-            values: downloads,
-            min_baseline: 20,
-            noise: :count,
-            drop_kind: "downloads_drop",
-            surge_kind: "downloads_surge",
-            financial: false,
-            currency: nil
-          },
+          measure,
           %{
             metric: "units_sold",
             values: units,
@@ -347,28 +429,73 @@ defmodule ReviewRelay.Sales.Insights do
             }
           end
 
-      sales = Enum.flat_map(specs, &InsightRules.change_candidates(&1, ctx))
+      sales_c = Enum.flat_map(specs, &InsightRules.change_candidates(&1, ctx))
 
-      downloads_change =
-        case InsightRules.window_change(downloads, as_of) do
+      measure_change =
+        case InsightRules.window_change(measure.values, as_of) do
           {:ok, res} -> res.change
           _ -> nil
         end
 
       neg = InsightRules.negative_rise(Map.get(neg_daily, app.id, %{}), as_of, Map.get(totals, app.id, 0))
-
-      combos = combo_candidates(neg, ctx, downloads, units, proceeds)
+      combos = combo_candidates(neg, ctx, measure, units, proceeds)
 
       conversion =
-        InsightRules.conversion_candidates(Map.get(inputs.eng_by_app, app.id, %{}), as_of, app.id, downloads_change)
+        if store == "apple",
+          do: InsightRules.conversion_candidates(eng_by_day, as_of, app.id, measure_change),
+          else: []
 
-      ratings = rating_candidates(app.id, releases, inputs, as_of)
-      effects = release_effects(actor, app.id, releases, as_of, inputs.today)
+      ratings = rating_candidates(app.id, releases, %{reviews: store_reviews}, as_of)
+      effects = release_effects(actor, app.id, store, releases, as_of, base.today)
 
-      Enum.map(sales ++ combos ++ conversion ++ ratings ++ effects, &Map.put(&1, :app_name, app.name))
+      Enum.map(sales_c ++ combos ++ conversion ++ ratings ++ effects, &Map.put(&1, :app_name, app.name))
     else
       :skip
     end
+  end
+
+  defp source_of("google_play"), do: "google_play"
+  defp source_of(_), do: "app_store"
+
+  # Apple: downloads per day; Google Play: user installs per day (a covered day without a row is no data, not zero).
+  defp measure_spec("google_play", days, covered, _accs, eng_by_day, _values) do
+    values =
+      for day <- days,
+          MapSet.member?(covered, day),
+          count = eng_by_day |> Map.get(day, %{}) |> Map.get(:install_user),
+          not is_nil(count),
+          into: %{},
+          do: {day, count}
+
+    %{
+      metric: "installs",
+      values: values,
+      min_baseline: 20,
+      noise: :count,
+      drop_kind: "downloads_drop",
+      surge_kind: "downloads_surge",
+      financial: false,
+      currency: nil
+    }
+  end
+
+  defp measure_spec(_store, _days, _covered, _accs, _eng, values) do
+    %{
+      metric: "downloads",
+      values: values.(fn acc -> (acc && acc.first + acc.re) || 0 end),
+      min_baseline: 20,
+      noise: :count,
+      drop_kind: "downloads_drop",
+      surge_kind: "downloads_surge",
+      financial: false,
+      currency: nil
+    }
+  end
+
+  defp proceeds_by_currency(currencies, values) do
+    Map.new(currencies, fn cur ->
+      {cur, values.(fn acc -> (acc && Stats.to_float(Map.get(acc.proceeds, cur))) || 0.0 end)}
+    end)
   end
 
   defp near_release(releases, as_of) do
@@ -404,9 +531,9 @@ defmodule ReviewRelay.Sales.Insights do
     |> Map.new(fn {app_id, rows} -> {app_id, rows |> Enum.map(& &1.n) |> Enum.sum()} end)
   end
 
-  defp combo_candidates(:skip, _ctx, _downloads, _units, _proceeds), do: []
+  defp combo_candidates(:skip, _ctx, _measure, _units, _proceeds), do: []
 
-  defp combo_candidates({:ok, neg}, ctx, downloads, units, proceeds) do
+  defp combo_candidates({:ok, neg}, ctx, measure, units, proceeds) do
     revenue =
       proceeds
       |> Enum.flat_map(fn {cur, vals} ->
@@ -429,8 +556,8 @@ defmodule ReviewRelay.Sales.Insights do
         InsightRules.sales_down_review_candidates(units_res, "units_sold", 5, neg, ctx)
       else
         _ ->
-          case InsightRules.window_change(downloads, ctx.as_of) do
-            {:ok, res} -> InsightRules.sales_down_review_candidates(res, "downloads", 20, neg, ctx)
+          case InsightRules.window_change(measure.values, ctx.as_of) do
+            {:ok, res} -> InsightRules.sales_down_review_candidates(res, measure.metric, 20, neg, ctx)
             _ -> []
           end
       end
@@ -455,11 +582,11 @@ defmodule ReviewRelay.Sales.Insights do
         do: candidate
   end
 
-  defp release_effects(actor, app_id, releases, as_of, today) do
+  defp release_effects(actor, app_id, store, releases, as_of, today) do
     due? =
       Enum.any?(releases, fn r ->
         days = Date.diff(as_of, Filters.pacific_date(r.released_at))
-        r.source == "app_store" and days >= 14 and days <= 60
+        days >= 14 and days <= 60
       end)
 
     if due? do
@@ -467,7 +594,7 @@ defmodule ReviewRelay.Sales.Insights do
       |> ReleaseImpact.compare(app_id, today: today, window_days: 14, limit: 10)
       |> Enum.filter(fn impact ->
         days = Date.diff(as_of, impact.release_day)
-        days >= 14 and days <= 60
+        impact.store == store and days >= 14 and days <= 60
       end)
       |> Enum.flat_map(&InsightRules.release_candidates/1)
     else
@@ -477,7 +604,7 @@ defmodule ReviewRelay.Sales.Insights do
 
   # ------------------------------------------------------------------------------------------------ storing
 
-  defp store(ctx, candidates, evaluated_apps) do
+  defp store(ctx, candidates, evaluated_units) do
     sys = Tenancy.system_opts(ctx.tenant_id)
     now = DateTime.utc_now()
     keyed = Enum.map(candidates, &{key(&1), &1})
@@ -494,7 +621,7 @@ defmodule ReviewRelay.Sales.Insights do
       reopen_if_auto_resolved(record, Map.get(existing, key), sys)
     end
 
-    resolve_stale(sys, MapSet.new(keys), evaluated_apps, now)
+    resolve_stale(sys, MapSet.new(keys), evaluated_units, now)
   end
 
   defp reopen_if_auto_resolved(record, %SalesInsight{state: "resolved"} = previous, sys) do
@@ -511,12 +638,16 @@ defmodule ReviewRelay.Sales.Insights do
 
   defp auto_resolved?(%SalesInsight{evidence_json: json}), do: SQL.decode(json, %{})["auto_resolved"] == true
 
-  # Open insights of evaluated apps that the current run did not detect again no longer hold.
-  defp resolve_stale(sys, detected, evaluated_apps, now) do
+  # Open insights of evaluated units (an app in one store, or its store combination) that the current run did not
+  # detect again no longer hold. Units that were skipped (a store that is backfilling or stale) keep their insights.
+  defp resolve_stale(sys, detected, evaluated_units, now) do
+    app_ids = evaluated_units |> Enum.map(&(&1 |> String.split("|") |> List.first())) |> Enum.uniq()
+
     open =
       SalesInsight
-      |> Ash.Query.filter(state in ["open", "acknowledged"] and kind != "sync_failure" and app_id in ^evaluated_apps)
+      |> Ash.Query.filter(state in ["open", "acknowledged"] and kind != "sync_failure" and app_id in ^app_ids)
       |> Ash.read!(sys)
+      |> Enum.filter(&MapSet.member?(evaluated_units, unit_key(&1.app_id, record_store(&1))))
 
     for insight <- open, not MapSet.member?(detected, insight.insight_key) do
       evidence = insight.evidence_json |> SQL.decode(%{}) |> Map.put("auto_resolved", true)
@@ -533,6 +664,10 @@ defmodule ReviewRelay.Sales.Insights do
     :ok
   end
 
+  # The store of a stored insight (`evidence["params"]["store"]`); insights from before Google Play are Apple's.
+  defp record_store(%SalesInsight{evidence_json: json}),
+    do: json |> SQL.decode(%{}) |> get_in(["params", "store"]) |> Kernel.||("apple")
+
   @doc false
   # Deterministic key: kind, app, metric part and period bucket (the Monday of the week of the newest day for
   # rolling-window rules; release-based rules are keyed by version and store).
@@ -541,8 +676,12 @@ defmodule ReviewRelay.Sales.Insights do
 
   def key(c) do
     week = c.period_end |> Date.beginning_of_week() |> Date.to_iso8601()
-    Enum.join([c.kind, c.app_id, c.metric, c.key_part, week], "|")
+    Enum.join([c.kind, c.app_id, c.metric, c.key_part, week] ++ store_suffix(Map.get(c, :store)), "|")
   end
+
+  # Apple keys keep their pre-Google form; the other stores (and the combination "all") end with their name.
+  defp store_suffix(store) when store in [nil, "apple"], do: []
+  defp store_suffix(store), do: [store]
 
   defp attrs(key, c) do
     %{
@@ -589,7 +728,13 @@ defmodule ReviewRelay.Sales.Insights do
       today = Filters.pacific_today()
       key = "sync_failure|#{source_id}"
 
-      evidence = %{"params" => %{"message" => message |> to_string() |> String.slice(0, 300), "source_id" => source_id}}
+      evidence = %{
+        "params" => %{
+          "message" => message |> to_string() |> String.slice(0, 300),
+          "source_id" => source_id,
+          "source_store" => source_store(sys, source_id)
+        }
+      }
 
       attrs = %{
         insight_key: key,
@@ -617,6 +762,13 @@ defmodule ReviewRelay.Sales.Insights do
     error ->
       Logger.error("sales sync failure insight failed: #{Exception.message(error)}")
       :ok
+  end
+
+  defp source_store(sys, source_id) do
+    case Ash.get(ReviewRelay.Sales.SalesSource, source_id, Keyword.put(sys, :not_found_error?, false)) do
+      {:ok, %{store: store}} when is_binary(store) -> store
+      _ -> "apple"
+    end
   end
 
   @doc "Resolves the open `sync_failure` insight of the source (called after a successful sync pass)."
@@ -779,6 +931,7 @@ defmodule ReviewRelay.Sales.Insights do
       insight_key: r.insight_key,
       app_id: r.app_id,
       app_name: Map.get(names, r.app_id),
+      store: record_store_of(r),
       kind: r.kind,
       metric: r.metric,
       severity: r.severity,
@@ -802,6 +955,10 @@ defmodule ReviewRelay.Sales.Insights do
       resolved_at: r.resolved_at
     }
   end
+
+  # `"apple"`, `"google_play"`, `"all"` (a combination of the stores) or `nil` (workspace-wide, e.g. a sync failure).
+  defp record_store_of(%SalesInsight{kind: "sync_failure"}), do: nil
+  defp record_store_of(%SalesInsight{} = r), do: record_store(r)
 
   defp atomize_caveat(%{"code" => code} = map), do: %{code: code, de: map["de"] || "", en: map["en"] || ""}
   defp atomize_caveat(_), do: %{code: "unknown", de: "", en: ""}

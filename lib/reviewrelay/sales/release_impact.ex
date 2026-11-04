@@ -11,15 +11,21 @@ defmodule ReviewRelay.Sales.ReleaseImpact do
   weeks (`window_days` is rounded to a multiple of 7, default 14, allowed 7..28), so each weekday occurs equally often
   in both: the weekly rhythm cancels out, holidays, promotions and seasons do not (caveat `"seasonality"`).
 
-  Release days are Pacific days of `ReleaseNote.released_at`. Sales figures exist only for App Store releases
-  (`source == "app_store"`); for other stores `before`/`after` carry `nil` sales figures and the caveat `"no_data"`,
-  the review statistics (same store) are still filled.
+  Release days are Pacific days of `ReleaseNote.released_at`. A release belongs to **one store** (`source` `"app_store"`
+  or `"google_play"`, exposed as `store` `"apple"` / `"google_play"`); its windows read the figures of that store only
+  (`Metrics.restrict/2`), never a mix: for an App Store release `downloads`, for a Google Play release `installs`
+  (install statistics, user installs) is the primary measure (`primary_metric`), which drives the test statistic and
+  the confidence. The release platform (`IOS`, `ANDROID` ...) is shown with the release; Apple figures are those of the
+  whole Apple app (analytics rows have no platform, so they cannot be attributed to one). For other sources
+  `before`/`after` carry `nil` sales figures and the caveat `"no_data"`; the review statistics (same store) are still
+  filled.
 
   Wording: figures "coincide with" a release; they are never attributed to it.
 
   ## Result entry (`t:impact/0`)
 
-  * `release` – `%{version, platform, released_at, source}`
+  * `release` – `%{version, platform, released_at, source}`; `store` – `"apple"` | `"google_play"` | `nil`;
+    `primary_metric` – `:downloads` (Apple) or `:installs` (Google Play)
   * `before` / `after` – `Sales.Kpis.t/0` of the two windows (money keys only for financial actors)
   * `delta` – `Kpis.delta(after, before)`; `nil` when a window has no data
   * `reviews` – `%{before: review_stats, after: review_stats}` with `review_stats = %{count, avg_rating, negative}`
@@ -51,6 +57,8 @@ defmodule ReviewRelay.Sales.ReleaseImpact do
             source: String.t() | nil
           },
           app_id: String.t(),
+          store: String.t() | nil,
+          primary_metric: :downloads | :installs,
           release_day: Date.t(),
           before: Kpis.t(),
           after: Kpis.t(),
@@ -103,6 +111,7 @@ defmodule ReviewRelay.Sales.ReleaseImpact do
     data = Metrics.load(ctx, q, {from, to}, nil)
 
     sources = releases |> Enum.map(& &1.source) |> Enum.uniq()
+    store_data = Map.new(["apple", "google_play"], &{&1, Metrics.restrict(data, &1)})
 
     {review_total, reviews} =
       Query.run(ctx, fn ->
@@ -113,6 +122,7 @@ defmodule ReviewRelay.Sales.ReleaseImpact do
       impact(%{
         ctx: ctx,
         data: data,
+        store_data: store_data,
         app_id: app_id,
         release: release,
         all: all,
@@ -128,10 +138,13 @@ defmodule ReviewRelay.Sales.ReleaseImpact do
     day = Filters.pacific_date(release.released_at)
     before_range = {Date.add(day, -window), Date.add(day, -1)}
     after_range = {Date.add(day, 1), Date.add(day, window)}
-    sales? = release.source == "app_store"
+    store = store_of(release.source)
+    metric = if store == "google_play", do: :installs, else: :downloads
+    sales? = not is_nil(store)
+    data = if store, do: Map.fetch!(c.store_data, store), else: c.data
 
-    before = window_stats(c.data, before_range, c.ctx.financial?, sales?)
-    aft = window_stats(c.data, after_range, c.ctx.financial?, sales?)
+    before = window_stats(data, before_range, c.ctx.financial?, store)
+    aft = window_stats(data, after_range, c.ctx.financial?, store)
     over? = Date.compare(elem(after_range, 1), latest) != :gt
     overlap? = overlapping?(c.all, release, {elem(before_range, 0), elem(after_range, 1)})
     has_data? = sales? and not Rollup.empty_kpis?(before.kpis) and not Rollup.empty_kpis?(aft.kpis)
@@ -158,7 +171,7 @@ defmodule ReviewRelay.Sales.ReleaseImpact do
         has_data? and over? and (before.covered < window or aft.covered < window) and {"incomplete_days", true},
         overlap? and {"overlapping_release", true},
         has_data? and (Stats.median(before.daily) || 0) < @min_baseline and {"low_volume", true},
-        has_data? and not (before.eng? or aft.eng?) and {"no_analytics", true},
+        has_data? and store == "apple" and not (before.eng? or aft.eng?) and {"no_analytics", true},
         not over? and {"window_not_complete", true},
         {"rollout_unknown", true},
         {"seasonality", true},
@@ -170,6 +183,8 @@ defmodule ReviewRelay.Sales.ReleaseImpact do
     %{
       release: Map.take(release, [:version, :platform, :released_at, :source]),
       app_id: c.app_id,
+      store: store,
+      primary_metric: metric,
       release_day: day,
       before: before.kpis,
       after: aft.kpis,
@@ -186,11 +201,30 @@ defmodule ReviewRelay.Sales.ReleaseImpact do
     }
   end
 
-  defp window_stats(_data, _range, financial?, false) do
+  defp store_of("app_store"), do: "apple"
+  defp store_of("google_play"), do: "google_play"
+  defp store_of(_), do: nil
+
+  defp window_stats(_data, _range, financial?, nil) do
     %{kpis: Rollup.kpis(nil, nil, financial?), covered: 0, daily: [], eng?: false}
   end
 
-  defp window_stats(data, {from, to}, financial?, true) do
+  # Google Play: the daily series is the user installs of the install statistics (`nil` without a row for the day).
+  defp window_stats(data, {from, to}, financial?, "google_play") do
+    days = Rollup.days(from, to)
+    acc = days |> Enum.map(&Map.get(data.sales_by_day, &1)) |> Rollup.merge_all()
+    eng = days |> Enum.map(&Map.get(data.eng_by_day, &1)) |> Rollup.merge_eng()
+    daily = Enum.map(days, fn day -> data.eng_by_day |> Map.get(day, %{}) |> Map.get(:install_user) end)
+
+    %{
+      kpis: Rollup.kpis(acc, eng, financial?),
+      covered: Enum.count(days, &MapSet.member?(data.covered, &1)),
+      daily: daily,
+      eng?: not is_nil(eng)
+    }
+  end
+
+  defp window_stats(data, {from, to}, financial?, "apple") do
     days = Rollup.days(from, to)
     accs = Enum.map(days, &Map.get(data.sales_by_day, &1))
     eng = days |> Enum.map(&Map.get(data.eng_by_day, &1)) |> Rollup.merge_eng()
