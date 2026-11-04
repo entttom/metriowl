@@ -226,7 +226,7 @@ defmodule ReviewRelay.Sales.Query do
     SELECT sku, MAX(title) AS title, MAX(apple_identifier) AS apple_identifier, app_id, product_kind AS kind,
            CASE WHEN platform = 'android' THEN 'google_play' ELSE 'apple' END AS store,
            COALESCE(proceeds_currency, '') AS currency,
-           CASE WHEN platform = 'android' THEN COALESCE(customer_currency, '') ELSE COALESCE(proceeds_currency, '') END AS customer_currency,
+           CASE WHEN platform = 'android' OR proceeds_currency IS NOT NULL THEN COALESCE(customer_currency, proceeds_currency, '') ELSE '' END AS customer_currency,
            SUM(units)::bigint AS units,
            SUM(CASE WHEN units > 0 THEN units ELSE 0 END)::bigint AS gross,
            SUM(CASE WHEN units < 0 THEN -units ELSE 0 END)::bigint AS refund_units,
@@ -241,7 +241,7 @@ defmodule ReviewRelay.Sales.Query do
       AND ($5::text IS NULL OR platform = $5)
       AND ($7::text IS NULL OR CASE WHEN platform = 'android' THEN 'google_play' ELSE 'apple' END = $7)
     GROUP BY sku, app_id, product_kind, CASE WHEN platform = 'android' THEN 'google_play' ELSE 'apple' END, COALESCE(proceeds_currency, ''),
-             CASE WHEN platform = 'android' THEN COALESCE(customer_currency, '') ELSE COALESCE(proceeds_currency, '') END
+             CASE WHEN platform = 'android' OR proceeds_currency IS NOT NULL THEN COALESCE(customer_currency, proceeds_currency, '') ELSE '' END
     """
     |> sql([from, to, q.apps, q.country, q.platform, ctx.financial?, q.store])
     |> Enum.map(&money_row/1)

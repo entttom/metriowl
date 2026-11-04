@@ -108,6 +108,57 @@ defmodule ReviewRelay.Sales.ImporterTest do
       assert length(daily) == 8
     end
 
+    test "customer billing in another currency than the proceeds is kept in its own currency, never dropped", %{
+      tenant: tenant,
+      source: source
+    } do
+      # Apple pays proceeds of some storefronts in USD while the customer is billed in the local currency.
+      body =
+        sales_tsv([
+          sales_row(@day),
+          sales_row(@day, %{
+            "Units" => "3",
+            "Developer Proceeds" => "0.70",
+            "Customer Price" => "1500",
+            "Customer Currency" => "NGN",
+            "Currency of Proceeds" => "USD",
+            "Country Code" => "NG"
+          }),
+          sales_row(@day, %{
+            "Units" => "2",
+            "Developer Proceeds" => "0.70",
+            "Customer Price" => "0.99",
+            "Customer Currency" => "USD",
+            "Currency of Proceeds" => "USD",
+            "Country Code" => "NG"
+          })
+        ])
+
+      {:ok, _} = Importer.import_sales(tenant.id, source, @day, body)
+      daily = rows(tenant, SalesDaily)
+      ng = daily |> Enum.filter(&(&1.country_code == "NG")) |> Map.new(&{&1.customer_currency, &1})
+
+      assert Decimal.equal?(ng["NGN"].customer_total, "4500")
+      assert Decimal.equal?(ng["NGN"].proceeds, "2.10") and ng["NGN"].proceeds_currency == "USD"
+      # same currency: stays "" (= the currency of proceeds), as before
+      assert Decimal.equal?(ng[""].customer_total, "1.98") and Decimal.equal?(ng[""].proceeds, "1.40")
+      assert Enum.find(daily, &(&1.country_code == "DE")).customer_currency == ""
+
+      admin = ReviewRelay.SalesFixtures.actor_for(tenant, "admin")
+      filters = ReviewRelay.Sales.Filters.normalize_filters(%{from: @day, to: @day}, today: Date.add(@day, 2))
+      %{kpis: %{current: current}} = ReviewRelay.Sales.Metrics.overview(admin, filters, today: Date.add(@day, 2))
+      assert Decimal.equal?(current.revenue["NGN"], "4500")
+      assert Decimal.equal?(current.revenue["USD"], "1.98")
+      assert Decimal.equal?(current.proceeds["USD"], "3.50")
+      assert current.units_sold == 7
+
+      # the product breakdown (from the facts) never adds NGN amounts to USD
+      [product] = ReviewRelay.Sales.Metrics.by_product(admin, filters, today: Date.add(@day, 2))
+      assert Decimal.equal?(product.revenue["NGN"], "4500")
+      assert Decimal.equal?(product.revenue["USD"], "1.98")
+      assert Decimal.equal?(product.revenue["EUR"], "1.98")
+    end
+
     test "re-importing identical data changes nothing", %{tenant: tenant, source: source} do
       {:ok, %{import: first}} = Importer.import_sales(tenant.id, source, @day, day_body())
       facts = rows(tenant, SalesFact)

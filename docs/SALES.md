@@ -95,7 +95,7 @@ ReviewRelay keeps these terms apart on purpose.
 | **First-time downloads / Re-downloads** | split by Apple's product type identifiers (`1`, `1F`, `1T`, `F1` …; `3`, `3F`) | Sales and Trends |
 | **Units sold** | net units of paid app downloads, in-app purchases and subscriptions (refunds reduce it) | Sales and Trends |
 | **Transactions** | number of report rows / purchases | Sales and Trends |
-| **Customer billing** | `customer price × units` in the customer's currency (may include taxes); informational | Sales and Trends |
+| **Customer billing** | `customer price × units` in the customer's currency (may include taxes); informational. It can differ from the proceeds currency (some storefronts bill locally and pay out in USD): such amounts appear under the customer's currency | Sales and Trends |
 | **Proceeds** | `developer proceeds × units` in the proceeds currency, **after** Apple's commission and taxes; not your payout | Sales and Trends |
 | **Refunds** | negative units and their proceeds, shown separately | Sales and Trends |
 | **Payouts / earnings per fiscal month** | partner share per fiscal month and region from the Finance reports. Apple's fiscal months differ from calendar months and the money transfer itself is not part of the API | Finance reports |
