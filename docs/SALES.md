@@ -80,7 +80,9 @@ enough to download.
   months and analytics instances are refreshed by the normal passes.
 * **Dates and currencies.** Apple report days are **Pacific time** days and are stored as dates. Amounts keep the
   currency of the report (*proceeds currency* / *customer currency*). **Currencies are never converted**; totals are shown
-  per currency.
+  per currency. Some storefronts bill customers in the local currency and pay proceeds in another (e.g. USD): their
+  customer billing is shown under the customer's currency, their proceeds under the proceeds currency. Days imported
+  before this was handled (November 2026) left such billing out; a *Resync* of those days rebuilds it.
 * **Disconnecting.** Disabling the App Store Connect connection pauses the source. Deleting the connection keeps the
   imported data read-only (*disconnected*). *Delete all data* in the settings (admin, step-up) removes the source and all
   its imported data. Deleting an app removes its sales data.
