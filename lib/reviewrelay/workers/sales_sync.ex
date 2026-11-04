@@ -31,11 +31,30 @@ defmodule ReviewRelay.Workers.SalesSync do
     TenantJob.with_enabled_tenant(tenant_id, fn tenant ->
       force? = Map.get(args, "force", false) == true
 
-      case ReviewRelay.Sales.Sync.pass(tenant.id, force: force?) do
+      result = ReviewRelay.Sales.Sync.pass(tenant.id, force: force?)
+      aso_metadata_sync(tenant.id)
+
+      case result do
         %{snooze: seconds} when is_integer(seconds) -> {:snooze, seconds}
         _ -> :ok
       end
     end)
+  end
+
+  # ASO-Light store listings (read-only) are refreshed about once a day per tenant (in memory, so at most once more
+  # after a restart); the sync never raises and does nothing in demo mode.
+  @aso_interval_s 20 * 3600
+
+  defp aso_metadata_sync(tenant_id) do
+    key = {__MODULE__, :aso_metadata_synced_at, tenant_id}
+    now = System.system_time(:second)
+
+    if now - :persistent_term.get(key, 0) >= @aso_interval_s do
+      :persistent_term.put(key, now)
+      ReviewRelay.ASO.MetadataSync.sync_tenant(tenant_id)
+    end
+
+    :ok
   end
 
   @doc "Job changeset for a tenant sync (`force: true` also processes sources that are not due yet)."
