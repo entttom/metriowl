@@ -10,6 +10,10 @@ defmodule ReviewRelay.Sales.SalesFact do
     table "sales_facts"
     repo ReviewRelay.Repo
 
+    custom_indexes do
+      index [:report_date]
+    end
+
     references do
       reference :source, on_delete: :delete, index?: false
       reference :import, on_delete: :delete, index?: false

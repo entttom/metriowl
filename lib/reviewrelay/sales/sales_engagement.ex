@@ -10,6 +10,10 @@ defmodule ReviewRelay.Sales.SalesEngagement do
     table "sales_engagement"
     repo ReviewRelay.Repo
 
+    custom_indexes do
+      index [:metric_date]
+    end
+
     references do
       reference :source, on_delete: :delete, index?: false
       reference :import, on_delete: :delete, index?: false
