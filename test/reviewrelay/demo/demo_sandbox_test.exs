@@ -64,6 +64,8 @@ defmodule ReviewRelay.DemoSandboxTest do
     assert {:error, %UserError{en: "Too many demos are running right now." <> _}} = Sandbox.claim(@meta)
   end
 
+  # Three sandboxes are seeded here; each seed now also generates the synthetic sales/ASO data (about 20 s per sandbox).
+  @tag timeout: 240_000
   test "expired and idle sandboxes are deleted, the visit stays for the statistics" do
     {:ok, %{visit: visit, tenant_id: tenant_id}} = Sandbox.claim(@meta)
     {:ok, %{visit: idle, tenant_id: idle_tenant}} = Sandbox.claim(@meta)
