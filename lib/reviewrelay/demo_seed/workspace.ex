@@ -195,7 +195,10 @@ defmodule ReviewRelay.DemoSeed.Workspace do
     insert_competitors(ctx)
     configure_apps(ctx)
     known_issues = insert_known_issues(ctx)
-    Map.merge(ctx, %{known_issues: known_issues, feedback_items: insert_feedback(ctx)})
+    ctx = Map.merge(ctx, %{known_issues: known_issues, feedback_items: insert_feedback(ctx)})
+    # Synthetic sales, engagement, ASO listings and insights (no outbound traffic): see docs/inventory/sales.md.
+    :ok = ReviewRelay.Sales.DemoData.seed(ctx)
+    ctx
   end
 
   defp insert_templates_views_rules(ctx) do

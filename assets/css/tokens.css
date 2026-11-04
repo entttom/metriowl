@@ -275,3 +275,22 @@ html[data-theme]{
   --shadow:rgba(16,24,40,.08);
   --shadow-strong:rgba(16,24,40,.18);
 }
+
+/* ---- Chart series (categorical, fixed order; validated palette, light + dark). Use by slot, never cycle; at most
+   8 series, fold the rest into "other". Text never wears a series colour (see assets/css/areas/sales.css). ---- */
+:root,
+html[data-theme="light"]{
+  --chart-1:#2a78d6; --chart-2:#eb6834; --chart-3:#1baf7a; --chart-4:#eda100;
+  --chart-5:#e87ba4; --chart-6:#008300; --chart-7:#6250d6; --chart-8:#e34948;
+  --chart-grid:var(--line);
+}
+html[data-theme="dark"]{
+  --chart-1:#3987e5; --chart-2:#d95926; --chart-3:#199e70; --chart-4:#c98500;
+  --chart-5:#d55181; --chart-6:#008300; --chart-7:#9085e9; --chart-8:#e66767;
+}
+@media (prefers-color-scheme:dark){
+  html[data-theme="system"]{
+    --chart-1:#3987e5; --chart-2:#d95926; --chart-3:#199e70; --chart-4:#c98500;
+    --chart-5:#d55181; --chart-6:#008300; --chart-7:#9085e9; --chart-8:#e66767;
+  }
+}

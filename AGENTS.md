@@ -22,7 +22,10 @@ Postgres läuft lokal auf `localhost:5432` (postgres/postgres). Parallele Arbeit
   `lib/reviewrelay_web/routes/<bereich>.ex`, `assets/js/hooks/<bereich>.js`, `assets/css/areas/<bereich>.css`,
   `priv/gettext/de/LC_MESSAGES/<bereich>.po`, `test/reviewrelay/<bereich>/`, `test/reviewrelay_web/<bereich>/`,
   `test/support/fixtures/<bereich>.ex` und den eigenen Abschnitt in `PORTING.md`.
-  (Bereiche: `auth`, `reviews`, `notifications`, `ai`, `intelligence`, `insights`, `settings`, `public`.)
+  (Bereiche: `auth`, `reviews`, `notifications`, `ai`, `intelligence`, `insights`, `settings`, `public`, `sales`, `aso`.)
+  Die Bereiche `sales` (Verkaufsdaten, Revenue Intelligence) und `aso` (ASO-Light) sind neue Funktionen, kein Port: Zuständigkeiten,
+  Datenmodell, Schnittstellen und Produktregeln stehen in `docs/inventory/sales.md`. Für sie hat das Fundament die Tabellen
+  (Migrationen) angelegt; weitere Schemaänderungen laufen weiterhin nur über das Fundament.
 * Gemeinsame Dateien (Router, Layouts, CoreComponents, Nav, Actor/Policies/Tenancy, ExternalHTTP, Crypto, Audit,
   config, mix.exs, Migrationen, application.ex) gehören dem Fundament. Brauchst du dort etwas, beschreibe es im
   Abschnitt „Wünsche an das Fundament“ deines Bereichs in `PORTING.md`, statt die Datei zu ändern.

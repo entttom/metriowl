@@ -49,6 +49,15 @@ defmodule ReviewRelayWeb.SettingsNav do
           matches: ["/platform"],
           description:
             {"Service-Account hinterlegen und Android-Apps abrufen.", "Add a service account and fetch Android apps."}
+        },
+        %{
+          href: "/settings/sales",
+          label: {"Verkaufsdaten (Apple)", "Sales data (Apple)"},
+          icon: "revenue",
+          matches: ["/settings/sales/alerts"],
+          description:
+            {"Berichtszugang, Synchronisation, Finanzzugriff und Umsatz-Warnungen.",
+             "Report access, sync status, financial access and revenue alerts."}
         }
       ]
     },

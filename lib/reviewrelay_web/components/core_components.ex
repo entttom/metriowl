@@ -12,7 +12,7 @@ defmodule ReviewRelayWeb.CoreComponents do
 
   alias Phoenix.LiveView.JS
 
-  @icon_names ~w(dashboard reviews inboxZero approvals notifications feedback analytics insights intelligence analyst automation advanced operations settings tenants runtime security logout chevronUp globe sun moon monitor check copy setup arrowRight key alert close wifiOff search issues apps users templates store play mail send github code lifebuoy database activity wrench arrowLeft chevronDown)
+  @icon_names ~w(dashboard reviews inboxZero approvals notifications feedback analytics insights intelligence analyst automation advanced operations settings tenants runtime security logout chevronUp globe sun moon monitor check copy setup arrowRight key alert close wifiOff search issues apps users templates store play mail send github code lifebuoy database activity wrench arrowLeft chevronDown revenue trend tag)
 
   @doc "Inline icon (24×24, 1.75 stroke, currentColor). Decorative unless `label` is given."
   attr :name, :string, required: true

@@ -8,6 +8,8 @@ defmodule ReviewRelayWeb.Routes do
     ReviewRelayWeb.Routes.AI,
     ReviewRelayWeb.Routes.Intelligence,
     ReviewRelayWeb.Routes.Insights,
+    ReviewRelayWeb.Routes.Sales,
+    ReviewRelayWeb.Routes.ASO,
     ReviewRelayWeb.Routes.Settings,
     ReviewRelayWeb.Routes.Public,
     ReviewRelayWeb.Routes.Demo

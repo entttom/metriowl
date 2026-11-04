@@ -62,6 +62,19 @@ defmodule ReviewRelayWeb.Nav do
             %{href: "/intelligence/analyst", label: "Analyst", icon: "analyst"}
           ]
         },
+        %{
+          label: t.("Umsatz & Store", "Revenue & store"),
+          items: [
+            %{
+              href: "/sales",
+              label: t.("Verkäufe & Umsatz", "Sales & revenue"),
+              icon: "revenue",
+              matches: ["/sales/apps", "/sales/reports", "/sales/payouts"]
+            },
+            %{href: "/sales/insights", label: t.("Performance-Insights", "Performance insights"), icon: "trend"},
+            %{href: "/aso", label: "ASO", icon: "tag", matches: ["/aso/apps"]}
+          ]
+        },
         admin &&
           %{
             label: t.("Verwaltung", "Admin"),
