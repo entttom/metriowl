@@ -104,6 +104,104 @@ defmodule ReviewRelay.Sales.Google.ParsersTest do
       assert {:error, :too_large} = Archive.csv_entries(big, max_total_bytes: 1_000_000)
       assert {:error, :too_large} = Archive.csv_entries(String.duplicate("a", 1_001), max_total_bytes: 1_000)
     end
+
+    test "a zip bomb whose directory lies about its size is stopped while inflating (bounded memory)" do
+      # 1 GiB of zeros, deflated in chunks (~1 MiB compressed); local header and directory both claim 1000 bytes
+      bomb = lying_zip("bomb.csv", 1024, 1000)
+      assert byte_size(bomb) < 5_000_000
+
+      {result, peak} = with_binary_peak(fn -> Archive.csv_entries(bomb, max_entry_bytes: 10_000_000) end)
+      assert result == {:error, :too_large}
+      # the old implementation inflated the whole GiB before checking; now inflating stops at the cap
+      assert peak < 200_000_000
+    end
+
+    test "the running total over several entries is capped, sizes and CRC must match the directory" do
+      # two entries of 4 MiB that both claim 10 bytes: the declared check passes, the per-entry cap stops inflating
+      two = lying_zip_entries([{"a.csv", 4}, {"b.csv", 4}], 10)
+      assert {:error, :too_large} = Archive.csv_entries(two, max_entry_bytes: 3_000_000)
+      assert {:error, :too_large} = Archive.csv_entries(two, max_total_bytes: 3_000_000)
+
+      # within the caps but the directory lies: refused as invalid instead of silently accepted
+      assert {:error, :invalid_response} = Archive.csv_entries(two)
+
+      # a correct archive still works and keeps its content byte for byte
+      body = String.duplicate("Date,Units\n2026-10-15,1\n", 1000)
+      assert {:ok, [%{name: "ok.csv", data: ^body}]} = Archive.csv_entries(zip("ok.csv", body))
+    end
+
+    test "encrypted entries and unknown methods are refused" do
+      data = zip("r.csv", "A\n1\n")
+      # set the encryption flag in the central directory entry
+      [{cd, _}] = :binary.matches(data, <<0x50, 0x4B, 0x01, 0x02>>)
+      <<pre::binary-size(cd + 8), _flags::little-16, post::binary>> = data
+      assert {:error, :invalid_response} = Archive.csv_entries(pre <> <<1::little-16>> <> post)
+      # method 12 (bzip2)
+      <<pre::binary-size(cd + 10), _method::little-16, post::binary>> = data
+      assert {:error, :invalid_response} = Archive.csv_entries(pre <> <<12::little-16>> <> post)
+    end
+  end
+
+  # A ZIP with one stored-deflate entry per `{name, mib}` whose inflated content is `mib` MiB of zeros, but whose
+  # local headers and central directory claim `claimed` bytes.
+  defp lying_zip(name, mib, claimed), do: lying_zip_entries([{name, mib}], claimed)
+
+  defp lying_zip_entries(entries, claimed) do
+    {locals, centrals, _offset} =
+      Enum.reduce(entries, {[], [], 0}, fn {name, mib}, {locals, centrals, offset} ->
+        z = :zlib.open()
+        :ok = :zlib.deflateInit(z, 9, :deflated, -15, 8, :default)
+        chunk = :binary.copy(<<0>>, 1024 * 1024)
+        body = for(_ <- 1..mib, do: :zlib.deflate(z, chunk)) ++ [:zlib.deflate(z, [], :finish)]
+        :zlib.close(z)
+        compressed = IO.iodata_to_binary(body)
+        csize = byte_size(compressed)
+
+        local =
+          <<0x04034B50::little-32, 20::little-16, 0::little-16, 8::little-16, 0::little-32, 0::little-32,
+            csize::little-32, claimed::little-32, byte_size(name)::little-16, 0::little-16>> <> name <> compressed
+
+        central =
+          <<0x02014B50::little-32, 20::little-16, 20::little-16, 0::little-16, 8::little-16, 0::little-32,
+            0::little-32, csize::little-32, claimed::little-32, byte_size(name)::little-16, 0::little-16, 0::little-16,
+            0::little-16, 0::little-16, 0::little-32, offset::little-32>> <> name
+
+        {[local | locals], [central | centrals], offset + byte_size(local)}
+      end)
+
+    locals = locals |> Enum.reverse() |> IO.iodata_to_binary()
+    cd = centrals |> Enum.reverse() |> IO.iodata_to_binary()
+    n = length(entries)
+
+    locals <>
+      cd <>
+      <<0x06054B50::little-32, 0::little-16, 0::little-16, n::little-16, n::little-16, byte_size(cd)::little-32,
+        byte_size(locals)::little-32, 0::little-16>>
+  end
+
+  defp with_binary_peak(fun) do
+    parent = self()
+    base = :erlang.memory(:binary)
+
+    sampler =
+      spawn_link(fn ->
+        loop = fn loop, peak ->
+          receive do
+            :stop -> send(parent, {:peak, peak})
+          after
+            2 -> loop.(loop, max(peak, :erlang.memory(:binary)))
+          end
+        end
+
+        loop.(loop, base)
+      end)
+
+    result = fun.()
+    send(sampler, :stop)
+
+    receive do
+      {:peak, peak} -> {result, peak - base}
+    end
   end
 
   describe "sales report" do
