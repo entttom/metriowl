@@ -5,8 +5,8 @@ defmodule ReviewRelay.Sales.Security.FinancialLeaksTest do
   """
   use ReviewRelay.DataCase
 
-  alias ReviewRelay.SalesFixtures
   alias ReviewRelay.Sales.{AISummary, Reports}
+  alias ReviewRelay.SalesFixtures
   alias ReviewRelay.TestTenants
 
   defmodule FakeAI do
@@ -65,5 +65,31 @@ defmodule ReviewRelay.Sales.Security.FinancialLeaksTest do
     assert_received {:ai_input, input}
     refute input =~ "7777"
     refute input =~ "9000"
+  end
+
+  test "revoking the grant removes the sales alerts (with amounts) from the user's inbox", %{
+    tenant: tenant,
+    admin: admin,
+    viewer: viewer
+  } do
+    {:ok, _} = ReviewRelay.Sales.Access.grant(admin, viewer.user_id)
+
+    {:ok, _} =
+      ReviewRelay.Notifications.Core.create(tenant.id, viewer.user_id, "sales_alert",
+        title: "Umsatz gesunken",
+        body: "Erlös 4711.00 EUR statt 9000.00 EUR"
+      )
+
+    {:ok, _} = ReviewRelay.Notifications.Core.create(tenant.id, viewer.user_id, "trend_alert", title: "T", body: "B")
+
+    :ok = ReviewRelay.Sales.Access.revoke(admin, viewer.user_id)
+
+    types =
+      ReviewRelay.Notifications.Notification
+      |> Ash.read!(SalesFixtures.sys(tenant))
+      |> Enum.filter(&(&1.user_id == viewer.user_id))
+      |> Enum.map(& &1.type)
+
+    assert types == ["trend_alert"]
   end
 end

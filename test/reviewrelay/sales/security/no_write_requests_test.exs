@@ -8,8 +8,8 @@ defmodule ReviewRelay.Sales.Security.NoWriteRequestsTest do
 
   import ReviewRelay.SalesAppleFixtures
 
-  alias ReviewRelay.{ASOFixtures, SalesFixtures}
   alias ReviewRelay.ASO.MetadataSync
+  alias ReviewRelay.{ASOFixtures, SalesFixtures}
   alias ReviewRelay.Sales.{Sources, Sync}
 
   @today ~D[2026-11-04]

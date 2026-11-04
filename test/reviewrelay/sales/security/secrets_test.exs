@@ -10,8 +10,8 @@ defmodule ReviewRelay.Sales.Security.SecretsTest do
   import ReviewRelay.SalesAppleFixtures
 
   alias ReviewRelay.{Repo, SalesFixtures, Tenancy}
-  alias ReviewRelay.Sales.{SalesSource, Sources, Sync}
   alias ReviewRelay.Sales.Apple.Client
+  alias ReviewRelay.Sales.{SalesSource, Sources, Sync}
 
   @today ~D[2026-11-04]
   @upstream_secret "UPSTREAM-BODY-SECRET-0xDEADBEEF"

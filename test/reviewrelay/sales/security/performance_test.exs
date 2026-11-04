@@ -8,17 +8,25 @@ defmodule ReviewRelay.Sales.Security.PerformanceTest do
   @moduletag timeout: 600_000
 
   import ReviewRelay.SalesFixtures
+  import ReviewRelay.SettingsFixtures, only: [warm_tenant_migrations!: 0]
   import ReviewRelay.SalesIntelFixtures, only: [filters: 1, source!: 1, today: 0]
 
   alias ReviewRelay.{Repo, Tenancy}
   alias ReviewRelay.Sales.{Combined, Export, Insights, Metrics}
 
+  setup_all do
+    warm_tenant_migrations!()
+  end
+
+  # The data lives in a scratch tenant schema that is created inside the test transaction and rolled back with it:
+  # 400k rows written into the shared test tenants would leave dead tuples behind and slow down later tests.
   setup do
-    tenant = TestTenants.a()
+    tenant = %{id: Ash.UUID.generate(), slug: "perf"}
+    Tenancy.create_schema!(tenant.id)
     apps = for n <- 1..3, do: app_fixture(tenant, %{name: "Perf App #{n}"})
     source = source!(tenant)
     imp = import_fixture(tenant, source, %{})
-    admin = actor_for(tenant, "admin")
+    admin = ReviewRelay.Sales.Query.system_actor(tenant.id)
     seed(tenant, source, imp, apps)
     %{tenant: tenant, apps: apps, admin: admin, source: source}
   end

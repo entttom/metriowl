@@ -31,15 +31,13 @@ defmodule ReviewRelayWeb.Sales.Security.StaleActorTest do
 
   # A reload (redirect) is the correct reaction; a re-render must not contain the revoked data.
   defp assert_redirect_or_render(view, path, check) do
-    try do
-      case render_patch(view, path) do
-        html when is_binary(html) -> check.(render_async(view))
-        {:error, {kind, _}} when kind in [:redirect, :live_redirect] -> :ok
-      end
-    catch
-      :exit, {{:shutdown, {kind, _, _}}, _} when kind in [:redirect, :live_redirect] -> :ok
-      :exit, {{:shutdown, {kind, _}}, _} when kind in [:redirect, :live_redirect] -> :ok
+    case render_patch(view, path) do
+      html when is_binary(html) -> check.(render_async(view))
+      {:error, {kind, _}} when kind in [:redirect, :live_redirect] -> :ok
     end
+  catch
+    :exit, {{:shutdown, {kind, _, _}}, _} when kind in [:redirect, :live_redirect] -> :ok
+    :exit, {{:shutdown, {kind, _}}, _} when kind in [:redirect, :live_redirect] -> :ok
   end
 
   test "revoking the financial grant is effective for URL patches of an open page", %{
