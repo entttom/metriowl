@@ -1317,6 +1317,9 @@ msgstr "Fortsetzung"
 msgid "created %{date}"
 msgstr "erstellt %{date}"
 
+msgid "Last successful import %{when}"
+msgstr "Letzter erfolgreicher Abruf %{when}"
+
 msgid "last import %{when}"
 msgstr "letzter Import %{when}"
 

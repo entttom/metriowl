@@ -631,6 +631,25 @@ defmodule ReviewRelay.Sales.SourcesTest do
                Sources.status(admin)
     end
 
+    test "an import spanning several days covers all of them, also when it starts before the window", %{
+      tenant: tenant,
+      admin: admin,
+      today: today
+    } do
+      # e.g. the sample data: one sales import for the whole year (it used to read as "nothing imported", 364 gaps)
+      %{source: source} = setup_source(tenant)
+
+      ReviewRelay.SalesFixtures.import_fixture(tenant, source, %{
+        kind: "sales",
+        period_start: Date.add(today, -365),
+        period_end: Date.add(today, -1),
+        status: "complete"
+      })
+
+      assert [%{freshness: %{state: :fresh, data_through: through}, gaps: []}] = Sources.status(admin)
+      assert through == Date.add(today, -1)
+    end
+
     test "old data is stale, paused and disconnected sources say so", %{tenant: tenant, admin: admin, today: today} do
       %{source: source} = setup_source(tenant, %{history_from: Date.add(today, -20)})
       Importer.import_sales(tenant.id, source, Date.add(today, -9), sales_tsv([sales_row(Date.add(today, -9))]))

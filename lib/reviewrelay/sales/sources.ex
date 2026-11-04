@@ -52,7 +52,7 @@ defmodule ReviewRelay.Sales.Sources do
   alias ReviewRelay.{Actor, Audit, DemoMode, Repo, Tenancy, UserError}
   alias ReviewRelay.Reviews.{AppStoreConnection, GooglePlayConnection}
   alias ReviewRelay.Sales.Apple.{AnalyticsReports, Client, Errors}
-  alias ReviewRelay.Sales.{Filters, Google, Importer, Insights, SalesSource}
+  alias ReviewRelay.Sales.{Filters, Google, Importer, Insights, SalesImport, SalesSource}
   alias ReviewRelay.Workers.SalesSync
 
   @type capability :: String.t()
@@ -222,8 +222,14 @@ defmodule ReviewRelay.Sales.Sources do
   defp status_entry(tenant_id, source, today) do
     window = window_from(source, today)
     latest = Date.add(today, -1)
-    imports = Importer.list_imports(tenant_id, source.id, @daily_kinds, window)
-    sales = imports |> Enum.filter(&(&1.kind == "sales")) |> Map.new(&{&1.period_start, &1.status})
+    imports = overlapping_imports(tenant_id, source.id, window)
+    # an import covers every day of its period (daily reports: one day; e.g. the sample data: the whole year)
+    sales =
+      for %{kind: "sales"} = import <- imports, day <- covered_days(import, window, latest), reduce: %{} do
+        acc ->
+          Map.update(acc, day, import.status, &if(&1 in ["complete", "not_available"], do: &1, else: import.status))
+      end
+
     map = to_map(source)
 
     gaps =
@@ -234,7 +240,7 @@ defmodule ReviewRelay.Sales.Sources do
     data_through =
       imports
       |> Enum.filter(&(&1.kind == "sales" and &1.status == "complete"))
-      |> Enum.map(& &1.period_start)
+      |> Enum.map(&(&1.period_end || &1.period_start))
       |> Enum.max(Date, fn -> nil end)
 
     %{
@@ -1365,6 +1371,22 @@ defmodule ReviewRelay.Sales.Sources do
   defp bool(value, _default) when value in [true, "true", "on", "1", 1], do: true
   defp bool(value, _default) when value in [false, "false", "off", "0", 0], do: false
   defp bool(_, default), do: default
+
+  # Daily-kind imports whose period reaches into the window (an import may span several days).
+  defp overlapping_imports(tenant_id, source_id, window) do
+    SalesImport
+    |> Ash.Query.filter(
+      source_id == ^source_id and kind in ^@daily_kinds and
+        (period_start >= ^window or (not is_nil(period_end) and period_end >= ^window))
+    )
+    |> Ash.read!(Tenancy.system_opts(tenant_id))
+  end
+
+  defp covered_days(import, window, latest) do
+    from = Enum.max([import.period_start, window], Date)
+    to = Enum.min([import.period_end || import.period_start, latest], Date)
+    if Date.compare(from, to) == :gt, do: [], else: Date.range(from, to)
+  end
 
   defp window_from(source, today) do
     oldest = Date.add(today, -364)

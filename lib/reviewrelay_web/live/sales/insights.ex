@@ -195,6 +195,16 @@ defmodule ReviewRelayWeb.SalesLive.Insights do
     end
   end
 
+  # Readable name of the measure an insight is about (the stored key is an internal identifier).
+  defp metric_label("downloads"), do: dgettext("sales", "Downloads")
+  defp metric_label("installs"), do: dgettext("sales", "Installs (users)")
+  defp metric_label("units_sold"), do: dgettext("sales", "Units sold")
+  defp metric_label("proceeds"), do: dgettext("sales", "Proceeds")
+  defp metric_label("customer_billing"), do: dgettext("sales", "Customer billing (incl. taxes)")
+  defp metric_label("avg_rating"), do: dgettext("sales", "Average rating")
+  defp metric_label("download_rate"), do: dgettext("sales", "Download rate")
+  defp metric_label(other), do: other |> to_string() |> String.replace("_", " ")
+
   defp number(value, locale) do
     n = to_number(value)
     if is_float(n) and n != Float.round(n, 0), do: Format.num(n, locale, 1), else: Format.int(n, locale)
@@ -419,7 +429,9 @@ defmodule ReviewRelayWeb.SalesLive.Insights do
           <dd>{count(@insight.sample_size, @locale)}</dd>
         </div>
       </dl>
-      <p :if={@insight.metric} class="muted">{dgettext("sales", "Measure: %{metric}", metric: @insight.metric)}</p>
+      <p :if={@insight.metric} class="muted">
+        {dgettext("sales", "Measure: %{metric}", metric: metric_label(@insight.metric))}
+      </p>
 
       <.caveat_list caveats={@insight.caveats} locale={@locale} />
 

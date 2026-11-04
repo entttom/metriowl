@@ -12,6 +12,7 @@ defmodule ReviewRelayWeb.SalesLive.Payouts do
   import ReviewRelayWeb.SalesComponents
 
   alias ReviewRelay.Sales.{Access, Metrics}
+  alias ReviewRelayWeb.Format
   alias ReviewRelayWeb.SalesLive.{Sections, State}
 
   @impl true
@@ -303,7 +304,12 @@ defmodule ReviewRelayWeb.SalesLive.Payouts do
         </div>
       </details>
     </section>
-    <.data_footnote availability={@payouts.availability} locale={@locale} />
+    <%!-- finance availability has no report-day coverage (data_through is always nil): only the last import --%>
+    <p :if={@payouts.availability[:last_success_at]} class="sxFootnote">
+      {dgettext("sales", "Last successful import %{when}",
+        when: Format.relative(@payouts.availability[:last_success_at], @locale)
+      )}
+    </p>
     """
   end
 
