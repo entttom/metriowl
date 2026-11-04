@@ -205,7 +205,7 @@ Defaults (editable): revenue drop 20 %, download change 30 %, conversion 15 %, p
   were granted financial access** (*Settings → Sales data → Financial access*, audited). API tokens never see financial
   data. The protection is enforced in Ash policies (field policies on the money columns, finance lines only for
   financial actors with access to all apps), and again in every aggregate query, the CSV export, notifications, reports
-  and AI prompts. A revoked grant applies on the user's next request.
+  and AI prompts. A revoked grant (or revoked app access) applies on the user's next request, event or URL patch of an open page, and the user's inbox of sales alerts is cleared.
 * **Tenant and app separation.** Every table lives in the tenant schema; every query is scoped to the apps the user may
   access; aggregations never cross tenants.
 * **Secrets.** API keys are encrypted per tenant, tokens are short-lived and cached in memory only, nothing sensitive is

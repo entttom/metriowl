@@ -1231,6 +1231,16 @@ Prüfung in jeder Roh-SQL-Aggregation. (5) Wiederverwendung von `Insights.SQL`, 
 `aso_localize`, `aso_keywords`), `Notifications.Core`, `Workers.TenantJob`. (6) Google Play: nur Store-Listings für ASO (Edit wird nie committet);
 Umsatzdaten später über die Quelle `store`. (7) Neue Ausnahme von „keine Schemaänderungen“ in `AGENTS.md` dokumentiert.
 
+Sicherheits- und QA-Prüfung (Agent 7, Tests unter `test/reviewrelay/{sales,aso}/security/`, `test/reviewrelay_web/sales/security/`): Mandantentrennung,
+App-Scope, Finanzschutz (inkl. API-Tokens, entzogene Freigabe bei offener Seite, Benachrichtigungen/E-Mail/Webhook/KI-Prompts/Audit/Logs), Secrets, SSRF,
+keine Schreibzugriffe auf Apple/Google, Importintegrität (Idempotenz, Korrektur, Rollback, NUL/Extremzahlen), Pacific-Zeit inkl. Sommerzeitwechsel, KPI-Nachrechnung,
+Backup-Roundtrip der 18 neuen Tabellen, Demo-Modus ohne ausgehende Requests, XSS/CSV-Injection, Übersetzungsvollständigkeit. Befunde und Behebung:
+(hoch) LiveView-Patches prüften den Actor nicht erneut → `UserAuth.reverify_params/3` (Fundament, `:handle_params`-Hook); (hoch) KI-Zusammenfassung von Berichten enthielt den
+Finanzteil und wurde für alle gespeichert → Prompt ohne Finanzteil; (mittel) Entzug der Finanzfreigabe löscht alte `sales_alert`-Benachrichtigungen;
+(mittel) NUL-Bytes/Extremzahlen/Gratis-Zeilen mit Erlöswährung im Parser; (niedrig) gefälschte Filter-/Event-Payloads, unvollständige gespeicherte Berichte.
+Restrisiken: bereits versendete E-Mail/Push/Telegram-Texte mit Beträgen lassen sich nicht zurückrufen; LiveView-Absturzprotokolle drucken den Socket
+(gilt für alle LiveViews, bestand vorher); die entpackte Berichtsgröße ist auf 512 MiB begrenzt und liegt im Speicher.
+
 #### Wünsche an das Fundament
 
 Keine offenen. Umgesetzt durch das Fundament: Queue `sales`, Scheduler-Takt, Navigation/Settings-Eintrag, Icons (`revenue`, `trend`, `tag`), Chart-Farbtokens
