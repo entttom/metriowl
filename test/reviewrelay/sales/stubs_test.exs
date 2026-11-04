@@ -82,12 +82,12 @@ defmodule ReviewRelay.Sales.StubsTest do
     assert availability.measures.finance == false
   end
 
-  test "aso stubs are empty and the pure helpers work" do
+  test "aso functions treat unknown apps like apps without data and the pure helpers work" do
     assert ASO.Listings.list(@actor, "app") == []
     assert ASO.Listings.history(@actor, "app", "apple", "de-DE") == []
     assert ASO.Analyses.latest(@actor, "app") == []
-    assert {:ok, []} = ASO.Analyses.run(@actor, "app")
-    assert {:ok, []} = ASO.KeywordIdeas.generate(@actor, "app")
+    assert {:error, %UserError{}} = ASO.Analyses.run(@actor, "app")
+    assert {:error, %UserError{}} = ASO.KeywordIdeas.generate(@actor, "app")
     assert ASO.Suggestions.list(@actor, "app") == []
     assert {:ok, %{apps: 0, errors: []}} = ASO.MetadataSync.sync_tenant("t")
     assert %{score: nil, findings: []} = ASO.Rules.analyze(%{name: "x"})

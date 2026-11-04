@@ -237,6 +237,10 @@ defmodule ReviewRelay.AI.DemoResponder do
     Jason.encode!(%{answer: answer, evidence: [], caveats: [caveat]})
   end
 
+  # ASO operations (owner: ASO area): JSON example proposals, see ReviewRelay.ASO.DemoAI
+  defp answer(op, instructions, input) when op in ["aso_suggest", "aso_localize", "aso_keywords"],
+    do: ReviewRelay.ASO.DemoAI.answer(op, instructions, input)
+
   defp answer(_op, _instructions, _input),
     do: "Demo-KI aktiv: Im Demo-Modus wird kein KI-Anbieter aufgerufen und es entstehen keine Kosten."
 
