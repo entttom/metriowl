@@ -11,7 +11,7 @@ defmodule ReviewRelay.Sales.AlertsTest do
 
   require Ash.Query
 
-  alias ReviewRelay.Notifications.{EmailDelivery, Notification, WebhookDelivery, Webhooks}
+  alias ReviewRelay.Notifications.{EmailDelivery, Notification, UserLocale, WebhookDelivery, Webhooks}
   alias ReviewRelay.Sales.{Alerts, SalesAlertRule, SalesInsight}
   alias ReviewRelay.{Tenancy, UserError}
 
@@ -768,7 +768,7 @@ defmodule ReviewRelay.Sales.AlertsTest do
 
   test "each recipient gets the alert in their own language (UserLocale), German by default", ctx do
     english = user(ctx.tenant, "admin")
-    ReviewRelay.Notifications.UserLocale.remember(ctx.tenant.id, english.id, "en")
+    UserLocale.remember(ctx.tenant.id, english.id, "en")
     source_fixture(ctx.tenant, %{status: "error", last_error: "kaputt", name: "Konto"})
 
     run(ctx.tenant)
@@ -778,8 +778,8 @@ defmodule ReviewRelay.Sales.AlertsTest do
     assert [%{title: "Verkaufsdaten-Abruf gestört: Konto"}] = alerts_of(ctx.tenant, ctx.admin)
 
     # switching back to German removes the preference
-    ReviewRelay.Notifications.UserLocale.remember(ctx.tenant.id, english.id, "de")
-    assert ReviewRelay.Notifications.UserLocale.get(ctx.tenant.id, english.id) == "de"
+    UserLocale.remember(ctx.tenant.id, english.id, "de")
+    assert UserLocale.get(ctx.tenant.id, english.id) == "de"
   end
 
   test "alert texts say what they know: no zeros for missing figures, locale pairs differ" do

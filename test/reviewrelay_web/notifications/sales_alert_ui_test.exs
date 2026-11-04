@@ -145,6 +145,22 @@ defmodule ReviewRelayWeb.NotificationsLive.SalesAlertUITest do
       end
     end
 
+    test "every sales/ASO audit event the code writes has a label (scanned from lib/)" do
+      emitted =
+        "lib/**/*.ex"
+        |> Path.wildcard()
+        |> Enum.reject(&String.ends_with?(&1, ["event_labels.ex", "audit_labels.ex"]))
+        |> Enum.flat_map(&Regex.scan(~r/"((?:sales|aso)\.[a-z_]+)"/, File.read!(&1), capture: :all_but_first))
+        |> List.flatten()
+        |> Enum.uniq()
+
+      assert "sales.access_checked" in emitted
+
+      for event <- emitted, module <- [EventLabels, AuditLabels] do
+        refute module.event_label(event, "en") =~ " · ", "#{inspect(module)} has no label for #{event}"
+      end
+    end
+
     test "specific labels" do
       assert AuditLabels.event_label("sales.alert_rule_saved", "de") == "Umsatz-Alarmregel gespeichert"
       assert EventLabels.event_label("sales.report_delivered", "en") == "Sales report announced"

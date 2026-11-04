@@ -5,7 +5,7 @@ defmodule ReviewRelay.Sales.ReportDeliveryTest do
   import ReviewRelay.SalesAlertFixtures
   import ReviewRelay.SalesFixtures, only: [grant_financial_fixture: 2, report_fixture: 3]
 
-  alias ReviewRelay.Notifications.Notification
+  alias ReviewRelay.Notifications.{Notification, UserLocale}
   alias ReviewRelay.Sales.{ReportDelivery, SalesReport}
   alias ReviewRelay.Tenancy
 
@@ -135,7 +135,7 @@ defmodule ReviewRelay.Sales.ReportDeliveryTest do
   test "English users get the report announcement in English, with English number formats", ctx do
     report(ctx)
     english = user(ctx.tenant, "viewer", apps: [ctx.app])
-    ReviewRelay.Notifications.UserLocale.remember(ctx.tenant.id, english.id, "en")
+    UserLocale.remember(ctx.tenant.id, english.id, "en")
 
     deliver(ctx)
 
