@@ -191,7 +191,7 @@ defmodule ReviewRelayWeb.Sales.SettingsSalesLiveTest do
       # inside the step-up window the domain is asked (and its stub refuses)
       {stepped, _} = open(build_conn(), tenant, admin, "/settings/sales", step_up: true)
       html = render_hook(stepped, "purge", %{"source_id" => "x"})
-      assert html =~ "noch nicht verfügbar"
+      assert html =~ "Datenquelle nicht gefunden"
     end
 
     test "the destructive buttons carry a confirmation and the step-up fields", %{
@@ -285,7 +285,8 @@ defmodule ReviewRelayWeb.Sales.SettingsSalesLiveTest do
 
       assert html =~ "Warnregeln"
       assert html =~ "So funktionieren Warnungen"
-      assert html =~ "Noch keine Regeln"
+      # the default rules of every kind are listed even before the first one is saved
+      refute html =~ "Noch keine Regeln"
       assert has_element?(view, "#add-rule")
       assert has_element?(view, ~s(.pageBack[href="/settings/sales"]))
 
@@ -296,7 +297,7 @@ defmodule ReviewRelayWeb.Sales.SettingsSalesLiveTest do
       assert bad =~ "Der Cooldown muss eine ganze Zahl von Stunden zwischen 0 und 720 sein."
 
       ok = view |> form("#add-rule", %{"kind" => "download_change", "threshold_pct" => "25"}) |> render_submit()
-      assert ok =~ "Warnregel gespeichert." or ok =~ "noch nicht verfügbar"
+      assert ok =~ "Warnregel gespeichert."
     end
   end
 

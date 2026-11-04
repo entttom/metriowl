@@ -52,12 +52,14 @@ defmodule ReviewRelay.ASO.DemoData do
 
   def seed(_ctx), do: :ok
 
+  defp demo_admin_id(ctx), do: get_in(ctx, [:users, :admin, Access.key(:id)])
+
   defp admin_actor(ctx) do
     %Actor{
       kind: :user,
       tenant_id: ctx.tenant_id,
       tenant_slug: to_string(ctx.tenant.slug),
-      user_id: ctx.users.admin.id,
+      user_id: demo_admin_id(ctx),
       role: "admin",
       app_ids: :all,
       financial?: true,
