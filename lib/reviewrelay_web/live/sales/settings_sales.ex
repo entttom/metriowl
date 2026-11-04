@@ -16,7 +16,7 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
   import ReviewRelayWeb.SalesComponents, only: [store_badge: 1]
 
   alias ReviewRelay.Accounts.User
-  alias ReviewRelay.{Actor, Tenancy, UserError}
+  alias ReviewRelay.{Actor, Tenancy}
   alias ReviewRelay.Reviews.{Connections, GooglePlayConnection}
   alias ReviewRelay.Sales.{Access, Sources}
   alias ReviewRelay.Sales.Google.Client, as: GoogleClient
@@ -155,25 +155,18 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
   end
 
   # Creating Analytics report requests is the only write at Apple and needs the Admin role there, so it is explicit.
-  # The domain function is optional in the contract: without it the page says so instead of failing.
   def handle_event("request_analytics", %{"id" => id}, socket) do
-    mod = sources_module()
-
     socket =
-      if Code.ensure_loaded?(mod) and function_exported?(mod, :request_analytics, 2) do
-        case mod.request_analytics(actor(socket), id) do
-          ok when ok == :ok or (is_tuple(ok) and elem(ok, 0) == :ok) ->
-            put_flash(
-              socket,
-              :info,
-              dgettext("sales", "Analytics reports requested. Apple delivers the first data after one or two days.")
-            )
+      case Sources.request_analytics(actor(socket), id) do
+        ok when ok == :ok or (is_tuple(ok) and elem(ok, 0) == :ok) ->
+          put_flash(
+            socket,
+            :info,
+            dgettext("sales", "Analytics reports requested. Apple delivers the first data after one or two days.")
+          )
 
-          error ->
-            result(socket, error)
-        end
-      else
-        result(socket, {:error, UserError.new("noch nicht verfügbar", "not available yet")})
+        error ->
+          result(socket, error)
       end
 
     {:noreply, load(socket)}
@@ -231,9 +224,6 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
   end
 
   defp actor(socket), do: socket.assigns.current_actor
-
-  # `Sources.request_analytics/2` is optional in the contract (see the event); a variable keeps the compiler quiet.
-  defp sources_module, do: Module.concat([ReviewRelay, Sales, Sources])
 
   defp source_result(socket, {:ok, _source}, :connected),
     do:
