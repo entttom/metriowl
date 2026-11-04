@@ -8,6 +8,11 @@ defmodule ReviewRelay.Workers.SalesSync do
   twice at once. `max_attempts: 3`; rate limits and transient errors are handled inside the pass (`rate_limited_until`,
   next pass), the job itself is retried only for unexpected crashes. Args: `"tenant_id"`, optional `"force"` (default
   `false`). A disabled tenant cancels the job.
+
+  **Snooze, never a tight loop:** while a source is rate limited the job `{:snooze, seconds}` until
+  `rate_limited_until` (60 s to 1 h), and while a backfill is still running and made progress it comes back after 2
+  minutes (`Sales.Sync.pass/2` decides). A snoozed job is `scheduled`, which is a unique state: the 30 minute scheduler
+  tick cannot pile up behind it.
   """
   use Oban.Worker,
     queue: :sales,
@@ -25,8 +30,11 @@ defmodule ReviewRelay.Workers.SalesSync do
   def perform(%Oban.Job{args: %{"tenant_id" => tenant_id} = args}) do
     TenantJob.with_enabled_tenant(tenant_id, fn tenant ->
       force? = Map.get(args, "force", false) == true
-      ReviewRelay.Sales.Sync.run_tenant(tenant.id, force: force?)
-      :ok
+
+      case ReviewRelay.Sales.Sync.pass(tenant.id, force: force?) do
+        %{snooze: seconds} when is_integer(seconds) -> {:snooze, seconds}
+        _ -> :ok
+      end
     end)
   end
 
