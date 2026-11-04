@@ -395,7 +395,8 @@ Defaults (editable): revenue drop 20 %, download change 30 %, conversion 15 %, p
   access; aggregations never cross tenants.
 * **Secrets.** API keys are encrypted per tenant, tokens are short-lived and cached in memory only, nothing sensitive is
   written to logs, audit details or error messages; upstream error text is sanitised.
-* **Audit.** `sales.source_connected|updated|disconnected|purged|access_checked|resync_requested|analytics_requested`,
+* **Audit.** `sales.source_connected|updated|disconnected|purged`, `sales.access_checked`, `sales.resync_requested`,
+  `sales.sync_requested`, `sales.analytics_requested`,
   `sales.financial_access_granted|revoked`, `sales.alert_rule_saved`, `sales.report_delivered`, `sales.exported`,
   `aso.listing_saved`, `aso.suggestion_decided` and others are written to the audit log.
 * **Imported data.** No raw payloads are stored, only normalised rows plus an import reference (period, row count,
