@@ -88,7 +88,8 @@ defmodule ReviewRelayWeb.NotificationsLive.Settings do
     {"sla_warning", "SLA-Warnung", "SLA warning"},
     {"sla_breach", "SLA überschritten", "SLA breached"},
     {"trend_alert", "Trendwarnung", "Trend alert"},
-    {"escalation", "Eskalation", "Escalation"}
+    {"escalation", "Eskalation", "Escalation"},
+    {"sales_alert", "Umsatz-Hinweis", "Sales alert"}
   ]
 
   defp events(locale), do: Enum.map(@types, fn {value, de, en} -> {value, I18n.tr(locale, de, en)} end)

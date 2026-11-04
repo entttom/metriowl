@@ -17,7 +17,7 @@ defmodule ReviewRelayWeb.NotificationsLive.SettingsTest do
     assert html =~ "Meine Benachrichtigungen"
     assert html =~ ~s(name="matrix_new_review_web")
     assert html =~ ~s(name="matrix_escalation_telegram")
-    assert length(Regex.scan(~r/name="matrix_/, html)) == 40
+    assert length(Regex.scan(~r/name="matrix_/, html)) == 44
     assert html =~ "Alle deaktivieren"
     assert html =~ ~s(phx-hook="PushControls")
     assert html =~ "Hinweis: Der E-Mail-Versand (SMTP)"

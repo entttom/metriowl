@@ -5,7 +5,18 @@ defmodule ReviewRelay.Notifications.TelegramDelivery do
   """
 
   require Ash.Query
-  alias ReviewRelay.Notifications.{Data, Feedback, Mailer, Notification, Preferences, TelegramBot, TelegramTarget}
+
+  alias ReviewRelay.Notifications.{
+    Data,
+    Feedback,
+    Mailer,
+    Notification,
+    Preferences,
+    SalesLink,
+    TelegramBot,
+    TelegramTarget
+  }
+
   alias ReviewRelay.Telegram.API
 
   @doc "Sends pending personal Telegram notifications. Returns `%{sent, failed, skipped, deferred}`."
@@ -50,12 +61,16 @@ defmodule ReviewRelay.Notifications.TelegramDelivery do
   end
 
   defp send_dm(tenant_id, bot, user, row, acc) do
-    url = row.review_id && Mailer.review_url(tenant_id, row.review_id)
+    {body, url} =
+      case SalesLink.split(row.type, row.body) do
+        {text, path} when is_binary(path) -> {text, Mailer.app_url(tenant_id, path)}
+        _ -> {row.body, row.review_id && Mailer.review_url(tenant_id, row.review_id)}
+      end
 
     text =
       [
         "<b>#{API.escape(row.title)}</b>",
-        API.escape(row.body),
+        API.escape(body),
         url && ~s(<a href="#{API.escape(url)}">ReviewRelay öffnen</a>)
       ]
       |> Enum.reject(&(&1 in [nil, ""]))

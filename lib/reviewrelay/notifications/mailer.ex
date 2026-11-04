@@ -29,11 +29,16 @@ defmodule ReviewRelay.Notifications.Mailer do
 
   @doc "Absolute link to a review (`base_url` of the SMTP settings), nil without a base URL."
   def review_url(tenant_id, review_id) do
+    app_url(tenant_id, "/reviews/" <> URI.encode_www_form(review_id))
+  end
+
+  @doc "Absolute link to an in-app path (`/sales/reports/…`), nil without a base URL."
+  def app_url(tenant_id, "/" <> _ = path) do
     case settings(tenant_id) do
       %{base_url: base} when is_binary(base) ->
         case base |> String.trim() |> String.replace(~r/\/$/, "") do
           "" -> nil
-          trimmed -> trimmed <> "/reviews/" <> URI.encode_www_form(review_id)
+          trimmed -> trimmed <> path
         end
 
       _ ->

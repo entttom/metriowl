@@ -10,7 +10,16 @@ defmodule ReviewRelay.Notifications.EmailDelivery do
   """
 
   require Ash.Query
-  alias ReviewRelay.Notifications.{Data, LocalTime, Mailer, Notification, NotificationPreference, Preferences}
+
+  alias ReviewRelay.Notifications.{
+    Data,
+    LocalTime,
+    Mailer,
+    Notification,
+    NotificationPreference,
+    Preferences,
+    SalesLink
+  }
 
   @doc "Sends pending notification emails. Returns `%{sent, failed, skipped, deferred}`."
   def process_pending(tenant_id, limit \\ 20) do
@@ -66,18 +75,18 @@ defmodule ReviewRelay.Notifications.EmailDelivery do
   end
 
   defp send_one(tenant_id, row, user, acc) do
-    url = row.review_id && Mailer.review_url(tenant_id, row.review_id)
+    {body, url} = content(tenant_id, row)
     link = if url, do: "\n\nIn ReviewRelay öffnen: #{url}", else: ""
 
     html =
-      "<h2>#{escape(row.title)}</h2><p>#{escape(row.body) |> String.replace("\n", "<br>")}</p>" <>
+      "<h2>#{escape(row.title)}</h2><p>#{escape(body) |> String.replace("\n", "<br>")}</p>" <>
         if(url, do: ~s(<p><a href="#{escape(url)}">In ReviewRelay öffnen</a></p>), else: "") <>
         ~s(<p style="color:#666;font-size:12px">Diese Nachricht wurde von ReviewRelay erzeugt.</p>)
 
     case Mailer.deliver(tenant_id, %{
            to: user.email,
            subject: "[ReviewRelay] #{row.title}",
-           text: "#{row.title}\n\n#{row.body}#{link}",
+           text: "#{row.title}\n\n#{body}#{link}",
            html: html
          }) do
       :ok ->
@@ -87,6 +96,14 @@ defmodule ReviewRelay.Notifications.EmailDelivery do
       {:error, error} ->
         Data.update!(tenant_id, row, %{email_status: "error", email_error: Mailer.error_text(error)})
         %{acc | failed: acc.failed + 1}
+    end
+  end
+
+  # Body and absolute link of a row. Sales alerts carry their in-app path as last body line (`SalesLink`).
+  defp content(tenant_id, row) do
+    case SalesLink.split(row.type, row.body) do
+      {text, path} when is_binary(path) -> {text, Mailer.app_url(tenant_id, path)}
+      _ -> {row.body, row.review_id && Mailer.review_url(tenant_id, row.review_id)}
     end
   end
 
@@ -137,17 +154,18 @@ defmodule ReviewRelay.Notifications.EmailDelivery do
 
       text_lines =
         Enum.map(shown, fn row ->
-          url = row.review_id && Mailer.review_url(tenant_id, row.review_id)
-          "• #{row.title}\n  #{row.body}" <> if(url, do: "\n  #{url}", else: "")
+          {body, url} = content(tenant_id, row)
+          "• #{row.title}\n  #{body}" <> if(url, do: "\n  #{url}", else: "")
         end)
 
       html_items =
         Enum.map_join(shown, "", fn row ->
-          url = row.review_id && Mailer.review_url(tenant_id, row.review_id)
+          {body, url} = content(tenant_id, row)
+          label = if row.type == "sales_alert", do: "In ReviewRelay öffnen", else: "Review öffnen"
 
           ~s(<li style="margin-bottom:14px"><strong>#{escape(row.title)}</strong><br>) <>
-            String.replace(escape(row.body), "\n", "<br>") <>
-            if(url, do: ~s(<br><a href="#{escape(url)}">Review öffnen</a>), else: "") <> "</li>"
+            String.replace(escape(body), "\n", "<br>") <>
+            if(url, do: ~s(<br><a href="#{escape(url)}">#{label}</a>), else: "") <> "</li>"
         end)
 
       message = %{

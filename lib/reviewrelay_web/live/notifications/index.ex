@@ -7,7 +7,7 @@ defmodule ReviewRelayWeb.NotificationsLive.Index do
   use ReviewRelayWeb, :live_view
 
   import ReviewRelayWeb.NotificationsComponents
-  alias ReviewRelay.Notifications.Inbox
+  alias ReviewRelay.Notifications.{Inbox, SalesLink}
   alias ReviewRelayWeb.{Format, I18n}
 
   @impl true
@@ -64,7 +64,8 @@ defmodule ReviewRelayWeb.NotificationsLive.Index do
     "sla_warning" => {"SLA-Warnung", "SLA warning"},
     "sla_breach" => {"SLA überschritten", "SLA breached"},
     "trend_alert" => {"Trendwarnung", "Trend alert"},
-    "escalation" => {"Eskalation", "Escalation"}
+    "escalation" => {"Eskalation", "Escalation"},
+    "sales_alert" => {"Umsatz-Hinweis", "Sales alert"}
   }
 
   defp type_label(type, locale) do
@@ -75,7 +76,10 @@ defmodule ReviewRelayWeb.NotificationsLive.Index do
   end
 
   defp type_tone(type) when type in ["publish_error", "sla_breach"], do: "bad"
-  defp type_tone(type) when type in ["sla_warning", "approval_required", "trend_alert", "escalation"], do: "warn"
+
+  defp type_tone(type) when type in ["sla_warning", "approval_required", "trend_alert", "escalation", "sales_alert"],
+    do: "warn"
+
   defp type_tone(_), do: "neutral"
 
   defp status_label(status, locale) do
@@ -170,14 +174,16 @@ defmodule ReviewRelayWeb.NotificationsLive.Index do
             <li :for={row <- @page.rows} class={["ixRow", is_nil(row.read_at) && "ixUnread"]} id={"notification-#{row.id}"}>
               <% channels = channels(row, @locale) %>
               <% failed = Enum.filter(channels, fn {_, _, status, _} -> status == "error" end) %>
+              <% {text, sales_path} = SalesLink.split(row.type, row.body) %>
               <div class="ixRowMain">
                 <div class="ixRowTitle">
                   <span :if={is_nil(row.read_at)} class="ixDot" aria-label={t(assigns, "Ungelesen", "Unread")}></span>
                   <.pill tone={type_tone(row.type)}>{type_label(row.type, @locale)}</.pill>
                   <.link :if={row.review_id} navigate={"/reviews/#{row.review_id}"}>{row.title}</.link>
-                  <span :if={!row.review_id}>{row.title}</span>
+                  <.link :if={!row.review_id && sales_path} navigate={sales_path}>{row.title}</.link>
+                  <span :if={!row.review_id && !sales_path}>{row.title}</span>
                 </div>
-                <p :if={row.body != ""} class="ixRowText ixClamp3">{row.body}</p>
+                <p :if={text != ""} class="ixRowText ixClamp3">{text}</p>
                 <div class="ixRowMeta">
                   <time datetime={DateTime.to_iso8601(row.created_at)} title={Format.date_time(row.created_at, @locale)}>
                     {Format.relative(row.created_at, @locale, @now)}
@@ -190,6 +196,9 @@ defmodule ReviewRelayWeb.NotificationsLive.Index do
               <div class="ixRowSide">
                 <.link :if={row.review_id} class="button secondary sm" navigate={"/reviews/#{row.review_id}"}>
                   {t(assigns, "Review öffnen", "Open review")}
+                </.link>
+                <.link :if={!row.review_id && sales_path} class="button secondary sm" navigate={sales_path}>
+                  {t(assigns, "Verkäufe öffnen", "Open sales")}
                 </.link>
                 <button
                   :if={is_nil(row.read_at)}

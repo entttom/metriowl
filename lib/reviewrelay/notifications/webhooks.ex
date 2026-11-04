@@ -9,6 +9,8 @@ defmodule ReviewRelay.Notifications.Webhooks do
   * Delivery (`process_deliveries/2`): POST `{"event","occurredAt","data"}` with `X-ReviewRelay-Event`,
     `X-ReviewRelay-Signature: sha256=<hex HMAC-SHA256(secret, body)>` and `X-ReviewRelay-Delivery`. Non-2xx fails; after 5
     attempts the delivery is `dead`, otherwise it is retried after `min(6 h, 2^attempts min)`.
+  * `sales.insight.created` is emitted by `ReviewRelay.Sales.Alerts` when a sales insight was announced; the payload has
+    ids, kind, severity, confidence, dates and a `financial` flag, never figures.
   * Replay protection (security review finding 13, new compared to the Node.js version): every delivery also carries
     `X-ReviewRelay-Timestamp: <unix seconds>` and `X-ReviewRelay-Timestamp-Signature: sha256=<hex HMAC-SHA256(secret,
     "<timestamp>.<body>")>`. Receivers should verify the timestamped signature and reject timestamps older than a few
@@ -21,7 +23,7 @@ defmodule ReviewRelay.Notifications.Webhooks do
   alias ReviewRelay.{Actor, Tenancy}
   alias ReviewRelay.Notifications.{Data, InvalidInput, WebhookDelivery, WebhookEndpoint}
 
-  @events ~w(review.created review.rating_changed incident.created known_issue.fixed feature_request.threshold_reached quality_gate.blocked)
+  @events ~w(review.created review.rating_changed incident.created known_issue.fixed feature_request.threshold_reached quality_gate.blocked sales.insight.created)
   @max_attempts 5
 
   def events, do: @events

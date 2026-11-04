@@ -191,7 +191,28 @@ defmodule ReviewRelay.Auth.EventLabels do
     "operations.brand_rule_saved" => {"Markenregel gespeichert", "Brand rule saved"},
     "operations.issue_integration_saved" => {"Ticket-Integration gespeichert", "Issue integration saved"},
     "operations.service_status_saved" => {"Statusquelle gespeichert", "Status source saved"},
-    "operations.telemetry_saved" => {"Telemetrie-Integration gespeichert", "Telemetry integration saved"}
+    "operations.telemetry_saved" => {"Telemetrie-Integration gespeichert", "Telemetry integration saved"},
+    "sales.financial_access_granted" => {"Zugriff auf Finanzdaten erteilt", "Access to financial data granted"},
+    "sales.financial_access_revoked" => {"Zugriff auf Finanzdaten entzogen", "Access to financial data revoked"},
+    "sales.alert_rule_saved" => {"Umsatz-Alarmregel gespeichert", "Sales alert rule saved"},
+    "sales.alert_notified" => {"Umsatz-Hinweis gesendet", "Sales alert sent"},
+    "sales.alert_summarized" => {"Umsatz-Hinweis zusammengefasst", "Sales alert summarized"},
+    "sales.alert_unaddressed" => {"Umsatz-Hinweis ohne Empfänger", "Sales alert without recipients"},
+    "sales.report_delivered" => {"Verkaufsbericht zugestellt", "Sales report announced"},
+    "sales.source_connected" => {"Verkaufsdatenquelle verbunden", "Sales data source connected"},
+    "sales.source_updated" => {"Verkaufsdatenquelle geändert", "Sales data source updated"},
+    "sales.source_disconnected" => {"Verkaufsdatenquelle getrennt", "Sales data source disconnected"},
+    "sales.source_purged" => {"Verkaufsdatenquelle samt Daten gelöscht", "Sales data source and its data deleted"},
+    "sales.source_access_checked" => {"Zugriff der Verkaufsdatenquelle geprüft", "Sales data source access checked"},
+    "sales.source_resync_requested" => {"Neuabruf der Verkaufsdaten angefordert", "Sales data re-import requested"},
+    "sales.sync_requested" => {"Abruf der Verkaufsdaten angefordert", "Sales data import requested"},
+    "sales.source_analytics_requested" => {"Analytics-Berichte angefordert", "Analytics reports requested"},
+    "sales.analytics_requested" => {"Analytics-Berichte angefordert", "Analytics reports requested"},
+    "sales.insight_acknowledged" => {"Umsatz-Insight bestätigt", "Sales insight acknowledged"},
+    "sales.insight_resolved" => {"Umsatz-Insight erledigt", "Sales insight resolved"},
+    "sales.exported" => {"Verkaufsdaten exportiert", "Sales data exported"},
+    "aso.listing_saved" => {"Store-Eintrag gespeichert", "Store listing saved"},
+    "aso.suggestion_decided" => {"ASO-Vorschlag entschieden", "ASO suggestion decided"}
   }
 
   @entities %{
@@ -227,11 +248,19 @@ defmodule ReviewRelay.Auth.EventLabels do
     "telegram_bot" => {"Telegram-Bot", "Telegram bot"},
     "competitor_app" => {"Wettbewerber", "Competitor"},
     "cross_app_signal" => {"App-übergreifendes Muster", "Cross-app pattern"},
-    "release" => {"Release", "Release"}
+    "release" => {"Release", "Release"},
+    "sales" => {"Verkäufe", "Sales"},
+    "sales_alert_rule" => {"Umsatz-Alarmregel", "Sales alert rule"},
+    "sales_insight" => {"Umsatz-Insight", "Sales insight"},
+    "sales_report" => {"Verkaufsbericht", "Sales report"},
+    "sales_source" => {"Verkaufsdatenquelle", "Sales data source"},
+    "aso" => {"ASO", "ASO"},
+    "aso_listing" => {"Store-Eintrag", "Store listing"},
+    "aso_suggestion" => {"ASO-Vorschlag", "ASO suggestion"}
   }
 
   @reviews ~w(review reviews review_view template style_suggestion)
-  @intelligence ~w(incident known_issue feature_request followup_campaign triage_rule product_decision evidence_pack release_watchlist outage_mode policy_guardrails competitor knowledge intelligence executive_brief board_pack feedback_source feedback_item analytics)
+  @intelligence ~w(incident known_issue feature_request followup_campaign triage_rule product_decision evidence_pack release_watchlist outage_mode policy_guardrails competitor knowledge intelligence executive_brief board_pack feedback_source feedback_item analytics sales aso)
   @account ~w(user api_token oidc tenant)
   @system ~w(debug backup push)
 

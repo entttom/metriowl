@@ -19,6 +19,7 @@ defmodule ReviewRelay.Notifications.WebPush do
     NotificationPreference,
     Preferences,
     PushSubscription,
+    SalesLink,
     WebPushSetting
   }
 
@@ -271,17 +272,22 @@ defmodule ReviewRelay.Notifications.WebPush do
     end
   end
 
+  defp push_url(%{review_id: id}, _sales_path) when is_binary(id), do: "/reviews/#{URI.encode_www_form(id)}"
+  defp push_url(_row, sales_path), do: sales_path || "/notifications"
+
   defp deliver_to_subscriptions(tenant_id, _vapid, row, [], acc) do
     Data.update!(tenant_id, row, %{push_status: "skipped", push_error: "Kein aktives Browser-Push-Abo vorhanden."})
     %{acc | skipped: acc.skipped + 1}
   end
 
   defp deliver_to_subscriptions(tenant_id, vapid, row, subscriptions, acc) do
+    {body, sales_path} = SalesLink.split(row.type, row.body)
+
     payload =
       Jason.encode!(%{
         title: row.title,
-        body: row.body,
-        url: if(row.review_id, do: "/reviews/#{URI.encode_www_form(row.review_id)}", else: "/notifications"),
+        body: body,
+        url: push_url(row, sales_path),
         tag: "reviewrelay-#{row.id}"
       })
 
