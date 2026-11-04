@@ -6,8 +6,8 @@ defmodule ReviewRelay.SalesFixtures do
   Other sales areas may add their own `test/support/fixtures/sales_*.ex` files; the base objects live here.
   """
 
-  alias ReviewRelay.{Fixtures, Tenancy}
   alias ReviewRelay.Auth.Access
+  alias ReviewRelay.{Fixtures, Tenancy}
 
   @base_date ~D[2026-01-01]
 

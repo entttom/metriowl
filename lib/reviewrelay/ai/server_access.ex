@@ -198,10 +198,7 @@ defmodule ReviewRelay.AI.ServerAccess do
   end
 
   defp encrypt(value) do
-    case Crypto.encrypt_control_secret(value) do
-      {:ok, encrypted} -> encrypted
-      encrypted when is_binary(encrypted) -> encrypted
-    end
+    Crypto.encrypt_control_secret(value)
   end
 
   defp write(nil, attrs, actor) do

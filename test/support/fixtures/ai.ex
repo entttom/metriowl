@@ -25,10 +25,7 @@ defmodule ReviewRelay.Fixtures.AI do
   end
 
   defp encrypt(tenant_id, value) do
-    case ReviewRelay.Crypto.encrypt_secret(tenant_id, value) do
-      {:ok, encrypted} -> {:ok, encrypted}
-      encrypted when is_binary(encrypted) -> {:ok, encrypted}
-    end
+    {:ok, ReviewRelay.Crypto.encrypt_secret(tenant_id, value)}
   end
 
   @doc "Sets a model price (USD per 1M tokens)."
