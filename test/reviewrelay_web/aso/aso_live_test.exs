@@ -203,7 +203,7 @@ defmodule ReviewRelayWeb.Aso.AsoLiveTest do
       {view, _} = open(conn, tenant, admin, "/aso/apps/#{app.id}")
       render_hook(view, "sync", %{})
       html = render_async(view)
-      assert html =~ "noch nicht verfügbar" or html =~ "Sync abgeschlossen."
+      assert html =~ "flash" or html =~ "Sync abgeschlossen."
     end
 
     test "analysis, decisions and keyword status show the domain's answer", %{

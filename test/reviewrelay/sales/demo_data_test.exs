@@ -18,6 +18,7 @@ defmodule ReviewRelay.Sales.DemoDataTest do
       tenant_id: tenant.id,
       prefix: ReviewRelay.Tenancy.prefix(tenant.id),
       now: @now,
+      users: %{admin: SalesFixtures.user_with_role(tenant, "admin")},
       apps: %{pulse: pulse, cook: cook, budget: budget}
     }
   end
