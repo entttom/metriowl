@@ -1207,6 +1207,37 @@ Analyst-Seite entstehen über `EvidenceSharing.create_share/2`. Wünsche 1–4 h
 (`fetch_session` im Session-Plug, `LenientJSON`, `/sw.js` no-cache, `EarlyBodyLimit`), 5 erledigt.
 <!-- end:Public -->
 
+### Sales, Revenue Intelligence und ASO-Light (neue Funktion, kein Port)
+
+<!-- section:Sales – neue Bereiche `sales` und `aso`; Vertrag und Zuständigkeiten: docs/inventory/sales.md -->
+
+Neu gegenüber der TS-App (keine Parität nötig): Apple-Verkaufsdaten (Sales and Trends, Subscription, Finance, Analytics Reports), Kennzahlen,
+Insights, Berichte, Benachrichtigungen, ASO-Light. Benutzerdokumentation: `docs/SALES.md`. Architekturvertrag, Datenmodell, Schnittstellen,
+Produktregeln: `docs/inventory/sales.md`.
+
+| Teil | Module / Dateien | Tests |
+|---|---|---|
+| Datenmodell (18 Ressourcen, eine Tenant-Migration `*_sales_aso`) | `ReviewRelay.Sales.Sales*`, `ReviewRelay.ASO.Aso*`, `Sales.Access`, `Sales.Checks.*`, `Actor.financial?/1` | `test/reviewrelay/sales/{policy_*,resources_*,access}_test.exs`, `test/reviewrelay/aso/policies_test.exs` |
+| Apple-Import | `Sales.Apple.*`, `Sales.Importer`, `Sales.Aggregates`, `Sales.Sources`, `Sales.Sync`, `Workers.SalesSync` (Queue `sales`, Takt 30 min im Scheduler) | `test/reviewrelay/sales/{apple/**,importer,sources,sync}_test.exs`, `test/reviewrelay/workers/sales_sync_test.exs` |
+| Kennzahlen, Insights, Berichte, Export, KI-Zusammenfassung, Demo | `Sales.{Metrics,Combined,ReleaseImpact,Insights,Reports,Export,AISummary,DemoData,Stats,Money,Filters,Kpis}` | `test/reviewrelay/sales/{metrics,combined,release_impact,insights,reports,export,ai_summary,demo_data,stats,money,filters}_test.exs` |
+| Benachrichtigungen, Berichtszustellung | `Sales.Alerts`, `Sales.ReportDelivery`, Ereignistyp `sales_alert`, Webhook `sales.insight.created` | `test/reviewrelay/sales/{alerts,report_delivery}_test.exs`, `test/reviewrelay_web/notifications/sales_alert_ui_test.exs` |
+| ASO-Light | `ASO.{Rules,MetadataSync,Listings,Analyses,KeywordIdeas,Suggestions,Localization,Conversion,DemoData,DemoAI}` | `test/reviewrelay/aso/**` |
+| Oberfläche | `ReviewRelayWeb.SalesLive.*`, `AsoLive.*`, `SettingsLive.Sales(Alerts)`, `SalesExportController`, `SalesComponents`, `AsoComponents` | `test/reviewrelay_web/{sales,aso}/**`, `test/reviewrelay_web/parity/sales_access_checks_test.exs` |
+
+Entscheidungen: (1) eigene Tabellen statt Änderungen an `app_store_connections` (`sales_sources` verweist per FK mit `nilify` auf die Verbindung;
+Zugangsdaten werden wiederverwendet). (2) Keine Rohberichte, nur Importreferenzen mit Prüfsumme und Revision. (3) Keine Währungsumrechnung, alle
+Summen je Währung. (4) Finanzdaten über `Actor.financial?/1` (Admins + Freigabe in `sales_financial_access`), Feld-Policies auf Geldspalten und
+Prüfung in jeder Roh-SQL-Aggregation. (5) Wiederverwendung von `Insights.SQL`, `AI.OpenAI.respond/4` (Operationen `sales_insight`, `aso_suggest`,
+`aso_localize`, `aso_keywords`), `Notifications.Core`, `Workers.TenantJob`. (6) Google Play: nur Store-Listings für ASO (Edit wird nie committet);
+Umsatzdaten später über die Quelle `store`. (7) Neue Ausnahme von „keine Schemaänderungen“ in `AGENTS.md` dokumentiert.
+
+#### Wünsche an das Fundament
+
+Keine offenen. Umgesetzt durch das Fundament: Queue `sales`, Scheduler-Takt, Navigation/Settings-Eintrag, Icons (`revenue`, `trend`, `tag`), Chart-Farbtokens
+`--chart-1..8`, Gettext-Domänen `sales`/`aso`, Demo-Hook (`Sales.DemoData.seed/1`), `@counted`-Tabellen, tägliche ASO-Metadatensynchronisation im `SalesSync`-Job.
+
+<!-- end:Sales -->
+
 ### Integration
 
 <!-- section:Integration – nur der zuständige Bereich bearbeitet diesen Abschnitt -->
