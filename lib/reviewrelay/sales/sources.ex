@@ -1,25 +1,29 @@
 defmodule ReviewRelay.Sales.Sources do
   @moduledoc """
   Management of sales data sources (`SalesSource`, one per store account / vendor number). **Owner: Apple agent (2).
-  Consumer: UI agent (`/settings/sales`), `Sales.Metrics` (availability), notifications.** Stub: reads are empty,
-  mutations return `{:error, %UserError{}}` until implemented. Owners keep the signatures.
+  Consumer: UI agent (`/settings/sales`), `Sales.Metrics` (availability), notifications.**
 
   ## Rules
 
   * Every function takes the actor. All of it is **tenant-admin only** (sources, imports and capabilities are admin
-    data); `Sales.Access` decides. Non-admins get `{:error, UserError}` (mutations) or `[]` (reads).
+    data); non-admins get `{:error, UserError}` (mutations) or `[]` / "not found" (reads). The sync itself runs as the
+    system actor (`Sales.Sync`).
   * Plain maps are returned (`t:source/0`), never Ash structs, **never** secrets (no key, no token, no connection
-    credentials). `last_error` is sanitised text (`ExternalHTTP.sanitize_upstream_text/2`).
-  * Audit events (`ReviewRelay.Audit.log/3`): `sales.source_connected`, `sales.source_updated`,
-    `sales.source_disconnected`, `sales.source_purged`, `sales.sync_requested`.
-  * Demo mode: sources have `demo: true`; nothing is sent to Apple.
+    credentials). `last_error` is sanitised text `"<code>: <english text>"`; `last_error_code` is the stable code, use
+    `error_message/2` for the localised text.
+  * Audit events (`ReviewRelay.Audit.log/3`, no secrets in `detail`): `sales.source_connected`,
+    `sales.source_updated`, `sales.source_disconnected`, `sales.source_purged`, `sales.access_checked`,
+    `sales.resync_requested`, `sales.sync_requested` ("sync now"), `sales.analytics_requested`.
+  * Demo mode: sources have `demo: true`; nothing is ever sent to Apple (`connect/2` is refused, `check_access/2`
+    answers `"ok"` without a request).
 
   ## Source lifecycle
 
   `status` is `"new"` (just connected, nothing imported), `"backfilling"` (initial history import running),
-  `"ok"`, `"attention"` (401/403 or lost permission: user action needed), `"error"` (transient), `"paused"`
-  (connection disabled, data kept), `"disconnected"` (connection deleted, data kept, read-only). `disconnect/2` keeps all
-  data; `purge/2` deletes the source and all of its data (cascade) – the UI asks for step-up authentication first.
+  `"ok"`, `"attention"` (401/403, lost permission or unexpected report format: user action needed), `"error"`
+  (transient), `"paused"` (disabled, or its connection is disabled; data kept), `"disconnected"` (connection removed or
+  `disconnect/2`; data kept, read-only). `purge/2` deletes the source and all of its data (cascade) – the UI asks for
+  step-up authentication first.
 
   ## Capabilities (`capabilities`)
 
@@ -29,9 +33,13 @@ defmodule ReviewRelay.Sales.Sources do
   App Store Connect role is missing (Sales/Finance/Admin/Account Holder; creating analytics requests needs Admin).
   """
 
-  alias ReviewRelay.Actor
-  alias ReviewRelay.Sales.Stub
-  alias ReviewRelay.UserError
+  require Ash.Query
+
+  alias ReviewRelay.{Actor, Audit, DemoMode, Repo, Tenancy, UserError}
+  alias ReviewRelay.Reviews.AppStoreConnection
+  alias ReviewRelay.Sales.Apple.{AnalyticsReports, Client, Errors}
+  alias ReviewRelay.Sales.{Filters, Importer, Insights, SalesSource}
+  alias ReviewRelay.Workers.SalesSync
 
   @type capability :: String.t()
   @type capabilities :: %{String.t() => capability() | String.t()}
@@ -56,6 +64,7 @@ defmodule ReviewRelay.Sales.Sources do
           last_sync_started_at: DateTime.t() | nil,
           last_success_at: DateTime.t() | nil,
           last_error: String.t() | nil,
+          last_error_code: atom() | nil,
           last_error_at: DateTime.t() | nil,
           rate_limited_until: DateTime.t() | nil,
           analytics: %{String.t() => map()},
@@ -83,7 +92,10 @@ defmodule ReviewRelay.Sales.Sources do
           last_success_at: DateTime.t() | nil
         }
 
-  @typedoc "`gaps` – report days inside the history window that are neither imported nor known to be empty."
+  @typedoc """
+  `gaps` – report days inside the history window that are neither imported nor known to be empty. Extra keys:
+  `rate_limit` (`%{limited?: boolean, until: DateTime | nil}`), `import_counts` (imports per status) and `analytics`.
+  """
   @type status_entry :: %{
           source: source(),
           freshness: freshness(),
@@ -92,49 +104,921 @@ defmodule ReviewRelay.Sales.Sources do
           last_error: String.t() | nil
         }
 
-  @doc "All sources of the workspace, newest first. Admin only; `[]` otherwise. Stub: `[]`."
+  @flags ~w(enabled sales_enabled subscriptions_enabled finance_enabled analytics_enabled)a
+  @updatable ~w(name history_from connection_id)a ++ @flags
+  @daily_kinds ["sales", "subscription_event", "subscription_state"]
+
+  # ------------------------------------------------------------------------------------------------ reads
+
+  @doc "All sources of the workspace, newest first. Admin only; `[]` otherwise."
   @spec list(Actor.t()) :: [source()]
-  def list(_actor), do: []
+  def list(actor) do
+    case require_admin(actor) do
+      :ok ->
+        SalesSource
+        |> Ash.Query.sort(created_at: :desc)
+        |> Ash.read!(Tenancy.opts(actor))
+        |> Enum.map(&to_map/1)
+
+      _ ->
+        []
+    end
+  end
 
   @doc "One source. `{:error, UserError}` when unknown or not accessible."
   @spec get(Actor.t(), String.t()) :: {:ok, source()} | {:error, UserError.t()}
-  def get(_actor, _id), do: Stub.not_found()
+  def get(actor, id) do
+    with :ok <- require_admin(actor),
+         {:ok, source} <- fetch(actor, id) do
+      {:ok, to_map(source)}
+    else
+      _ -> not_found()
+    end
+  end
+
+  @doc "Freshness, gaps, pending imports and last error per source (for the settings page)."
+  @spec status(Actor.t()) :: [status_entry()]
+  def status(actor) do
+    case require_admin(actor) do
+      :ok ->
+        today = Filters.pacific_today()
+
+        SalesSource
+        |> Ash.Query.sort(created_at: :desc)
+        |> Ash.read!(Tenancy.opts(actor))
+        |> Enum.map(&status_entry(actor.tenant_id, &1, today))
+
+      _ ->
+        []
+    end
+  end
+
+  defp status_entry(tenant_id, source, today) do
+    window = window_from(source, today)
+    latest = Date.add(today, -1)
+    imports = Importer.list_imports(tenant_id, source.id, @daily_kinds, window)
+    sales = imports |> Enum.filter(&(&1.kind == "sales")) |> Map.new(&{&1.period_start, &1.status})
+    map = to_map(source)
+
+    gaps =
+      if Date.compare(window, latest) == :gt,
+        do: [],
+        else: window |> Date.range(latest) |> Enum.reject(&(Map.get(sales, &1) in ["complete", "not_available"]))
+
+    data_through =
+      imports
+      |> Enum.filter(&(&1.kind == "sales" and &1.status == "complete"))
+      |> Enum.map(& &1.period_start)
+      |> Enum.max(Date, fn -> nil end)
+
+    %{
+      source: map,
+      freshness: freshness(source, data_through, today),
+      gaps: gaps,
+      pending_imports: Enum.count(imports, &(&1.status in ["pending", "error", "partial"])),
+      last_error: source.last_error,
+      rate_limit: rate_limit(source),
+      import_counts: Enum.frequencies_by(imports, & &1.status),
+      analytics: map.analytics
+    }
+  end
+
+  defp freshness(%{status: "paused"} = source, through, today), do: freshness_map(:paused, source, through, today)
+
+  defp freshness(%{status: "disconnected"} = source, through, today),
+    do: freshness_map(:disconnected, source, through, today)
+
+  defp freshness(source, nil, today), do: freshness_map(:never, source, nil, today)
+
+  defp freshness(source, through, today) do
+    behind = Date.diff(Date.add(today, -1), through)
+    freshness_map(if(behind <= 2, do: :fresh, else: :stale), source, through, today)
+  end
+
+  defp freshness_map(state, source, through, today) do
+    %{
+      state: state,
+      data_through: through,
+      days_behind: through && max(Date.diff(Date.add(today, -1), through), 0),
+      last_success_at: source.last_success_at
+    }
+  end
+
+  defp rate_limit(%{rate_limited_until: %DateTime{} = until}) do
+    %{limited?: DateTime.compare(until, DateTime.utc_now()) == :gt, until: until}
+  end
+
+  defp rate_limit(_), do: %{limited?: false, until: nil}
+
+  # ------------------------------------------------------------------------------------------------ connect
 
   @doc """
-  Connects a store account (`attrs.connection_id` references an existing App Store Connect connection;
-  `vendor_number` = digits only, validated; `history_from` default: 365 days back). Creates the source with
-  `status: "new"`, probes the permissions, audits `sales.source_connected`.
+  Connects a store account: `attrs.connection_id` must reference an existing, enabled App Store Connect connection;
+  `vendor_number` = digits only; one source per vendor number; `history_from` defaults to 364 Pacific days back (Apple
+  keeps daily reports for a year; earlier values are clamped, future ones refused). Creates the source with
+  `status: "new"`, audits `sales.source_connected` and queues a first sync. It does **not** probe the permissions:
+  the UI calls `check_access/2` explicitly.
   """
   @spec connect(Actor.t(), attrs()) :: {:ok, source()} | {:error, UserError.t()}
-  def connect(_actor, _attrs), do: Stub.not_available()
+  def connect(actor, attrs) do
+    attrs = normalize(attrs)
 
-  @doc "Changes toggles/name/`history_from`; audits `sales.source_updated`."
+    with :ok <- require_admin(actor),
+         :ok <- not_in_demo(),
+         {:ok, connection} <- fetch_connection(actor, attrs[:connection_id]),
+         {:ok, vendor} <- vendor_number(attrs[:vendor_number]),
+         :ok <- vendor_free(actor, vendor),
+         {:ok, history_from} <- history_from(attrs[:history_from]),
+         {:ok, source} <- create(actor, connection, vendor, history_from, attrs) do
+      audit(actor, "sales.source_connected", source, %{
+        vendor_number: vendor,
+        connection_id: connection.id,
+        history_from: Date.to_iso8601(history_from)
+      })
+
+      enqueue(actor.tenant_id)
+      {:ok, to_map(source)}
+    end
+  end
+
+  defp create(actor, connection, vendor, history_from, attrs) do
+    opts = Tenancy.opts(actor)
+
+    params = %{
+      store: "apple",
+      name: name(attrs[:name], connection, vendor),
+      connection_id: connection.id,
+      vendor_number: vendor,
+      enabled: bool(attrs[:enabled], true),
+      sales_enabled: bool(attrs[:sales_enabled], true),
+      subscriptions_enabled: bool(attrs[:subscriptions_enabled], true),
+      finance_enabled: bool(attrs[:finance_enabled], false),
+      analytics_enabled: bool(attrs[:analytics_enabled], false),
+      history_from: history_from,
+      status: "new"
+    }
+
+    case SalesSource |> Ash.Changeset.for_create(:create, params, opts) |> Ash.create(opts) do
+      {:ok, source} ->
+        {:ok, source}
+
+      {:error, _} ->
+        {:error, generic("Die Datenquelle konnte nicht angelegt werden.", "The data source could not be created.")}
+    end
+  end
+
+  defp name(nil, connection, vendor), do: "#{connection.name} (#{vendor})"
+
+  defp name(value, connection, vendor) do
+    case value |> to_string() |> String.trim() do
+      "" -> name(nil, connection, vendor)
+      text -> String.slice(text, 0, 120)
+    end
+  end
+
+  defp vendor_number(value) do
+    vendor = value |> to_string() |> String.trim()
+
+    if Regex.match?(~r/\A\d{1,20}\z/, vendor),
+      do: {:ok, vendor},
+      else:
+        {:error,
+         generic("Die Vendor-Nummer darf nur aus Ziffern bestehen.", "The vendor number must contain digits only.")}
+  end
+
+  defp vendor_free(actor, vendor) do
+    exists? =
+      SalesSource
+      |> Ash.Query.filter(store == "apple" and vendor_number == ^vendor)
+      |> Ash.exists?(Tenancy.opts(actor))
+
+    if exists?,
+      do: {:error, generic("Diese Vendor-Nummer ist bereits verbunden.", "This vendor number is already connected.")},
+      else: :ok
+  end
+
+  defp history_from(nil), do: history_from(Date.add(Filters.pacific_today(), -364))
+  defp history_from(%Date{} = date), do: clamp_history(date)
+
+  defp history_from(text) when is_binary(text) do
+    case Date.from_iso8601(String.trim(text)) do
+      {:ok, date} -> clamp_history(date)
+      _ -> {:error, generic("Ungültiges Startdatum.", "Invalid start date.")}
+    end
+  end
+
+  defp history_from(_), do: {:error, generic("Ungültiges Startdatum.", "Invalid start date.")}
+
+  defp clamp_history(date) do
+    today = Filters.pacific_today()
+    oldest = Date.add(today, -364)
+
+    cond do
+      Date.compare(date, today) == :gt ->
+        {:error,
+         generic("Das Startdatum darf nicht in der Zukunft liegen.", "The start date must not be in the future.")}
+
+      Date.compare(date, oldest) == :lt ->
+        {:ok, oldest}
+
+      true ->
+        {:ok, date}
+    end
+  end
+
+  defp fetch_connection(actor, id) when is_binary(id) and id != "" do
+    case Ash.get(AppStoreConnection, id, Keyword.put(Tenancy.opts(actor), :not_found_error?, false)) do
+      {:ok, %AppStoreConnection{enabled: true} = connection} ->
+        {:ok, connection}
+
+      {:ok, %AppStoreConnection{}} ->
+        {:error, Errors.user_error(:connection_disabled)}
+
+      _ ->
+        {:error,
+         generic(
+           "Die App-Store-Connect-Verbindung wurde nicht gefunden.",
+           "The App Store Connect connection was not found."
+         )}
+    end
+  end
+
+  defp fetch_connection(_actor, _id),
+    do:
+      {:error,
+       generic("Bitte eine App-Store-Connect-Verbindung wählen.", "Please choose an App Store Connect connection.")}
+
+  # ------------------------------------------------------------------------------------------------ update
+
+  @doc "Changes toggles/name/`history_from`/connection; audits `sales.source_updated`."
   @spec update(Actor.t(), String.t(), attrs()) :: {:ok, source()} | {:error, UserError.t()}
-  def update(_actor, _id, _attrs), do: Stub.not_available()
+  def update(actor, id, attrs) do
+    attrs = attrs |> normalize() |> Map.take(@updatable)
 
-  @doc "Detaches the source from its connection and pauses it; **data is kept**. Audits `sales.source_disconnected`."
+    with :ok <- require_admin(actor),
+         {:ok, source} <- fetch(actor, id),
+         {:ok, changes} <- validate_changes(actor, source, attrs),
+         changes = lifecycle(source, changes),
+         {:ok, updated} <- save(actor, source, changes) do
+      if changes != %{}, do: audit(actor, "sales.source_updated", updated, audit_changes(changes))
+      {:ok, to_map(updated)}
+    end
+  end
+
+  defp validate_changes(actor, source, attrs) do
+    Enum.reduce_while(attrs, {:ok, %{}}, fn {key, value}, {:ok, acc} ->
+      case change(actor, source, key, value) do
+        :unchanged -> {:cont, {:ok, acc}}
+        {:ok, new} -> {:cont, {:ok, Map.put(acc, key, new)}}
+        {:error, _} = error -> {:halt, error}
+      end
+    end)
+  end
+
+  defp change(_actor, source, key, value) when key in @flags do
+    new = bool(value, Map.fetch!(source, key))
+    if new == Map.fetch!(source, key), do: :unchanged, else: {:ok, new}
+  end
+
+  defp change(_actor, source, :name, value) do
+    case value |> to_string() |> String.trim() do
+      "" -> {:error, generic("Der Name darf nicht leer sein.", "The name must not be empty.")}
+      text -> if text == source.name, do: :unchanged, else: {:ok, String.slice(text, 0, 120)}
+    end
+  end
+
+  defp change(_actor, source, :history_from, value) do
+    with {:ok, date} <- history_from(value) do
+      if date == source.history_from, do: :unchanged, else: {:ok, date}
+    end
+  end
+
+  defp change(actor, source, :connection_id, value) do
+    if value == source.connection_id do
+      :unchanged
+    else
+      with {:ok, connection} <- fetch_connection(actor, value), do: {:ok, connection.id}
+    end
+  end
+
+  # Status follows the switches: disabled sources are paused, a re-attached connection starts over.
+  defp lifecycle(source, changes) do
+    cond do
+      changes[:enabled] == false ->
+        Map.put(changes, :status, "paused")
+
+      changes[:enabled] == true and source.status == "paused" ->
+        Map.put(changes, :status, resumed_status(source))
+
+      Map.has_key?(changes, :connection_id) and source.status == "disconnected" ->
+        Map.put(changes, :status, resumed_status(source))
+
+      true ->
+        changes
+    end
+  end
+
+  defp resumed_status(source), do: if(source.last_success_at, do: "ok", else: "new")
+
+  defp save(_actor, source, changes) when changes == %{}, do: {:ok, source}
+
+  defp save(actor, source, changes) do
+    opts = Tenancy.opts(actor)
+
+    case source |> Ash.Changeset.for_update(:update, changes, opts) |> Ash.update(opts) do
+      {:ok, updated} ->
+        {:ok, updated}
+
+      {:error, _} ->
+        {:error, generic("Die Änderung konnte nicht gespeichert werden.", "The change could not be saved.")}
+    end
+  end
+
+  defp audit_changes(changes) do
+    Map.new(changes, fn
+      {key, %Date{} = date} -> {key, Date.to_iso8601(date)}
+      {key, value} -> {key, value}
+    end)
+  end
+
+  # ------------------------------------------------------------------------------------------------ disconnect / purge
+
+  @doc "Detaches the source from its connection and marks it `disconnected`; **data is kept**. Audits `sales.source_disconnected`."
   @spec disconnect(Actor.t(), String.t()) :: :ok | {:error, UserError.t()}
-  def disconnect(_actor, _id), do: Stub.not_available()
+  def disconnect(actor, id) do
+    with :ok <- require_admin(actor),
+         {:ok, source} <- fetch(actor, id),
+         {:ok, updated} <- save(actor, source, %{connection_id: nil, status: "disconnected", rate_limited_until: nil}) do
+      audit(actor, "sales.source_disconnected", updated, %{connection_id: source.connection_id})
+      :ok
+    end
+  end
 
-  @doc "Deletes the source **and all imported data** (cascade). Audits `sales.source_purged`. The UI requires step-up first."
+  @doc """
+  Deletes the source **and all imported data** (cascade). Audits `sales.source_purged`. The UI requires step-up first.
+  When no source is left afterwards, the derived insights and reports are removed as well (they have no basis any more).
+  """
   @spec purge(Actor.t(), String.t()) :: :ok | {:error, UserError.t()}
-  def purge(_actor, _id), do: Stub.not_available()
+  def purge(actor, id) do
+    with :ok <- require_admin(actor),
+         {:ok, source} <- fetch(actor, id),
+         :ok <- destroy(actor, source) do
+      audit(actor, "sales.source_purged", source, %{vendor_number: source.vendor_number, name: source.name})
+      Insights.clear_sync_failure(actor.tenant_id, source.id)
+      drop_derived_when_empty(actor)
+      :ok
+    end
+  end
+
+  defp destroy(actor, source) do
+    case Ash.destroy(source, Tenancy.opts(actor)) do
+      :ok ->
+        :ok
+
+      {:error, _} ->
+        {:error, generic("Die Datenquelle konnte nicht gelöscht werden.", "The data source could not be deleted.")}
+    end
+  end
+
+  defp drop_derived_when_empty(actor) do
+    if Ash.count!(SalesSource, Tenancy.opts(actor)) == 0 do
+      prefix = Tenancy.prefix(actor.tenant_id)
+      Repo.delete_all("sales_insights", prefix: prefix)
+      Repo.delete_all("sales_reports", prefix: prefix)
+    end
+
+    :ok
+  end
+
+  # ------------------------------------------------------------------------------------------------ access check
 
   @doc """
   Probes which report types the key may read (one cheap request per type), stores `capabilities_json` and returns the
-  map. Never writes anything at Apple. Demo sources answer `"ok"` without a request.
+  map. Never writes anything at Apple. Probes: a Sales report of a recent day (a `404` counts as "permission ok"; the
+  subscription reports need the same role), a Finance report of the last month only when `finance_enabled`, the
+  analytics request list of the connection's first app. Demo sources answer `"ok"` without a request.
   """
   @spec check_access(Actor.t(), String.t()) :: {:ok, capabilities()} | {:error, UserError.t()}
-  def check_access(_actor, _id), do: Stub.not_available()
+  def check_access(actor, id) do
+    with :ok <- require_admin(actor),
+         {:ok, source} <- fetch(actor, id) do
+      if source.demo, do: demo_access(actor, source), else: probe_access(actor, source)
+    end
+  end
+
+  defp demo_access(actor, source) do
+    caps = stamp(%{"sales" => "ok", "subscriptions" => "ok", "finance" => "ok", "analytics" => "ok"})
+    {:ok, _} = save(actor, source, %{capabilities_json: Jason.encode!(caps)})
+    audit(actor, "sales.access_checked", source, %{capabilities: caps})
+    {:ok, caps}
+  end
+
+  defp probe_access(actor, source) do
+    with {:ok, connection} <- connection_of(actor, source) do
+      ctx = Client.ctx(actor.tenant_id, connection)
+      today = Filters.pacific_today()
+
+      case probe_sales(ctx, source, Date.add(today, -3)) do
+        {:ok, sales} ->
+          caps = existing_caps(source) |> Map.merge(%{"sales" => sales, "subscriptions" => sales})
+
+          caps =
+            caps
+            |> Map.put("finance", probe_finance(ctx, source, today, caps))
+            |> Map.put("analytics", probe_analytics(ctx, actor, source))
+
+          finish_probe(actor, source, stamp(caps))
+
+        {:error, reason} ->
+          failed_probe(actor, source, reason)
+      end
+    end
+  end
+
+  defp connection_of(actor, source) do
+    case source.connection_id &&
+           Ash.get(AppStoreConnection, source.connection_id, Keyword.put(Tenancy.opts(actor), :not_found_error?, false)) do
+      {:ok, %AppStoreConnection{} = connection} -> {:ok, connection}
+      _ -> {:error, Errors.user_error(:no_connection)}
+    end
+  end
+
+  defp probe_sales(ctx, source, date) do
+    params = [vendor_number: source.vendor_number, report_type: "SALES", report_date: date]
+
+    case Client.sales_report(ctx, params) do
+      {:ok, _} -> {:ok, "ok"}
+      {:error, :not_found} -> {:ok, "ok"}
+      {:error, :forbidden} -> {:ok, "forbidden"}
+      {:error, {:bad_request, detail}} -> retry_probe(ctx, params, detail)
+      {:error, {:upstream, _}} -> {:ok, "unknown"}
+      {:error, reason} -> {:error, reason}
+    end
+  end
+
+  defp retry_probe(ctx, params, detail) do
+    version = Client.default_version("SALES")
+
+    candidate =
+      ~r/\b\d+_\d+\b/
+      |> Regex.scan(detail)
+      |> List.flatten()
+      |> Enum.reject(&(&1 == version))
+      |> List.last()
+
+    with new when is_binary(new) <- candidate,
+         result when result in [{:ok, "ok"}, {:ok, "forbidden"}] <- probe_version(ctx, params, new) do
+      result
+    else
+      _ -> {:error, {:bad_request, detail}}
+    end
+  end
+
+  defp probe_version(ctx, params, version) do
+    case Client.sales_report(ctx, Keyword.put(params, :version, version)) do
+      {:ok, _} -> {:ok, "ok"}
+      {:error, :not_found} -> {:ok, "ok"}
+      {:error, :forbidden} -> {:ok, "forbidden"}
+      {:error, _} -> :error
+    end
+  end
+
+  defp probe_finance(_ctx, %{finance_enabled: false}, _today, caps), do: Map.get(caps, "finance", "unknown")
+
+  defp probe_finance(ctx, source, today, _caps) do
+    month = today |> Date.beginning_of_month() |> Date.add(-1) |> Calendar.strftime("%Y-%m")
+
+    case Client.finance_report(ctx, source.vendor_number, "ZZ", month) do
+      {:ok, _} -> "ok"
+      {:error, :not_found} -> "ok"
+      {:error, :forbidden} -> "forbidden"
+      {:error, _} -> "unknown"
+    end
+  end
+
+  defp probe_analytics(ctx, actor, source) do
+    case analytics_apps(actor, source) do
+      [] ->
+        "unknown"
+
+      [app | _] ->
+        case AnalyticsReports.list_requests(ctx, app.apple_id) do
+          {:ok, _} -> "ok"
+          {:error, :forbidden} -> "forbidden"
+          {:error, _} -> "unknown"
+        end
+    end
+  end
+
+  defp finish_probe(actor, source, caps) do
+    changes = %{capabilities_json: Jason.encode!(caps)}
+
+    changes =
+      cond do
+        caps["sales"] == "forbidden" ->
+          Map.merge(changes, %{
+            status: "attention",
+            last_error: Errors.store_text(:forbidden),
+            last_error_at: DateTime.utc_now()
+          })
+
+        source.status == "attention" and permission_error?(source) ->
+          Map.merge(changes, %{status: resumed_status(source), last_error: nil})
+
+        true ->
+          changes
+      end
+
+    {:ok, _} = save(actor, source, changes)
+    audit(actor, "sales.access_checked", source, %{capabilities: caps})
+    {:ok, caps}
+  end
+
+  defp permission_error?(source) do
+    match?({code, _} when code in [:forbidden, :unauthorized, :bad_credentials], Errors.parse_stored(source.last_error))
+  end
+
+  defp failed_probe(actor, source, reason) do
+    changes =
+      case reason do
+        {:rate_limited, until} ->
+          %{rate_limited_until: until}
+
+        reason when reason in [:unauthorized, :bad_credentials] ->
+          %{status: "attention", last_error: Errors.store_text(reason), last_error_at: DateTime.utc_now()}
+
+        _ ->
+          %{}
+      end
+
+    save(actor, source, changes)
+    audit(actor, "sales.access_checked", source, %{error: Errors.classify(reason)})
+    {:error, Errors.user_error(reason)}
+  end
+
+  defp existing_caps(source), do: source.capabilities_json |> decode_map() |> Map.delete("checked_at")
+
+  defp stamp(caps),
+    do: Map.put(caps, "checked_at", DateTime.utc_now() |> DateTime.truncate(:second) |> DateTime.to_iso8601())
+
+  # ------------------------------------------------------------------------------------------------ resync / sync now
 
   @doc """
-  Requests a re-import of `from_date..to_date` (Pacific report days; at most 365 days back) at the next sync pass and
-  enqueues the worker. Audits `sales.sync_requested`.
+  Requests a re-import of `from_date..to_date` (Pacific report days; at most 365 days back, up to yesterday) at the
+  next sync pass and enqueues the worker with `force`. Existing imports of those days (sales and subscription reports)
+  are marked `pending`; unchanged data is recognised by its checksum and not rewritten, changed data replaces the day.
+  Audits `sales.resync_requested`.
   """
   @spec request_resync(Actor.t(), String.t(), Date.t(), Date.t()) :: :ok | {:error, UserError.t()}
-  def request_resync(_actor, _id, _from_date, _to_date), do: Stub.not_available()
+  def request_resync(actor, id, from_date, to_date) do
+    with :ok <- require_admin(actor),
+         {:ok, source} <- fetch(actor, id),
+         :ok <- syncable(source),
+         {:ok, from, to} <- resync_range(from_date, to_date) do
+      mark_pending(actor.tenant_id, source.id, from, to)
+      {:ok, _} = save(actor, source, %{resync_requested_at: DateTime.utc_now(), rate_limited_until: nil})
 
-  @doc "Freshness, gaps, pending imports and last error per source (for the settings page). Stub: `[]`."
-  @spec status(Actor.t()) :: [status_entry()]
-  def status(_actor), do: []
+      audit(actor, "sales.resync_requested", source, %{from: Date.to_iso8601(from), to: Date.to_iso8601(to)})
+      enqueue(actor.tenant_id)
+      :ok
+    end
+  end
+
+  defp resync_range(%Date{} = from, %Date{} = to) do
+    today = Filters.pacific_today()
+    oldest = Date.add(today, -364)
+    latest = Date.add(today, -1)
+    {from, to} = if Date.compare(from, to) == :gt, do: {to, from}, else: {from, to}
+    from = if Date.compare(from, oldest) == :lt, do: oldest, else: from
+    to = if Date.compare(to, latest) == :gt, do: latest, else: to
+
+    if Date.compare(from, to) == :gt,
+      do:
+        {:error,
+         generic(
+           "Der Zeitraum liegt außerhalb der verfügbaren Berichte (365 Tage).",
+           "The range is outside the available reports (365 days)."
+         )},
+      else: {:ok, from, to}
+  end
+
+  defp resync_range(_, _), do: {:error, generic("Ungültiger Zeitraum.", "Invalid date range.")}
+
+  defp mark_pending(tenant_id, source_id, from, to) do
+    ReviewRelay.Insights.SQL.run(tenant_id, fn ->
+      Repo.query!(
+        """
+        UPDATE sales_imports
+        SET status = 'pending', next_attempt_at = NULL, updated_at = (now() AT TIME ZONE 'utc')
+        WHERE source_id = $1 AND frequency = 'DAILY' AND kind = ANY($2) AND period_start BETWEEN $3 AND $4
+        """,
+        [source_id, @daily_kinds, from, to]
+      )
+    end)
+  end
+
+  @doc "Queues a sync pass for the tenant right now (\"sync now\"); audits `sales.sync_requested`."
+  @spec sync_now(Actor.t(), String.t()) :: :ok | {:error, UserError.t()}
+  def sync_now(actor, id) do
+    with :ok <- require_admin(actor),
+         {:ok, source} <- fetch(actor, id),
+         :ok <- syncable(source) do
+      audit(actor, "sales.sync_requested", source, %{})
+      enqueue(actor.tenant_id)
+      :ok
+    end
+  end
+
+  defp syncable(%{demo: true}), do: {:error, Errors.user_error(:outbound_disabled)}
+  defp syncable(%{connection_id: nil}), do: {:error, Errors.user_error(:no_connection)}
+  defp syncable(_), do: if(DemoMode.enabled?(), do: {:error, Errors.user_error(:outbound_disabled)}, else: :ok)
+
+  defp enqueue(tenant_id) do
+    SalesSync.enqueue_now(tenant_id, true)
+    :ok
+  rescue
+    _ -> :ok
+  end
+
+  # ------------------------------------------------------------------------------------------------ analytics
+
+  @doc """
+  Explicit admin action "Analytics-Berichte anfordern": creates an `ONGOING` analytics report request for every app of
+  the source's connection that has an Apple ID (apps that already have a live request are left alone; a request that
+  Apple stopped for inactivity is created anew), switches `analytics_enabled` on and audits `sales.analytics_requested`.
+  Creating a request needs the **Admin** role in App Store Connect: `403` becomes an `analytics_forbidden`
+  `UserError`; `409` (exists / wrong state) is treated as "already requested". First data arrives 24 to 48 hours later.
+
+  Returns `{:ok, %{apps: n, created: n, existing: n, failed: n}}`.
+  """
+  @spec request_analytics(Actor.t(), String.t()) :: {:ok, map()} | {:error, UserError.t()}
+  def request_analytics(actor, id) do
+    with :ok <- require_admin(actor),
+         {:ok, source} <- fetch(actor, id),
+         :ok <- syncable(source),
+         {:ok, connection} <- connection_of(actor, source),
+         [_ | _] = apps <- analytics_apps(actor, source) do
+      ctx = Client.ctx(actor.tenant_id, connection)
+      run_analytics_requests(actor, source, ctx, apps)
+    else
+      [] ->
+        {:error,
+         generic(
+           "Keine App der Verbindung hat eine Apple-ID. Bitte zuerst die Apps synchronisieren.",
+           "No app of the connection has an Apple ID. Sync the apps first."
+         )}
+
+      {:error, _} = error ->
+        error
+    end
+  end
+
+  defp run_analytics_requests(actor, source, ctx, apps) do
+    state = decode_map(source.analytics_json)
+
+    {state, tally, halt} =
+      Enum.reduce_while(apps, {state, %{created: 0, existing: 0, failed: 0}, nil}, fn app, {state, tally, _} ->
+        case ensure_request(ctx, app) do
+          {:ok, kind, request_id} ->
+            entry =
+              Map.merge(Map.get(state, app.apple_id, %{}), %{
+                "request_id" => request_id,
+                "app_id" => app.id,
+                "state" => "waiting"
+              })
+
+            entry =
+              if kind == :created,
+                do: Map.put(entry, "requested_at", DateTime.to_iso8601(DateTime.utc_now())),
+                else: entry
+
+            {:cont,
+             {Map.put(state, app.apple_id, reset_reports(entry, state, app)), Map.update!(tally, kind, &(&1 + 1)), nil}}
+
+          {:error, reason} when reason in [:forbidden, :unauthorized, :bad_credentials] ->
+            {:halt, {state, tally, reason}}
+
+          {:error, {:rate_limited, _} = reason} ->
+            {:halt, {state, tally, reason}}
+
+          {:error, _} ->
+            {:cont, {state, Map.update!(tally, :failed, &(&1 + 1)), nil}}
+        end
+      end)
+
+    finish_analytics(actor, source, state, tally, halt, length(apps))
+  end
+
+  # A new request id starts without cached report ids.
+  defp reset_reports(entry, state, app) do
+    previous = get_in(state, [app.apple_id, "request_id"])
+    if previous == entry["request_id"], do: entry, else: Map.delete(entry, "reports")
+  end
+
+  defp finish_analytics(actor, source, state, tally, halt, app_count) do
+    ok? = tally.created + tally.existing > 0
+    caps = source |> existing_caps() |> Map.put("analytics", analytics_capability(ok?, halt)) |> stamp()
+
+    changes =
+      %{analytics_json: Jason.encode!(state), capabilities_json: Jason.encode!(caps)}
+      |> Map.merge(if ok?, do: %{analytics_enabled: true}, else: %{})
+      |> Map.merge(rate_limit_change(halt))
+
+    {:ok, _} = save(actor, source, changes)
+
+    audit(
+      actor,
+      "sales.analytics_requested",
+      source,
+      Map.merge(tally, %{apps: app_count, error: halt && Errors.classify(analytics_halt(halt))})
+    )
+
+    cond do
+      ok? ->
+        enqueue(actor.tenant_id)
+        {:ok, Map.put(tally, :apps, app_count)}
+
+      halt == :forbidden ->
+        {:error, Errors.user_error(:analytics_forbidden)}
+
+      halt != nil ->
+        {:error, Errors.user_error(halt)}
+
+      true ->
+        {:error, Errors.user_error(:upstream)}
+    end
+  end
+
+  defp rate_limit_change({:rate_limited, until}), do: %{rate_limited_until: until}
+  defp rate_limit_change(_), do: %{}
+
+  defp analytics_halt(:forbidden), do: :analytics_forbidden
+  defp analytics_halt(reason), do: reason
+
+  defp analytics_capability(true, _), do: "ok"
+  defp analytics_capability(false, :forbidden), do: "forbidden"
+  defp analytics_capability(false, _), do: "unknown"
+
+  # Existing live ONGOING request, else create one; 409 means it exists: look it up again.
+  defp ensure_request(ctx, app) do
+    with {:ok, requests} <- AnalyticsReports.list_requests(ctx, app.apple_id) do
+      case Enum.find(requests, &(&1.access_type == "ONGOING" and not &1.stopped?)) do
+        %{id: request_id} -> {:ok, :existing, request_id}
+        nil -> create_request(ctx, app)
+      end
+    end
+  end
+
+  defp create_request(ctx, app) do
+    case AnalyticsReports.create_request(ctx, app.apple_id) do
+      {:ok, %{id: request_id}} -> {:ok, :created, request_id}
+      {:error, {:conflict, _}} -> lookup_existing(ctx, app)
+      {:error, _} = error -> error
+    end
+  end
+
+  defp lookup_existing(ctx, app) do
+    with {:ok, requests} <- AnalyticsReports.list_requests(ctx, app.apple_id),
+         %{id: request_id} <- Enum.find(requests, &(&1.access_type == "ONGOING" and not &1.stopped?)) do
+      {:ok, :existing, request_id}
+    else
+      {:error, _} = error -> error
+      _ -> {:error, {:conflict, ""}}
+    end
+  end
+
+  defp analytics_apps(actor, source) do
+    if is_nil(source.connection_id) do
+      []
+    else
+      connection_id = source.connection_id
+
+      ReviewRelay.Reviews.App
+      |> Ash.Query.filter(connection_id == ^connection_id and not is_nil(apple_id) and apple_id != "")
+      |> Ash.Query.sort(name: :asc)
+      |> Ash.read!(Tenancy.opts(actor))
+      |> Enum.map(&%{id: &1.id, apple_id: &1.apple_id, name: &1.name})
+    end
+  end
+
+  # ------------------------------------------------------------------------------------------------ messages
+
+  @doc """
+  Localised text of a stable error code (`last_error_code`, `Errors.codes/0`), `locale` is `"de"` or `"en"`.
+  Also accepts the stored `last_error` string (`"forbidden: ..."`): the code part is used.
+  """
+  @spec error_message(atom() | String.t() | nil, String.t()) :: String.t()
+  def error_message(nil, locale), do: Errors.message(:unknown, locale)
+
+  def error_message(code, locale) when is_binary(code) do
+    case Errors.parse_stored(code) do
+      {parsed, _text} -> Errors.message(parsed, locale)
+      nil -> Errors.message(:unknown, locale)
+    end
+  end
+
+  def error_message(code, locale) when is_atom(code), do: Errors.message(code, locale)
+
+  # ------------------------------------------------------------------------------------------------ helpers
+
+  defp fetch(actor, id) do
+    case is_binary(id) && Ash.get(SalesSource, id, Keyword.put(Tenancy.opts(actor), :not_found_error?, false)) do
+      {:ok, %SalesSource{} = source} -> {:ok, source}
+      _ -> not_found()
+    end
+  end
+
+  defp not_found, do: {:error, UserError.new("Datenquelle nicht gefunden", "Data source not found")}
+
+  defp require_admin(%Actor{kind: :user, tenant_id: tenant_id} = actor) when is_binary(tenant_id) do
+    if Actor.admin?(actor), do: :ok, else: {:error, forbidden()}
+  end
+
+  defp require_admin(_), do: {:error, forbidden()}
+
+  defp forbidden do
+    UserError.new(
+      "Nur Administratoren dürfen Verkaufsdatenquellen verwalten.",
+      "Only administrators can manage sales data sources."
+    )
+  end
+
+  defp not_in_demo do
+    if DemoMode.enabled?(), do: {:error, Errors.user_error(:outbound_disabled)}, else: :ok
+  end
+
+  defp generic(de, en), do: UserError.new(de, en)
+
+  defp normalize(attrs) when is_map(attrs) or is_list(attrs) do
+    Map.new(attrs, fn
+      {key, value} when is_binary(key) -> {existing_atom(key), value}
+      pair -> pair
+    end)
+  end
+
+  defp existing_atom(key) do
+    String.to_existing_atom(key)
+  rescue
+    ArgumentError -> key
+  end
+
+  defp bool(nil, default), do: default
+  defp bool(value, _default) when value in [true, "true", "on", "1", 1], do: true
+  defp bool(value, _default) when value in [false, "false", "off", "0", 0], do: false
+  defp bool(_, default), do: default
+
+  defp window_from(source, today) do
+    oldest = Date.add(today, -364)
+    from = source.history_from || oldest
+    if Date.compare(from, oldest) == :lt, do: oldest, else: from
+  end
+
+  defp audit(actor, event, source, detail) do
+    Audit.log(actor.tenant_id, event, entity_type: "sales_source", entity_id: source.id, detail: detail, actor: actor)
+  end
+
+  defp decode_map(json) when is_binary(json) do
+    case Jason.decode(json) do
+      {:ok, %{} = map} -> map
+      _ -> %{}
+    end
+  end
+
+  defp decode_map(_), do: %{}
+
+  defp to_map(source) do
+    code =
+      case Errors.parse_stored(source.last_error) do
+        {code, _} -> code
+        nil -> nil
+      end
+
+    %{
+      id: source.id,
+      store: source.store,
+      name: source.name,
+      connection_id: source.connection_id,
+      vendor_number: source.vendor_number,
+      enabled: source.enabled,
+      sales_enabled: source.sales_enabled,
+      subscriptions_enabled: source.subscriptions_enabled,
+      finance_enabled: source.finance_enabled,
+      analytics_enabled: source.analytics_enabled,
+      demo: source.demo,
+      status: source.status,
+      capabilities: decode_map(source.capabilities_json),
+      sales_synced_through: source.sales_synced_through,
+      history_from: source.history_from,
+      finance_synced_through: source.finance_synced_through,
+      last_sync_started_at: source.last_sync_started_at,
+      last_success_at: source.last_success_at,
+      last_error: source.last_error,
+      last_error_code: code,
+      last_error_at: source.last_error_at,
+      rate_limited_until: source.rate_limited_until,
+      analytics: decode_map(source.analytics_json),
+      resync_requested_at: source.resync_requested_at,
+      created_at: source.created_at
+    }
+  end
 end

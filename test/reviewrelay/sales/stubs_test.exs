@@ -40,7 +40,7 @@ defmodule ReviewRelay.Sales.StubsTest do
     assert Sales.Sources.status(@actor) == []
     assert Sales.Alerts.list_rules(@actor) == []
     assert :ok = Sales.Sync.run_tenant("t")
-    assert :ok = Sales.Aggregates.rebuild("t", "s", [~D[2026-11-01]])
+    assert :ok = Sales.Aggregates.rebuild("t", "s", [])
     assert :ok = Sales.Insights.run_tenant("t")
     assert :ok = Sales.Alerts.run_tenant("t")
     assert :ok = Sales.Reports.generate_due("t", ~U[2026-11-04 10:00:00Z])
