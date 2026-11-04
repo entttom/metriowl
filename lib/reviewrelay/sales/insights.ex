@@ -115,7 +115,6 @@ defmodule ReviewRelay.Sales.Insights do
   @spec run_tenant(String.t()) :: :ok
   def run_tenant(_tenant_id), do: :ok
 
-  @doc "Insights visible to the actor, newest `period_end` first (then severity). Stub: `[]`."
   @doc """
   Records (upserts, deterministic `insight_key` per source) a workspace-wide `sync_failure` insight for a source whose
   import keeps failing; called by `ReviewRelay.Sales.Sync` (apple agent 2) for persistent errors only (permission lost,
@@ -129,6 +128,7 @@ defmodule ReviewRelay.Sales.Insights do
   @spec clear_sync_failure(String.t(), String.t()) :: :ok
   def clear_sync_failure(_tenant_id, _source_id), do: :ok
 
+  @doc "Insights visible to the actor, newest `period_end` first (then severity). Stub: `[]`."
   @spec list(Actor.t(), opts()) :: [insight()]
   def list(_actor, _opts \\ []), do: []
 
