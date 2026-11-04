@@ -41,7 +41,7 @@ defmodule ReviewRelayWeb.SalesLive.Reports do
 
   @impl true
   def handle_params(%{"id" => id}, _uri, socket) do
-    case Reports.get(socket.assigns.current_actor, id) do
+    case Reports.get(socket.assigns.current_actor, id, locale: socket.assigns.locale) do
       {:ok, report} ->
         {:noreply, assign(socket, report: report, page_title: report_title(report, socket.assigns.locale))}
 
@@ -54,7 +54,10 @@ defmodule ReviewRelayWeb.SalesLive.Reports do
     actor = socket.assigns.current_actor
     kind = if params["kind"] in @kinds, do: params["kind"], else: ""
     app = if params["app"] in Enum.map(socket.assigns.apps, & &1.id), do: params["app"], else: ""
-    opts = [limit: 50] ++ for {key, value} <- [kind: kind, app_id: app], value != "", do: {key, value}
+
+    opts =
+      [limit: 50, locale: socket.assigns.locale] ++
+        for {key, value} <- [kind: kind, app_id: app], value != "", do: {key, value}
 
     {:noreply,
      socket
@@ -104,7 +107,7 @@ defmodule ReviewRelayWeb.SalesLive.Reports do
     socket =
       case result do
         {:ok, _text} ->
-          case Reports.get(socket.assigns.current_actor, socket.assigns.report.id) do
+          case Reports.get(socket.assigns.current_actor, socket.assigns.report.id, locale: socket.assigns.locale) do
             {:ok, report} -> assign(socket, report: report)
             _ -> socket
           end

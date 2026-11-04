@@ -100,6 +100,32 @@ defmodule ReviewRelayWeb.Sales.InsightsReportsLiveTest do
       assert split(assert_patch(view)) == {"/sales/reports", %{"kind" => "monthly"}}
     end
 
+    test "the stored summary is shown in the UI language (list and detail)", %{
+      conn: conn,
+      tenant: tenant,
+      admin: admin,
+      app: app
+    } do
+      row =
+        report_fixture(tenant, app, %{
+          summary_text: Jason.encode!(%{de: "Deutsche Zusammenfassung.", en: "English summary."})
+        })
+
+      en = conn |> put_req_cookie("reviewrelay_locale", "en")
+      {_view, html} = open(en, tenant, admin, "/sales/reports")
+      assert html =~ "English summary."
+      refute html =~ "Deutsche Zusammenfassung."
+
+      {_view, html} =
+        open(build_conn() |> put_req_cookie("reviewrelay_locale", "en"), tenant, admin, "/sales/reports/#{row.id}")
+
+      assert html =~ "English summary."
+      refute html =~ "Deutsche Zusammenfassung."
+
+      {_view, html} = open(build_conn(), tenant, admin, "/sales/reports/#{row.id}")
+      assert html =~ "Deutsche Zusammenfassung."
+    end
+
     test "an unknown report is a 404", %{conn: conn, tenant: tenant, admin: admin} do
       assert_raise ReviewRelayWeb.ReviewsLive.NotFoundError, fn ->
         conn |> log_in_user(tenant, admin) |> live("/sales/reports/does-not-exist")
