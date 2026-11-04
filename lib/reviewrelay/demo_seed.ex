@@ -113,7 +113,9 @@ defmodule ReviewRelay.DemoSeed do
     release_notes release_risk_scores release_gates notifications audit_logs insight_reports knowledge_nodes
     knowledge_edges executive_briefs board_packs app_health_scores ai_usage brand_rules response_style_suggestions
     webhook_endpoints support_handoffs evidence_packs saved_review_views response_templates triage_rules
-    triage_rule_applications product_decisions)
+    triage_rule_applications product_decisions sales_sources sales_products sales_facts sales_daily sales_engagement
+    sales_finance_lines sales_subscription_events sales_subscription_states sales_insights sales_alert_rules sales_reports
+    aso_listings aso_listing_snapshots aso_analyses aso_suggestions aso_keyword_ideas)
 
   @doc "Row counts of the main demo tables (for the mix task and tests)."
   def counts(tenant_id) do
