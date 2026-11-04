@@ -142,14 +142,41 @@ defmodule ReviewRelayWeb.AsoLive.App do
   # ------------------------------------------------------------------------------------------------ events
 
   @impl true
-  def handle_event("select", params, socket) do
+  def handle_event(event, params, socket), do: dispatch(event, clean(params), socket)
+
+  # Event payloads are client controlled: nested values other than strings, string lists and flat string maps (the
+  # listing form) are dropped, so the handlers below only ever see the shapes the forms send.
+  @scalar_keys ~w(tab store locale category status id decision from_locale to_locale from to granularity compare country platform currency)
+
+  defp clean(params) when is_map(params) do
+    Map.new(params, fn
+      {key, value} when key in @scalar_keys -> {key, if(is_binary(value), do: value, else: clean_scalar(value))}
+      {key, value} -> {key, clean_value(value)}
+    end)
+  end
+
+  defp clean(_params), do: %{}
+
+  defp clean_scalar(value) when is_number(value) or is_boolean(value), do: to_string(value)
+  defp clean_scalar(_value), do: ""
+
+  defp clean_value(value) when is_binary(value), do: value
+  defp clean_value(value) when is_number(value) or is_boolean(value), do: to_string(value)
+  defp clean_value(list) when is_list(list), do: Enum.filter(list, &is_binary/1)
+
+  defp clean_value(%{} = map) when not is_struct(map),
+    do: map |> Enum.filter(fn {key, value} -> is_binary(key) and is_binary(value) end) |> Map.new()
+
+  defp clean_value(_value), do: ""
+
+  defp dispatch("select", params, socket) do
     {:noreply,
      push_patch(socket,
        to: aso_href(socket.assigns.app, params["tab"] || "listing", store: params["store"], locale: params["locale"])
      )}
   end
 
-  def handle_event("filter", params, socket) do
+  defp dispatch("filter", params, socket) do
     query =
       State.form_query(params, socket.assigns.filters, socket.assigns.current_actor,
         apps: false,
@@ -161,21 +188,23 @@ defmodule ReviewRelayWeb.AsoLive.App do
      push_patch(socket, to: State.href("/aso/apps/#{socket.assigns.app.id}", query, %{"tab" => "conversion"}))}
   end
 
-  def handle_event("keyword_filter", params, socket) do
+  defp dispatch("keyword_filter", params, socket) do
     {:noreply,
      push_patch(socket,
        to: aso_href(socket.assigns.app, "keywords", category: params["category"], status: params["status"])
      )}
   end
 
-  def handle_event(event, params, socket)
-      when event in ~w(sync save_listing analyze generate decide generate_keywords keyword_status localize) do
+  defp dispatch(event, params, socket)
+       when event in ~w(sync save_listing analyze generate decide generate_keywords keyword_status localize) do
     if socket.assigns.editor? do
       mutate(event, params, socket)
     else
       {:noreply, put_flash(socket, :error, dgettext("aso", "Only editors and admins can change data here."))}
     end
   end
+
+  defp dispatch(_event, _params, socket), do: {:noreply, socket}
 
   defp mutate("sync", _params, socket) do
     actor = socket.assigns.current_actor

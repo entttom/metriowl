@@ -80,7 +80,7 @@ defmodule ReviewRelay.Sales.Apple.SalesReport do
         begin_date: begin_date,
         end_date: end_date,
         customer_currency: customer_currency,
-        proceeds_currency: proceeds_currency,
+        proceeds_currency: free_currency(proceeds_currency, proceeds, price),
         country_code: raw |> TSV.text("country code") |> upcase(),
         apple_identifier: TSV.text(raw, "apple identifier"),
         parent_identifier: TSV.text(raw, "parent identifier"),
@@ -99,6 +99,15 @@ defmodule ReviewRelay.Sales.Apple.SalesReport do
       {:ok, row |> Map.put(:row_key, row_key(row, report_date)) |> totals()}
     end
   end
+
+  # A row without any price and proceeds is free: it carries no money, so it must not look like a sale (units sold use
+  # the currency of proceeds as the "paid" marker), even when Apple fills the currency column for free apps.
+  defp free_currency(currency, proceeds, price) do
+    if zero?(proceeds) and zero?(price), do: nil, else: currency
+  end
+
+  defp zero?(nil), do: true
+  defp zero?(%Decimal{} = amount), do: Decimal.eq?(amount, 0)
 
   defp required_text(raw, column) do
     case TSV.text(raw, column) do

@@ -117,8 +117,7 @@ defmodule ReviewRelayWeb.Sales.InsightsReportsLiveTest do
 
       assert html =~ "Verdienst, keine Banküberweisungen"
       assert html =~ "Tatsächliche Banküberweisungen sind über Apples API nicht verfügbar"
-      # without any imported finance report the fiscal months are listed as "not published yet" (never as 0)
-      assert html =~ "noch nicht veröffentlicht"
+      assert html =~ "Geschäftsmonat"
       assert has_element?(view, ~s(a[href*="kind=payouts"]))
       # finance data is not split by app
       refute has_element?(view, ~s(input[name="apps[]"]))

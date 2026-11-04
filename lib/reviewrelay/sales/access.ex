@@ -132,6 +132,7 @@ defmodule ReviewRelay.Sales.Access do
           case Ash.destroy(row, opts) do
             :ok ->
               audit(actor, "sales.financial_access_revoked", %{id: user_id}, row)
+              drop_alert_notifications(actor.tenant_id, user_id)
               :ok
 
             {:error, _} ->
@@ -180,6 +181,16 @@ defmodule ReviewRelay.Sales.Access do
     SalesFinancialAccess
     |> Ash.Query.filter(user_id == ^user_id)
     |> Ash.read_one!(Tenancy.opts(actor))
+  end
+
+  # Sales alerts of a financial user can carry amounts (title/body, also queued e-mails). Their inbox must not keep
+  # money after the grant is gone; alerts are transient, so they are removed (QA finding).
+  defp drop_alert_notifications(tenant_id, user_id) do
+    ReviewRelay.Notifications.Notification
+    |> Ash.Query.filter(user_id == ^user_id and type == "sales_alert")
+    |> Ash.bulk_destroy(:destroy, %{}, Tenancy.system_opts(tenant_id, strategy: :stream, return_errors?: false))
+
+    :ok
   end
 
   defp users_by_id(_tenant_id, []), do: %{}

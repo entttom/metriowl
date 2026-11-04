@@ -442,7 +442,7 @@ defmodule ReviewRelay.Sales.Reports do
 
   defp decode_body(m) do
     %{
-      kpis: kpis(m["kpis"]),
+      kpis: kpis(m["kpis"]) || Kpis.empty(false),
       previous: kpis(m["previous"]),
       delta: delta(m["delta"]),
       top_countries:
@@ -450,7 +450,7 @@ defmodule ReviewRelay.Sales.Reports do
           %{country: c["country"], downloads: c["downloads"], share_of_downloads: c["share_of_downloads"]}
         end),
       reviews: %{
-        current: review(get_in(m, ["reviews", "current"])),
+        current: review(get_in(m, ["reviews", "current"])) || %{count: nil, avg_rating: nil, negative: nil},
         previous: review(get_in(m, ["reviews", "previous"]))
       },
       insights:

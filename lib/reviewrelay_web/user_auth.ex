@@ -215,6 +215,9 @@ defmodule ReviewRelayWeb.UserAuth do
     |> Phoenix.LiveView.attach_hook(:rr_reverify, :handle_event, fn _event, _params, socket ->
       reverify(socket, hook)
     end)
+    |> Phoenix.LiveView.attach_hook(:rr_reverify_params, :handle_params, fn _params, uri, socket ->
+      reverify_params(socket, hook, uri)
+    end)
     |> Phoenix.LiveView.attach_hook(:rr_access, :handle_info, fn
       :access_changed, socket ->
         {:halt, Phoenix.LiveView.redirect(socket, to: socket.assigns[:current_path] || "/")}
@@ -225,6 +228,51 @@ defmodule ReviewRelayWeb.UserAuth do
       _message, socket ->
         {:cont, socket}
     end)
+  end
+
+  # URL patches (`<.link patch>`, `push_patch`) reach `handle_params/3` without a `handle_event`. Views that keep the
+  # actor, the visible apps or `financial?` in assigns would otherwise serve a patch with the access they had at mount
+  # (QA finding: revoked financial grant / app access still returned money and apps). The first call of a view is the
+  # mount itself, which resolved the session just before. Later calls refresh the actor; when role, app scope or
+  # financial visibility changed, the page is reloaded so every mount-time assign is rebuilt.
+  @doc false
+  def reverify_params(socket, hook, uri) do
+    if socket.assigns[:rr_params_seen] do
+      before = socket.assigns[:current_actor]
+
+      case reverify(socket, hook) do
+        {:cont, fresh} ->
+          if same_access?(before, fresh.assigns[:current_actor]),
+            do: {:cont, fresh},
+            else: {:halt, Phoenix.LiveView.redirect(fresh, to: local_path(uri))}
+
+        halted ->
+          halted
+      end
+    else
+      {:cont, Phoenix.Component.assign(socket, :rr_params_seen, true)}
+    end
+  end
+
+  defp same_access?(%Actor{} = a, %Actor{} = b) do
+    access_key(a) == access_key(b)
+  end
+
+  defp same_access?(_, _), do: false
+
+  defp access_key(%Actor{} = actor) do
+    app_ids = if is_list(actor.app_ids), do: Enum.sort(actor.app_ids), else: actor.app_ids
+    {actor.kind, actor.tenant_id, actor.user_id, actor.role, app_ids, actor.financial?}
+  end
+
+  defp local_path(uri) do
+    case URI.parse(uri) do
+      %URI{path: "/" <> _ = path, query: query} ->
+        if String.starts_with?(path, "//"), do: "/", else: if(query, do: path <> "?" <> query, else: path)
+
+      _ ->
+        "/"
+    end
   end
 
   @doc false

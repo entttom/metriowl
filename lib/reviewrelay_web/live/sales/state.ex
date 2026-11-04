@@ -111,14 +111,19 @@ defmodule ReviewRelayWeb.SalesLive.State do
   @spec from_form(map(), Filters.t(), keyword()) :: map()
   def from_form(params, %{} = current, opts \\ []) do
     base = to_query(current, opts)
-    submitted = params |> Map.take(@form_keys) |> Map.new(fn {k, v} -> {k, String.trim(to_string(v))} end)
+    submitted = params |> Map.take(@form_keys) |> Map.new(fn {k, v} -> {k, scalar(v)} end)
 
     apps =
       if Keyword.get(opts, :apps, true) do
         case params["apps"] do
-          list when is_list(list) -> %{"apps" => list |> Enum.reject(&(&1 == "")) |> Enum.join(",")}
-          text when is_binary(text) -> %{"apps" => text}
-          _ -> %{"apps" => ""}
+          list when is_list(list) ->
+            %{"apps" => list |> Enum.filter(&is_binary/1) |> Enum.reject(&(&1 == "")) |> Enum.join(",")}
+
+          text when is_binary(text) ->
+            %{"apps" => text}
+
+          _ ->
+            %{"apps" => ""}
         end
       else
         %{}
@@ -134,6 +139,11 @@ defmodule ReviewRelayWeb.SalesLive.State do
 
     Map.reject(merged, fn {_k, v} -> v == "" end)
   end
+
+  # Event payloads are client controlled: anything but a string, number or atom is treated as an empty field.
+  defp scalar(value) when is_binary(value), do: String.trim(value)
+  defp scalar(value) when is_number(value) or is_boolean(value), do: to_string(value)
+  defp scalar(_value), do: ""
 
   @doc """
   Normalised query for a submitted filter form (`from_form/3`, then `parse/3`): what the patch URL carries, so that
