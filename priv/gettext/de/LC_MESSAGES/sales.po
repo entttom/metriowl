@@ -5,3 +5,1341 @@ msgstr ""
 "Language: de\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "%{count} apps"
+msgstr "%{count} Apps"
+
+msgid "%{count} report days in this period have no data yet; figures may be incomplete."
+msgstr "%{count} Berichtstage in diesem Zeitraum haben noch keine Daten; die Zahlen können unvollständig sein."
+
+msgid "%{days} days"
+msgstr "%{days} Tage"
+
+msgid "%{days} report days behind"
+msgstr "%{days} Berichtstage im Rückstand"
+
+msgid "%{shown} of %{total} insights"
+msgstr "%{shown} von %{total} Insights"
+
+msgid "(role Finance, Admin or Account Holder): finance reports with earnings per fiscal month. In ReviewRelay they are only visible to admins and people you authorise below."
+msgstr "(Rolle Finanzen, Admin oder Account Holder): Finanzberichte mit den Verdiensten je Geschäftsmonat. In ReviewRelay sehen sie nur Admins und Personen, die du unten freigibst."
+
+msgid "(role Sales or Finance): downloads, units, subscriptions and Analytics reports can be read. No amounts are shown to people without financial access."
+msgstr "(Rolle Vertrieb oder Finanzen): Downloads, Einheiten, Abos und Analytics-Berichte können gelesen werden. Personen ohne Finanzzugriff sehen keine Beträge."
+
+msgid "1 app"
+msgstr "1 App"
+
+msgid "A rule for an app replaces the all-apps rule of the same type for that app."
+msgstr "Eine Regel für eine App ersetzt für diese App die Regel „Alle Apps“ desselben Typs."
+
+msgid "A source stops importing or lost permissions."
+msgstr "Eine Quelle importiert nicht mehr oder hat Berechtigungen verloren."
+
+msgid "AI explanation"
+msgstr "KI-Erklärung"
+
+msgid "AI explanation (generated, based only on the stored evidence)"
+msgstr "KI-Erklärung (erzeugt, nur auf Basis der gespeicherten Belege)"
+
+msgid "AI is not configured."
+msgstr "KI ist nicht eingerichtet."
+
+msgid "AI is not configured. An administrator can set it up under AI settings."
+msgstr "KI ist nicht eingerichtet. Ein Administrator kann sie in den KI-Einstellungen einrichten."
+
+msgid "Access"
+msgstr "Zugriff"
+
+msgid "Access checked. The result is shown per report type."
+msgstr "Zugriff geprüft. Das Ergebnis steht je Berichtsart in der Tabelle."
+
+msgid "Access per report type"
+msgstr "Zugriff je Berichtsart"
+
+msgid "Acknowledge"
+msgstr "Bestätigen"
+
+msgid "Acknowledged"
+msgstr "Bestätigt"
+
+msgid "Active"
+msgstr "Aktiv"
+
+msgid "Active (introductory offer)"
+msgstr "Aktiv (Standard)"
+
+msgid "Active (promotional offer)"
+msgstr "Aktiv (Einführungsangebot)"
+
+msgid "Active (standard)"
+msgstr "Aktiv (Aktionsangebot)"
+
+msgid "Active subscriptions on %{date}"
+msgstr "Aktive Abos am %{date}"
+
+msgid "Add a rule for one app"
+msgstr "Regel für eine App hinzufügen"
+
+msgid "Add rule"
+msgstr "Regel hinzufügen"
+
+msgid "Admin"
+msgstr "Admin"
+
+msgid "After"
+msgstr "Danach"
+
+msgid "Alert rule saved."
+msgstr "Warnregel gespeichert."
+
+msgid "Alert rules"
+msgstr "Warnregeln"
+
+msgid "Alerts"
+msgstr "Warnungen"
+
+msgid "Alerts are skipped for imported history, limited per hour and sent only to people with access to the app. Alerts about money go only to people with financial access."
+msgstr "Warnungen entfallen bei importierter Historie, sind pro Stunde begrenzt und gehen nur an Personen mit Zugriff auf die App. Warnungen zu Geld erhalten nur Personen mit Finanzzugriff."
+
+msgid "All"
+msgstr "Alle"
+
+msgid "All apps"
+msgstr "Alle Apps"
+
+msgid "Allowed"
+msgstr "Erlaubt"
+
+msgid "Amounts are exported per currency, one row per period and currency. Missing data is an empty cell."
+msgstr "Beträge werden je Währung exportiert, eine Zeile pro Zeitraum und Währung. Fehlende Daten sind eine leere Zelle."
+
+msgid "Amounts per currency, never converted. Only visible to authorised people."
+msgstr "Beträge je Währung, nie umgerechnet. Nur für berechtigte Personen sichtbar."
+
+msgid "Analytics reports"
+msgstr "Analytics-Berichte"
+
+msgid "Analytics reports not available yet"
+msgstr "Analytics-Berichte noch nicht verfügbar"
+
+msgid "Analytics reports requested. Apple delivers the first data after one or two days."
+msgstr "Analytics-Berichte angefordert. Apple liefert die ersten Daten nach ein bis zwei Tagen."
+
+msgid "App"
+msgstr "App"
+
+msgid "App Store Connect connection"
+msgstr "App-Store-Connect-Verbindung"
+
+msgid "Apple has no report for today. Choose days up to yesterday (PT)."
+msgstr "Apple hat für heute noch keinen Bericht. Wähle Tage bis einschließlich gestern (PT)."
+
+msgid "Apple keeps daily reports for one year. Choose a start date within the last 365 days."
+msgstr "Apple hält tägliche Berichte ein Jahr vor. Wähle ein Startdatum innerhalb der letzten 365 Tage."
+
+msgid "Apple keeps daily reports for one year; the default is 365 days back."
+msgstr "Apple hält tägliche Berichte ein Jahr vor; Standard sind 365 Tage zurück."
+
+msgid "Apple leaves out Analytics rows with fewer than 5 users. A missing row means withheld data, not zero."
+msgstr "Apple lässt Analytics-Zeilen mit weniger als 5 Nutzern weg. Eine fehlende Zeile bedeutet zurückgehaltene Daten, nicht null."
+
+msgid "Apple report days (PT), at most one year back. Apple corrections replace the old figures of those days."
+msgstr "Apple-Berichtstage (PT), höchstens ein Jahr zurück. Korrekturen von Apple ersetzen die alten Zahlen dieser Tage."
+
+msgid "Apple report days (PT). Created automatically from imported data."
+msgstr "Apple-Berichtstage (PT). Automatisch aus importierten Daten erstellt."
+
+msgid "Apple report days are Pacific time days."
+msgstr "Apple-Berichtstage sind Tage nach Pazifischer Zeit."
+
+msgid "Apple's conversion rate = downloads and pre-orders ÷ unique device impressions. Our ratios use counts from the Analytics reports and are not the same as Apple's dashboard."
+msgstr "Apples Conversion Rate = Downloads und Vorbestellungen ÷ eindeutige Geräte-Impressionen. Unsere Quoten verwenden Zählungen aus den Analytics-Berichten und entsprechen nicht dem Apple-Dashboard."
+
+msgid "Apply"
+msgstr "Anwenden"
+
+msgid "Apps"
+msgstr "Apps"
+
+msgid "Apps, in-app purchases and subscriptions as reported by Apple (by SKU)."
+msgstr "Apps, In-App-Käufe und Abos laut Apple (nach SKU)."
+
+msgid "Arrow keys show the values of a period; the table below lists all values."
+msgstr "Mit den Pfeiltasten siehst du die Werte eines Zeitraums; die Tabelle darunter listet alle Werte."
+
+msgid "Ask a workspace administrator to connect the sales data source."
+msgstr "Bitte einen Workspace-Administrator, die Verkaufsdatenquelle zu verbinden."
+
+msgid "Available report types"
+msgstr "Verfügbare Berichtsarten"
+
+msgid "Average rating"
+msgstr "Durchschnittliche Bewertung"
+
+msgid "Average rating of new reviews"
+msgstr "Durchschnittliche Bewertung neuer Reviews"
+
+msgid "Back to sales"
+msgstr "Zurück zu Verkäufe"
+
+msgid "Baseline"
+msgstr "Basis"
+
+msgid "Before"
+msgstr "Davor"
+
+msgid "Before and after version %{version}"
+msgstr "Vorher und nachher, Version %{version}"
+
+msgid "Before: %{before} · After: %{after}"
+msgstr "Davor: %{before} · Danach: %{after}"
+
+msgid "Billing retry"
+msgstr "Zahlungswiederholung"
+
+msgid "Bundle"
+msgstr "Bundle"
+
+msgid "By country"
+msgstr "Nach Land"
+
+msgid "By platform"
+msgstr "Nach Plattform"
+
+msgid "CSV export"
+msgstr "CSV-Export"
+
+msgid "CSV export of the period"
+msgstr "CSV-Export des Zeitraums"
+
+msgid "Cancellations"
+msgstr "Kündigungen"
+
+msgid "Caveats"
+msgstr "Hinweise"
+
+msgid "Change"
+msgstr "Veränderung"
+
+msgid "Change after a release"
+msgstr "Veränderung nach einem Release"
+
+msgid "Changes compare with the previous period of the same length."
+msgstr "Die Veränderungen vergleichen mit dem vorherigen Zeitraum gleicher Länge."
+
+msgid "Changes in downloads and sales that are large enough to matter. Insights show what happened in the same period, not why."
+msgstr "Veränderungen bei Downloads und Verkäufen, die groß genug sind, um relevant zu sein. Insights zeigen, was im selben Zeitraum passiert ist, nicht warum."
+
+msgid "Check access"
+msgstr "Zugriff prüfen"
+
+msgid "Check sync status"
+msgstr "Sync-Status prüfen"
+
+msgid "Checked %{when}"
+msgstr "Geprüft %{when}"
+
+msgid "Checking …"
+msgstr "Prüfe …"
+
+msgid "Choose a person first."
+msgstr "Wähle zuerst eine Person."
+
+msgid "Choose a person …"
+msgstr "Person wählen …"
+
+msgid "Choose an App Store Connect connection."
+msgstr "Wähle eine App-Store-Connect-Verbindung."
+
+msgid "Choose …"
+msgstr "Wählen …"
+
+msgid "Compare with"
+msgstr "Vergleichen mit"
+
+msgid "Comparison period"
+msgstr "Vergleichszeitraum"
+
+msgid "Complete"
+msgstr "Vollständig"
+
+msgid "Connect"
+msgstr "Verbinden"
+
+msgid "Connect a source"
+msgstr "Quelle verbinden"
+
+msgid "Connect an App Store Connect account and enter the vendor number. Downloads and units come from the Sales reports of Apple; the API key needs the Sales, Finance or Admin role."
+msgstr "Verbinde einen App-Store-Connect-Account und gib die Vendor-Nummer an. Downloads und Einheiten stammen aus den Sales-Berichten von Apple; der API-Schlüssel braucht die Rolle Vertrieb, Finanzen oder Admin."
+
+msgid "Connect an account below. Without a source, the sales pages stay empty."
+msgstr "Verbinde unten einen Account. Ohne Quelle bleiben die Verkaufsseiten leer."
+
+msgid "Connect sales data"
+msgstr "Verkaufsdaten verbinden"
+
+msgid "Connection"
+msgstr "Verbindung"
+
+msgid "Conversion change"
+msgstr "Conversion-Änderung"
+
+msgid "Conversion declined"
+msgstr "Conversion gesunken"
+
+msgid "Cooldown (hours)"
+msgstr "Cooldown (Stunden)"
+
+msgid "Countries"
+msgstr "Länder"
+
+msgid "Countries & platforms"
+msgstr "Länder & Plattformen"
+
+msgid "Countries and platforms"
+msgstr "Länder und Plattformen"
+
+msgid "Country"
+msgstr "Land"
+
+msgid "Counts from the Apple subscription reports. No amounts here."
+msgstr "Zählungen aus den Apple-Abo-Berichten. Hier gibt es keine Beträge."
+
+msgid "Create a connection first."
+msgstr "Lege zuerst eine Verbindung an."
+
+msgid "Create the API key in App Store Connect under Users and Access, Integrations. The key is stored once, on the App Store Connect connection."
+msgstr "Lege den API-Schlüssel in App Store Connect unter Benutzer und Zugriff, Integrationen an. Der Schlüssel wird einmal gespeichert, an der App-Store-Connect-Verbindung."
+
+msgid "Create the Analytics report requests at Apple for all apps of this account? This needs the Admin role of the API key."
+msgstr "Die Analytics-Berichtsanfragen bei Apple für alle Apps dieses Accounts anlegen? Dafür braucht der API-Schlüssel die Admin-Rolle."
+
+msgid "Creates the ongoing Analytics report requests at Apple (Admin role needed). Apple delivers the first data after 24 to 48 hours; nothing else is changed at Apple."
+msgstr "Legt die fortlaufenden Analytics-Berichtsanfragen bei Apple an (Admin-Rolle nötig). Apple liefert die ersten Daten nach 24 bis 48 Stunden; sonst wird bei Apple nichts verändert."
+
+msgid "Creating the one-time Analytics report request at Apple needs the Admin role of the API key."
+msgstr "Die einmalige Analytics-Berichtsanfrage bei Apple anzulegen braucht die Admin-Rolle des API-Schlüssels."
+
+msgid "Critical"
+msgstr "Kritisch"
+
+msgid "Currencies are never converted: amounts are shown per currency."
+msgstr "Währungen werden nie umgerechnet: Beträge stehen je Währung."
+
+msgid "Currency"
+msgstr "Währung"
+
+msgid "Current"
+msgstr "Aktuell"
+
+msgid "Customer billing (incl. taxes)"
+msgstr "Kundenpreis (inkl. Steuern)"
+
+msgid "Customer billing: customer price × units. Includes taxes and is not your earnings. Shown per currency."
+msgstr "Kundenabrechnung: Kundenpreis × Einheiten. Enthält Steuern und ist nicht dein Verdienst. Je Währung angezeigt."
+
+msgid "Danger zone"
+msgstr "Gefahrenbereich"
+
+msgid "Data import problem"
+msgstr "Problem beim Datenimport"
+
+msgid "Data not up to date."
+msgstr "Daten nicht aktuell."
+
+msgid "Data status"
+msgstr "Datenstand"
+
+msgid "Data through %{date} (Apple report day, PT)"
+msgstr "Daten bis %{date} (Apple-Berichtstag, PT)"
+
+msgid "Data through (PT)"
+msgstr "Daten bis (PT)"
+
+msgid "Dates are when a version appeared in our store sync, not proof of the exact release time."
+msgstr "Daten zeigen, wann eine Version in unserem Store-Abgleich erschien, nicht den genauen Veröffentlichungszeitpunkt."
+
+msgid "Day"
+msgstr "Tag"
+
+msgid "Default rules are created when the first source is connected. You can also add a rule below."
+msgstr "Standardregeln werden beim Verbinden der ersten Quelle angelegt. Du kannst unten auch eine Regel hinzufügen."
+
+msgid "Definition"
+msgstr "Definition"
+
+msgid "Definitions and notes"
+msgstr "Definitionen und Hinweise"
+
+msgid "Delete all data"
+msgstr "Alle Daten löschen"
+
+msgid "Delete the source “%{name}” and all of its imported data permanently?"
+msgstr "Die Quelle „%{name}“ und alle importierten Daten endgültig löschen?"
+
+msgid "Deletes this source and all of its imported sales, subscription, analytics and finance data permanently. Reports at Apple are not affected, but the data can only be restored by importing it again."
+msgstr "Löscht diese Quelle und alle importierten Verkaufs-, Abo-, Analytics- und Finanzdaten endgültig. Berichte bei Apple bleiben unberührt, die Daten lassen sich aber nur durch erneuten Import wiederherstellen."
+
+msgid "Delivered"
+msgstr "Zugestellt"
+
+msgid "Disconnect"
+msgstr "Trennen"
+
+msgid "Disconnected"
+msgstr "Getrennt"
+
+msgid "Disconnecting stops the import. Imported data is kept and stays readable."
+msgstr "Beim Trennen stoppt der Import. Importierte Daten bleiben erhalten und lesbar."
+
+msgid "Download change"
+msgstr "Download-Änderung"
+
+msgid "Download rate"
+msgstr "Download-Quote"
+
+msgid "Downloads"
+msgstr "Downloads"
+
+msgid "Downloads = first-time downloads + re-downloads (units of app rows in the Sales reports). Updates are not counted."
+msgstr "Downloads = Erstdownloads + Re-Downloads (Einheiten der App-Zeilen in den Sales-Berichten). Updates zählen nicht."
+
+msgid "Downloads and units sold"
+msgstr "Downloads und verkaufte Einheiten"
+
+msgid "Downloads dropped"
+msgstr "Downloads gesunken"
+
+msgid "Downloads of %{app} over the period"
+msgstr "Downloads von %{app} im Zeitraum"
+
+msgid "Downloads per app with the change against the comparison period."
+msgstr "Downloads je App mit der Veränderung gegenüber dem Vergleichszeitraum."
+
+msgid "Downloads rise or fall compared with the weekday-aware baseline."
+msgstr "Downloads steigen oder fallen gegenüber der wochentagsbereinigten Basis."
+
+msgid "Downloads rose"
+msgstr "Downloads gestiegen"
+
+msgid "Downloads, units sold and key figures from the Apple reports. Missing data is shown as —."
+msgstr "Downloads, verkaufte Einheiten und Kennzahlen aus den Apple-Berichten. Fehlende Daten erscheinen als —."
+
+msgid "Earnings"
+msgstr "Verdienst"
+
+msgid "Earnings and payout data are visible to administrators and to people an administrator has explicitly authorised. Ask an administrator for access if you need it."
+msgstr "Verdienst- und Auszahlungsdaten sehen Administratoren und Personen, die ein Administrator ausdrücklich freigegeben hat. Bitte einen Administrator um Zugriff, wenn du ihn brauchst."
+
+msgid "Earnings by app"
+msgstr "Verdienst je App"
+
+msgid "Earnings by country"
+msgstr "Verdienst je Land"
+
+msgid "Earnings per Apple fiscal month from the Finance reports."
+msgstr "Verdienst je Apple-Geschäftsmonat aus den Finanzberichten."
+
+msgid "Earnings per fiscal month"
+msgstr "Verdienst je Geschäftsmonat"
+
+msgid "Earnings, not bank transfers"
+msgstr "Verdienst, keine Banküberweisungen"
+
+msgid "Enabled"
+msgstr "Aktiviert"
+
+msgid "Enter a valid date range."
+msgstr "Gib einen gültigen Zeitraum ein."
+
+msgid "Enter a valid date."
+msgstr "Gib ein gültiges Datum ein."
+
+msgid "Error"
+msgstr "Fehler"
+
+msgid "Events in the same period – a coincidence in time is not evidence of a cause."
+msgstr "Ereignisse im selben Zeitraum – ein zeitlicher Zusammenhang ist kein Beleg für eine Ursache."
+
+msgid "Events in the same period – not a statement about causes."
+msgstr "Ereignisse im selben Zeitraum – keine Aussage über Ursachen."
+
+msgid "Explain with AI"
+msgstr "Mit KI erklären"
+
+msgid "Explaining …"
+msgstr "Erkläre …"
+
+msgid "Figures differ around a release"
+msgstr "Zahlen weichen rund um ein Release ab"
+
+msgid "Figures of the weeks before and after a release. They coincide with a release; they are not attributed to it."
+msgstr "Zahlen der Wochen vor und nach einem Release. Sie fallen zeitlich mit einem Release zusammen; sie werden ihm nicht zugeschrieben."
+
+msgid "Figures or ratings differ around a release. A coincidence in time, not a cause."
+msgstr "Zahlen oder Bewertungen weichen rund um ein Release ab. Ein zeitliches Zusammentreffen, keine Ursache."
+
+msgid "Filters"
+msgstr "Filter"
+
+msgid "Finance"
+msgstr "Finanzen"
+
+msgid "Finance reports"
+msgstr "Finanzberichte"
+
+msgid "Finance reports appear after Apple closes a fiscal month, about the first Friday of the following one. The source needs the Finance role and finance reports enabled."
+msgstr "Finanzberichte erscheinen, nachdem Apple einen Geschäftsmonat abgeschlossen hat, etwa am ersten Freitag des Folgemonats. Die Quelle braucht die Rolle Finanzen und aktivierte Finanzberichte."
+
+msgid "Finance through (fiscal month)"
+msgstr "Finanzen bis (Geschäftsmonat)"
+
+msgid "Financial"
+msgstr "Finanziell"
+
+msgid "Financial access"
+msgstr "Finanzzugriff"
+
+msgid "Financial access granted."
+msgstr "Finanzzugriff erteilt."
+
+msgid "Financial access withdrawn."
+msgstr "Finanzzugriff entzogen."
+
+msgid "Financial data is only visible to authorised people."
+msgstr "Finanzdaten sind nur für berechtigte Personen sichtbar."
+
+msgid "First-time %{first} · Re-downloads %{re}"
+msgstr "Erstdownloads %{first} · Re-Downloads %{re}"
+
+msgid "First-time downloads"
+msgstr "Erstdownloads"
+
+msgid "First-time downloads ÷ page views"
+msgstr "Erstdownloads ÷ Seitenaufrufe"
+
+msgid "First-time downloads: a person downloads the app for the first time."
+msgstr "Erstdownloads: Jemand lädt die App zum ersten Mal herunter."
+
+msgid "Fiscal month"
+msgstr "Geschäftsmonat"
+
+msgid "Fiscal month %{month}: by app and country"
+msgstr "Geschäftsmonat %{month}: nach App und Land"
+
+msgid "Fiscal months"
+msgstr "Geschäftsmonate"
+
+msgid "Freshness"
+msgstr "Aktualität"
+
+msgid "From"
+msgstr "Von"
+
+msgid "From the Apple Analytics reports. The totals can differ from the Sales reports."
+msgstr "Aus den Apple-Analytics-Berichten. Die Summen können von den Sales-Berichten abweichen."
+
+msgid "Funnel"
+msgstr "Funnel"
+
+msgid "Funnel by country"
+msgstr "Funnel nach Land"
+
+msgid "Funnel steps"
+msgstr "Funnel-Schritte"
+
+msgid "Funnel: impressions to downloads"
+msgstr "Funnel: Impressionen bis Downloads"
+
+msgid "Generated by rules from the figures below, not by AI."
+msgstr "Aus den Zahlen unten per Regel erzeugt, nicht von einer KI."
+
+msgid "Grace period"
+msgstr "Kulanzzeit"
+
+msgid "Grant access to"
+msgstr "Zugriff erteilen für"
+
+msgid "Grant financial access"
+msgstr "Finanzzugriff erteilen"
+
+msgid "Granularity"
+msgstr "Granularität"
+
+msgid "High confidence"
+msgstr "Hohe Sicherheit"
+
+msgid "How alerts work"
+msgstr "So funktionieren Warnungen"
+
+msgid "How reliable the comparison is (sample size, complete days, overlapping releases)"
+msgstr "Wie belastbar der Vergleich ist (Stichprobe, vollständige Tage, überlappende Releases)"
+
+msgid "How the ratios are calculated"
+msgstr "So werden die Quoten berechnet"
+
+msgid "Import Apple sales, subscription, analytics and finance reports. ReviewRelay only reads; the only write at Apple is the optional request for Analytics reports."
+msgstr "Importiert Apple-Verkaufs-, Abo-, Analytics- und Finanzberichte. ReviewRelay liest nur; die einzige Schreibaktion bei Apple ist die optionale Anfrage der Analytics-Berichte."
+
+msgid "Import enabled"
+msgstr "Import aktiv"
+
+msgid "Import history from"
+msgstr "Historie importieren ab"
+
+msgid "Import problem"
+msgstr "Importproblem"
+
+msgid "Importing history"
+msgstr "Historie wird importiert"
+
+msgid "Impressions"
+msgstr "Impressionen"
+
+msgid "Impressions, page views and downloads by source. Requires a one-time request (see the source)."
+msgstr "Impressionen, Seitenaufrufe und Downloads nach Quelle. Braucht eine einmalige Anfrage (siehe Quelle)."
+
+msgid "Impressions: the app was shown for more than one second on the Today, Games, Apps or Search tabs (includes product page views)."
+msgstr "Impressionen: Die App wurde länger als eine Sekunde auf den Tabs Heute, Spiele, Apps oder Suche angezeigt (inkl. Produktseitenaufrufen)."
+
+msgid "In-app purchase"
+msgstr "In-App-Kauf"
+
+msgid "Incomplete period (not all days imported)"
+msgstr "Unvollständiger Zeitraum (nicht alle Tage importiert)"
+
+msgid "Insights appear after an import when there is enough data for a reliable comparison. Small samples and incomplete days are left out on purpose."
+msgstr "Insights erscheinen nach einem Import, wenn genug Daten für einen belastbaren Vergleich vorliegen. Kleine Stichproben und unvollständige Tage werden bewusst ausgelassen."
+
+msgid "Insights of the period"
+msgstr "Insights des Zeitraums"
+
+msgid "Key figures"
+msgstr "Kennzahlen"
+
+msgid "Last successful import"
+msgstr "Letzter erfolgreicher Import"
+
+msgid "Loading data …"
+msgstr "Daten werden geladen …"
+
+msgid "Low confidence"
+msgstr "Geringe Sicherheit"
+
+msgid "Manage connections"
+msgstr "Verbindungen verwalten"
+
+msgid "Manage sources and sync"
+msgstr "Quellen und Sync verwalten"
+
+msgid "Mark this insight as resolved?"
+msgstr "Diesen Insight als erledigt markieren?"
+
+msgid "Marked as acknowledged."
+msgstr "Als bestätigt markiert."
+
+msgid "Marked as resolved."
+msgstr "Als erledigt markiert."
+
+msgid "Measure"
+msgstr "Kennzahl"
+
+msgid "Measure: %{metric}"
+msgstr "Kennzahl: %{metric}"
+
+msgid "Medium confidence"
+msgstr "Mittlere Sicherheit"
+
+msgid "Minimum history (days)"
+msgstr "Mindest-Historie (Tage)"
+
+msgid "Minimum sample"
+msgstr "Mindest-Stichprobe"
+
+msgid "Minimum severity"
+msgstr "Mindest-Schweregrad"
+
+msgid "Missing days / queued imports"
+msgstr "Fehlende Tage / wartende Importe"
+
+msgid "Missing report days"
+msgstr "Fehlende Berichtstage"
+
+msgid "Model: %{model}"
+msgstr "Modell: %{model}"
+
+msgid "Money per currency"
+msgstr "Geld je Währung"
+
+msgid "Month"
+msgstr "Monat"
+
+msgid "Monthly report"
+msgstr "Monatsbericht"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Needs attention"
+msgstr "Braucht Aufmerksamkeit"
+
+msgid "Needs the Finance role. Only visible to financial users."
+msgstr "Braucht die Rolle Finanzen. Nur für Personen mit Finanzzugriff sichtbar."
+
+msgid "Needs the role Finance, Admin or Account Holder."
+msgstr "Braucht die Rolle Finanzen, Admin oder Account Holder."
+
+msgid "Needs the role Sales, Finance, Admin or Account Holder."
+msgstr "Braucht die Rolle Vertrieb, Finanzen, Admin oder Account Holder."
+
+msgid "Negative (1–2 stars)"
+msgstr "Negativ (1–2 Sterne)"
+
+msgid "Negative reviews and sales move together in the same period."
+msgstr "Negative Reviews und Verkäufe bewegen sich im selben Zeitraum gemeinsam."
+
+msgid "Negative reviews up, sales down"
+msgstr "Negative Reviews steigen, Verkäufe sinken"
+
+msgid "New"
+msgstr "Neu"
+
+msgid "New reviews"
+msgstr "Neue Reviews"
+
+msgid "New subscriptions"
+msgstr "Neue Abos"
+
+msgid "No App Store Connect connection"
+msgstr "Keine App-Store-Connect-Verbindung"
+
+msgid "No apps in this selection"
+msgstr "Keine Apps in dieser Auswahl"
+
+msgid "No comparison"
+msgstr "Kein Vergleich"
+
+msgid "No data in this period."
+msgstr "Keine Daten in diesem Zeitraum."
+
+msgid "No data yet."
+msgstr "Noch keine Daten."
+
+msgid "No fiscal months in this period"
+msgstr "Keine Geschäftsmonate in diesem Zeitraum"
+
+msgid "No funnel data"
+msgstr "Keine Funnel-Daten"
+
+msgid "No insights match"
+msgstr "Keine passenden Insights"
+
+msgid "No products in this period"
+msgstr "Keine Produkte in diesem Zeitraum"
+
+msgid "No releases to compare"
+msgstr "Keine Releases zum Vergleichen"
+
+msgid "No report days imported yet (Apple report days, PT)"
+msgstr "Noch keine Berichtstage importiert (Apple-Berichtstage, PT)"
+
+msgid "No reports yet"
+msgstr "Noch keine Berichte"
+
+msgid "No reviews were synced for this period; review figures are shown as —."
+msgstr "Für diesen Zeitraum wurden keine Reviews synchronisiert; die Review-Zahlen erscheinen als —."
+
+msgid "No rows in this period"
+msgstr "Keine Zeilen in diesem Zeitraum"
+
+msgid "No rules yet"
+msgstr "Noch keine Regeln"
+
+msgid "No sales data yet"
+msgstr "Noch keine Verkaufsdaten"
+
+msgid "No sales rows in this period."
+msgstr "Keine Verkaufszeilen in diesem Zeitraum."
+
+msgid "No source connected"
+msgstr "Keine Quelle verbunden"
+
+msgid "No subscription data in this period"
+msgstr "Keine Abo-Daten in diesem Zeitraum"
+
+msgid "Nobody except admins has financial access."
+msgstr "Außer Admins hat niemand Finanzzugriff."
+
+msgid "Not allowed"
+msgstr "Nicht erlaubt"
+
+msgid "Not assigned to an app"
+msgstr "Keiner App zugeordnet"
+
+msgid "Not checked"
+msgstr "Nicht geprüft"
+
+msgid "Not up to date"
+msgstr "Nicht aktuell"
+
+msgid "Nothing imported yet"
+msgstr "Noch nichts importiert"
+
+msgid "Notice"
+msgstr "Hinweis"
+
+msgid "Observed"
+msgstr "Beobachtet"
+
+msgid "On request, AI can explain this report in plain language. It only uses the stored figures and caveats and does not name causes."
+msgstr "Auf Wunsch kann die KI diesen Bericht in einfacher Sprache erklären. Sie nutzt nur die gespeicherten Zahlen und Hinweise und nennt keine Ursachen."
+
+msgid "One app"
+msgstr "Eine App"
+
+msgid "One source per App Store Connect account (vendor number)."
+msgstr "Eine Quelle je App-Store-Connect-Account (Vendor-Nummer)."
+
+msgid "Only editors and admins can change insights."
+msgstr "Nur Bearbeiter und Admins können Insights ändern."
+
+msgid "Only editors and admins can request explanations."
+msgstr "Nur Bearbeiter und Admins können Erklärungen anfordern."
+
+msgid "Only for authorised people"
+msgstr "Nur für berechtigte Personen"
+
+msgid "Open"
+msgstr "Offen"
+
+msgid "Open and acknowledged"
+msgstr "Offen und bestätigt"
+
+msgid "Open app"
+msgstr "App öffnen"
+
+msgid "Open connections"
+msgstr "Verbindungen öffnen"
+
+msgid "Open reviews"
+msgstr "Reviews öffnen"
+
+msgid "Other"
+msgstr "Andere"
+
+msgid "Over time"
+msgstr "Im Zeitverlauf"
+
+msgid "Overview"
+msgstr "Überblick"
+
+msgid "Page view rate"
+msgstr "Seitenaufruf-Quote"
+
+msgid "Page views"
+msgstr "Seitenaufrufe"
+
+msgid "Page views ÷ impressions"
+msgstr "Seitenaufrufe ÷ Impressionen"
+
+msgid "Paid after free trial"
+msgstr "Bezahlt nach Probezeitraum"
+
+msgid "Partly complete"
+msgstr "Teilweise vollständig"
+
+msgid "Paused"
+msgstr "Pausiert"
+
+msgid "Payout data is not available for your access."
+msgstr "Auszahlungsdaten sind für deinen Zugriff nicht verfügbar."
+
+msgid "Payouts"
+msgstr "Auszahlungen"
+
+msgid "Payouts per fiscal month"
+msgstr "Auszahlungen je Geschäftsmonat"
+
+msgid "People with financial access"
+msgstr "Personen mit Finanzzugriff"
+
+msgid "Per %{unit}, Apple report days (PT)."
+msgstr "Pro %{unit}, Apple-Berichtstage (PT)."
+
+msgid "Performance insights"
+msgstr "Performance-Insights"
+
+msgid "Period"
+msgstr "Zeitraum"
+
+msgid "Period %{range} (Apple report days, PT)"
+msgstr "Zeitraum %{range} (Apple-Berichtstage, PT)"
+
+msgid "Platform"
+msgstr "Plattform"
+
+msgid "Platforms"
+msgstr "Plattformen"
+
+msgid "Please check the highlighted fields."
+msgstr "Bitte prüfe die markierten Felder."
+
+msgid "Please reload the page. If the problem stays, check the sync status in the settings."
+msgstr "Bitte lade die Seite neu. Besteht das Problem weiter, prüfe den Sync-Status in den Einstellungen."
+
+msgid "Previous period"
+msgstr "Vorperiode"
+
+msgid "Previous period: reviews"
+msgstr "Vorperiode: Reviews"
+
+msgid "Previous year"
+msgstr "Vorjahr"
+
+msgid "Proceeds"
+msgstr "Erlöse"
+
+msgid "Proceeds fall compared with the baseline. Only people with financial access are notified."
+msgstr "Die Erlöse fallen gegenüber der Basis. Nur Personen mit Finanzzugriff werden benachrichtigt."
+
+msgid "Proceeds in %{currency}"
+msgstr "Erlöse in %{currency}"
+
+msgid "Proceeds: developer proceeds × units, after Apple's commission and taxes. Shown per currency, never converted."
+msgstr "Erlöse: Entwickleranteil × Einheiten, nach Apples Provision und Steuern. Je Währung angezeigt, nie umgerechnet."
+
+msgid "Product"
+msgstr "Produkt"
+
+msgid "Product page views"
+msgstr "Produktseitenaufrufe"
+
+msgid "Product page views: how often the product page was opened."
+msgstr "Produktseitenaufrufe: wie oft die Produktseite geöffnet wurde."
+
+msgid "Products"
+msgstr "Produkte"
+
+msgid "Rate limited until"
+msgstr "Rate-Limit bis"
+
+msgid "Rating dropped after a release"
+msgstr "Bewertung nach einem Release gesunken"
+
+msgid "Ratios over time"
+msgstr "Quoten im Zeitverlauf"
+
+msgid "Re-downloads: %{count}"
+msgstr "Re-Downloads: %{count}"
+
+msgid "Re-downloads: the app is downloaded again (without automatic updates and restores)."
+msgstr "Re-Downloads: Die App wird erneut geladen (ohne automatische Updates und Wiederherstellungen)."
+
+msgid "Re-import a period"
+msgstr "Zeitraum neu importieren"
+
+msgid "Re-import requested. It runs with the next sync pass."
+msgstr "Neuimport angefordert. Er läuft beim nächsten Sync-Durchlauf."
+
+msgid "Reactivations"
+msgstr "Reaktivierungen"
+
+msgid "Reading needs Sales, Finance or Admin; creating report requests needs Admin."
+msgstr "Lesen braucht Vertrieb, Finanzen oder Admin; Berichtsanfragen anlegen braucht Admin."
+
+msgid "Recommendations"
+msgstr "Empfehlungen"
+
+msgid "Refunded proceeds"
+msgstr "Erstattete Erlöse"
+
+msgid "Refunds"
+msgstr "Erstattungen"
+
+msgid "Refunds: absolute number of returned units."
+msgstr "Erstattungen: absolute Zahl zurückgegebener Einheiten."
+
+msgid "Regions"
+msgstr "Regionen"
+
+msgid "Release (store sync)"
+msgstr "Release (Store-Abgleich)"
+
+msgid "Release comparison"
+msgstr "Release-Vergleich"
+
+msgid "Releases"
+msgstr "Releases"
+
+msgid "Releases appear here once the store sync has seen versions of this app and sales data exists around them."
+msgstr "Releases erscheinen hier, sobald der Store-Abgleich Versionen dieser App gesehen hat und Verkaufsdaten darum herum vorliegen."
+
+msgid "Releases in this period"
+msgstr "Releases in diesem Zeitraum"
+
+msgid "Releases: before and after"
+msgstr "Releases: vorher und nachher"
+
+msgid "Renewals"
+msgstr "Verlängerungen"
+
+msgid "Report"
+msgstr "Bericht"
+
+msgid "Report type"
+msgstr "Berichtsart"
+
+msgid "Report types"
+msgstr "Berichtsarten"
+
+msgid "Reports"
+msgstr "Berichte"
+
+msgid "Request Analytics reports"
+msgstr "Analytics-Berichte anfordern"
+
+msgid "Request re-import"
+msgstr "Neuimport anfordern"
+
+msgid "Required role"
+msgstr "Benötigte Rolle"
+
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+msgid "Resolve"
+msgstr "Als erledigt markieren"
+
+msgid "Resolved"
+msgstr "Erledigt"
+
+msgid "Returns"
+msgstr "Retouren"
+
+msgid "Revenue drop"
+msgstr "Erlösrückgang"
+
+msgid "Revenue up, negative reviews up"
+msgstr "Erlöse steigen, negative Reviews steigen"
+
+msgid "Reviews"
+msgstr "Reviews"
+
+msgid "Reviews & revenue"
+msgstr "Reviews & Umsatz"
+
+msgid "Reviews and revenue together"
+msgstr "Reviews und Umsatz gemeinsam"
+
+msgid "Reviews and sales"
+msgstr "Reviews und Verkäufe"
+
+msgid "Reviews in the same period"
+msgstr "Reviews im selben Zeitraum"
+
+msgid "Reviews of the app"
+msgstr "Reviews der App"
+
+msgid "Roles and permissions"
+msgstr "Rollen und Berechtigungen"
+
+msgid "Rule type"
+msgstr "Regeltyp"
+
+msgid "Rule-based suggestions to check, derived from the figures. They are not forecasts."
+msgstr "Regelbasierte Hinweise zum Prüfen, aus den Zahlen abgeleitet. Sie sind keine Prognosen."
+
+msgid "Rules"
+msgstr "Regeln"
+
+msgid "Sales & revenue"
+msgstr "Verkäufe & Umsatz"
+
+msgid "Sales and Reports"
+msgstr "Vertrieb und Berichte"
+
+msgid "Sales and trends"
+msgstr "Vertrieb und Trends"
+
+msgid "Sales data (Apple)"
+msgstr "Verkaufsdaten (Apple)"
+
+msgid "Sales data settings"
+msgstr "Einstellungen Verkaufsdaten"
+
+msgid "Sales data through (PT)"
+msgstr "Verkaufsdaten bis (PT)"
+
+msgid "Sales dropped"
+msgstr "Verkäufe gesunken"
+
+msgid "Sales of the app"
+msgstr "Verkäufe der App"
+
+msgid "Sales overview"
+msgstr "Verkaufsübersicht"
+
+msgid "Sales reports"
+msgstr "Sales-Berichte"
+
+msgid "Sales rose"
+msgstr "Verkäufe gestiegen"
+
+msgid "Sales, funnel and releases of this app. Apple report days (PT)."
+msgstr "Verkäufe, Funnel und Releases dieser App. Apple-Berichtstage (PT)."
+
+msgid "Sample data"
+msgstr "Beispieldaten"
+
+msgid "Sample size"
+msgstr "Stichprobengröße"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Save rule"
+msgstr "Regel speichern"
+
+msgid "Sections of this app"
+msgstr "Bereiche dieser App"
+
+msgid "Seen in the store sync on %{date}"
+msgstr "Im Store-Abgleich gesehen am %{date}"
+
+msgid "Settings of this source"
+msgstr "Einstellungen dieser Quelle"
+
+msgid "Settings saved."
+msgstr "Einstellungen gespeichert."
+
+msgid "Share"
+msgstr "Anteil"
+
+msgid "Share of downloads. Country codes follow ISO 3166."
+msgstr "Anteil an den Downloads. Ländercodes folgen ISO 3166."
+
+msgid "Show %{count} more"
+msgstr "%{count} weitere anzeigen"
+
+msgid "Show last error"
+msgstr "Letzten Fehler anzeigen"
+
+msgid "Shown in App Store Connect under Sales and Trends, Reports."
+msgstr "In App Store Connect unter Verkäufe und Trends, Berichte zu finden."
+
+msgid "Shown next to the sales figures; no statement about causes."
+msgstr "Neben den Verkaufszahlen angezeigt; keine Aussage über Ursachen."
+
+msgid "Some data is missing"
+msgstr "Einige Daten fehlen"
+
+msgid "Source connected. The first import starts with the next sync pass."
+msgstr "Quelle verbunden. Der erste Import startet beim nächsten Sync-Durchlauf."
+
+msgid "Sources"
+msgstr "Quellen"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Store listing (ASO)"
+msgstr "Store-Eintrag (ASO)"
+
+msgid "Subscribers"
+msgstr "Abonnenten"
+
+msgid "Subscription"
+msgstr "Abo"
+
+msgid "Subscription events"
+msgstr "Abo-Ereignisse"
+
+msgid "Subscription events over time"
+msgstr "Abo-Ereignisse im Zeitverlauf"
+
+msgid "Subscription reports"
+msgstr "Abo-Berichte"
+
+msgid "Subscription reports are imported when the source has subscription reports enabled and the app sells subscriptions."
+msgstr "Abo-Berichte werden importiert, wenn die Quelle Abo-Berichte aktiviert hat und die App Abos verkauft."
+
+msgid "Subscriptions"
+msgstr "Abos"
+
+msgid "Summary"
+msgstr "Zusammenfassung"
+
+msgid "The AI explanation could not be created."
+msgstr "Die KI-Erklärung konnte nicht erstellt werden."
+
+msgid "The AI explanation was created."
+msgstr "Die KI-Erklärung wurde erstellt."
+
+msgid "The action failed."
+msgstr "Die Aktion ist fehlgeschlagen."
+
+msgid "The cooldown must be a whole number of hours between 0 and 720."
+msgstr "Der Cooldown muss eine ganze Zahl von Stunden zwischen 0 und 720 sein."
+
+msgid "The data could not be loaded."
+msgstr "Die Daten konnten nicht geladen werden."
+
+msgid "The data is not up to date"
+msgstr "Die Daten sind nicht aktuell"
+
+msgid "The export contains no financial columns. Missing data is an empty cell."
+msgstr "Der Export enthält keine Finanzspalten. Fehlende Daten sind eine leere Zelle."
+
+msgid "The funnel needs the Apple Analytics reports. An administrator has to request them once (settings, sales data). Apple delivers the first data after one or two days."
+msgstr "Der Funnel braucht die Apple-Analytics-Berichte. Ein Administrator muss sie einmalig anfordern (Einstellungen, Verkaufsdaten). Apple liefert die ersten Daten nach ein bis zwei Tagen."
+
+msgid "The history must be a whole number of days between 0 and 365."
+msgstr "Die Historie muss eine ganze Zahl von Tagen zwischen 0 und 365 sein."
+
+msgid "The minimum sample must be a whole number between 0 and 100000."
+msgstr "Die Mindest-Stichprobe muss eine ganze Zahl zwischen 0 und 100000 sein."
+
+msgid "The newest imported Apple report day is %{date} (PT). Newer reports have not been imported yet."
+msgstr "Der neueste importierte Apple-Berichtstag ist der %{date} (PT). Neuere Berichte wurden noch nicht importiert."
+
+msgid "The ratio of downloads to page views falls."
+msgstr "Das Verhältnis von Downloads zu Seitenaufrufen sinkt."
+
+msgid "The rule could not be saved."
+msgstr "Die Regel konnte nicht gespeichert werden."
+
+msgid "The source and all of its imported data were deleted."
+msgstr "Die Quelle und alle importierten Daten wurden gelöscht."
+
+msgid "The source is current, but Apple reported nothing for these filters. Missing data is shown as —, not as 0."
+msgstr "Die Quelle ist aktuell, aber Apple hat für diese Filter nichts gemeldet. Fehlende Daten erscheinen als —, nicht als 0."
+
+msgid "The source was disconnected. Imported data is kept."
+msgstr "Die Quelle wurde getrennt. Importierte Daten bleiben erhalten."
+
+msgid "The threshold is the change in percent that triggers an alert. Small samples never trigger one."
+msgstr "Der Schwellenwert ist die Veränderung in Prozent, ab der gewarnt wird. Kleine Stichproben lösen nie eine Warnung aus."
+
+msgid "The threshold must be a number between 1 and 1000 percent."
+msgstr "Der Schwellenwert muss eine Zahl zwischen 1 und 1000 Prozent sein."
+
+msgid "The vendor number consists of digits only (4 to 12)."
+msgstr "Die Vendor-Nummer besteht nur aus Ziffern (4 bis 12)."
+
+msgid "These figures are the earnings Apple reports per fiscal month. Actual bank transfers are not available through Apple's API, so dates and amounts of payments can differ."
+msgstr "Diese Zahlen sind die Verdienste, die Apple je Geschäftsmonat meldet. Tatsächliche Banküberweisungen sind über Apples API nicht verfügbar, Zahlungstermine und -beträge können daher abweichen."
+
+msgid "Threshold (%)"
+msgstr "Schwellenwert (%)"
+
+msgid "Thresholds, minimum sample and cooldown for sales and download alerts."
+msgstr "Schwellenwerte, Mindest-Stichprobe und Cooldown für Verkaufs- und Download-Warnungen."
+
+msgid "Time series"
+msgstr "Zeitreihe"
+
+msgid "To"
+msgstr "Bis"
+
+msgid "Top countries"
+msgstr "Top-Länder"
+
+msgid "Top countries by downloads"
+msgstr "Top-Länder nach Downloads"
+
+msgid "Transactions"
+msgstr "Transaktionen"
+
+msgid "Transactions: %{count}"
+msgstr "Transaktionen: %{count}"
+
+msgid "Transactions: number of report rows (purchases), not units."
+msgstr "Transaktionen: Anzahl der Berichtszeilen (Käufe), nicht Einheiten."
+
+msgid "Type"
+msgstr "Typ"
+
+msgid "Units"
+msgstr "Einheiten"
+
+msgid "Units sold"
+msgstr "Verkaufte Einheiten"
+
+msgid "Units sold: paid app downloads, in-app purchases and subscriptions (net of refunds). A count, not an amount."
+msgstr "Verkaufte Einheiten: bezahlte App-Downloads, In-App-Käufe und Abos (netto nach Erstattungen). Eine Anzahl, kein Betrag."
+
+msgid "Unknown rule type."
+msgstr "Unbekannter Regeltyp."
+
+msgid "Up to date"
+msgstr "Aktuell"
+
+msgid "Vendor number"
+msgstr "Vendor-Nummer"
+
+msgid "Version %{version}"
+msgstr "Version %{version}"
+
+msgid "Warning"
+msgstr "Warnung"
+
+msgid "Week"
+msgstr "Woche"
+
+msgid "Weekly and monthly summaries of downloads, engagement, reviews and insights."
+msgstr "Wöchentliche und monatliche Zusammenfassungen von Downloads, Engagement, Reviews und Insights."
+
+msgid "Weekly report"
+msgstr "Wochenbericht"
+
+msgid "Weekly reports appear on Mondays once the data through Sunday is imported; monthly reports from the 5th of the month. Without imported data no report is created."
+msgstr "Wochenberichte erscheinen montags, sobald die Daten bis Sonntag importiert sind; Monatsberichte ab dem 5. des Monats. Ohne importierte Daten wird kein Bericht erstellt."
+
+msgid "When ReviewRelay notifies about sales and download changes. Rules look at stored insights, never at raw data."
+msgstr "Wann ReviewRelay über Veränderungen bei Verkäufen und Downloads benachrichtigt. Regeln prüfen gespeicherte Insights, nie Rohdaten."
+
+msgid "Who may see proceeds, revenue and payouts. Admins always can; other people only with an explicit grant."
+msgstr "Wer Erlöse, Umsatz und Auszahlungen sehen darf. Admins immer; andere Personen nur mit ausdrücklicher Freigabe."
+
+msgid "Withdraw access"
+msgstr "Zugriff entziehen"
+
+msgid "Year"
+msgstr "Jahr"
+
+msgid "available"
+msgstr "verfügbar"
+
+msgid "continued"
+msgstr "Fortsetzung"
+
+msgid "created %{date}"
+msgstr "erstellt %{date}"
+
+msgid "last import %{when}"
+msgstr "letzter Import %{when}"
+
+msgid "no"
+msgstr "nein"
+
+msgid "none"
+msgstr "keine"
+
+msgid "not available"
+msgstr "nicht verfügbar"
+
+msgid "not published yet"
+msgstr "noch nicht veröffentlicht"
+
+msgid "optional"
+msgstr "optional"
+
+msgid "previous period"
+msgstr "Vorperiode"
+
+msgid "vs. %{range}"
+msgstr "ggü. %{range}"
+
+msgid "yes"
+msgstr "ja"
