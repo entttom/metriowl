@@ -267,6 +267,9 @@ defmodule ReviewRelay.Sales.Security.ImportIntegrityTest do
       for {cur, amount} <- expected.revenue do
         assert Decimal.equal?(Map.get(kpis.revenue, cur, Decimal.new(0)), amount), "revenue #{cur}"
       end
+
+      assert kpis.revenue |> Map.keys() |> Enum.sort() == expected.revenue |> Map.keys() |> Enum.sort()
+      assert kpis.proceeds |> Map.keys() |> Enum.sort() == expected.proceeds |> Map.keys() |> Enum.sort()
     end
   end
 
@@ -306,10 +309,8 @@ defmodule ReviewRelay.Sales.Security.ImportIntegrityTest do
         if item.cur == "" do
           acc
         else
-          revenue =
-            if item.cust == item.cur,
-              do: Map.update(acc.revenue, item.cur, customer, &Decimal.add(&1, customer)),
-              else: acc.revenue
+          # customer billing is in the customer's currency (may differ from the currency of proceeds)
+          revenue = Map.update(acc.revenue, item.cust, customer, &Decimal.add(&1, customer))
 
           %{acc | proceeds: Map.update(acc.proceeds, item.cur, total, &Decimal.add(&1, total)), revenue: revenue}
         end
