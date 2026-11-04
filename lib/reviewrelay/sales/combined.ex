@@ -1,8 +1,8 @@
 defmodule ReviewRelay.Sales.Combined do
   @moduledoc """
   Sales and reviews on one time axis ("what happened in the same period"). **Owner: intelligence agent (3). Consumer:
-  UI agent (combined chart on `/sales` and `/sales/apps/:id`), `Sales.Insights`, `Sales.Reports`.** Stub returning an
-  empty, well-formed result.
+  UI agent (combined chart on `/sales` and `/sales/apps/:id`), `Sales.Insights`, `Sales.Reports`.** Additions to the
+  contract: `incidents` markers (result and per bucket) and the longer `caveat` text.
 
   ## Wording and honesty
 
@@ -33,7 +33,7 @@ defmodule ReviewRelay.Sales.Combined do
   """
 
   alias ReviewRelay.Actor
-  alias ReviewRelay.Sales.{Availability, Filters, Metrics, Money}
+  alias ReviewRelay.Sales.{Access, Availability, Filters, Metrics, Money, Query, Stats}
 
   @type release_marker :: %{
           app_id: String.t(),
@@ -54,7 +54,21 @@ defmodule ReviewRelay.Sales.Combined do
           required(:review_count) => non_neg_integer() | nil,
           required(:avg_rating) => float() | nil,
           required(:negative_reviews) => non_neg_integer() | nil,
-          required(:releases) => [release_marker()]
+          required(:releases) => [release_marker()],
+          required(:incidents) => [incident_marker()]
+        }
+
+  @typedoc "Incident created in the range (marker only: no review texts)."
+  @type incident_marker :: %{
+          id: String.t(),
+          app_id: String.t(),
+          app_name: String.t(),
+          title: String.t(),
+          severity: String.t(),
+          status: String.t(),
+          app_version: String.t() | nil,
+          created_at: DateTime.t(),
+          resolved_at: DateTime.t() | nil
         }
 
   @type totals :: %{
@@ -71,25 +85,143 @@ defmodule ReviewRelay.Sales.Combined do
           buckets: [bucket()],
           totals: totals(),
           releases: [release_marker()],
+          incidents: [incident_marker()],
           review_availability: Availability.t(),
           availability: Availability.t(),
-          note: Metrics.text()
+          note: Metrics.text(),
+          caveat: Metrics.text()
         }
 
-  @doc "Combined series for the filters. Stub: no buckets, `availability.status: :no_source`."
-  @spec series(Actor.t(), Filters.t()) :: result()
-  def series(actor, filters) do
+  @doc """
+  Combined series for the filters (`opts`: `today:` for tests). Reviews are not filtered by country or platform (their
+  territory and platform fields are not comparable to Apple's report fields); sales and reviews share the buckets.
+  Without an accessible tenant/app the result has no buckets and `availability.status: :no_source` / `:empty`.
+  """
+  @spec series(Actor.t(), Filters.t(), keyword()) :: result()
+  def series(actor, filters, opts \\ []) do
+    with %{} = ctx <- Query.ctx(actor, opts), %{} = q <- Query.params(ctx, filters) do
+      range = {filters.from, filters.to}
+      data = Metrics.load(ctx, q, range, nil)
+      period = Metrics.period(data, filters, range, ctx.financial?)
+
+      {reviews, review_total, releases, incidents} =
+        Query.run(ctx, fn ->
+          {Query.review_rows(ctx, q.apps, filters.from, filters.to, nil), Query.reviews_until(ctx, q.apps, filters.to),
+           Query.releases(ctx, q.apps, filters.from, filters.to),
+           Query.incidents(ctx, q.apps, filters.from, filters.to)}
+        end)
+
+      review_data? = review_total > 0
+      markers = Enum.map(releases, &release_marker/1)
+      incident_markers = Enum.map(incidents, &incident_marker/1)
+
+      buckets =
+        Enum.map(period.series, fn bucket ->
+          in_bucket = fn day -> in_range?(day, bucket.date, bucket.period_end) end
+
+          bucket
+          |> Map.take(base_keys(ctx.financial?))
+          |> Map.merge(review_figures(Enum.filter(reviews, &in_bucket.(&1.day)), review_data?))
+          |> Map.put(:releases, Enum.filter(markers, &in_bucket.(release_day(&1))))
+          |> Map.put(:incidents, Enum.filter(incident_markers, &in_bucket.(incident_day(&1))))
+        end)
+
+      %{
+        filters: filters,
+        financial?: ctx.financial?,
+        buckets: buckets,
+        totals: totals(period.kpis, reviews, review_data?, ctx.financial?),
+        releases: markers,
+        incidents: incident_markers,
+        review_availability: review_availability(review_total, reviews),
+        availability: Metrics.build_availability(data.sources, data.covered, data.presence, range, ctx),
+        note: note(),
+        caveat: caveat()
+      }
+    else
+      reason -> empty(actor, filters, reason)
+    end
+  end
+
+  defp empty(actor, filters, reason) do
+    availability = if reason == :none, do: no_apps(), else: Availability.no_source()
+
     %{
       filters: filters,
-      financial?: financial?(actor),
+      financial?: Access.financial?(actor),
       buckets: [],
       totals: %{downloads: nil, review_count: nil, avg_rating: nil, negative_reviews: nil},
       releases: [],
-      review_availability: Availability.no_source(),
-      availability: Availability.no_source(),
-      note: note()
+      incidents: [],
+      review_availability: availability,
+      availability: availability,
+      note: note(),
+      caveat: caveat()
     }
   end
+
+  defp no_apps do
+    %{
+      Availability.no_source()
+      | status: :empty,
+        note: %{de: "Für dich sind keine Apps freigegeben.", en: "No apps are available to you."}
+    }
+  end
+
+  defp base_keys(true), do: [:date, :period_end, :days, :partial, :complete, :downloads, :proceeds]
+  defp base_keys(false), do: [:date, :period_end, :days, :partial, :complete, :downloads]
+
+  defp review_figures(_rows, false), do: %{review_count: nil, avg_rating: nil, negative_reviews: nil}
+
+  defp review_figures(rows, true) do
+    count = rows |> Enum.map(& &1.n) |> Enum.sum()
+    sum = rows |> Enum.map(& &1.sum) |> Enum.sum()
+
+    %{
+      review_count: count,
+      avg_rating: Stats.ratio(sum, count),
+      negative_reviews: rows |> Enum.map(& &1.negative) |> Enum.sum()
+    }
+  end
+
+  defp totals(kpis, reviews, review_data?, financial?) do
+    base = Map.take(kpis, if(financial?, do: [:downloads, :proceeds], else: [:downloads]))
+    Map.merge(base, review_figures(reviews, review_data?))
+  end
+
+  defp review_availability(0, _rows) do
+    %{
+      Availability.no_source()
+      | note: %{de: "Es sind noch keine Bewertungen synchronisiert.", en: "No reviews have been synced yet."}
+    }
+  end
+
+  defp review_availability(_total, rows) do
+    base = %{Availability.no_source() | status: :ok, note: nil, source_count: 1}
+
+    if rows == [],
+      do: %{base | status: :empty, note: %{de: "Keine Bewertungen im Zeitraum.", en: "No reviews in this period."}},
+      else: base
+  end
+
+  defp release_marker(row) do
+    %{
+      app_id: row.app_id,
+      app_name: row.app_name,
+      version: row.version,
+      platform: row.platform,
+      released_at: row.released_at
+    }
+  end
+
+  defp incident_marker(row) do
+    Map.take(row, [:id, :app_id, :app_name, :title, :severity, :status, :app_version, :created_at, :resolved_at])
+  end
+
+  defp release_day(%{released_at: released_at}), do: Filters.pacific_date(released_at)
+  defp incident_day(%{created_at: created_at}), do: Filters.pacific_date(created_at)
+
+  defp in_range?(day, from, to), do: Date.compare(day, from) != :lt and Date.compare(day, to) != :gt
 
   @doc "The fixed correlation-is-not-causation note shown below combined charts."
   @spec note() :: Metrics.text()
@@ -100,6 +232,17 @@ defmodule ReviewRelay.Sales.Combined do
     }
   end
 
-  # Stub-time check; the owner replaces it with `ReviewRelay.Sales.Access.financial?/1`.
-  defp financial?(actor), do: is_map(actor) and Map.get(actor, :financial?) == true
+  @doc """
+  The longer caveat text for the combined chart (German and English): what the markers mean and why the lines
+  must not be read as cause and effect.
+  """
+  @spec caveat() :: Metrics.text()
+  def caveat do
+    %{
+      de:
+        "Verkäufe und Bewertungen werden nebeneinander gezeigt. Release-Markierungen sind Zeitpunkte, an denen eine Version in der Release-Synchronisierung erschien, nicht Beweise für eine Wirkung. Korrelation ist keine Kausalität: Saisonalität, Aktionen, Wettbewerb und Store-Änderungen wirken ebenfalls.",
+      en:
+        "Sales and reviews are shown side by side. Release markers are times at which a version appeared in the release sync, not proof of an effect. Correlation is not causation: seasonality, promotions, competition and store changes matter as well."
+    }
+  end
 end
