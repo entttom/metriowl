@@ -9,7 +9,7 @@ defmodule ReviewRelay.Sales.AISummary do
     actor can neither request nor receive an explanation of a financial insight or of the money part of a report. The
     payload contains only aggregated figures, caveat codes, the release version and the language-neutral evidence of
     the record: **no review texts, no customer identifiers**; the few free-text strings (app name, version) pass
-    `AI.Privacy.redact_text/2`. Money is only included when the actor is financial.
+    `AI.Privacy.redact_text/2`. Money of reports is never included (the stored text is shared); money of financial insights is only reachable for financial actors.
   * `ReviewRelay.AI.OpenAI.respond/4` is called with the operation `"sales_insight"` after `OpenAI.configured?/1`
     (tests swap the client with `Application.put_env(:reviewrelay, :sales_ai, FakeModule)`). The prompt forbids
     invented numbers and causal claims and demands the wording "correlation, not a proven cause".
@@ -164,7 +164,10 @@ defmodule ReviewRelay.Sales.AISummary do
     %{facts: facts, ids: Enum.map(evidence, &elem(&1, 0)), numbers: numbers(facts)}
   end
 
-  def payload(:report, report, tenant_id, financial?) do
+  # QA finding: the generated text is stored on the report and shown to everybody who may read it, so the money part
+  # of a report (`report.finance`) is never part of the facts, not even for a financial requester. Financial insights
+  # are different: they are invisible to non-financial actors as a whole.
+  def payload(:report, report, tenant_id, _financial?) do
     body = report.body
 
     evidence =
@@ -176,8 +179,7 @@ defmodule ReviewRelay.Sales.AISummary do
         {"countries", "top countries by downloads", body.top_countries},
         {"insights", "notable changes detected in the period",
          Enum.map(body.insights, &Map.take(&1, [:kind, :severity, :confidence]))},
-        {"recommendations", "rule-based hints", Enum.map(report.recommendations, & &1.en)},
-        {"finance", "proceeds per currency", financial? && report.finance && money_figures(report.finance)}
+        {"recommendations", "rule-based hints", Enum.map(report.recommendations, & &1.en)}
       ]
       |> Enum.reject(fn {_id, _label, data} -> data in [nil, false, %{}, []] end)
 
@@ -204,13 +206,6 @@ defmodule ReviewRelay.Sales.AISummary do
 
   defp counts(kpis), do: kpis |> Enum.reject(fn {_k, v} -> is_nil(v) end) |> Map.new()
   defp change(delta), do: delta |> Enum.reject(fn {_k, v} -> is_nil(v.pct) end) |> Map.new(fn {k, v} -> {k, v.pct} end)
-
-  defp money_figures(finance) do
-    %{
-      "proceeds" => ReviewRelay.Sales.Money.to_json(finance.proceeds),
-      "refund_proceeds" => ReviewRelay.Sales.Money.to_json(finance.refund_proceeds)
-    }
-  end
 
   defp json(data), do: data |> ReviewRelay.Insights.SQL.json_safe() |> Jason.encode!() |> Jason.decode!()
 

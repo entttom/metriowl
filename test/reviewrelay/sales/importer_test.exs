@@ -190,18 +190,12 @@ defmodule ReviewRelay.Sales.ImporterTest do
       assert Enum.all?(rows(tenant, SalesFact), &(&1.report_date == @day))
     end
 
-    test "a failing write rolls the whole day back", %{tenant: tenant, source: source} do
+    test "a report with an absurd value is refused and the day stays as it was", %{tenant: tenant, source: source} do
       {:ok, _} = Importer.import_sales(tenant.id, source, @day, day_body())
-      # SKU longer than nothing is fine, but a customer price beyond numeric(18,4) makes the insert fail.
+      # beyond numeric(18,4): the parser refuses it before anything is written (rollback itself: security tests)
       broken = sales_tsv([sales_row(@day, %{"Customer Price" => "99999999999999999999.99"})])
 
-      log =
-        ExUnit.CaptureLog.capture_log(fn ->
-          assert {:error, {:upstream, :internal}} = Importer.import_sales(tenant.id, source, @day, broken)
-        end)
-
-      assert log =~ "Postgrex.Error"
-      refute log =~ "99999999999999999999"
+      assert {:error, {:invalid_report, _}} = Importer.import_sales(tenant.id, source, @day, broken)
       assert length(rows(tenant, SalesFact)) == 10
       assert length(rows(tenant, SalesDaily)) == 8
       assert [%{revision: 1, checksum: checksum}] = rows(tenant, SalesImport)

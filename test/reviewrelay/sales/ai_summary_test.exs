@@ -234,7 +234,11 @@ defmodule ReviewRelay.Sales.AISummaryTest do
       :ok
     end
 
-    test "a report explanation includes money only for financial actors", %{admin: admin, viewer: viewer, app: app} do
+    test "a report explanation never includes money (the stored text is shared with every reader)", %{
+      admin: admin,
+      viewer: viewer,
+      app: app
+    } do
       [report] = Reports.list(admin, kind: "weekly", app_id: app.id, limit: 1)
 
       reply =
@@ -250,8 +254,8 @@ defmodule ReviewRelay.Sales.AISummaryTest do
 
       assert {:ok, _} = AISummary.explain(admin, {:report, report.id}, force: true)
       assert_received {:ai_called, _, _, admin_params, _}
-      assert admin_params.input =~ "\"finance\""
-      assert admin_params.input =~ "EUR"
+      refute admin_params.input =~ "\"finance\""
+      refute admin_params.input =~ "EUR"
     end
   end
 

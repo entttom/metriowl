@@ -26,7 +26,7 @@ defmodule ReviewRelay.Sales.Apple.TSV do
   """
   @spec parse(binary()) :: {:ok, %{headers: [String.t()], rows: [row()]}} | {:error, invalid()}
   def parse(body) when is_binary(body) do
-    body = strip_bom(body)
+    body = body |> strip_bom() |> strip_nul()
 
     with :ok <- check_utf8(body),
          [header_line | lines] <- body |> String.split(["\r\n", "\n", "\r"]) |> drop_leading_blank(),
@@ -167,6 +167,9 @@ defmodule ReviewRelay.Sales.Apple.TSV do
   defp strip_bom(<<0xEF, 0xBB, 0xBF, rest::binary>>), do: rest
   defp strip_bom(body), do: body
 
+  # PostgreSQL text cannot hold NUL bytes: one stray byte would make the whole day impossible to import.
+  defp strip_nul(body), do: if(:binary.match(body, <<0>>) == :nomatch, do: body, else: String.replace(body, <<0>>, ""))
+
   defp check_utf8(body) do
     if String.valid?(body), do: :ok, else: {:error, {:invalid_report, "the report is not valid UTF-8 text"}}
   end
@@ -228,12 +231,14 @@ defmodule ReviewRelay.Sales.Apple.TSV do
     end
   end
 
+  # Bounds keep absurd values (database overflow, huge exponents that would allocate gigabytes when printed) out of
+  # the importer: the report is refused as invalid instead of failing half-way.
+  @max_int 1_000_000_000
+  @max_decimal Decimal.new(100_000)
+
   defp parse_int(value, column) do
     case Integer.parse(value) do
-      {int, ""} ->
-        {:ok, int}
-
-      {int, ".0"} ->
+      {int, rest} when rest in ["", ".0"] and abs(int) <= @max_int ->
         {:ok, int}
 
       _ ->
@@ -243,8 +248,13 @@ defmodule ReviewRelay.Sales.Apple.TSV do
 
   defp parse_decimal(value, column) do
     case Decimal.parse(value) do
-      {%Decimal{coef: coef} = decimal, ""} when is_integer(coef) -> {:ok, decimal}
-      _ -> {:error, {:invalid_report, "invalid decimal in column #{column}"}}
+      {%Decimal{coef: coef, exp: exp} = decimal, ""} when is_integer(coef) and exp >= -8 and exp <= 8 ->
+        if Decimal.lt?(Decimal.abs(decimal), @max_decimal),
+          do: {:ok, decimal},
+          else: {:error, {:invalid_report, "invalid decimal in column #{column}"}}
+
+      _ ->
+        {:error, {:invalid_report, "invalid decimal in column #{column}"}}
     end
   end
 
