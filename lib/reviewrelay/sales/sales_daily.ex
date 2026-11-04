@@ -1,5 +1,14 @@
 defmodule ReviewRelay.Sales.SalesDaily do
-  @moduledoc "Table `sales_daily`. Historical aggregation rebuilt from `sales_facts` per source and day. Proceeds are financial fields (field policy)."
+  @moduledoc """
+  Table `sales_daily`. Historical aggregation rebuilt from `sales_facts` per source and day. Proceeds are financial
+  fields (field policy).
+
+  **Money semantics.** `proceeds`, `refund_proceeds` and `customer_total` are `NULL` when the store reports no such
+  amount (never `0`): Google Play reports charged amounts to buyers but no developer proceeds per sale, so its rows
+  (`platform: "android"`) have `proceeds: nil` and `refund_proceeds: nil`. `customer_total` is in `customer_currency`
+  when that is set (Google); an empty `customer_currency` means "in `proceeds_currency`" (Apple, where only rows whose
+  customer currency equals the currency of proceeds are summed).
+  """
   use Ash.Resource,
     otp_app: :reviewrelay,
     domain: ReviewRelay.Sales,
@@ -68,7 +77,7 @@ defmodule ReviewRelay.Sales.SalesDaily do
 
   validations do
     validate one_of(:kind, ["download", "redownload", "update", "iap", "subscription", "other"])
-    validate one_of(:platform, ["ios", "macos", "tvos", "visionos", "other"])
+    validate one_of(:platform, ["ios", "macos", "tvos", "visionos", "android", "other"])
   end
 
   multitenancy do
@@ -107,18 +116,19 @@ defmodule ReviewRelay.Sales.SalesDaily do
       constraints: [allow_empty?: true, trim?: false],
       public?: true
 
+    attribute :customer_currency, :string,
+      allow_nil?: false,
+      default: "",
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
     attribute :units, :integer, allow_nil?: false, default: 0, public?: true
     attribute :gross_units, :integer, allow_nil?: false, default: 0, public?: true
     attribute :refund_units, :integer, allow_nil?: false, default: 0, public?: true
     attribute :transactions, :integer, allow_nil?: false, default: 0, public?: true
-    attribute :proceeds, ReviewRelay.Sales.Types.Amount, allow_nil?: false, default: Decimal.new(0), public?: true
-
-    attribute :refund_proceeds, ReviewRelay.Sales.Types.Amount,
-      allow_nil?: false,
-      default: Decimal.new(0),
-      public?: true
-
-    attribute :customer_total, ReviewRelay.Sales.Types.Amount, allow_nil?: false, default: Decimal.new(0), public?: true
+    attribute :proceeds, ReviewRelay.Sales.Types.Amount, allow_nil?: true, public?: true
+    attribute :refund_proceeds, ReviewRelay.Sales.Types.Amount, allow_nil?: true, public?: true
+    attribute :customer_total, ReviewRelay.Sales.Types.Amount, allow_nil?: true, public?: true
 
     create_timestamp :created_at, writable?: true, public?: true
     update_timestamp :updated_at, writable?: true, public?: true
@@ -146,7 +156,8 @@ defmodule ReviewRelay.Sales.SalesDaily do
       :country_code,
       :platform,
       :kind,
-      :proceeds_currency
+      :proceeds_currency,
+      :customer_currency
     ]
   end
 end

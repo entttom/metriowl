@@ -15,7 +15,11 @@ defmodule ReviewRelay.Sales.Rollup do
     currency; free app rows carry none).
   * `transactions` – report rows (purchases) of the same sold kinds, not units.
   * Money (`proceeds`, `revenue` = customer billing incl. taxes, `refund_proceeds`) is summed per currency over all
-    kinds; rows without currency add nothing. Nothing is ever converted.
+    kinds; rows without currency add nothing. Nothing is ever converted. `nil` amounts (Google Play reports no
+    proceeds) add nothing: a currency whose proceeds are unknown does not appear in `proceeds`/`refund_proceeds`,
+    it is never `0`. Revenue is grouped by the optional row key `customer_currency` (falls back to `currency`), so
+    Google rows (`currency: ""`, `customer_currency: "EUR"`) show up as customer billing in EUR, and count as paid
+    `download` rows (a Google sales row is always a charge).
   """
 
   alias ReviewRelay.Sales.{Kpis, Money, Stats}
@@ -60,8 +64,17 @@ defmodule ReviewRelay.Sales.Rollup do
     |> count_kind(row)
     |> Map.update!(:refund_units, &(&1 + int(row.refund_units)))
     |> Map.update!(:proceeds, &Money.add(&1, row.currency, row[:proceeds]))
-    |> Map.update!(:revenue, &Money.add(&1, row.currency, row[:customer_total]))
+    |> Map.update!(:revenue, &Money.add(&1, billing_currency(row), row[:customer_total]))
     |> Map.update!(:refund_proceeds, &add_refund(&1, row.currency, row[:refund_proceeds]))
+  end
+
+  # Customer billing is in the customer's currency when the row says so (Google Play: no proceeds currency exists),
+  # otherwise in the currency of proceeds (Apple).
+  defp billing_currency(row) do
+    case Map.get(row, :customer_currency) do
+      code when is_binary(code) and code != "" -> code
+      _ -> row.currency
+    end
   end
 
   # A currency without any refund does not appear in `refund_proceeds`.
@@ -73,7 +86,7 @@ defmodule ReviewRelay.Sales.Rollup do
   defp count_kind(acc, %{kind: "download"} = row) do
     acc = Map.update!(acc, :first, &(&1 + int(row.gross)))
 
-    if row.currency != "",
+    if row.currency != "" or billing_currency(row) != "",
       do: %{acc | sold: acc.sold + int(row.units), tx: acc.tx + int(row.tx)},
       else: acc
   end

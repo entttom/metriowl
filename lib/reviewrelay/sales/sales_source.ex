@@ -1,5 +1,9 @@
 defmodule ReviewRelay.Sales.SalesSource do
-  @moduledoc "Table `sales_sources`. One data source per store account (Apple vendor number). Admin only; never exposes keys (they live on the connection)."
+  @moduledoc """
+  Table `sales_sources`. One data source per store account: an Apple vendor number (`store: "apple"`, connection =
+  App Store Connect) or a Google Play Cloud Storage bucket (`store: "google_play"`, `google_play_connection_id` +
+  `gcs_bucket`). Admin only; never exposes keys (they live on the connection).
+  """
   use Ash.Resource,
     otp_app: :reviewrelay,
     domain: ReviewRelay.Sales,
@@ -12,13 +16,16 @@ defmodule ReviewRelay.Sales.SalesSource do
 
     references do
       reference :connection, on_delete: :nilify, index?: false
+      reference :google_play_connection, on_delete: :nilify, index?: false
     end
 
     custom_indexes do
       index ["connection_id"], name: "sales_sources_connection_idx"
+      index ["google_play_connection_id"], name: "sales_sources_google_connection_idx"
     end
 
-    identity_index_names sales_sources_unique: "sales_sources_unique"
+    identity_index_names sales_sources_unique: "sales_sources_unique",
+                         sales_sources_bucket_unique: "sales_sources_bucket_unique"
   end
 
   actions do
@@ -36,14 +43,20 @@ defmodule ReviewRelay.Sales.SalesSource do
   end
 
   validations do
-    validate one_of(:store, ["apple"])
+    validate one_of(:store, ["apple", "google_play"])
     validate one_of(:status, ["new", "backfilling", "ok", "attention", "error", "paused", "disconnected"])
 
     validate match(:vendor_number, ~r/\A\d{1,20}\z/),
       message: "must contain digits only",
       where: changing(:vendor_number)
 
-    validate present(:vendor_number), where: [attribute_equals(:demo, false)]
+    validate present(:vendor_number), where: [attribute_equals(:demo, false), attribute_equals(:store, "apple")]
+
+    validate match(:gcs_bucket, ~r/\A[a-z0-9][a-z0-9_.-]{1,61}[a-z0-9]\z/),
+      message: "must be a Cloud Storage bucket name",
+      where: changing(:gcs_bucket)
+
+    validate present(:gcs_bucket), where: [attribute_equals(:demo, false), attribute_equals(:store, "google_play")]
 
     validate match(:finance_synced_through, ~r/\A\d{4}-(0[1-9]|1[0-2])\z/),
       message: "must be YYYY-MM",
@@ -71,6 +84,13 @@ defmodule ReviewRelay.Sales.SalesSource do
     attribute :name, :string, allow_nil?: false, constraints: [allow_empty?: true, trim?: false], public?: true
     attribute :connection_id, :string, allow_nil?: true, constraints: [allow_empty?: true, trim?: false], public?: true
     attribute :vendor_number, :string, allow_nil?: true, constraints: [allow_empty?: true, trim?: false], public?: true
+
+    attribute :google_play_connection_id, :string,
+      allow_nil?: true,
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
+    attribute :gcs_bucket, :string, allow_nil?: true, constraints: [allow_empty?: true, trim?: false], public?: true
     attribute :enabled, :boolean, allow_nil?: false, default: true, public?: true
     attribute :sales_enabled, :boolean, allow_nil?: false, default: true, public?: true
     attribute :subscriptions_enabled, :boolean, allow_nil?: false, default: true, public?: true
@@ -122,9 +142,16 @@ defmodule ReviewRelay.Sales.SalesSource do
       define_attribute?: false,
       attribute_type: :string,
       public?: true
+
+    belongs_to :google_play_connection, ReviewRelay.Reviews.GooglePlayConnection,
+      source_attribute: :google_play_connection_id,
+      define_attribute?: false,
+      attribute_type: :string,
+      public?: true
   end
 
   identities do
     identity :sales_sources_unique, [:store, :vendor_number]
+    identity :sales_sources_bucket_unique, [:store, :gcs_bucket]
   end
 end

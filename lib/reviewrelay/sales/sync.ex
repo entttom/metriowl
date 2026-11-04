@@ -17,7 +17,14 @@ defmodule ReviewRelay.Sales.Sync do
   * Errors never escape as exceptions or raw upstream text; they land (sanitised, `"code: text"`) in
     `SalesSource.last_error`. Always returns `:ok`; the outcome is visible through `Sales.Sources.status/1`.
 
-  ## Phases per source
+  ## Google Play sources
+
+  Sources with `store: "google_play"` are handed to `Sales.Google.Sync` (monthly report files from the Play Console
+  bucket, change detection by MD5 from the object listing, see its moduledoc); the request budget, locking, snoozing and
+  the follow-up steps below are shared: insights, reports, alerts and report delivery run **once per tenant pass** after
+  all sources of both stores.
+
+  ## Phases per Apple source
 
   1. **Sales** (`SALES`/`SUMMARY`/`DAILY`, version `1_0`): the days `history_from..yesterday (PT)`, **newest first**.
      Missing days and failed/pending days whose retry time arrived are due; the last 7 days are re-fetched every 6
@@ -53,6 +60,7 @@ defmodule ReviewRelay.Sales.Sync do
   alias ReviewRelay.Reviews.AppStoreConnection
   alias ReviewRelay.Sales.{Alerts, Filters, Importer, Insights, ReportDelivery, Reports, SalesProduct, SalesSource}
   alias ReviewRelay.Sales.Apple.{AnalyticsReports, Client, Errors}
+  alias ReviewRelay.Sales.Google
   alias ReviewRelay.Workers.TenantJob
 
   @type opts :: [
@@ -127,7 +135,7 @@ defmodule ReviewRelay.Sales.Sync do
   defp load_sources(tenant_id, opts) do
     query =
       SalesSource
-      |> Ash.Query.filter(enabled == true and demo == false and store == "apple")
+      |> Ash.Query.filter(enabled == true and demo == false and store in ["apple", "google_play"])
       |> Ash.Query.sort(created_at: :asc)
 
     query =
@@ -178,6 +186,10 @@ defmodule ReviewRelay.Sales.Sync do
   end
 
   # ------------------------------------------------------------------------------------------------ one source
+
+  # Google Play sources have their own pass (monthly bucket files instead of daily API reports).
+  defp sync_source(tenant_id, %{store: "google_play"} = source, opts),
+    do: Google.Sync.sync_source(tenant_id, source, opts)
 
   defp sync_source(tenant_id, source, opts) do
     now = DateTime.utc_now()

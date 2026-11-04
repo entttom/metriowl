@@ -115,6 +115,101 @@ data it is based on and the last complete Apple report day.
 * Pages show a **stale data** banner when the newest day is more than two days behind and an explanation when a source
   is paused, rate limited or needs attention.
 
+## Google Play
+
+Google Play data is imported as a **second source of the same module**: it lands in the same tables as the Apple data
+(`platform: "android"`, `store: "google_play"`) and is kept apart from Apple wherever the semantics differ. Google offers
+no sales API like Apple's; the Play Console writes **bulk reports as files into a Cloud Storage bucket** that belongs to
+your developer account, and ReviewRelay reads those files (read only, nothing is ever written to Google).
+
+### Setup
+
+1. **Find the bucket ID** in the Play Console under *Download reports* (button *Copy Cloud Storage URI*). It looks like
+   `pubsite_prod_rev_01234567890987654321`. Pasting `gs://pubsite_prod_rev_…/` is fine, the ID is extracted.
+2. **Use the service account of your Google Play connection** (*Settings → Stores → Google Play*, the one the review sync
+   uses). In the Play Console under *Users and permissions* the service account's e-mail address must be invited with the
+   **account-level** permissions below. An app-level grant is not enough for the bulk-report bucket (UNVERIFIED, but the
+   usual reason for a `403`). ReviewRelay requests only the OAuth scope `devstorage.read_only`.
+3. **Connect the source** (`Sales.Sources.connect/2` with `store: "google_play"`, the Google Play connection and the bucket
+   ID) and run **Check access**: the check lists one object per report type and tells you per type whether it is
+   readable (`ok`), permitted but still empty (`empty`), or missing a permission (`forbidden`, with the name of the
+   permission). One source per bucket; `history_from` defaults to 24 months back. The settings form for Google sources
+   belongs to the UI step of this feature; import, source management and sync are complete in the domain code.
+
+| Report | Bucket path | Play Console permission |
+|---|---|---|
+| Estimated sales | `sales/salesreport_YYYYMM.zip` | *View financial data* (and *Download bulk reports*) |
+| Earnings | `earnings/earnings_YYYYMM_*.zip` | *View financial data* |
+| Install statistics | `stats/installs/installs_<package>_YYYYMM_{overview,country}.csv` | *Download bulk reports* |
+
+The names of the Play Console permissions are shown in the language of your Play Console and may change; the check
+reports the missing report type, not a permission name you have to match.
+
+### What is imported
+
+| Data | Stored as | Notes |
+|---|---|---|
+| Orders (charges, refunds) | `sales_facts` / `sales_daily` (`platform: "android"`) | one fact per order row; kinds `download` (paid app purchase), `iap`, `subscription`; refunds are negative units; subscription renewals are told from new subscriptions by the order number (`…..0`, `..1` are renewals) |
+| Earnings | `sales_finance_lines` (`store: "google_play"`, `region_code: "GP"`) | one line per transaction type (*Charge*, *Charge refund*, *Google fee*, *Tax* ...), amounts in the merchant currency with the report's sign; fees, taxes and refunds are separate lines |
+| Install statistics | `sales_engagement` | measures `install_user`, `uninstall_user`, `install_device`, `uninstall_device`, `update_device`, `active_device`; `overview` = all countries (`source_type: "overview"`), `country` = per country (use one of the two, never add them up); only for apps whose package name is set |
+
+Buyer city, state and postal code are never read or stored. Order numbers are only part of the row key and are not stored.
+
+### Money: what exists and what does not
+
+* **Customer billing** (the amount charged to the buyer, including taxes, in the **buyer's currency**) exists and is
+  stored as `customer_price` / `customer_total` with `customer_currency`. It is **financial data** exactly like Apple
+  proceeds: only administrators and users with financial access see it. Currencies are never converted.
+* **Developer proceeds per sale do not exist** in Google's sales report. `proceeds`, `refund_proceeds`, `developer_proceeds`
+  and `proceeds_total` of Google rows are therefore **unknown (`NULL`), never `0`**, and a currency without known
+  proceeds does not appear in proceeds totals. Google's real earnings (after Google's fee and taxes) are in the
+  earnings lines and are shown as monthly earnings, not per sale.
+* The payout view reads earnings **per calendar month** (UTC), separate from Apple's fiscal months. Actual bank
+  transfers are not part of the bulk reports.
+
+### Definitions: installs are not Apple downloads
+
+* **Daily user installs** (`install_user`) are users who installed the app on at least one device that day; **daily device
+  installs** (`install_device`) count installs per device (a user with two devices counts twice). Neither is the same as
+  Apple's *first-time downloads* or *total downloads*; the interface must not add them to Apple downloads without the
+  label of the measure.
+* Google does **not** report free installs in the sales report, only paid purchases (kind `download` with customer
+  billing). Free-app volume comes from the install statistics only.
+* **Active device installs** (`active_device`) is a snapshot of the day (devices on which the app is installed and
+  active). It is not additive over days.
+* Not available from the bulk reports: exact developer proceeds per sale, **re-downloads** (Google has no Apple-style
+  re-download count), impressions and product page views (store listing performance exists as separate files; the
+  measures `listing_visitor` and `listing_acquisition` are reserved but not imported yet), subscription state reports.
+
+### Delays, freshness and days
+
+* Google writes **one file per month** that grows during the month and is updated daily; closed months can still be
+  corrected for some days. A day's orders therefore appear with the next update of the month file, not as a separate daily
+  report. Every pass compares the MD5 of each file in the bucket listing with the stored import; only **new or changed**
+  files are downloaded, newest month first. Because the comparison is free (one listing), corrections of past months
+  are found without re-downloading anything.
+* A changed file **replaces** its rows as a whole in one transaction (never added on top); the daily aggregates of the
+  affected days are rebuilt and the import `revision` increases.
+* `sales_synced_through` = the last day covered by the newest imported sales file: the last day of a closed month, the
+  date of the latest order row in the running month. It does not claim that older months are complete; missing months
+  are listed in the source status.
+* **Time zones.** Orders carry `Order Charged Date` in **UTC** (documented by Google); Apple's report days are Pacific
+  days. Install statistics use the day of the report, documented by Google as Pacific time (UNVERIFIED). Dates are
+  stored as they are; nothing is shifted. When Apple and Google are shown together, the day axes differ by up to a day.
+* The Play Console keeps the history since the account's start in the bucket (UNVERIFIED); ReviewRelay imports from
+  `history_from` (default 24 months) and keeps what it has imported.
+* Rate limits and errors: `429` pauses the source until the limit resets, `5xx` retries on the next pass, `401`/`403`
+  set the source to *needs attention* with the missing permission named, `404` on the bucket means a wrong bucket ID.
+  A pass has a time and request budget and resumes where it stopped; nothing loops.
+
+### Security
+
+The service-account key never leaves the server: the access token is requested with the read-only scope, cached in memory
+for at most 50 minutes and never logged. All requests go to `storage.googleapis.com` over HTTPS (no redirects), size
+limits apply to the download and to the unpacked data (ZIP entry and size caps), and report content or upstream text is
+never copied into error messages. Connecting, checking, changing, disconnecting and deleting a source are audited
+(`sales.source_connected` with `store: "google_play"`, `sales.access_checked`, ...).
+
 ## Revenue & review intelligence
 
 Sales data is joined with reviews, ratings, incidents and release information:
@@ -223,8 +318,23 @@ Defaults (editable): revenue drop 20 %, download change 30 %, conversion 15 %, p
 
 ## Known limitations
 
-* Google Play sales and financial data are not imported yet. The source model (`store`) and the import layer are prepared
-  for it; only the Apple source exists.
+* **Google Play** is imported from the Play Console bulk reports (see the *Google Play* section): customer billing and
+  monthly earnings exist, developer proceeds per sale do not (they stay unknown, never zero), free installs are not in the
+  sales report, there are no re-downloads, and the metric views, charts and settings form for Google data follow the
+  import. **Everything about the exact file and column layout of the Google reports is UNVERIFIED** against a live
+  bucket (Google's documentation could not be reached while this was written): the sales columns (`Order Number`,
+  `Order Charged Date`, `Financial Status`, `Product ID`, `Product Type`, `SKU ID`, `Currency of Sale`, `Item Price`,
+  `Taxes Collected`, `Charged Amount`, `Country of Buyer`), the earnings columns (`Transaction Date`, `Transaction
+  Type`, `Amount (Merchant Currency)`, `Merchant Currency`, `Buyer Country` ...), the install columns (`Daily User
+  Installs`, `Daily Device Installs` ... `Active Device Installs`), the UTF-16 encoding of the install files, the values of
+  `Financial Status`, `Product Type` and `Transaction Type`, how partial refunds are marked (they count as one refunded
+  unit, so refund units can be overstated), the renewal marker `..<n>` in subscription order numbers, whether install days
+  are Pacific days, whether transaction times are UTC, the sign of fee/tax lines, and the bucket retention. The parsers
+  work by header name, accept extra and re-ordered columns, and refuse a file with a missing required column without
+  writing anything, so a different layout shows up as a clear "unexpected format" error instead of wrong numbers.
+  Store listing performance files (`stats/store_performance`) and subscription statistics are not imported yet.
+* A Google ZIP/CSV is processed in memory: at most 64 MiB compressed, 128 MiB per CSV, 600 000 rows per file; larger
+  files are refused with a size error.
 * Apple keeps daily sales reports for one year; older history cannot be imported. Analytics history starts with the first
   report request.
 * Actual bank transfers are not exposed by Apple's API; the payout view shows the earnings of each fiscal month. The

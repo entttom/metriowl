@@ -17,6 +17,11 @@ defmodule ReviewRelay.Sales.Aggregates do
     equals the currency of proceeds (rows billed in another currency than they pay out in are left out of this column;
     their exact amounts stay in `sales_facts`, which carries both currencies). Free rows (no currency of proceeds)
     contribute `0` money and keep their units.
+  * **Google Play rows** (`platform: "android"`, see `Sales.Google.SalesReport`) carry no developer proceeds. Their
+    daily rows therefore have `proceeds` and `refund_proceeds` = `NULL` (**unknown, never `0`**; a sum over `NULL`
+    stays `NULL`), `proceeds_currency` = `""`, and `customer_total` = the net charged amount (incl. taxes) in the new
+    dimension column `customer_currency` (one row per buyer currency; Apple rows keep `customer_currency = ""`, which
+    means "the currency of proceeds"). Apple results are unchanged by this.
   * Delete-then-insert per day inside one transaction: idempotent, a day that has no facts any more ends up with no rows
     (an empty day is *absence*, never a zero row).
   * Dates are `Date`s (Pacific report days), the list may be unsorted/duplicated.
@@ -39,18 +44,26 @@ defmodule ReviewRelay.Sales.Aggregates do
           Repo.query!(
             """
             INSERT INTO sales_daily
-              (source_id, app_id, report_date, country_code, platform, kind, proceeds_currency,
+              (source_id, app_id, report_date, country_code, platform, kind, proceeds_currency, customer_currency,
                units, gross_units, refund_units, transactions, proceeds, refund_proceeds, customer_total)
             SELECT source_id, app_id, report_date, COALESCE(country_code, ''), platform, product_kind,
                    COALESCE(proceeds_currency, ''),
+                   CASE WHEN platform = 'android' THEN COALESCE(customer_currency, '') ELSE '' END,
                    SUM(units), SUM(GREATEST(units, 0)), SUM(GREATEST(-units, 0)), COUNT(*),
-                   COALESCE(SUM(proceeds_total), 0),
-                   COALESCE(-SUM(proceeds_total) FILTER (WHERE units < 0), 0),
-                   COALESCE(SUM(customer_total) FILTER (WHERE customer_currency IS NOT DISTINCT FROM proceeds_currency), 0)
+                   CASE WHEN platform = 'android'
+                        THEN SUM(proceeds_total)
+                        ELSE COALESCE(SUM(proceeds_total), 0) END,
+                   CASE WHEN platform = 'android'
+                        THEN -SUM(proceeds_total) FILTER (WHERE units < 0)
+                        ELSE COALESCE(-SUM(proceeds_total) FILTER (WHERE units < 0), 0) END,
+                   CASE WHEN platform = 'android'
+                        THEN SUM(customer_total)
+                        ELSE COALESCE(SUM(customer_total) FILTER (WHERE customer_currency IS NOT DISTINCT FROM proceeds_currency), 0) END
             FROM sales_facts
             WHERE source_id = $1 AND report_date = ANY($2) AND app_id IS NOT NULL
             GROUP BY source_id, app_id, report_date, COALESCE(country_code, ''), platform, product_kind,
-                     COALESCE(proceeds_currency, '')
+                     COALESCE(proceeds_currency, ''),
+                     CASE WHEN platform = 'android' THEN COALESCE(customer_currency, '') ELSE '' END
             """,
             [source_id, days]
           )

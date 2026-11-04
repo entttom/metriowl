@@ -26,7 +26,7 @@ defmodule ReviewRelay.Sales.Query do
     apple_identifier id name bundle_id parent_sku sales_max_date sales_rows analytics_rows analytics_max_date
     subscription_rows finance_rows event subscription_apple_id quantity active_standard active_intro active_promo
     billing_retry grace_period subscribers fiscal_month region_code country lines earnings sale_or_return n sum sum_sq
-    negative day app_name version platform source released_at severity status app_version created_at resolved_at
+    negative customer_currency day app_name version platform source released_at severity status app_version created_at resolved_at
     measure count enabled demo sales_enabled subscriptions_enabled finance_enabled analytics_enabled
     sales_synced_through history_from finance_synced_through last_success_at rate_limited_until last_error_at
     capabilities_json analytics_json report_date)a
@@ -123,6 +123,7 @@ defmodule ReviewRelay.Sales.Query do
   def sales_rows(ctx, q, from, to) do
     """
     SELECT app_id, report_date AS date, kind, proceeds_currency AS currency,
+           COALESCE(NULLIF(customer_currency, ''), proceeds_currency) AS customer_currency,
            SUM(units)::bigint AS units, SUM(gross_units)::bigint AS gross, SUM(refund_units)::bigint AS refund_units,
            SUM(transactions)::bigint AS tx,
            CASE WHEN $6::boolean THEN SUM(proceeds)::text END AS proceeds,
@@ -133,7 +134,7 @@ defmodule ReviewRelay.Sales.Query do
       AND ($3::text[] IS NULL OR app_id = ANY($3))
       AND ($4::text IS NULL OR country_code = $4)
       AND ($5::text IS NULL OR platform = $5)
-    GROUP BY app_id, report_date, kind, proceeds_currency
+    GROUP BY app_id, report_date, kind, proceeds_currency, COALESCE(NULLIF(customer_currency, ''), proceeds_currency)
     """
     |> sql([from, to, q.apps, q.country, q.platform, ctx.financial?])
     |> Enum.map(&money_row/1)
@@ -144,6 +145,7 @@ defmodule ReviewRelay.Sales.Query do
   def dimension_rows(ctx, q, from, to, :country) do
     """
     SELECT country_code AS dim, kind, proceeds_currency AS currency,
+           COALESCE(NULLIF(customer_currency, ''), proceeds_currency) AS customer_currency,
            SUM(units)::bigint AS units, SUM(gross_units)::bigint AS gross, SUM(refund_units)::bigint AS refund_units,
            SUM(transactions)::bigint AS tx,
            CASE WHEN $6::boolean THEN SUM(proceeds)::text END AS proceeds,
@@ -154,7 +156,7 @@ defmodule ReviewRelay.Sales.Query do
       AND ($3::text[] IS NULL OR app_id = ANY($3))
       AND ($4::text IS NULL OR country_code = $4)
       AND ($5::text IS NULL OR platform = $5)
-    GROUP BY country_code, kind, proceeds_currency
+    GROUP BY country_code, kind, proceeds_currency, COALESCE(NULLIF(customer_currency, ''), proceeds_currency)
     """
     |> sql([from, to, q.apps, q.country, q.platform, ctx.financial?])
     |> Enum.map(&money_row/1)
@@ -163,6 +165,7 @@ defmodule ReviewRelay.Sales.Query do
   def dimension_rows(ctx, q, from, to, :platform) do
     """
     SELECT platform AS dim, kind, proceeds_currency AS currency,
+           COALESCE(NULLIF(customer_currency, ''), proceeds_currency) AS customer_currency,
            SUM(units)::bigint AS units, SUM(gross_units)::bigint AS gross, SUM(refund_units)::bigint AS refund_units,
            SUM(transactions)::bigint AS tx,
            CASE WHEN $6::boolean THEN SUM(proceeds)::text END AS proceeds,
@@ -173,7 +176,7 @@ defmodule ReviewRelay.Sales.Query do
       AND ($3::text[] IS NULL OR app_id = ANY($3))
       AND ($4::text IS NULL OR country_code = $4)
       AND ($5::text IS NULL OR platform = $5)
-    GROUP BY platform, kind, proceeds_currency
+    GROUP BY platform, kind, proceeds_currency, COALESCE(NULLIF(customer_currency, ''), proceeds_currency)
     """
     |> sql([from, to, q.apps, q.country, q.platform, ctx.financial?])
     |> Enum.map(&money_row/1)
@@ -184,6 +187,7 @@ defmodule ReviewRelay.Sales.Query do
   def detail_rows(ctx, q, from, to) do
     """
     SELECT report_date AS date, app_id, country_code AS country, platform, kind, proceeds_currency AS currency,
+           COALESCE(NULLIF(customer_currency, ''), proceeds_currency) AS customer_currency,
            units::bigint AS units, gross_units::bigint AS gross, refund_units::bigint AS refund_units,
            transactions::bigint AS tx,
            CASE WHEN $6::boolean THEN proceeds::text END AS proceeds,
@@ -194,7 +198,7 @@ defmodule ReviewRelay.Sales.Query do
       AND ($3::text[] IS NULL OR app_id = ANY($3))
       AND ($4::text IS NULL OR country_code = $4)
       AND ($5::text IS NULL OR platform = $5)
-    ORDER BY report_date, app_id, country_code, platform, kind, proceeds_currency
+    ORDER BY report_date, app_id, country_code, platform, kind, proceeds_currency, customer_currency
     """
     |> sql([from, to, q.apps, q.country, q.platform, ctx.financial?])
     |> Enum.map(&money_row/1)
@@ -209,6 +213,7 @@ defmodule ReviewRelay.Sales.Query do
     """
     SELECT sku, MAX(title) AS title, MAX(apple_identifier) AS apple_identifier, app_id, product_kind AS kind,
            COALESCE(proceeds_currency, '') AS currency,
+           CASE WHEN platform = 'android' THEN COALESCE(customer_currency, '') ELSE COALESCE(proceeds_currency, '') END AS customer_currency,
            SUM(units)::bigint AS units,
            SUM(CASE WHEN units > 0 THEN units ELSE 0 END)::bigint AS gross,
            SUM(CASE WHEN units < 0 THEN -units ELSE 0 END)::bigint AS refund_units,
@@ -221,7 +226,8 @@ defmodule ReviewRelay.Sales.Query do
       AND ($3::text[] IS NULL OR app_id = ANY($3))
       AND ($4::text IS NULL OR country_code = $4)
       AND ($5::text IS NULL OR platform = $5)
-    GROUP BY sku, app_id, product_kind, COALESCE(proceeds_currency, '')
+    GROUP BY sku, app_id, product_kind, COALESCE(proceeds_currency, ''),
+             CASE WHEN platform = 'android' THEN COALESCE(customer_currency, '') ELSE COALESCE(proceeds_currency, '') END
     """
     |> sql([from, to, q.apps, q.country, q.platform, ctx.financial?])
     |> Enum.map(&money_row/1)
@@ -361,7 +367,7 @@ defmodule ReviewRelay.Sales.Query do
            COUNT(*)::bigint AS lines, COALESCE(SUM(quantity), 0)::bigint AS quantity,
            COALESCE(SUM(extended_partner_share), 0)::text AS earnings
     FROM sales_finance_lines
-    WHERE fiscal_month BETWEEN $1 AND $2 AND ($3::text[] IS NULL OR app_id = ANY($3))
+    WHERE store = 'apple' AND fiscal_month BETWEEN $1 AND $2 AND ($3::text[] IS NULL OR app_id = ANY($3))
     GROUP BY fiscal_month, region_code, COALESCE(partner_share_currency, ''), app_id, COALESCE(country_of_sale, ''),
              COALESCE(sale_or_return, '')
     """
@@ -393,7 +399,7 @@ defmodule ReviewRelay.Sales.Query do
            AND ($3::text[] IS NULL OR app_id = ANY($3)))::bigint
         + (SELECT COUNT(*) FROM sales_subscription_states WHERE report_date BETWEEN $1::date AND $2::date AND app_id IS NOT NULL
            AND ($3::text[] IS NULL OR app_id = ANY($3)))::bigint AS subscription_rows,
-        (SELECT COUNT(*) FROM sales_finance_lines WHERE $6::boolean AND ($3::text[] IS NULL OR app_id = ANY($3)))::bigint AS finance_rows
+        (SELECT COUNT(*) FROM sales_finance_lines WHERE store = 'apple' AND $6::boolean AND ($3::text[] IS NULL OR app_id = ANY($3)))::bigint AS finance_rows
       """
       |> sql([from, to, q.apps, q.country, q.platform, ctx.financial?])
       |> List.first()
@@ -495,6 +501,7 @@ defmodule ReviewRelay.Sales.Query do
     row
     |> atomize()
     |> Map.update!(:currency, &(&1 || ""))
+    |> Map.update!(:customer_currency, &(&1 || ""))
     |> Map.update!(:proceeds, &Money.to_decimal/1)
     |> Map.update!(:refund_proceeds, &Money.to_decimal/1)
     |> Map.update!(:customer_total, &Money.to_decimal/1)

@@ -44,7 +44,17 @@ defmodule ReviewRelay.Sales.SalesImport do
   end
 
   validations do
-    validate one_of(:kind, ["sales", "subscription_event", "subscription_state", "finance", "analytics"])
+    validate one_of(:kind, [
+               "sales",
+               "subscription_event",
+               "subscription_state",
+               "finance",
+               "analytics",
+               "google_sales",
+               "google_earnings",
+               "google_installs"
+             ])
+
     validate one_of(:status, ["pending", "complete", "not_available", "partial", "error"])
   end
 

@@ -51,6 +51,7 @@ defmodule ReviewRelay.Sales.Importer do
   alias ReviewRelay.Repo
   alias ReviewRelay.Sales.{Aggregates, ProductKinds, SalesImport, SalesSource}
   alias ReviewRelay.Sales.Apple.{Errors, FinanceReport, SalesReport, SubscriptionEventReport, SubscriptionReport}
+  alias ReviewRelay.Sales.Google
   alias ReviewRelay.Tenancy
 
   @chunk 1500
@@ -259,7 +260,7 @@ defmodule ReviewRelay.Sales.Importer do
     else
       case force_parse(parsed) do
         {:ok, %{rows: rows}} -> persist(tenant_id, source, spec, existing, meta, rows, write_fun)
-        {:error, reason} -> fail(tenant_id, source, spec, existing, reason)
+        {:error, reason} -> fail(tenant_id, source, spec, existing, reason, meta)
       end
     end
   end
@@ -308,8 +309,11 @@ defmodule ReviewRelay.Sales.Importer do
 
   defp unchanged?(existing, checksum), do: existing.checksum == checksum and existing.status in ["complete", "pending"]
 
-  defp fail(tenant_id, source, spec, existing, reason) do
-    mark_failed(tenant_id, source, spec, reason, existing: existing)
+  # Google Play objects remember the change token of the failed file and back off (also for an import that is already
+  # complete), so a broken file is not downloaded again before its retry time; see `Sales.Google.Sync`.
+  defp fail(tenant_id, source, spec, existing, reason, meta) do
+    extra = if source.store == "google_play", do: [checksum: meta.checksum, retry_complete: true], else: []
+    mark_failed(tenant_id, source, spec, reason, [existing: existing] ++ extra)
     {:error, reason}
   end
 
@@ -351,22 +355,34 @@ defmodule ReviewRelay.Sales.Importer do
   @spec mark_failed(String.t(), struct(), spec(), term(), keyword()) :: struct()
   def mark_failed(tenant_id, source, spec, reason, opts \\ []) do
     existing = Keyword.get_lazy(opts, :existing, fn -> get_import(tenant_id, source.id, spec) end)
-    text = Errors.store_text(reason)
+    text = errors_for(source).store_text(reason)
 
-    if existing && existing.status == "complete" do
-      save_import(tenant_id, existing, %{last_error: text, fetched_at: now()})
-    else
-      attempts = ((existing && existing.attempts) || 0) + 1
-      due = DateTime.add(now(), Keyword.get(opts, :retry_in, min(attempts * 3, 24) * 3600), :second)
-      status = if match?({:partial, _, _}, reason), do: "partial", else: "error"
+    attempts = ((existing && existing.attempts) || 0) + 1
+    due = DateTime.add(now(), Keyword.get(opts, :retry_in, min(attempts * 3, 24) * 3600), :second)
 
-      attrs =
-        spec_attrs(source, spec)
-        |> Map.merge(attempt_attrs(existing, status, due))
-        |> Map.put(:last_error, text)
-        |> Map.put(:attempts, attempts)
+    cond do
+      existing && existing.status == "complete" && opts[:retry_complete] ->
+        save_import(tenant_id, existing, %{
+          last_error: text,
+          fetched_at: now(),
+          attempts: attempts,
+          next_attempt_at: due
+        })
 
-      save_import(tenant_id, existing, attrs)
+      existing && existing.status == "complete" ->
+        save_import(tenant_id, existing, %{last_error: text, fetched_at: now()})
+
+      true ->
+        status = if match?({:partial, _, _}, reason), do: "partial", else: "error"
+
+        attrs =
+          spec_attrs(source, spec)
+          |> Map.merge(attempt_attrs(existing, status, due))
+          |> Map.put(:last_error, text)
+          |> Map.put(:attempts, attempts)
+          |> Map.merge(if opts[:checksum], do: %{checksum: opts[:checksum]}, else: %{})
+
+        save_import(tenant_id, existing, attrs)
     end
   end
 
@@ -434,6 +450,298 @@ defmodule ReviewRelay.Sales.Importer do
 
   defp now, do: DateTime.utc_now()
 
+  # ------------------------------------------------------------------------------------------------ Google Play
+
+  @google_kinds ["google_sales", "google_earnings", "google_installs"]
+
+  @google_fact_fields ~w(sku parent_identifier apple_identifier title version product_type_identifier product_kind units
+                         developer_proceeds proceeds_currency proceeds_total customer_price customer_total
+                         customer_currency country_code device supported_platforms platform subscription period category
+                         proceeds_reason preserved_pricing client order_type promo_code report_date begin_date end_date
+                         row_key)a
+
+  @type google_info :: %{
+          required(:kind) => String.t(),
+          required(:month) => Date.t(),
+          required(:name) => String.t(),
+          required(:token) => String.t(),
+          required(:bytes) => non_neg_integer(),
+          optional(:source_type) => String.t(),
+          optional(:package) => String.t()
+        }
+
+  @doc "The kinds of Google Play imports (`sales_imports.kind`)."
+  @spec google_kinds() :: [String.t()]
+  def google_kinds, do: @google_kinds
+
+  @doc """
+  Import key of a Google Play report object: `kind` (`"google_sales"`, `"google_earnings"`, `"google_installs"`),
+  `frequency: "MONTHLY"`, the month of the file (`period_start` = first day, `period_end` = last day) and the object's
+  base name as `discriminator` (a month can have several earnings files, installs have one file per package and report).
+  """
+  @spec google_spec(String.t(), Date.t(), String.t()) :: spec()
+  def google_spec(kind, %Date{} = month, discriminator) when kind in @google_kinds do
+    first = Date.beginning_of_month(month)
+
+    %{
+      kind: kind,
+      frequency: "MONTHLY",
+      period_start: first,
+      period_end: Date.end_of_month(first),
+      discriminator: discriminator
+    }
+  end
+
+  @doc """
+  Imports one downloaded Google Play report object (`bodies`: the CSV texts of the object, normally one).
+
+  `info`: `kind`, `month` (any date of the file's month), `name` (base name), `token` (change token: MD5 of the object
+  or `gen-<generation>`, see `Google.Client`), `bytes`, and for installs `source_type` (`"overview"`/`"country"`) and
+  `package`. The same outcomes as the Apple imports: `:imported`, `:corrected` (token differs: the object is replaced
+  **as a whole, in one transaction**, `revision` bumped) and `:unchanged` (nothing is written). A report that cannot be
+  parsed writes nothing and records the error on the import row; an earlier successful import stays as it was.
+  Facts are replaced by `import_id`, so a month file never touches another month; `sales_daily` is rebuilt for the days
+  of the old and the new facts.
+  """
+  @spec import_google(String.t(), struct(), google_info(), [binary()], keyword()) :: result()
+  def import_google(tenant_id, source, %{kind: kind} = info, bodies, _opts \\ []) when kind in @google_kinds do
+    spec = google_spec(kind, info.month, info.name)
+    meta = %{checksum: info.token, bytes: info.bytes}
+
+    if kind == "google_installs" and not Map.has_key?(app_ids_by_package(tenant_id, source), info[:package]) do
+      {:error, {:invalid_report, "no app uses this package name"}}
+    else
+      run_parsed(tenant_id, source, spec, meta, {:lazy, fn -> parse_google(info, bodies) end}, fn imp, rows, prefix ->
+        write_google(tenant_id, source, info, imp, rows, prefix)
+      end)
+    end
+  end
+
+  defp parse_google(%{kind: "google_sales"}, bodies), do: parse_all(bodies, &Google.SalesReport.parse/1)
+  defp parse_google(%{kind: "google_earnings"}, bodies), do: parse_all(bodies, &Google.EarningsReport.parse/1)
+
+  defp parse_google(%{kind: "google_installs", source_type: type}, bodies),
+    do: parse_all(bodies, &Google.InstallsReport.parse(&1, type))
+
+  # Several CSV files of one object are one report: rows are concatenated, the first error stops everything.
+  defp parse_all(bodies, parse) do
+    Enum.reduce_while(bodies, {:ok, %{rows: []}}, fn body, {:ok, acc} ->
+      case parse.(body) do
+        {:ok, %{rows: rows}} -> {:cont, {:ok, %{rows: acc.rows ++ rows}}}
+        {:error, _} = error -> {:halt, error}
+      end
+    end)
+  end
+
+  defp write_google(tenant_id, source, %{kind: "google_sales"}, imp, rows, prefix) do
+    old_days =
+      Repo.all(from(f in "sales_facts", where: f.import_id == ^imp.id, distinct: true, select: f.report_date),
+        prefix: prefix
+      )
+
+    Repo.delete_all(from(f in "sales_facts", where: f.import_id == ^imp.id), prefix: prefix)
+
+    apps = google_app_map(source, prefix)
+
+    facts =
+      Enum.map(rows, fn row ->
+        row
+        |> Map.take(@google_fact_fields)
+        |> Map.merge(%{source_id: source.id, import_id: imp.id, app_id: Map.get(apps, row.parent_identifier)})
+      end)
+
+    # A row that another month file already delivered is skipped instead of failing the import.
+    chunked_insert("sales_facts", facts, prefix, on_conflict: :nothing, conflict_target: [:source_id, :row_key])
+    upsert_google_products(source, rows, apps, prefix)
+    Aggregates.rebuild(tenant_id, source.id, Enum.uniq(old_days ++ Enum.map(rows, & &1.report_date)))
+  end
+
+  defp write_google(_tenant_id, source, %{kind: "google_earnings"}, imp, rows, prefix) do
+    apps = google_app_map(source, prefix)
+    Repo.delete_all(from(r in "sales_finance_lines", where: r.import_id == ^imp.id), prefix: prefix)
+
+    lines =
+      Enum.map(rows, fn row ->
+        Map.merge(
+          Map.take(
+            row,
+            ~w(fiscal_month start_date end_date sku apple_identifier title product_type_identifier country_of_sale
+               quantity partner_share extended_partner_share partner_share_currency sale_or_return customer_price
+               customer_currency transaction_type row_key)a
+          ),
+          %{
+            source_id: source.id,
+            import_id: imp.id,
+            store: "google_play",
+            region_code: "GP",
+            app_id: Map.get(apps, row.apple_identifier)
+          }
+        )
+      end)
+
+    chunked_insert("sales_finance_lines", lines, prefix, on_conflict: :nothing, conflict_target: [:source_id, :row_key])
+  end
+
+  defp write_google(_tenant_id, source, %{kind: "google_installs", package: package}, imp, rows, prefix) do
+    app_id = Map.get(google_app_map(source, prefix), package)
+
+    Repo.delete_all(from(r in "sales_engagement", where: r.import_id == ^imp.id), prefix: prefix)
+
+    chunked_insert(
+      "sales_engagement",
+      rows
+      |> Enum.filter(&(&1.package == package))
+      |> Enum.map(fn row ->
+        %{
+          source_id: source.id,
+          import_id: imp.id,
+          app_id: app_id,
+          metric_date: row.metric_date,
+          measure: row.measure,
+          source_type: row.source_type,
+          page_type: nil,
+          device: nil,
+          territory: row.territory,
+          count: row.count,
+          unique_count: nil,
+          row_key: row.row_key
+        }
+      end),
+      prefix,
+      on_conflict: :nothing,
+      conflict_target: [:source_id, :row_key]
+    )
+  end
+
+  @doc "Map `apps.google_package_name => app id` of the tenant (the app of the source's connection wins if several share a package)."
+  @spec app_ids_by_package(String.t(), struct()) :: %{String.t() => String.t()}
+  def app_ids_by_package(tenant_id, source), do: google_app_map(source, Tenancy.prefix(tenant_id))
+
+  defp google_app_map(source, prefix) do
+    rows =
+      Repo.all(
+        from(a in "apps",
+          where: not is_nil(a.google_package_name) and a.google_package_name != "",
+          select: {a.google_package_name, a.id, a.google_play_connection_id}
+        ),
+        prefix: prefix
+      )
+
+    rows
+    |> Enum.sort_by(fn {_package, id, connection} -> {connection != source.google_play_connection_id, id} end)
+    |> Enum.reduce(%{}, fn {package, id, _connection}, acc -> Map.put_new(acc, package, id) end)
+  end
+
+  defp upsert_google_products(source, rows, apps, prefix) do
+    products =
+      rows
+      |> Enum.group_by(& &1.sku)
+      |> Enum.map(fn {sku, group} ->
+        first = hd(group)
+        dates = Enum.map(group, & &1.report_date)
+
+        %{
+          source_id: source.id,
+          sku: sku,
+          apple_identifier: nil,
+          title: Enum.find_value(group, & &1.title),
+          product_type_identifier: first.product_type_identifier,
+          kind: google_product_kind(first.product_kind),
+          parent_sku: if(sku == first.parent_identifier, do: nil, else: first.parent_identifier),
+          app_id: Map.get(apps, first.parent_identifier),
+          first_seen_on: Enum.min(dates, Date),
+          last_seen_on: Enum.max(dates, Date)
+        }
+      end)
+
+    upsert_product_rows(products, prefix)
+  end
+
+  defp google_product_kind("download"), do: "app"
+  defp google_product_kind(kind) when kind in ["iap", "subscription"], do: kind
+  defp google_product_kind(_), do: "other"
+
+  @doc """
+  Google Play imports of kind `google_installs` that wrote rows once but have none now (the app was deleted, which
+  cascades to its analytics rows). They are removed so the next pass imports them again. Returns the number removed.
+  """
+  @spec reset_orphaned_installs(String.t(), String.t()) :: non_neg_integer()
+  def reset_orphaned_installs(tenant_id, source_id) do
+    SQL.run(tenant_id, fn ->
+      %{num_rows: count} =
+        Repo.query!(
+          """
+          DELETE FROM sales_imports i
+          WHERE i.source_id = $1 AND i.kind = 'google_installs' AND i.row_count > 0
+            AND NOT EXISTS (SELECT 1 FROM sales_engagement e WHERE e.import_id = i.id)
+          """,
+          [source_id]
+        )
+
+      count
+    end)
+  end
+
+  @doc """
+  Assigns Google Play facts, products and earnings lines that have no app yet (the app was added or its package name
+  set later) by `apps.google_package_name` and rebuilds `sales_daily` for the affected days. Returns the number of
+  facts that were linked.
+  """
+  @spec relink_google(String.t(), struct()) :: non_neg_integer()
+  def relink_google(tenant_id, %SalesSource{} = source) do
+    SQL.run(tenant_id, fn ->
+      Repo.query!(
+        """
+        WITH picked AS (
+          SELECT DISTINCT ON (a.google_package_name) a.google_package_name AS package, a.id
+          FROM apps a
+          WHERE a.google_package_name IS NOT NULL AND a.google_package_name <> ''
+          ORDER BY a.google_package_name, (a.google_play_connection_id = $2) DESC NULLS LAST, a.id
+        )
+        UPDATE sales_products p SET app_id = picked.id, updated_at = (now() AT TIME ZONE 'utc')
+        FROM picked
+        WHERE p.source_id = $1 AND p.app_id IS NULL AND p.parent_sku = picked.package
+        """,
+        [source.id, source.google_play_connection_id]
+      )
+
+      Repo.query!(
+        """
+        WITH picked AS (
+          SELECT DISTINCT ON (a.google_package_name) a.google_package_name AS package, a.id
+          FROM apps a
+          WHERE a.google_package_name IS NOT NULL AND a.google_package_name <> ''
+          ORDER BY a.google_package_name, (a.google_play_connection_id = $2) DESC NULLS LAST, a.id
+        )
+        UPDATE sales_finance_lines l SET app_id = picked.id, updated_at = (now() AT TIME ZONE 'utc')
+        FROM picked
+        WHERE l.source_id = $1 AND l.app_id IS NULL AND l.store = 'google_play' AND l.apple_identifier = picked.package
+        """,
+        [source.id, source.google_play_connection_id]
+      )
+
+      %{rows: rows} =
+        Repo.query!(
+          """
+          WITH picked AS (
+            SELECT DISTINCT ON (a.google_package_name) a.google_package_name AS package, a.id
+            FROM apps a
+            WHERE a.google_package_name IS NOT NULL AND a.google_package_name <> ''
+            ORDER BY a.google_package_name, (a.google_play_connection_id = $2) DESC NULLS LAST, a.id
+          )
+          UPDATE sales_facts f SET app_id = picked.id, updated_at = (now() AT TIME ZONE 'utc')
+          FROM picked
+          WHERE f.source_id = $1 AND f.app_id IS NULL AND f.platform = 'android' AND f.parent_identifier = picked.package
+          RETURNING f.report_date
+          """,
+          [source.id, source.google_play_connection_id]
+        )
+
+      Aggregates.rebuild(tenant_id, source.id, rows |> Enum.map(&hd/1) |> Enum.uniq())
+      length(rows)
+    end)
+  end
+
   # ------------------------------------------------------------------------------------------------ writers
 
   defp write_sales(tenant_id, source, date, imp, rows, prefix) do
@@ -477,11 +785,14 @@ defmodule ReviewRelay.Sales.Importer do
     chunked_insert(table, rows, prefix)
   end
 
-  defp chunked_insert(table, rows, prefix) do
+  defp chunked_insert(table, rows, prefix, opts \\ []) do
     rows
     |> Enum.chunk_every(@chunk)
-    |> Enum.each(&Repo.insert_all(table, &1, prefix: prefix))
+    |> Enum.each(&Repo.insert_all(table, &1, [prefix: prefix] ++ opts))
   end
+
+  defp errors_for(%{store: "google_play"}), do: Google.Errors
+  defp errors_for(_source), do: Errors
 
   defp write_engagement(source, app, family, instance, imp, rows, prefix) do
     measures = ReviewRelay.Sales.Apple.AnalyticsReports.measures(family)
@@ -620,6 +931,10 @@ defmodule ReviewRelay.Sales.Importer do
         }
       end)
 
+    upsert_product_rows(products, prefix)
+  end
+
+  defp upsert_product_rows(products, prefix) do
     conflict =
       from(p in "sales_products",
         update: [

@@ -1,6 +1,7 @@
 defmodule ReviewRelay.Sales.Sources do
   @moduledoc """
-  Management of sales data sources (`SalesSource`, one per store account / vendor number). **Owner: Apple agent (2).
+  Management of sales data sources (`SalesSource`, one per store account: an Apple vendor number or a Google Play
+  Cloud Storage bucket). **Owner: Apple agent (2).
   Consumer: UI agent (`/settings/sales`), `Sales.Metrics` (availability), notifications.**
 
   ## Rules
@@ -16,6 +17,19 @@ defmodule ReviewRelay.Sales.Sources do
     `sales.resync_requested`, `sales.sync_requested` ("sync now"), `sales.analytics_requested`.
   * Demo mode: sources have `demo: true`; nothing is ever sent to Apple (`connect/2` is refused, `check_access/2`
     answers `"ok"` without a request).
+
+  ## Google Play sources
+
+  `connect(actor, %{store: "google_play", google_play_connection_id:, gcs_bucket:})` links an existing, enabled Google
+  Play connection (the service account of the review sync) with the bucket id from the Play Console (*Download
+  reports*, `pubsite_prod_rev_…`; a pasted `gs://bucket/…` is normalised). One source per bucket; `history_from`
+  defaults to the first day of the month 24 months ago (UTC). `vendor_number` does not exist for Google sources. The
+  capabilities (`check_access/2`) are per report type under the keys `"sales"` (`sales/`), `"finance"` (`earnings/`) and
+  `"analytics"` (`stats/installs/`), each `"ok" | "forbidden" | "empty" | "unknown"`;
+  `Sales.Google.Errors.capability_hint/3` says which Play Console permission is missing. Deleting the Google connection
+  nilifies `google_play_connection_id` (the source becomes `disconnected` at the next pass, data kept). `status/1` adds
+  `google: %{months:, missing_months:}` instead of daily gaps. `request_analytics/2` does not apply to Google
+  (`{:error, UserError}`), `request_resync/4` re-imports the months of the range.
 
   ## Source lifecycle
 
@@ -36,9 +50,9 @@ defmodule ReviewRelay.Sales.Sources do
   require Ash.Query
 
   alias ReviewRelay.{Actor, Audit, DemoMode, Repo, Tenancy, UserError}
-  alias ReviewRelay.Reviews.AppStoreConnection
+  alias ReviewRelay.Reviews.{AppStoreConnection, GooglePlayConnection}
   alias ReviewRelay.Sales.Apple.{AnalyticsReports, Client, Errors}
-  alias ReviewRelay.Sales.{Filters, Importer, Insights, SalesSource}
+  alias ReviewRelay.Sales.{Filters, Google, Importer, Insights, SalesSource}
   alias ReviewRelay.Workers.SalesSync
 
   @type capability :: String.t()
@@ -50,6 +64,8 @@ defmodule ReviewRelay.Sales.Sources do
           name: String.t(),
           connection_id: String.t() | nil,
           vendor_number: String.t() | nil,
+          google_play_connection_id: String.t() | nil,
+          gcs_bucket: String.t() | nil,
           enabled: boolean(),
           sales_enabled: boolean(),
           subscriptions_enabled: boolean(),
@@ -74,6 +90,9 @@ defmodule ReviewRelay.Sales.Sources do
 
   @typedoc "Attributes of `connect/2` and `update/3` (atom keys; unknown keys are ignored)."
   @type attrs :: %{
+          optional(:store) => String.t(),
+          optional(:google_play_connection_id) => String.t(),
+          optional(:gcs_bucket) => String.t(),
           optional(:connection_id) => String.t(),
           optional(:name) => String.t(),
           optional(:vendor_number) => String.t(),
@@ -105,7 +124,8 @@ defmodule ReviewRelay.Sales.Sources do
         }
 
   @flags ~w(enabled sales_enabled subscriptions_enabled finance_enabled analytics_enabled)a
-  @updatable ~w(name history_from connection_id)a ++ @flags
+  @updatable ~w(name history_from connection_id google_play_connection_id gcs_bucket)a ++ @flags
+  @google_kinds ["google_sales", "google_earnings", "google_installs"]
   @daily_kinds ["sales", "subscription_event", "subscription_state"]
 
   # ------------------------------------------------------------------------------------------------ reads
@@ -146,11 +166,57 @@ defmodule ReviewRelay.Sales.Sources do
         SalesSource
         |> Ash.Query.sort(created_at: :desc)
         |> Ash.read!(Tenancy.opts(actor))
-        |> Enum.map(&status_entry(actor.tenant_id, &1, today))
+        |> Enum.map(
+          &status_entry(actor.tenant_id, &1, if(&1.store == "google_play", do: Date.utc_today(), else: today))
+        )
 
       _ ->
         []
     end
+  end
+
+  # Google Play: monthly files, no daily gaps. `google.months` = months with a complete import per report type,
+  # `google.missing_months` = months without a complete sales import between the first imported month and now.
+  defp status_entry(tenant_id, %{store: "google_play"} = source, today) do
+    window = Date.beginning_of_month(source.history_from || Date.shift(today, month: -24))
+    imports = Importer.list_imports(tenant_id, source.id, @google_kinds, window)
+    map = to_map(source)
+
+    complete = fn kind ->
+      imports
+      |> Enum.filter(&(&1.kind == kind and &1.status == "complete"))
+      |> Enum.map(& &1.period_start)
+      |> Enum.uniq()
+      |> Enum.sort(Date)
+    end
+
+    sales_months = complete.("google_sales")
+
+    missing =
+      case sales_months do
+        [first | _] when source.sales_enabled ->
+          first |> months_until(Date.beginning_of_month(today)) |> Enum.reject(&(&1 in sales_months))
+
+        _ ->
+          []
+      end
+
+    through = source.sales_synced_through
+
+    %{
+      source: map,
+      freshness: freshness(source, through, today),
+      gaps: [],
+      pending_imports: Enum.count(imports, &(&1.status in ["pending", "error", "partial"])),
+      last_error: source.last_error,
+      rate_limit: rate_limit(source),
+      import_counts: Enum.frequencies_by(imports, & &1.status),
+      analytics: %{},
+      google: %{
+        months: %{sales: sales_months, earnings: complete.("google_earnings"), installs: complete.("google_installs")},
+        missing_months: missing
+      }
+    }
   end
 
   defp status_entry(tenant_id, source, today) do
@@ -192,7 +258,12 @@ defmodule ReviewRelay.Sales.Sources do
 
   defp freshness(source, through, today) do
     behind = Date.diff(Date.add(today, -1), through)
-    freshness_map(if(behind <= 2, do: :fresh, else: :stale), source, through, today)
+    fresh = if source.store == "google_play", do: 3, else: 2
+    freshness_map(if(behind <= fresh, do: :fresh, else: :stale), source, through, today)
+  end
+
+  defp months_until(first, last) do
+    first |> Stream.iterate(&Date.shift(&1, month: 1)) |> Enum.take_while(&(Date.compare(&1, last) != :gt))
   end
 
   defp freshness_map(state, source, through, today) do
@@ -222,7 +293,10 @@ defmodule ReviewRelay.Sales.Sources do
   @spec connect(Actor.t(), attrs()) :: {:ok, source()} | {:error, UserError.t()}
   def connect(actor, attrs) do
     attrs = normalize(attrs)
+    if attrs[:store] == "google_play", do: connect_google(actor, attrs), else: connect_apple(actor, attrs)
+  end
 
+  defp connect_apple(actor, attrs) do
     with :ok <- require_admin(actor),
          :ok <- not_in_demo(),
          {:ok, connection} <- fetch_connection(actor, attrs[:connection_id]),
@@ -231,6 +305,7 @@ defmodule ReviewRelay.Sales.Sources do
          {:ok, history_from} <- history_from(attrs[:history_from]),
          {:ok, source} <- create(actor, connection, vendor, history_from, attrs) do
       audit(actor, "sales.source_connected", source, %{
+        store: "apple",
         vendor_number: vendor,
         connection_id: connection.id,
         history_from: Date.to_iso8601(history_from)
@@ -348,6 +423,131 @@ defmodule ReviewRelay.Sales.Sources do
       {:error,
        generic("Bitte eine App-Store-Connect-Verbindung wählen.", "Please choose an App Store Connect connection.")}
 
+  # ------------------------------------------------------------------------------------------------ connect (Google Play)
+
+  defp connect_google(actor, attrs) do
+    with :ok <- require_admin(actor),
+         :ok <- google_not_in_demo(),
+         {:ok, connection} <- fetch_google_connection(actor, attrs[:google_play_connection_id] || attrs[:connection_id]),
+         {:ok, bucket} <- bucket(attrs[:gcs_bucket]),
+         :ok <- bucket_free(actor, bucket),
+         {:ok, history_from} <- google_history_from(attrs[:history_from]),
+         {:ok, source} <- create_google(actor, connection, bucket, history_from, attrs) do
+      audit(actor, "sales.source_connected", source, %{
+        store: "google_play",
+        gcs_bucket: bucket,
+        google_play_connection_id: connection.id,
+        history_from: Date.to_iso8601(history_from)
+      })
+
+      enqueue(actor.tenant_id)
+      {:ok, to_map(source)}
+    end
+  end
+
+  defp create_google(actor, connection, bucket, history_from, attrs) do
+    opts = Tenancy.opts(actor)
+
+    params = %{
+      store: "google_play",
+      name: name(attrs[:name], connection, bucket),
+      google_play_connection_id: connection.id,
+      gcs_bucket: bucket,
+      enabled: bool(attrs[:enabled], true),
+      sales_enabled: bool(attrs[:sales_enabled], true),
+      subscriptions_enabled: false,
+      finance_enabled: bool(attrs[:finance_enabled], true),
+      analytics_enabled: bool(attrs[:analytics_enabled], true),
+      history_from: history_from,
+      status: "new"
+    }
+
+    case SalesSource |> Ash.Changeset.for_create(:create, params, opts) |> Ash.create(opts) do
+      {:ok, source} ->
+        {:ok, source}
+
+      {:error, _} ->
+        {:error, generic("Die Datenquelle konnte nicht angelegt werden.", "The data source could not be created.")}
+    end
+  end
+
+  defp google_not_in_demo do
+    if DemoMode.enabled?(), do: {:error, Google.Errors.user_error(:outbound_disabled)}, else: :ok
+  end
+
+  defp bucket(value) do
+    case Google.Client.normalize_bucket(value) do
+      nil ->
+        {:error,
+         generic(
+           "Ungültige Bucket-ID. Sie steht in der Play Console unter „Berichte herunterladen“ (z. B. pubsite_prod_rev_01234567890987654321).",
+           "Invalid bucket ID. You find it in the Play Console under “Download reports” (for example pubsite_prod_rev_01234567890987654321)."
+         )}
+
+      bucket ->
+        {:ok, bucket}
+    end
+  end
+
+  defp bucket_free(actor, bucket, except_id \\ nil) do
+    exists? =
+      SalesSource
+      |> Ash.Query.filter(store == "google_play" and gcs_bucket == ^bucket and id != ^(except_id || ""))
+      |> Ash.exists?(Tenancy.opts(actor))
+
+    if exists?,
+      do: {:error, generic("Dieser Bucket ist bereits verbunden.", "This bucket is already connected.")},
+      else: :ok
+  end
+
+  defp google_history_from(nil), do: {:ok, Date.utc_today() |> Date.shift(month: -24) |> Date.beginning_of_month()}
+
+  defp google_history_from(%Date{} = date) do
+    if Date.compare(date, Date.utc_today()) == :gt,
+      do:
+        {:error,
+         generic("Das Startdatum darf nicht in der Zukunft liegen.", "The start date must not be in the future.")},
+      else: {:ok, date}
+  end
+
+  defp google_history_from(text) when is_binary(text) do
+    case Date.from_iso8601(String.trim(text)) do
+      {:ok, date} -> google_history_from(date)
+      _ -> {:error, generic("Ungültiges Startdatum.", "Invalid start date.")}
+    end
+  end
+
+  defp google_history_from(_), do: {:error, generic("Ungültiges Startdatum.", "Invalid start date.")}
+
+  defp fetch_google_connection(actor, id) when is_binary(id) and id != "" do
+    case Ash.get(GooglePlayConnection, id, Keyword.put(Tenancy.opts(actor), :not_found_error?, false)) do
+      {:ok, %GooglePlayConnection{enabled: true} = connection} ->
+        {:ok, connection}
+
+      {:ok, %GooglePlayConnection{}} ->
+        {:error, Google.Errors.user_error(:connection_disabled)}
+
+      _ ->
+        {:error,
+         generic("Die Google-Play-Verbindung wurde nicht gefunden.", "The Google Play connection was not found.")}
+    end
+  end
+
+  defp fetch_google_connection(_actor, _id),
+    do: {:error, generic("Bitte eine Google-Play-Verbindung wählen.", "Please choose a Google Play connection.")}
+
+  defp google_connection_of(actor, source) do
+    case source.google_play_connection_id &&
+           Ash.get(
+             GooglePlayConnection,
+             source.google_play_connection_id,
+             Keyword.put(Tenancy.opts(actor), :not_found_error?, false)
+           ) do
+      {:ok, %GooglePlayConnection{} = connection} -> {:ok, connection}
+      _ -> {:error, Google.Errors.user_error(:no_connection)}
+    end
+  end
+
   # ------------------------------------------------------------------------------------------------ update
 
   @doc "Changes toggles/name/`history_from`/connection; audits `sales.source_updated`."
@@ -373,6 +573,32 @@ defmodule ReviewRelay.Sales.Sources do
         {:error, _} = error -> {:halt, error}
       end
     end)
+  end
+
+  defp change(_actor, %{store: "google_play"}, key, _value) when key in [:connection_id], do: :unchanged
+
+  defp change(_actor, %{store: "apple"}, key, _value) when key in [:google_play_connection_id, :gcs_bucket],
+    do: :unchanged
+
+  defp change(actor, source, :google_play_connection_id, value) do
+    if value == source.google_play_connection_id do
+      :unchanged
+    else
+      with {:ok, connection} <- fetch_google_connection(actor, value), do: {:ok, connection.id}
+    end
+  end
+
+  defp change(actor, source, :gcs_bucket, value) do
+    with {:ok, bucket} <- bucket(value),
+         :ok <- bucket_free(actor, bucket, source.id) do
+      if bucket == source.gcs_bucket, do: :unchanged, else: {:ok, bucket}
+    end
+  end
+
+  defp change(_actor, source, :history_from, value) when source.store == "google_play" do
+    with {:ok, date} <- google_history_from(value) do
+      if date == source.history_from, do: :unchanged, else: {:ok, date}
+    end
   end
 
   defp change(_actor, source, key, value) when key in @flags do
@@ -410,7 +636,8 @@ defmodule ReviewRelay.Sales.Sources do
       changes[:enabled] == true and source.status == "paused" ->
         Map.put(changes, :status, resumed_status(source))
 
-      Map.has_key?(changes, :connection_id) and source.status == "disconnected" ->
+      (Map.has_key?(changes, :connection_id) or Map.has_key?(changes, :google_play_connection_id)) and
+          source.status == "disconnected" ->
         Map.put(changes, :status, resumed_status(source))
 
       true ->
@@ -448,8 +675,17 @@ defmodule ReviewRelay.Sales.Sources do
   def disconnect(actor, id) do
     with :ok <- require_admin(actor),
          {:ok, source} <- fetch(actor, id),
-         {:ok, updated} <- save(actor, source, %{connection_id: nil, status: "disconnected", rate_limited_until: nil}) do
-      audit(actor, "sales.source_disconnected", updated, %{connection_id: source.connection_id})
+         {:ok, updated} <-
+           save(actor, source, %{
+             connection_id: nil,
+             google_play_connection_id: nil,
+             status: "disconnected",
+             rate_limited_until: nil
+           }) do
+      audit(actor, "sales.source_disconnected", updated, %{
+        connection_id: source.connection_id || source.google_play_connection_id
+      })
+
       :ok
     end
   end
@@ -463,7 +699,13 @@ defmodule ReviewRelay.Sales.Sources do
     with :ok <- require_admin(actor),
          {:ok, source} <- fetch(actor, id),
          :ok <- destroy(actor, source) do
-      audit(actor, "sales.source_purged", source, %{vendor_number: source.vendor_number, name: source.name})
+      audit(actor, "sales.source_purged", source, %{
+        store: source.store,
+        vendor_number: source.vendor_number,
+        gcs_bucket: source.gcs_bucket,
+        name: source.name
+      })
+
       Insights.clear_sync_failure(actor.tenant_id, source.id)
       drop_derived_when_empty(actor)
       :ok
@@ -502,7 +744,11 @@ defmodule ReviewRelay.Sales.Sources do
   def check_access(actor, id) do
     with :ok <- require_admin(actor),
          {:ok, source} <- fetch(actor, id) do
-      if source.demo, do: demo_access(actor, source), else: probe_access(actor, source)
+      cond do
+        source.demo -> demo_access(actor, source)
+        source.store == "google_play" -> probe_google(actor, source)
+        true -> probe_access(actor, source)
+      end
     end
   end
 
@@ -656,6 +902,107 @@ defmodule ReviewRelay.Sales.Sources do
     {:error, Errors.user_error(reason)}
   end
 
+  # ------------------------------------------------------------------------------------------------ access check (Google Play)
+
+  @google_probes [{"sales", "sales/"}, {"finance", "earnings/"}, {"analytics", "stats/installs/"}]
+
+  # One listing request of a single object per report type; read only. `"empty"`: permitted but no file yet.
+  defp probe_google(actor, source) do
+    with {:ok, connection} <- google_connection_of(actor, source),
+         true <- Google.Client.valid_bucket?(source.gcs_bucket) || {:error, :bucket_missing} do
+      ctx = Google.Client.ctx(actor.tenant_id, connection, source.gcs_bucket)
+
+      @google_probes
+      |> Enum.reduce_while({:ok, existing_caps(source)}, fn {cap, prefix}, {:ok, caps} ->
+        case Google.Client.list_objects(ctx, prefix, single_page: true, max_results: 1) do
+          {:ok, []} ->
+            {:cont, {:ok, Map.put(caps, cap, "empty")}}
+
+          {:ok, _} ->
+            {:cont, {:ok, Map.put(caps, cap, "ok")}}
+
+          {:error, :forbidden} ->
+            {:cont, {:ok, Map.put(caps, cap, "forbidden")}}
+
+          {:error, reason} when reason in [:unauthorized, :bad_credentials, :bucket_missing] ->
+            {:halt, {:error, reason}}
+
+          {:error, {:rate_limited, _} = reason} ->
+            {:halt, {:error, reason}}
+
+          {:error, {:upstream, _} = reason} ->
+            {:halt, {:error, reason}}
+
+          {:error, _} ->
+            {:cont, {:ok, Map.put(caps, cap, "unknown")}}
+        end
+      end)
+      |> case do
+        {:ok, caps} -> finish_google_probe(actor, source, stamp(caps))
+        {:error, reason} -> failed_google_probe(actor, source, reason)
+      end
+    else
+      {:error, reason} -> failed_google_probe(actor, source, reason)
+      _ -> failed_google_probe(actor, source, :bucket_missing)
+    end
+  end
+
+  defp finish_google_probe(actor, source, caps) do
+    enabled = [
+      {"sales", source.sales_enabled},
+      {"finance", source.finance_enabled},
+      {"analytics", source.analytics_enabled}
+    ]
+
+    forbidden? = Enum.any?(enabled, fn {cap, on?} -> on? and caps[cap] == "forbidden" end)
+    changes = %{capabilities_json: Jason.encode!(caps)}
+
+    changes =
+      cond do
+        forbidden? ->
+          Map.merge(changes, %{
+            status: "attention",
+            last_error: Google.Errors.store_text(:forbidden),
+            last_error_at: DateTime.utc_now()
+          })
+
+        source.status == "attention" and google_permission_error?(source) ->
+          Map.merge(changes, %{status: resumed_status(source), last_error: nil})
+
+        true ->
+          changes
+      end
+
+    {:ok, _} = save(actor, source, changes)
+    audit(actor, "sales.access_checked", source, %{store: "google_play", capabilities: caps})
+    {:ok, caps}
+  end
+
+  defp google_permission_error?(source) do
+    match?(
+      {code, _} when code in [:gp_forbidden, :gp_unauthorized, :gp_bad_credentials, :gp_bucket_missing],
+      Google.Errors.parse_stored(source.last_error)
+    )
+  end
+
+  defp failed_google_probe(actor, source, reason) do
+    changes =
+      case reason do
+        {:rate_limited, until} ->
+          %{rate_limited_until: until}
+
+        reason when reason in [:unauthorized, :bad_credentials, :bucket_missing] ->
+          %{status: "attention", last_error: Google.Errors.store_text(reason), last_error_at: DateTime.utc_now()}
+
+        _ ->
+          %{}
+      end
+
+    save(actor, source, changes)
+    audit(actor, "sales.access_checked", source, %{store: "google_play", error: Google.Errors.classify(reason)})
+    {:error, Google.Errors.user_error(reason)}
+  end
+
   defp existing_caps(source), do: source.capabilities_json |> decode_map() |> Map.delete("checked_at")
 
   defp stamp(caps),
@@ -674,8 +1021,8 @@ defmodule ReviewRelay.Sales.Sources do
     with :ok <- require_admin(actor),
          {:ok, source} <- fetch(actor, id),
          :ok <- syncable(source),
-         {:ok, from, to} <- resync_range(from_date, to_date) do
-      mark_pending(actor.tenant_id, source.id, from, to)
+         {:ok, from, to} <- resync_range(source, from_date, to_date) do
+      mark_pending(actor.tenant_id, source, from, to)
       {:ok, _} = save(actor, source, %{resync_requested_at: DateTime.utc_now(), rate_limited_until: nil})
 
       audit(actor, "sales.resync_requested", source, %{from: Date.to_iso8601(from), to: Date.to_iso8601(to)})
@@ -684,7 +1031,18 @@ defmodule ReviewRelay.Sales.Sources do
     end
   end
 
-  defp resync_range(%Date{} = from, %Date{} = to) do
+  # Google Play: monthly files, so any date up to today (UTC) is allowed; the months of the range are re-imported.
+  defp resync_range(%{store: "google_play"}, %Date{} = from, %Date{} = to) do
+    today = Date.utc_today()
+    {from, to} = if Date.compare(from, to) == :gt, do: {to, from}, else: {from, to}
+    to = if Date.compare(to, today) == :gt, do: today, else: to
+
+    if Date.compare(from, to) == :gt,
+      do: {:error, generic("Der Zeitraum liegt in der Zukunft.", "The range is in the future.")},
+      else: {:ok, from, to}
+  end
+
+  defp resync_range(_source, %Date{} = from, %Date{} = to) do
     today = Filters.pacific_today()
     oldest = Date.add(today, -364)
     latest = Date.add(today, -1)
@@ -702,9 +1060,23 @@ defmodule ReviewRelay.Sales.Sources do
       else: {:ok, from, to}
   end
 
-  defp resync_range(_, _), do: {:error, generic("Ungültiger Zeitraum.", "Invalid date range.")}
+  defp resync_range(_source, _, _), do: {:error, generic("Ungültiger Zeitraum.", "Invalid date range.")}
 
-  defp mark_pending(tenant_id, source_id, from, to) do
+  # Google Play: the months of the range lose their change token, so the next pass really re-imports the files.
+  defp mark_pending(tenant_id, %{store: "google_play", id: source_id}, from, to) do
+    ReviewRelay.Insights.SQL.run(tenant_id, fn ->
+      Repo.query!(
+        """
+        UPDATE sales_imports
+        SET status = 'pending', checksum = NULL, next_attempt_at = NULL, updated_at = (now() AT TIME ZONE 'utc')
+        WHERE source_id = $1 AND kind = ANY($2) AND period_start BETWEEN $3 AND $4
+        """,
+        [source_id, @google_kinds, Date.beginning_of_month(from), Date.beginning_of_month(to)]
+      )
+    end)
+  end
+
+  defp mark_pending(tenant_id, %{id: source_id}, from, to) do
     ReviewRelay.Insights.SQL.run(tenant_id, fn ->
       Repo.query!(
         """
@@ -730,6 +1102,13 @@ defmodule ReviewRelay.Sales.Sources do
   end
 
   defp syncable(%{demo: true}), do: {:error, Errors.user_error(:outbound_disabled)}
+
+  defp syncable(%{store: "google_play", google_play_connection_id: nil}),
+    do: {:error, Google.Errors.user_error(:no_connection)}
+
+  defp syncable(%{store: "google_play"}),
+    do: if(DemoMode.enabled?(), do: {:error, Google.Errors.user_error(:outbound_disabled)}, else: :ok)
+
   defp syncable(%{connection_id: nil}), do: {:error, Errors.user_error(:no_connection)}
   defp syncable(_), do: if(DemoMode.enabled?(), do: {:error, Errors.user_error(:outbound_disabled)}, else: :ok)
 
@@ -755,6 +1134,7 @@ defmodule ReviewRelay.Sales.Sources do
   def request_analytics(actor, id) do
     with :ok <- require_admin(actor),
          {:ok, source} <- fetch(actor, id),
+         :ok <- apple_only(source),
          :ok <- syncable(source),
          {:ok, connection} <- connection_of(actor, source),
          [_ | _] = apps <- analytics_apps(actor, source) do
@@ -772,6 +1152,17 @@ defmodule ReviewRelay.Sales.Sources do
         error
     end
   end
+
+  # Google Play install statistics are bulk files, there is nothing to request.
+  defp apple_only(%{store: "google_play"}),
+    do:
+      {:error,
+       generic(
+         "Für Google Play müssen keine Analytics-Berichte angefordert werden; die Installationsstatistiken liegen im Bucket.",
+         "Google Play needs no analytics request; the install statistics are files in the bucket."
+       )}
+
+  defp apple_only(_source), do: :ok
 
   defp run_analytics_requests(actor, source, ctx, apps) do
     state = decode_map(source.analytics_json)
@@ -911,13 +1302,21 @@ defmodule ReviewRelay.Sales.Sources do
   def error_message(nil, locale), do: Errors.message(:unknown, locale)
 
   def error_message(code, locale) when is_binary(code) do
+    if Google.Errors.stored?(code),
+      do: Google.Errors.message(code |> Google.Errors.parse_stored() |> elem(0), locale),
+      else: apple_stored_message(code, locale)
+  end
+
+  def error_message(code, locale) when is_atom(code) do
+    if Google.Errors.code?(code), do: Google.Errors.message(code, locale), else: Errors.message(code, locale)
+  end
+
+  defp apple_stored_message(code, locale) do
     case Errors.parse_stored(code) do
       {parsed, _text} -> Errors.message(parsed, locale)
       nil -> Errors.message(:unknown, locale)
     end
   end
-
-  def error_message(code, locale) when is_atom(code), do: Errors.message(code, locale)
 
   # ------------------------------------------------------------------------------------------------ helpers
 
@@ -987,8 +1386,13 @@ defmodule ReviewRelay.Sales.Sources do
   defp decode_map(_), do: %{}
 
   defp to_map(source) do
+    parsed =
+      if Google.Errors.stored?(source.last_error),
+        do: Google.Errors.parse_stored(source.last_error),
+        else: Errors.parse_stored(source.last_error)
+
     code =
-      case Errors.parse_stored(source.last_error) do
+      case parsed do
         {code, _} -> code
         nil -> nil
       end
@@ -999,6 +1403,8 @@ defmodule ReviewRelay.Sales.Sources do
       name: source.name,
       connection_id: source.connection_id,
       vendor_number: source.vendor_number,
+      google_play_connection_id: source.google_play_connection_id,
+      gcs_bucket: source.gcs_bucket,
       enabled: source.enabled,
       sales_enabled: source.sales_enabled,
       subscriptions_enabled: source.subscriptions_enabled,

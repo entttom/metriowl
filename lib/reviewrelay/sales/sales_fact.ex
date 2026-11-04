@@ -74,7 +74,7 @@ defmodule ReviewRelay.Sales.SalesFact do
 
   validations do
     validate one_of(:product_kind, ["download", "redownload", "update", "iap", "subscription", "other"])
-    validate one_of(:platform, ["ios", "macos", "tvos", "visionos", "other"])
+    validate one_of(:platform, ["ios", "macos", "tvos", "visionos", "android", "other"])
     validate one_of(:subscription, ["new", "renew"])
   end
 

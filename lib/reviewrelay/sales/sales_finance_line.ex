@@ -1,5 +1,10 @@
 defmodule ReviewRelay.Sales.SalesFinanceLine do
-  @moduledoc "Table `sales_finance_lines`. Rows of Apple Finance reports (earnings per fiscal month). Financial only: read needs `Financial` and access to all apps."
+  @moduledoc """
+  Table `sales_finance_lines`. Earnings lines per month: Apple Finance reports (`store: "apple"`, fiscal month) and
+  Google Play earnings reports (`store: "google_play"`, calendar month in UTC; one line per transaction with
+  `transaction_type` such as "Charge", "Charge refund", "Google fee", "Tax"; amounts in the merchant currency as the
+  report gives them, signs kept). Financial only: read needs `Financial` and access to all apps.
+  """
   use Ash.Resource,
     otp_app: :reviewrelay,
     domain: ReviewRelay.Sales,
@@ -63,6 +68,7 @@ defmodule ReviewRelay.Sales.SalesFinanceLine do
       where: changing(:fiscal_month)
 
     validate one_of(:sale_or_return, ["S", "R"])
+    validate one_of(:store, ["apple", "google_play"])
   end
 
   multitenancy do
@@ -79,6 +85,18 @@ defmodule ReviewRelay.Sales.SalesFinanceLine do
 
     attribute :source_id, :string, allow_nil?: false, constraints: [allow_empty?: true, trim?: false], public?: true
     attribute :import_id, :string, allow_nil?: false, constraints: [allow_empty?: true, trim?: false], public?: true
+
+    attribute :store, :string,
+      allow_nil?: false,
+      default: "apple",
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
+    attribute :transaction_type, :string,
+      allow_nil?: true,
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
     attribute :fiscal_month, :string, allow_nil?: false, constraints: [allow_empty?: true, trim?: false], public?: true
     attribute :region_code, :string, allow_nil?: false, constraints: [allow_empty?: true, trim?: false], public?: true
     attribute :start_date, :date, allow_nil?: true, public?: true

@@ -1,5 +1,18 @@
 defmodule ReviewRelay.Sales.SalesEngagement do
-  @moduledoc "Table `sales_engagement`. Normalised App Store Analytics rows (impressions, page views, first-time downloads, ...). Not financial."
+  @moduledoc """
+  Table `sales_engagement`. Normalised store analytics rows. Not financial.
+
+  **Apple** (App Store Analytics): `impression`, `page_view`, `tap`, `first_time_download`, `redownload`,
+  `manual_update`, `auto_update`, `restore`.
+
+  **Google Play** (bulk report `stats/installs`, `device` is always `nil`, `source_type` is the report file: `"overview"`
+  = all countries together (use it for totals) or `"country"` = one row per country in `territory`; never add the two
+  up): `install_user` (daily user installs: users that installed the app on at least one device that day),
+  `uninstall_user`, `install_device` (daily device installs), `uninstall_device`, `update_device` (daily device
+  upgrades) and `active_device` (active device installs, a **snapshot** of the day, not additive over days).
+  `listing_visitor` and `listing_acquisition` (store listing performance) are reserved and not imported yet.
+  Absent rows mean "no data", never zero.
+  """
   use Ash.Resource,
     otp_app: :reviewrelay,
     domain: ReviewRelay.Sales,
@@ -64,7 +77,15 @@ defmodule ReviewRelay.Sales.SalesEngagement do
                "redownload",
                "manual_update",
                "auto_update",
-               "restore"
+               "restore",
+               "install_user",
+               "uninstall_user",
+               "install_device",
+               "uninstall_device",
+               "update_device",
+               "active_device",
+               "listing_visitor",
+               "listing_acquisition"
              ])
   end
 
