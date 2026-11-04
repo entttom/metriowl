@@ -1,1 +1,104 @@
-/* aso area styles (owner: aso agent). Use the design tokens of tokens.css only; class prefix `ao`. */
+/* aso area styles (owner: ui agent). Design tokens of tokens.css only; class prefix `ao`.
+   Status is always shown with an icon and text, never by colour alone. */
+
+.aoPage{max-width:var(--content-max)}
+.aoSection{display:grid;gap:14px;min-width:0}
+.aoNotice{margin:0}
+.aoBigNote{font-size:var(--text-md)}
+.aoBigNote strong{font-size:var(--text-md)}
+.aoBusy{padding:8px 12px;border-radius:var(--radius-md);background:var(--info-bg);color:var(--info);font-size:var(--text-sm)}
+.aoEditorNote{margin:0;font-size:var(--text-sm)}
+.aoPlain{margin:0;padding-left:18px;display:grid;gap:6px;font-size:var(--text-sm)}
+
+/* ---- selector ---- */
+.aoSelector{display:flex;flex-wrap:wrap;align-items:flex-end;gap:12px 16px}
+.aoLocale{margin:0;min-width:160px}
+
+/* ---- listing ---- */
+.aoListing{display:grid;gap:14px}
+.aoListingMeta{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px;font-size:var(--text-sm)}
+.aoFields{display:grid;gap:14px;margin:0}
+.aoField{display:grid;gap:4px;padding-bottom:12px;border-bottom:1px solid var(--line-subtle);scroll-margin-top:80px}
+.aoField:last-child{border-bottom:0;padding-bottom:0}
+.aoField dt{display:flex;flex-wrap:wrap;align-items:baseline;justify-content:space-between;gap:4px 12px;font-weight:var(--weight-semibold)}
+.aoField dd{margin:0}
+.aoField:target{outline:2px solid var(--focus-ring);outline-offset:4px;border-radius:var(--radius-sm)}
+.aoValue{margin:0;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text)}
+.aoManual summary{cursor:pointer;font-weight:var(--weight-medium)}
+.aoManual[open] summary{margin-bottom:12px}
+.aoFieldChoices{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:6px 12px}
+
+/* ---- counters ---- */
+.aoCounter{display:inline-flex;flex-wrap:wrap;align-items:center;gap:2px 6px;margin:0;color:var(--muted-strong);font-size:var(--text-xs);font-weight:var(--weight-regular);font-variant-numeric:tabular-nums}
+.aoCounterFlag{display:inline-flex;align-items:center;gap:3px;font-weight:var(--weight-semibold)}
+.aoCounter.ao-over,.aoOver .aoCounter{color:var(--danger)}
+.aoCounter.ao-near{color:var(--warning)}
+.aoCounted{display:grid;gap:4px}
+.aoCounted textarea{width:100%;min-height:2.6em}
+.aoOver textarea{border-color:var(--danger)}
+
+/* ---- score ---- */
+.aoScore{display:flex;flex-wrap:wrap;align-items:center;gap:4px 10px}
+.aoScoreValue{font-size:var(--text-xl);font-variant-numeric:tabular-nums;letter-spacing:var(--tracking-tight)}
+.aoScoreValue small{margin-left:2px;color:var(--muted);font-size:var(--text-xs);font-weight:var(--weight-regular)}
+.aoMeter{flex:1 1 80px;min-width:60px;max-width:140px;height:6px;border-radius:var(--radius-pill);background:var(--panel3);overflow:hidden}
+.aoMeter>span{display:block;height:100%;border-radius:inherit;background:var(--muted)}
+.aoMeter>.ao-good{background:var(--success)}
+.aoMeter>.ao-warn{background:var(--warning)}
+.aoMeter>.ao-bad{background:var(--danger)}
+.aoScoreCell{display:grid;gap:6px}
+.aoScoreCell small{display:block}
+
+/* ---- analysis, findings ---- */
+.aoAnalysis{display:grid;gap:12px}
+.aoAnalysis header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px}
+.aoAnalysis h3{margin:0}
+.aoFindings h4{display:flex;align-items:center;gap:8px;margin:0 0 6px;font-size:var(--text-sm)}
+.aoFindings ul{margin:0;padding:0;list-style:none;display:grid;gap:8px}
+.aoFindings li{display:grid;gap:2px;padding:8px 10px;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel2);font-size:var(--text-base)}
+.aoStamp{margin:0;font-size:var(--text-xs)}
+
+/* ---- suggestions ---- */
+.aoSuggestion{display:grid;gap:12px}
+.aoSuggestion header{display:flex;flex-wrap:wrap;align-items:center;gap:6px 10px}
+.aoSuggestion h3{margin:0 8px 0 0}
+.aoSuggestion h3 small{margin-left:6px;font-weight:var(--weight-regular)}
+.aoVariants{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.aoVariant{display:grid;gap:6px;align-content:start;padding:12px;border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--panel2)}
+.aoVariantNew{border-color:var(--accent-line);background:var(--accent-soft)}
+.aoVariant h4{margin:0;font-size:var(--text-sm);color:var(--muted-strong)}
+.aoDiffBox summary{cursor:pointer;font-size:var(--text-sm);color:var(--accent)}
+.aoDiff{margin:8px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.aoDiff del{color:var(--danger);text-decoration:line-through}
+.aoDiff ins{color:var(--success);text-decoration:underline;text-underline-offset:2px;background:none}
+.aoRationale{margin:0;font-size:var(--text-sm)}
+.aoChecks{display:grid;gap:6px;font-size:var(--text-sm)}
+.aoChecks .badge{display:inline-flex;align-items:center;gap:4px;justify-self:start}
+.aoViolations{margin:0;padding-left:18px;display:grid;gap:4px;color:var(--text-secondary)}
+.aoActions{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+
+/* ---- keywords, localizations, history, conversion ---- */
+.aoEvidence{display:inline-block;margin-right:8px;font-size:var(--text-sm);white-space:nowrap}
+.aoMatrixTitle{margin:0;padding:14px 16px 4px;font-size:var(--text-md)}
+.aoFilled{display:inline-flex;color:var(--success)}
+.aoMissing{color:var(--warning);font-size:var(--text-sm);font-weight:var(--weight-medium)}
+.aoHistory{display:grid;gap:10px}
+.aoHistory h3{margin:0}
+.aoTimeline{list-style:none;margin:0;padding:0;display:grid;gap:10px}
+.aoTimeline h4{margin:0 0 6px;font-size:var(--text-sm)}
+.aoChanges{display:grid;gap:10px}
+.aoConversion{display:grid;gap:10px}
+.aoConversion header{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:6px 12px}
+.aoConversion h3{margin:0}
+.aoConversionWrap{display:grid;gap:16px}
+
+@media (max-width:720px){
+  .aoVariants{grid-template-columns:1fr}
+  .aoSelector{align-items:stretch}
+  .aoLocale{flex:1 1 100%}
+}
+
+/* visually hidden cell labels must not widen the page: the scroll container becomes their containing block */
+.aoPage .tableWrap{position:relative}
+.aoDiff{white-space:normal}
+.aoDiff del,.aoDiff ins,.aoDiff span{white-space:pre-wrap}

@@ -5,3 +5,591 @@ msgstr ""
 "Language: de\n"
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "%{count} keyword ideas found."
+msgstr "%{count} Keyword-Ideen gefunden."
+
+msgid "%{count} reviews"
+msgstr "%{count} Reviews"
+
+msgid "%{count} suggestions created. Review them below."
+msgstr "%{count} Vorschläge erstellt. Prüfe sie unten."
+
+msgid "%{count} translation suggestions created. You find them on the Suggestions tab."
+msgstr "%{count} Übersetzungsvorschläge erstellt. Du findest sie im Tab Vorschläge."
+
+msgid "%{updated} listings updated, %{unchanged} unchanged, %{snapshots} changes recorded."
+msgstr "%{updated} Listings aktualisiert, %{unchanged} unverändert, %{snapshots} Änderungen erfasst."
+
+msgid "A coincidence in time, not proof of a cause"
+msgstr "Ein zeitliches Zusammentreffen, kein Beleg für eine Ursache"
+
+msgid "A listing change is one of many influences (season, releases, ads, ratings). The figures coincide with the change; they are not attributed to it. We only know when the change was seen, not when it was published."
+msgstr "Eine Listing-Änderung ist nur einer von vielen Einflüssen (Saison, Releases, Werbung, Bewertungen). Die Zahlen fallen zeitlich mit der Änderung zusammen; sie werden ihr nicht zugeschrieben. Wir wissen nur, wann die Änderung gesehen wurde, nicht wann sie veröffentlicht wurde."
+
+msgid "A suggestion that violates the rules cannot be accepted."
+msgstr "Ein Vorschlag, der gegen Regeln verstößt, kann nicht übernommen werden."
+
+msgid "AI is not configured"
+msgstr "KI ist nicht eingerichtet"
+
+msgid "AI is not configured. An administrator can set it up under AI settings."
+msgstr "KI ist nicht eingerichtet. Ein Administrator kann sie in den KI-Einstellungen einrichten."
+
+msgid "AI suggestion"
+msgstr "KI-Vorschlag"
+
+msgid "AI suggestions need an AI provider."
+msgstr "KI-Vorschläge brauchen einen KI-Anbieter."
+
+msgid "ASO sections"
+msgstr "ASO-Bereiche"
+
+msgid "Accept – I will apply it manually"
+msgstr "Übernehmen – ich setze es manuell um"
+
+msgid "Accepted"
+msgstr "Übernommen"
+
+msgid "Accepted (apply manually)"
+msgstr "Übernommen (manuell umsetzen)"
+
+msgid "Accepted (use manually)"
+msgstr "Übernommen (manuell verwenden)"
+
+msgid "Actions"
+msgstr "Aktionen"
+
+msgid "Add an app first. ASO checks the store listing of each app."
+msgstr "Füge zuerst eine App hinzu. ASO prüft den Store-Eintrag jeder App."
+
+msgid "After"
+msgstr "Danach"
+
+msgid "All"
+msgstr "Alle"
+
+msgid "All locales"
+msgstr "Alle Sprachen"
+
+msgid "Almost full"
+msgstr "Fast voll"
+
+msgid "Analysed %{when}"
+msgstr "Analysiert %{when}"
+
+msgid "Analysing …"
+msgstr "Analysiere …"
+
+msgid "Analysis"
+msgstr "Analyse"
+
+msgid "Analysis updated."
+msgstr "Analyse aktualisiert."
+
+msgid "App"
+msgstr "App"
+
+msgid "App Store"
+msgstr "App Store"
+
+msgid "Apps"
+msgstr "Apps"
+
+msgid "Ask an administrator to set it up."
+msgstr "Bitte einen Administrator, sie einzurichten."
+
+msgid "Average rating"
+msgstr "Durchschnittliche Bewertung"
+
+msgid "Before"
+msgstr "Davor"
+
+msgid "By country in the selected period"
+msgstr "Nach Land im gewählten Zeitraum"
+
+msgid "Category"
+msgstr "Kategorie"
+
+msgid "Change"
+msgstr "Veränderung"
+
+msgid "Change history"
+msgstr "Änderungsverlauf"
+
+msgid "Changed fields: %{fields} · Window: %{days} days before and after"
+msgstr "Geänderte Felder: %{fields} · Fenster: %{days} Tage davor und danach"
+
+msgid "Check your store listings against the store rules and get suggestions to review. Nothing is published automatically."
+msgstr "Prüfe deine Store-Einträge gegen die Store-Regeln und erhalte Vorschläge zur Prüfung. Nichts wird automatisch veröffentlicht."
+
+msgid "Choose a source locale and enter a valid target locale such as fr-FR."
+msgstr "Wähle eine Quellsprache und gib eine gültige Zielsprache wie fr-FR ein."
+
+msgid "Choose a store and a locale with a listing."
+msgstr "Wähle einen Store und eine Sprache mit Listing."
+
+msgid "Choose a store."
+msgstr "Wähle einen Store."
+
+msgid "Choose at least one field."
+msgstr "Wähle mindestens ein Feld."
+
+msgid "Conversion"
+msgstr "Conversion"
+
+msgid "Conversion around listing changes"
+msgstr "Conversion rund um Listing-Änderungen"
+
+msgid "Country"
+msgstr "Land"
+
+msgid "Create suggestions"
+msgstr "Vorschläge erstellen"
+
+msgid "Create suggestions above, or switch to “All” to see decided ones."
+msgstr "Erstelle oben Vorschläge oder wechsle auf „Alle“, um entschiedene zu sehen."
+
+msgid "Creating …"
+msgstr "Erstelle …"
+
+msgid "Current"
+msgstr "Aktuell"
+
+msgid "Customers write reviews in this language"
+msgstr "Kunden schreiben Reviews in dieser Sprache"
+
+msgid "Description"
+msgstr "Beschreibung"
+
+msgid "Descriptive"
+msgstr "Beschreibend"
+
+msgid "Dismiss"
+msgstr "Verwerfen"
+
+msgid "Dismissed"
+msgstr "Verworfen"
+
+msgid "Download rate"
+msgstr "Download-Quote"
+
+msgid "Enter a valid locale such as de-DE or en-US."
+msgstr "Gib eine gültige Sprache wie de-DE oder en-US ein."
+
+msgid "Enter or paste a listing by hand"
+msgstr "Listing von Hand eingeben oder einfügen"
+
+msgid "Entered by hand"
+msgstr "Von Hand eingegeben"
+
+msgid "Error"
+msgstr "Fehler"
+
+msgid "Examples"
+msgstr "Beispiele"
+
+msgid "Existing feature"
+msgstr "Vorhandene Funktion"
+
+msgid "Exists in the other store"
+msgstr "Gibt es im anderen Store"
+
+msgid "Field"
+msgstr "Feld"
+
+msgid "Fields"
+msgstr "Felder"
+
+msgid "Fields that do not exist in the selected store are ignored."
+msgstr "Felder, die es im gewählten Store nicht gibt, werden ignoriert."
+
+msgid "Filled fields per locale"
+msgstr "Ausgefüllte Felder je Sprache"
+
+msgid "Find ideas in reviews"
+msgstr "Ideen in Reviews finden"
+
+msgid "First recorded state."
+msgstr "Erster erfasster Stand."
+
+msgid "First-time downloads"
+msgstr "Erstdownloads"
+
+msgid "From locale"
+msgstr "Von Sprache"
+
+msgid "Funnel before and after the change"
+msgstr "Funnel vor und nach der Änderung"
+
+msgid "Funnel by country"
+msgstr "Funnel nach Land"
+
+msgid "Good"
+msgstr "Gut"
+
+msgid "Google Play"
+msgstr "Google Play"
+
+msgid "Heuristic: the detected language of a text differs from its locale. Check by hand."
+msgstr "Heuristik: Die erkannte Sprache eines Textes weicht von seiner Sprache ab. Prüfe von Hand."
+
+msgid "Ideas come from the wording of your own reviews. Do not promote requested features in the listing as long as the app does not offer them."
+msgstr "Die Ideen stammen aus den Formulierungen deiner eigenen Reviews. Bewirb gewünschte Funktionen nicht im Listing, solange die App sie nicht bietet."
+
+msgid "Ideas need enough reviews with recurring terms. Reviews must be synced first; then use “Find ideas in reviews”."
+msgstr "Für Ideen braucht es genug Reviews mit wiederkehrenden Begriffen. Reviews müssen zuerst synchronisiert sein; dann „Ideen in Reviews finden“ nutzen."
+
+msgid "Identical text in different locales is often a missing translation."
+msgstr "Identischer Text in verschiedenen Sprachen ist oft eine fehlende Übersetzung."
+
+msgid "Identical texts in several locales"
+msgstr "Identische Texte in mehreren Sprachen"
+
+msgid "Impressions"
+msgstr "Impressionen"
+
+msgid "Issues"
+msgstr "Probleme"
+
+msgid "Keyword field"
+msgstr "Keyword-Feld"
+
+msgid "Keyword ideas"
+msgstr "Keyword-Ideen"
+
+msgid "Keyword ideas from reviews"
+msgstr "Keyword-Ideen aus Reviews"
+
+msgid "Keywords"
+msgstr "Keywords"
+
+msgid "Language does not match the locale"
+msgstr "Sprache passt nicht zum Text"
+
+msgid "Last sync"
+msgstr "Letzter Sync"
+
+msgid "Limit exceeded"
+msgstr "Limit überschritten"
+
+msgid "Listing"
+msgstr "Listing"
+
+msgid "Listing saved."
+msgstr "Listing gespeichert."
+
+msgid "Locale"
+msgstr "Sprache"
+
+msgid "Locales"
+msgstr "Sprachen"
+
+msgid "Localizations"
+msgstr "Lokalisierungen"
+
+msgid "Marked as accepted. Apply the text yourself in the store."
+msgstr "Als übernommen markiert. Setze den Text selbst im Store um."
+
+msgid "Marketing URL"
+msgstr "Marketing-URL"
+
+msgid "Measure"
+msgstr "Kennzahl"
+
+msgid "Mentions"
+msgstr "Erwähnungen"
+
+msgid "Missing locales"
+msgstr "Fehlende Sprachen"
+
+msgid "Model: %{model}"
+msgstr "Modell: %{model}"
+
+msgid "Name"
+msgstr "Name"
+
+msgid "Needs work"
+msgstr "Nachbesserung nötig"
+
+msgid "No analysis yet"
+msgstr "Noch keine Analyse"
+
+msgid "No apps yet"
+msgstr "Noch keine Apps"
+
+msgid "No changes recorded for this listing yet."
+msgstr "Für dieses Listing sind noch keine Änderungen erfasst."
+
+msgid "No findings."
+msgstr "Keine Befunde."
+
+msgid "No keyword ideas"
+msgstr "Keine Keyword-Ideen"
+
+msgid "No listing changes with conversion data"
+msgstr "Keine Listing-Änderungen mit Conversion-Daten"
+
+msgid "No listing data yet"
+msgstr "Noch keine Listing-Daten"
+
+msgid "No listing for this selection"
+msgstr "Kein Listing für diese Auswahl"
+
+msgid "No localization data"
+msgstr "Keine Lokalisierungsdaten"
+
+msgid "No suggestions"
+msgstr "Keine Vorschläge"
+
+msgid "Not evaluated"
+msgstr "Nicht bewertet"
+
+msgid "Nothing to analyse yet. Sync or enter a listing first."
+msgstr "Es gibt noch nichts zu analysieren. Synchronisiere oder erfasse zuerst ein Listing."
+
+msgid "Notice"
+msgstr "Hinweis"
+
+msgid "Only editors and admins can change data here."
+msgstr "Nur Bearbeiter und Admins können hier Daten ändern."
+
+msgid "Open"
+msgstr "Offen"
+
+msgid "Open suggestions"
+msgstr "Offene Vorschläge"
+
+msgid "Page view rate"
+msgstr "Seitenaufruf-Quote"
+
+msgid "Page views"
+msgstr "Seitenaufrufe"
+
+msgid "Passes the rule checks"
+msgstr "Besteht die Regelprüfung"
+
+msgid "Primary"
+msgstr "Primär"
+
+msgid "Primary language of the app"
+msgstr "Hauptsprache der App"
+
+msgid "Promotional text"
+msgstr "Werbetext"
+
+msgid "Proposals for listing texts. Every proposal is checked against the store limits and rules."
+msgstr "Vorschläge für Listing-Texte. Jeder Vorschlag wird gegen die Store-Limits und -Regeln geprüft."
+
+msgid "Read %{when}"
+msgstr "Gelesen %{when}"
+
+msgid "Read from the store"
+msgstr "Aus dem Store gelesen"
+
+msgid "Requested feature"
+msgstr "Gewünschte Funktion"
+
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+msgid "Review %{n}"
+msgstr "Review %{n}"
+
+msgid "ReviewRelay reads your listings and shows advice. You apply changes yourself in App Store Connect or the Google Play Console. There are no search volumes or rankings here – only rules and what customers write in reviews."
+msgstr "ReviewRelay liest deine Listings und zeigt Hinweise. Änderungen setzt du selbst in App Store Connect oder der Google Play Console um. Hier gibt es keine Suchvolumen oder Rankings – nur Regeln und das, was Kunden in Reviews schreiben."
+
+msgid "Rule checks against store limits and best practice. The score is the sum of rule penalties, not a forecast of rankings or downloads."
+msgstr "Regelprüfung gegen Store-Limits und bewährte Praxis. Der Score ist die Summe der Regel-Abzüge, keine Prognose für Rankings oder Downloads."
+
+msgid "Rule checks, suggestions and keyword ideas for the store listing. Nothing is changed in the store."
+msgstr "Regelprüfungen, Vorschläge und Keyword-Ideen für den Store-Eintrag. Im Store wird nichts verändert."
+
+msgid "Rule suggestion"
+msgstr "Regelvorschlag"
+
+msgid "Run analysis"
+msgstr "Analyse starten"
+
+msgid "Sales of this app"
+msgstr "Verkäufe dieser App"
+
+msgid "Save listing"
+msgstr "Listing speichern"
+
+msgid "Score"
+msgstr "Score"
+
+msgid "Seen on %{date}"
+msgstr "Gesehen am %{date}"
+
+msgid "Set up AI"
+msgstr "KI einrichten"
+
+msgid "Short description"
+msgstr "Kurzbeschreibung"
+
+msgid "Show differences"
+msgstr "Unterschiede anzeigen"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Store"
+msgstr "Store"
+
+msgid "Store listing"
+msgstr "Store-Eintrag"
+
+msgid "Store listing status per app"
+msgstr "Status der Store-Einträge je App"
+
+msgid "Strength"
+msgstr "Stärke"
+
+msgid "Subtitle"
+msgstr "Untertitel"
+
+msgid "Suggest translations"
+msgstr "Übersetzungen vorschlagen"
+
+msgid "Suggested"
+msgstr "Vorgeschlagen"
+
+msgid "Suggestion dismissed."
+msgstr "Vorschlag verworfen."
+
+msgid "Suggestion – no search volume or ranking known"
+msgstr "Vorschlag – kein Suchvolumen oder Ranking bekannt"
+
+msgid "Suggestions"
+msgstr "Vorschläge"
+
+msgid "Suggestions are not published automatically"
+msgstr "Vorschläge werden nicht automatisch veröffentlicht"
+
+msgid "Suggestions are not published automatically in the store."
+msgstr "Vorschläge werden nicht automatisch im Store veröffentlicht."
+
+msgid "Support URL"
+msgstr "Support-URL"
+
+msgid "Sync finished."
+msgstr "Sync abgeschlossen."
+
+msgid "Sync listing"
+msgstr "Listing synchronisieren"
+
+msgid "Sync or enter a listing first, then run the analysis."
+msgstr "Synchronisiere oder erfasse zuerst ein Listing und starte dann die Analyse."
+
+msgid "Sync or enter listings first. Then you see here which locales exist and what is missing."
+msgstr "Synchronisiere oder erfasse zuerst Listings. Dann siehst du hier, welche Sprachen es gibt und was fehlt."
+
+msgid "Sync the listing from the store or paste the texts by hand. Reading the App Store needs an App Manager, Admin or Developer role on the API key; for Google Play a service account with access to the Play Console."
+msgstr "Synchronisiere das Listing aus dem Store oder füge die Texte von Hand ein. Das Lesen des App Stores braucht eine Rolle App Manager, Admin oder Developer am API-Schlüssel; bei Google Play ein Servicekonto mit Zugriff auf die Play Console."
+
+msgid "Syncing …"
+msgstr "Synchronisiere …"
+
+msgid "Term"
+msgstr "Begriff"
+
+msgid "Terms customers use in your reviews. A suggestion – no search volume or ranking is known."
+msgstr "Begriffe, die Kunden in deinen Reviews verwenden. Ein Vorschlag – Suchvolumen oder Ranking sind nicht bekannt."
+
+msgid "The AI translates from one locale to another. The result is a proposal on the Suggestions tab, checked against the limits of the target store. A translation can be longer than the original."
+msgstr "Die KI übersetzt von einer Sprache in eine andere. Das Ergebnis ist ein Vorschlag im Tab Vorschläge, geprüft gegen die Limits des Ziel-Stores. Eine Übersetzung kann länger sein als das Original."
+
+msgid "The action failed."
+msgstr "Die Aktion ist fehlgeschlagen."
+
+msgid "The funnel before and after a change that ReviewRelay saw in the listing."
+msgstr "Der Funnel vor und nach einer Änderung, die ReviewRelay im Listing gesehen hat."
+
+msgid "The listing as ReviewRelay last read it. Read only: nothing is changed in the store."
+msgstr "Das Listing, wie ReviewRelay es zuletzt gelesen hat. Nur lesend: Im Store wird nichts verändert."
+
+msgid "This needs recorded listing changes and Apple Analytics reports for the days around them."
+msgstr "Dafür braucht es erfasste Listing-Änderungen und Apple-Analytics-Berichte für die Tage darum herum."
+
+msgid "Title"
+msgstr "Titel"
+
+msgid "To locale"
+msgstr "Nach Sprache"
+
+msgid "Translating …"
+msgstr "Übersetze …"
+
+msgid "Use case"
+msgstr "Anwendungsfall"
+
+msgid "Use it"
+msgstr "Verwenden"
+
+msgid "Use this when the API role is missing. Texts over the store limit are saved and flagged by the analysis; very long pasted text is cut off."
+msgstr "Nutze dies, wenn die API-Rolle fehlt. Texte über dem Store-Limit werden gespeichert und von der Analyse markiert; sehr langer eingefügter Text wird abgeschnitten."
+
+msgid "Version: %{version}"
+msgstr "Version: %{version}"
+
+msgid "Violates rules"
+msgstr "Verstößt gegen Regeln"
+
+msgid "Warning"
+msgstr "Warnung"
+
+msgid "We only know when ReviewRelay saw a change, not when it was published in the store."
+msgstr "Wir wissen nur, wann ReviewRelay eine Änderung gesehen hat, nicht wann sie im Store veröffentlicht wurde."
+
+msgid "Weak"
+msgstr "Schwach"
+
+msgid "What's new"
+msgstr "Neu in dieser Version"
+
+msgid "Which languages have a listing, what is missing and where texts repeat."
+msgstr "Welche Sprachen ein Listing haben, was fehlt und wo sich Texte wiederholen."
+
+msgid "Why"
+msgstr "Warum"
+
+msgid "Working …"
+msgstr "Arbeite …"
+
+msgid "by hand"
+msgstr "von Hand"
+
+msgid "bytes"
+msgstr "Bytes"
+
+msgid "characters"
+msgstr "Zeichen"
+
+msgid "detected %{detected}, expected %{expected}"
+msgstr "erkannt %{detected}, erwartet %{expected}"
+
+msgid "e.g. de-DE, en-US"
+msgstr "z. B. de-DE, en-US"
+
+msgid "e.g. fr-FR"
+msgstr "z. B. fr-FR"
+
+msgid "filled"
+msgstr "ausgefüllt"
+
+msgid "missing"
+msgstr "fehlt"
+
+msgid "seen on %{date}"
+msgstr "gesehen am %{date}"
+
+msgid "store"
+msgstr "Store"
+
+msgid "— not filled"
+msgstr "— nicht ausgefüllt"
+
+msgid "“Accept” only means: you will apply the text yourself in App Store Connect or the Play Console. ReviewRelay never changes your store listing."
+msgstr "„Übernehmen“ bedeutet nur: Du setzt den Text selbst in App Store Connect oder der Play Console um. ReviewRelay ändert deinen Store-Eintrag nie."

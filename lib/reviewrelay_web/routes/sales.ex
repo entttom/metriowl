@@ -1,13 +1,34 @@
 defmodule ReviewRelayWeb.Routes.Sales do
   @moduledoc """
   Routes of the Sales area (owner: ui agent). See `ReviewRelayWeb.Routes.Insights` for the macro contract and
-  `docs/inventory/sales.md` for the planned pages (`/sales`, `/sales/apps/:id`, `/sales/insights`, `/sales/reports`,
-  `/sales/payouts`, `/settings/sales`, `/settings/sales/alerts`, `GET /api/sales/export`).
+  `docs/inventory/sales.md` for the pages:
+
+    * `/sales`, `/sales/apps/:id`, `/sales/insights`, `/sales/reports` (+ `/:id`), `/sales/payouts` – any signed-in user
+      (data is filtered by app access; money only for financial actors)
+    * `/settings/sales`, `/settings/sales/alerts` – tenant admins
+    * `GET /api/sales/export` – CSV (session API, audited as `sales.exported`)
   """
 
   defmacro public_live, do: quote(do: nil)
-  defmacro tenant_live, do: quote(do: nil)
-  defmacro tenant_admin_live, do: quote(do: nil)
+
+  defmacro tenant_live do
+    quote do
+      live "/sales", ReviewRelayWeb.SalesLive.Overview, :index
+      live "/sales/apps/:id", ReviewRelayWeb.SalesLive.App, :show
+      live "/sales/insights", ReviewRelayWeb.SalesLive.Insights, :index
+      live "/sales/reports", ReviewRelayWeb.SalesLive.Reports, :index
+      live "/sales/reports/:id", ReviewRelayWeb.SalesLive.Reports, :show
+      live "/sales/payouts", ReviewRelayWeb.SalesLive.Payouts, :index
+    end
+  end
+
+  defmacro tenant_admin_live do
+    quote do
+      live "/settings/sales", ReviewRelayWeb.SettingsLive.Sales, :index
+      live "/settings/sales/alerts", ReviewRelayWeb.SettingsLive.SalesAlerts, :index
+    end
+  end
+
   defmacro server_live, do: quote(do: nil)
 
   defmacro browser do
@@ -15,6 +36,11 @@ defmodule ReviewRelayWeb.Routes.Sales do
     end
   end
 
-  defmacro session_api, do: quote(do: nil)
+  defmacro session_api do
+    quote do
+      get "/sales/export", ReviewRelayWeb.SalesExportController, :export
+    end
+  end
+
   defmacro machine_api, do: quote(do: nil)
 end
