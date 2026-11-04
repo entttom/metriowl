@@ -94,7 +94,8 @@ defmodule ReviewRelayWeb.SalesLive.Sections do
         analytics?: ov.availability[:measures][:analytics] == true,
         google?: google?(stores),
         apple?: stores == [] or "apple" in stores,
-        through: ov |> Map.get(:comparison, %{}) |> Map.get(:through)
+        through: ov |> Map.get(:comparison, %{}) |> Map.get(:through),
+        several_stores?: length(ov |> Map.get(:comparison, %{}) |> Map.get(:stores, [])) > 1
       )
 
     ~H"""
@@ -218,11 +219,19 @@ defmodule ReviewRelayWeb.SalesLive.Sections do
       </.kpi_row>
       <.finance_note :if={!@financial} text={finance_note_text()} />
       <p :if={@through} class="muted sxBannerNote" data-comparison-through>
-        {dgettext(
-          "sales",
-          "Combined change against the comparison period: computed for the days up to %{date}, the last day every store has imported.",
-          date: Format.date(@through, @locale)
-        )}
+        {if @several_stores?,
+          do:
+            dgettext(
+              "sales",
+              "Combined change against the comparison period: computed for the days up to %{date}, the last day every store has imported.",
+              date: Format.date(@through, @locale)
+            ),
+          else:
+            dgettext(
+              "sales",
+              "Change against the comparison period: computed for the days up to %{date}, the last imported day, and the same number of days of the comparison period.",
+              date: Format.date(@through, @locale)
+            )}
       </p>
     </section>
     """

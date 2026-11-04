@@ -1455,6 +1455,9 @@ msgstr "Kundenzahlungen, alle Stores (inkl. Steuern)"
 msgid "Combined change against the comparison period: computed for the days up to %{date}, the last day every store has imported."
 msgstr "Zusammengefasste Veränderung zum Vergleichszeitraum: berechnet für die Tage bis zum %{date}, dem letzten Tag, den jeder Store importiert hat."
 
+msgid "Change against the comparison period: computed for the days up to %{date}, the last imported day, and the same number of days of the comparison period."
+msgstr "Veränderung zum Vergleichszeitraum: berechnet für die Tage bis zum %{date}, dem letzten importierten Tag, und gleich viele Tage des Vergleichszeitraums."
+
 msgid "App Store and Google Play side by side"
 msgstr "App Store und Google Play nebeneinander"
 

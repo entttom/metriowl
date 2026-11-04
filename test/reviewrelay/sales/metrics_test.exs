@@ -506,4 +506,36 @@ defmodule ReviewRelay.Sales.MetricsTest do
       assert Metrics.apps_overview(nobody, week_filters(), @opts) == []
     end
   end
+
+  describe "comparison with a single store whose newest day is not imported yet" do
+    test "the change is computed over the imported days, so a missing last day is no drop" do
+      tenant = TestTenants.b()
+      app = app_fixture(tenant, %{name: "Solo", apple_id: "333"})
+      source = source!(tenant, %{sales_synced_through: ~D[2026-11-02]})
+      # previous period (Sep 5 - Oct 4) and the current one (Oct 5 - Nov 3): 10 a day, Nov 3 not reported yet
+      download_series(tenant, source, app, ~D[2026-09-05], ~D[2026-11-02], 10)
+      admin = SalesFixtures.actor_for(tenant, "admin")
+
+      %{kpis: kpis, comparison: comparison} =
+        Metrics.overview(admin, filters(%{compare: :previous_period}), today: ~D[2026-11-04])
+
+      assert kpis.current.downloads == 290
+      assert comparison.through == ~D[2026-11-02]
+      assert kpis.delta.downloads.pct == 0.0
+    end
+
+    test "a fully imported single store keeps the plain change and names no day" do
+      tenant = TestTenants.b()
+      app = app_fixture(tenant, %{name: "Solo", apple_id: "333"})
+      source = source!(tenant)
+      download_series(tenant, source, app, ~D[2026-09-05], ~D[2026-11-03], 10)
+      admin = SalesFixtures.actor_for(tenant, "admin")
+
+      %{kpis: kpis, comparison: comparison} =
+        Metrics.overview(admin, filters(%{compare: :previous_period}), today: ~D[2026-11-04])
+
+      assert comparison.through == nil
+      assert kpis.delta.downloads.pct == 0.0
+    end
+  end
 end

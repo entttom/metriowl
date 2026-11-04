@@ -376,23 +376,28 @@ defmodule ReviewRelay.Sales.Metrics do
     end
   end
 
-  # The change against the comparison period. With one active store (or complete coverage) it is the plain KPI delta.
-  # With several stores it is computed over the days all of them have imported, so that a store that lags behind
-  # does not make the newest days look like a collapse (`comparison.through` names the last common day).
-  defp comparison(data, filters, {from, to} = range, prev_range, current, previous, financial?) do
-    plain = fn ->
-      comparable? = previous && not Rollup.empty_kpis?(previous.kpis)
-      if(comparable?, do: Kpis.delta(current.kpis, previous.kpis))
-    end
+  # The change against the comparison period. With complete coverage it is the plain KPI delta. Otherwise it is
+  # computed over the days every active store has imported (for a single store: its own imported days), so that a
+  # store that lags behind - or the newest day whose report is not out yet - does not make the newest days look like a
+  # collapse (`comparison.through` names the last common day).
+  defp comparison(data, filters, range, prev_range, current, previous, financial?) do
+    {delta, through} = covered_delta(data, filters, range, prev_range, current, previous, financial?)
+    {delta, %{through: through, stores: data.stores}}
+  end
 
+  @doc false
+  # `{delta, through}`: the KPI change against `prev_range`, limited to the covered days when the newest days of
+  # `range` are not imported yet (`through` = last covered day, `nil` when the whole range is covered).
+  def covered_delta(data, filters, {from, to} = range, prev_range, current, previous, financial?) do
     through = common_through(data, range)
 
     cond do
-      is_nil(prev_range) or length(data.stores) < 2 or is_nil(through) or Date.compare(through, to) != :lt ->
-        {plain.(), %{through: nil, stores: data.stores}}
+      is_nil(prev_range) or is_nil(through) or Date.compare(through, to) != :lt ->
+        comparable? = previous && not Rollup.empty_kpis?(previous.kpis)
+        {if(comparable?, do: Kpis.delta(current.kpis, previous.kpis)), nil}
 
       Date.compare(through, from) == :lt ->
-        {nil, %{through: through, stores: data.stores}}
+        {nil, through}
 
       true ->
         days = Date.diff(through, from) + 1
@@ -400,7 +405,7 @@ defmodule ReviewRelay.Sales.Metrics do
         cur = period(data, filters, {from, through}, financial?)
         prev = period(data, filters, {pfrom, Date.add(pfrom, days - 1)}, financial?)
         delta = if(Rollup.empty_kpis?(prev.kpis), do: nil, else: Kpis.delta(cur.kpis, prev.kpis))
-        {delta, %{through: through, stores: data.stores}}
+        {delta, through}
     end
   end
 
@@ -425,14 +430,14 @@ defmodule ReviewRelay.Sales.Metrics do
       store_data = restrict(data, store)
       current = period(store_data, filters, range, ctx.financial?)
       previous = prev_range && period(store_data, filters, prev_range, ctx.financial?)
-      comparable? = previous && not Rollup.empty_kpis?(previous.kpis)
+      {delta, _through} = covered_delta(store_data, filters, range, prev_range, current, previous, ctx.financial?)
 
       %{
         store: store,
         kpis: %{
           current: current.kpis,
           previous: previous && previous.kpis,
-          delta: if(comparable?, do: Kpis.delta(current.kpis, previous.kpis))
+          delta: delta
         },
         availability: availability_for(ctx, store_data, range)
       }
@@ -635,14 +640,15 @@ defmodule ReviewRelay.Sales.Metrics do
         app_stores = app_stores(app, app_data, filters.store)
         current = period(app_data, filters, range, ctx.financial?)
         previous = prev_range && period(app_data, filters, prev_range, ctx.financial?)
-        comparable? = previous && not Rollup.empty_kpis?(previous.kpis)
+        coverage = Map.update!(app_data, :stores, fn stores -> Enum.filter(stores, &(&1 in app_stores)) end)
+        {delta, _through} = covered_delta(coverage, filters, range, prev_range, current, previous, ctx.financial?)
         sparklines = Map.new(app_stores, &{&1, store_sparkline(app_data, &1, buckets)})
 
         %{
           app: app_ref(app),
           stores: app_stores,
           kpis: current.kpis,
-          delta: if(comparable?, do: Kpis.delta(current.kpis, previous.kpis)),
+          delta: delta,
           by_store:
             Map.new(app_stores, fn store ->
               store_data = restrict(app_data, store)
@@ -1078,7 +1084,7 @@ defmodule ReviewRelay.Sales.Metrics do
         store_data = restrict(data, store)
         current = period(store_data, filters, range, ctx.financial?)
         previous = prev_range && period(store_data, filters, prev_range, ctx.financial?)
-        comparable? = previous && not Rollup.empty_kpis?(previous.kpis)
+        {delta, _through} = covered_delta(store_data, filters, range, prev_range, current, previous, ctx.financial?)
         acc = period_acc(store_data, range)
 
         row = %{
@@ -1086,7 +1092,7 @@ defmodule ReviewRelay.Sales.Metrics do
           present?: store_data.sources != [] or store_data.sales_rows != [],
           kpis: current.kpis,
           previous: previous && previous.kpis,
-          delta: if(comparable?, do: Kpis.delta(current.kpis, previous.kpis)),
+          delta: delta,
           sales: store_sales(acc, Enum.filter(split, &(&1.store == store))),
           availability: availability_for(ctx, store_data, range)
         }
