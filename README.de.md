@@ -39,6 +39,8 @@ Apps, rund 200 Reviews, Entwürfe, Freigaben, Incidents und Auswertungen.
 | **Qualitätsprüfung und Freigaben** | Regeln legen fest, was freigegeben werden muss. Jeder Entwurf wird vor dem Veröffentlichen bewertet. |
 | **Feedback jenseits der Stores** | Kundenfeedback sammeln und in Feature-Wünsche und Aufgaben überführen. |
 | **Erkenntnisse und Trends** | Trends, wiederkehrende Themen und ein Analyst, dem Sie Fragen zu Ihren Reviews stellen. |
+| **Verkäufe und Umsatz** | Downloads, In-App-Käufe, Abos, Erlöse und Auszahlungen aus App Store Connect neben Ihren Reviews, mit automatischen Auffälligkeiten und Wochen-/Monatsberichten. [Details](docs/SALES.md) (englisch) |
+| **ASO-Light** | Store-Einträge analysieren, prüfbare KI-Vorschläge und Keyword-Ideen aus Reviews, Lokalisierungen und Conversion prüfen. Ohne kostenpflichtigen ASO-Dienst. |
 | **Incidents** | Wiederkehrende Probleme werden gebündelt, nach Schwere bewertet und gegen Fristen verfolgt. |
 | **Benachrichtigungen** | Slack, Microsoft Teams, Telegram, E-Mail und Push, dazu Übergabelinks für den Support. |
 | **Offene Schnittstellen** | REST-API und MCP-Endpunkt für eigene Werkzeuge und KI-Assistenten. |
@@ -90,6 +92,7 @@ Für eine öffentliche Installation setzen Sie einen Reverse-Proxy mit HTTPS dav
 
 ## Mehr
 
+- [Verkaufsdaten, Revenue Intelligence und ASO-Light](docs/SALES.md) (englisch): Apple-Verbindung, Berechtigungen, Kennzahlen, Importverhalten, Grenzen
 - [Technische Referenz](docs/TECHNICAL.md) (englisch): Konfiguration, Entwicklung, Backups, Einstellungen des Demo-Modus
 - [Portierungsnotizen](PORTING.md) und [Regeln für Mitwirkende](AGENTS.md)
 - Eigene öffentliche Demo betreiben: `REVIEWRELAY_DEMO_MODE=1` auf einer separaten Instanz setzen (nie bei einer echten Installation)

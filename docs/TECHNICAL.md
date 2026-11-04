@@ -95,7 +95,8 @@ the public schema and every tenant schema.
 
 `mix reviewrelay.demo_seed [--force]` creates the tenant "Demo Workspace" (slug `demo`) with three apps, about 200
 reviews in four languages over the last 90 days and data for every page (drafts, approvals, quality gate, notes,
-incidents, feature requests, insights, knowledge graph, executive briefs …). Accounts: `server-admin@demo.test`,
+incidents, feature requests, insights, knowledge graph, executive briefs, synthetic Apple sales/analytics/finance data, sales insights and
+reports, ASO listings, suggestions and keyword ideas …). Accounts: `server-admin@demo.test`,
 `admin@demo.test`, `editor@demo.test`, `viewer@demo.test`; password from `DEMO_PASSWORD` or the local default in
 `ReviewRelay.DemoSeed` (never logged).
 
@@ -116,6 +117,18 @@ incidents, feature requests, insights, knowledge graph, executive briefs …). A
   backups). The shared demo tenant (slug `demo`) is still seeded on first start and reset nightly at 03:30 UTC.
 
 Never enable it on a real installation.
+
+## Sales analytics and ASO-Light
+
+Apple sales, subscription, finance and analytics reports are imported per tenant by the Oban worker
+`ReviewRelay.Workers.SalesSync` (queue `sales`, enqueued about every 30 minutes by the scheduler, not in demo mode),
+normalised into the tenant tables `sales_*`, and evaluated by `ReviewRelay.Sales.*` (metrics, insights, reports, alerts).
+ASO-Light (`ReviewRelay.ASO.*`, tables `aso_*`) reads store listings once a day (read only) and uses the existing AI
+infrastructure for suggestions. No new environment variables or dependencies; `config :reviewrelay,
+:sales_finance_regions` selects the Apple finance region codes (default `ZZ`). Financial columns are protected by Ash field
+policies and by `ReviewRelay.Actor.financial?/1` (admins and users with a `sales_financial_access` grant). Setup,
+permissions, metric definitions, import behaviour and limitations: [`docs/SALES.md`](SALES.md); developer contract and
+data model: [`docs/inventory/sales.md`](inventory/sales.md).
 
 ## Backups and recovery
 
