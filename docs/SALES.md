@@ -448,4 +448,6 @@ Defaults (editable): revenue drop 20 %, download change 30 %, conversion 15 %, p
 * Insights are per app (no workspace-wide metric insights); they need at least four weeks of history.
 * ASO: language detection and claim lists are heuristics (de, en, fr, es, it, pt, nl); store limits are as documented by
   Apple and Google at the time of writing; a change is known from the time it was observed.
-* Notification texts are in German like all existing notification producers (no per-user language exists yet).
+* Sales alerts and report announcements are written in the recipient's language: the UI language the user last used
+  while signed in (remembered per user when a page loads; German until the user has opened the app in English). Other
+  existing notification producers (reviews, drafts, …) still write German texts.

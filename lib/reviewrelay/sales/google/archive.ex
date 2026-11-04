@@ -66,8 +66,8 @@ defmodule ReviewRelay.Sales.Google.Archive do
 
   defp central_directory(data) do
     with {:ok, eocd_at} <- find_eocd(data),
-         <<_sig::binary-4, disk::little-16, cd_disk::little-16, _here::little-16, count::little-16,
-           cd_size::little-32, cd_offset::little-32, _::binary>> <- binary_part(data, eocd_at, byte_size(data) - eocd_at),
+         <<_sig::binary-4, disk::little-16, cd_disk::little-16, _here::little-16, count::little-16, cd_size::little-32,
+           cd_offset::little-32, _::binary>> <- binary_part(data, eocd_at, byte_size(data) - eocd_at),
          true <- disk == 0 and cd_disk == 0,
          true <- cd_offset != @zip64 and cd_size != @zip64,
          true <- cd_offset + cd_size <= eocd_at do
@@ -92,9 +92,9 @@ defmodule ReviewRelay.Sales.Google.Archive do
 
   defp parse_entries(
          <<@cd_sig::little-32, _made::little-16, _needed::little-16, flags::little-16, method::little-16,
-           _time::little-16, _date::little-16, crc::little-32, csize::little-32, usize::little-32,
-           name_len::little-16, extra_len::little-16, comment_len::little-16, _disk::little-16, _int::little-16,
-           _ext::little-32, offset::little-32, name::binary-size(name_len), _extra::binary-size(extra_len),
+           _time::little-16, _date::little-16, crc::little-32, csize::little-32, usize::little-32, name_len::little-16,
+           extra_len::little-16, comment_len::little-16, _disk::little-16, _int::little-16, _ext::little-32,
+           offset::little-32, name::binary-size(name_len), _extra::binary-size(extra_len),
            _comment::binary-size(comment_len), rest::binary>>,
          count,
          acc

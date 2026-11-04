@@ -28,7 +28,7 @@ defmodule ReviewRelay.Sales.ReportDelivery do
   alias ReviewRelay.Accounts.User
   alias ReviewRelay.{Actor, Audit, Repo, Tenancy}
   alias ReviewRelay.Auth.Access
-  alias ReviewRelay.Notifications.{Core, SalesLink}
+  alias ReviewRelay.Notifications.{Core, SalesLink, UserLocale}
   alias ReviewRelay.Reviews.App
   alias ReviewRelay.Sales.{AlertText, SalesReport}
 
@@ -36,7 +36,7 @@ defmodule ReviewRelay.Sales.ReportDelivery do
 
   @doc """
   Delivers all undelivered reports of the tenant, oldest first. Options (tests): `:now`, `:max_age_days`, `:locale`
-  (default `"de"`). Always `:ok`.
+  (default: each recipient's language from `Notifications.UserLocale`, German when unknown). Always `:ok`.
   """
   @spec deliver_due(String.t(), keyword()) :: :ok
   def deliver_due(tenant_id, opts \\ []) when is_binary(tenant_id) do
@@ -50,7 +50,7 @@ defmodule ReviewRelay.Sales.ReportDelivery do
 
   defp deliver(tenant_id, opts) do
     now = Keyword.get_lazy(opts, :now, &DateTime.utc_now/0)
-    ctx = %{tenant_id: tenant_id, now: now, locale: Keyword.get(opts, :locale, "de")}
+    ctx = %{tenant_id: tenant_id, now: now, locale: Keyword.get(opts, :locale)}
 
     reports =
       SalesReport
@@ -115,11 +115,19 @@ defmodule ReviewRelay.Sales.ReportDelivery do
     finance = decode(report.finance_json)
     app_name = apps[report.app_id]
     link = "/sales/reports/#{report.id}"
+    english = UserLocale.english_users(ctx.tenant_id)
 
     recipients
     |> Enum.filter(&app_access?(report.app_id, &1.actor))
     |> Enum.count(fn %{user: user, actor: actor} ->
-      {title, body} = AlertText.report(report, app_name, plain, finance_for(actor, finance), ctx.locale)
+      {title, body} =
+        AlertText.report(
+          report,
+          app_name,
+          plain,
+          finance_for(actor, finance),
+          ctx.locale || UserLocale.for_user(english, user.id)
+        )
 
       match?(
         {:ok, _},

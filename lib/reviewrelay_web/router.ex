@@ -24,6 +24,7 @@ defmodule ReviewRelayWeb.Router do
 
     plug ReviewRelayWeb.Plugs.SecurityHeaders, csp: :page
     plug :fetch_current_actor
+    plug ReviewRelayWeb.Plugs.NotificationLocale
   end
 
   # JSON endpoints used by our own pages (passkeys, offline sync, push subscribe, logout …): session + origin check.

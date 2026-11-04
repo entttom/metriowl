@@ -57,7 +57,8 @@ defmodule ReviewRelay.Sales.Alerts do
   6. **Channels.** `Notifications.Core.create/4` applies the per-user toggles and the event x channel matrix; quiet
      hours hold e-mail back in the delivery pass. Type `sales_alert`.
 
-  The notification text is German (no producer has a per-user language; see `Sales.AlertText`). Every notification
+  The notification text is rendered per recipient in their language (`Notifications.UserLocale`: the last UI language
+  the user signed in with; German when unknown). Every notification
   ends with an in-app path line (`Notifications.SalesLink`). Each notified insight also emits the webhook event
   `sales.insight.created` (ids, kind, severity, confidence, dates and the `financial` flag; **no figures**).
 
@@ -72,7 +73,7 @@ defmodule ReviewRelay.Sales.Alerts do
   alias ReviewRelay.Accounts.{AuditLog, User}
   alias ReviewRelay.{Actor, Audit, Repo, Tenancy, UserError}
   alias ReviewRelay.Auth.Access
-  alias ReviewRelay.Notifications.{Core, Data, SalesLink, Webhooks}
+  alias ReviewRelay.Notifications.{Core, Data, SalesLink, UserLocale, Webhooks}
   alias ReviewRelay.Reviews.App
   alias ReviewRelay.Sales.{AlertText, SalesAlertRule, SalesInsight, SalesProduct, SalesSource}
 
@@ -113,7 +114,8 @@ defmodule ReviewRelay.Sales.Alerts do
     flood_cap: 5,
     flood_window_minutes: 60,
     min_confidence: "medium",
-    locale: "de"
+    # nil: each recipient gets their own language (`Notifications.UserLocale`); "de"/"en" forces one language
+    locale: nil
   ]
 
   @type rule :: %{
@@ -873,11 +875,13 @@ defmodule ReviewRelay.Sales.Alerts do
   end
 
   defp notify(candidate, ctx, apps) do
-    {title, body} = text(candidate, ctx.cfg[:locale], apps)
-    body = SalesLink.append(body, candidate.link)
+    english = UserLocale.english_users(ctx.tenant_id)
 
     sent =
       Enum.count(candidate.audience_users, fn %{user: user} ->
+        {title, body} = text(candidate, locale_for(ctx, english, user), apps)
+        body = SalesLink.append(body, candidate.link)
+
         match?(
           {:ok, _},
           Core.create(ctx.tenant_id, user.id, "sales_alert", title: title, body: body, app_id: candidate.app_id)
@@ -887,6 +891,8 @@ defmodule ReviewRelay.Sales.Alerts do
     mark(candidate, ctx, "sales.alert_notified", sent)
     emit_webhook(candidate, ctx)
   end
+
+  defp locale_for(ctx, english, user), do: ctx.cfg[:locale] || UserLocale.for_user(english, user.id)
 
   defp text(%{ref: {:insight, insight}}, locale, apps), do: AlertText.insight(insight, apps[insight.app_id], locale)
   defp text(%{ref: {:source, source}}, locale, _apps), do: AlertText.source_failure(source, locale)
@@ -940,10 +946,12 @@ defmodule ReviewRelay.Sales.Alerts do
   defp summarize(overflow, recipients, ctx) do
     Enum.each(overflow, &safely(ctx, fn -> mark(&1, ctx, "sales.alert_summarized", 0) end))
 
+    english = UserLocale.english_users(ctx.tenant_id)
+
     for %{user: user} = recipient <- recipients,
         count = Enum.count(overflow, &allowed?(&1, recipient.actor)),
         count > 0 do
-      {title, body} = AlertText.flood_summary(count, ctx.cfg[:locale])
+      {title, body} = AlertText.flood_summary(count, locale_for(ctx, english, user))
       Core.create(ctx.tenant_id, user.id, "sales_alert", title: title, body: SalesLink.append(body, "/sales/insights"))
     end
 

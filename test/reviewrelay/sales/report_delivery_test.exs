@@ -114,7 +114,14 @@ defmodule ReviewRelay.Sales.ReportDeliveryTest do
   test "already delivered reports and reports of other workspaces are left alone", ctx do
     report(ctx, %{delivered_at: DateTime.utc_now()})
     tenant_b = TestTenants.b()
-    row_b = report_fixture(tenant_b, app_fixture(tenant_b), %{body_json: @body})
+    # explicit recent period: the fixture default is a pseudo-random day that can be older than `max_age_days`, in
+    # which case the report is (correctly) marked stale without a notification – that made this test flaky
+    row_b =
+      report_fixture(tenant_b, app_fixture(tenant_b), %{
+        body_json: @body,
+        period_start: Date.add(today(), -7),
+        period_end: Date.add(today(), -1)
+      })
 
     deliver(ctx)
     assert alerts_of(ctx.tenant, ctx.admin) == []
@@ -123,6 +130,21 @@ defmodule ReviewRelay.Sales.ReportDeliveryTest do
     ReportDelivery.deliver_due(tenant_b.id)
     assert [_] = alerts_of(tenant_b, TestTenants.admin(tenant_b))
     assert alerts_of(ctx.tenant, ctx.admin) == []
+  end
+
+  test "English users get the report announcement in English, with English number formats", ctx do
+    report(ctx)
+    english = user(ctx.tenant, "viewer", apps: [ctx.app])
+    ReviewRelay.Notifications.UserLocale.remember(ctx.tenant.id, english.id, "en")
+
+    deliver(ctx)
+
+    assert [%{title: title, body: body}] = alerts_of(ctx.tenant, english)
+    assert title == "Weekly report: #{ctx.app.name}"
+    assert body =~ "Downloads: 12,345 (+8.8 %)"
+    assert body =~ "New reviews: 17, negative: 3"
+    refute body =~ ~r/EUR|Proceeds/
+    assert [%{title: "Wochenbericht: " <> _}] = alerts_of(ctx.tenant, ctx.admin)
   end
 
   test "stale reports are marked delivered without a notification", ctx do

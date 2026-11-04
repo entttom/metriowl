@@ -766,6 +766,22 @@ defmodule ReviewRelay.Sales.AlertsTest do
     end
   end
 
+  test "each recipient gets the alert in their own language (UserLocale), German by default", ctx do
+    english = user(ctx.tenant, "admin")
+    ReviewRelay.Notifications.UserLocale.remember(ctx.tenant.id, english.id, "en")
+    source_fixture(ctx.tenant, %{status: "error", last_error: "kaputt", name: "Konto"})
+
+    run(ctx.tenant)
+
+    assert [%{title: "Sales data import failing: Konto", body: en_body}] = alerts_of(ctx.tenant, english)
+    assert en_body =~ "missing days are not counted as 0"
+    assert [%{title: "Verkaufsdaten-Abruf gestört: Konto"}] = alerts_of(ctx.tenant, ctx.admin)
+
+    # switching back to German removes the preference
+    ReviewRelay.Notifications.UserLocale.remember(ctx.tenant.id, english.id, "de")
+    assert ReviewRelay.Notifications.UserLocale.get(ctx.tenant.id, english.id) == "de"
+  end
+
   test "alert texts say what they know: no zeros for missing figures, locale pairs differ" do
     alias ReviewRelay.Sales.AlertText
 

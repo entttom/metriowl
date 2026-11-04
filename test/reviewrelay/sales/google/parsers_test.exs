@@ -162,9 +162,9 @@ defmodule ReviewRelay.Sales.Google.ParsersTest do
             csize::little-32, claimed::little-32, byte_size(name)::little-16, 0::little-16>> <> name <> compressed
 
         central =
-          <<0x02014B50::little-32, 20::little-16, 20::little-16, 0::little-16, 8::little-16, 0::little-32,
-            0::little-32, csize::little-32, claimed::little-32, byte_size(name)::little-16, 0::little-16, 0::little-16,
-            0::little-16, 0::little-16, 0::little-32, offset::little-32>> <> name
+          <<0x02014B50::little-32, 20::little-16, 20::little-16, 0::little-16, 8::little-16, 0::little-32, 0::little-32,
+            csize::little-32, claimed::little-32, byte_size(name)::little-16, 0::little-16, 0::little-16, 0::little-16,
+            0::little-16, 0::little-32, offset::little-32>> <> name
 
         {[local | locals], [central | centrals], offset + byte_size(local)}
       end)

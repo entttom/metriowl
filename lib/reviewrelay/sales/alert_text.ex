@@ -3,10 +3,8 @@ defmodule ReviewRelay.Sales.AlertText do
   Texts of the `sales_alert` notifications (German and English) and the small formatters they need. **Owner:
   notifications agent (6).** Pure, no database access.
 
-  A notification row stores one text (`title`/`body`); no producer has a per-user language source, so
-  `Sales.Alerts` and `Sales.ReportDelivery` render in German (the default language of the product) unless a caller
-  passes `locale: "en"`. Every function takes the locale as an argument, so a language source can be added later
-  without touching the texts.
+  A notification row stores one text (`title`/`body`) per recipient; `Sales.Alerts` and `Sales.ReportDelivery` render
+  it in the recipient's language (`Notifications.UserLocale`, German when unknown) unless a caller forces `locale:`.
 
   Rules the texts follow (hard product rules of `docs/inventory/sales.md`):
 
