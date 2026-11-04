@@ -29,6 +29,33 @@ defmodule ReviewRelayWeb.Sales.ExportControllerTest do
     assert conn |> get("/api/sales/export?kind=daily") |> response(401)
   end
 
+  test "a cross-site navigation (SameSite=Lax cookie) neither exports nor writes an audit entry", %{
+    conn: conn,
+    tenant: tenant,
+    admin: admin
+  } do
+    for headers <- [
+          [{"sec-fetch-site", "cross-site"}],
+          [{"sec-fetch-site", "same-site"}],
+          [{"origin", "https://evil.example"}]
+        ] do
+      c =
+        Enum.reduce(headers, build_conn() |> log_in_user(tenant, admin), fn {k, v}, c -> put_req_header(c, k, v) end)
+        |> get("/api/sales/export?kind=daily")
+
+      assert c.status == 403
+      refute c.resp_body =~ "date,"
+    end
+
+    assert audit_rows(tenant, "sales.exported") == []
+
+    # the page's own link (same origin) and a typed URL / bookmark (`none`) still work
+    for site <- ["same-origin", "none"] do
+      c = conn |> recycle() |> log_in_user(tenant, admin) |> put_req_header("sec-fetch-site", site)
+      assert c |> get("/api/sales/export?kind=daily") |> response(200)
+    end
+  end
+
   test "a financial actor gets a BOM-prefixed CSV attachment that is never cached", %{
     conn: conn,
     tenant: tenant,

@@ -6,6 +6,11 @@ defmodule ReviewRelayWeb.SalesExportController do
   financial actors (and `payouts` is refused for everybody else) because `Sales.Export` builds on the access-checked
   metrics. Streamed in chunks (UTF-8 with BOM, CRLF), `no-store`, audited as `sales.exported`. No step-up: an export
   contains what the user may already see on screen.
+
+  `RequestOrigin` lets every `GET` through, and the SameSite=Lax session cookie accompanies a cross-site top-level
+  navigation. Because an export runs the heavy queries and writes an audit entry, it is only answered for the app's
+  own pages (`Sec-Fetch-Site` `same-origin`, or `none` for a typed URL/bookmark, or no such header with no foreign
+  `Origin`): a link on another site can neither trigger it nor fill the audit log.
   """
   use ReviewRelayWeb, :controller
 
@@ -18,8 +23,24 @@ defmodule ReviewRelayWeb.SalesExportController do
 
   def export(conn, params) do
     case conn.assigns[:current_actor] do
-      %Actor{kind: :user} = actor -> run(conn, actor, params)
-      _ -> conn |> put_status(401) |> text("Unauthorized")
+      %Actor{kind: :user} = actor ->
+        if ReviewRelayWeb.RequestInfo.same_origin?(conn) do
+          run(conn, actor, params)
+        else
+          conn
+          |> put_resp_header("cache-control", "no-store")
+          |> put_status(403)
+          |> text(
+            I18n.tr(
+              conn.assigns[:locale] || "de",
+              "Websiteübergreifende Anfrage blockiert. Bitte den Export auf der Seite starten.",
+              "Cross-site request blocked. Please start the export from the page."
+            )
+          )
+        end
+
+      _ ->
+        conn |> put_status(401) |> text("Unauthorized")
     end
   end
 
