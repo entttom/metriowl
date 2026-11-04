@@ -413,7 +413,9 @@ defmodule ReviewRelay.Sales.Query do
   """
   @spec google_engagement_by_country(ctx(), q(), Date.t(), Date.t()) :: [map()]
   def google_engagement_by_country(_ctx, %{store: "apple"}, _from, _to), do: []
-  def google_engagement_by_country(_ctx, %{platform: platform}, _from, _to) when platform not in [nil, "android"], do: []
+
+  def google_engagement_by_country(_ctx, %{platform: platform}, _from, _to) when platform not in [nil, "android"],
+    do: []
 
   def google_engagement_by_country(_ctx, q, from, to) do
     """

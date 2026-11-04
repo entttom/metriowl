@@ -75,6 +75,7 @@ defmodule ReviewRelay.Sales.ExportTest do
       refute header =~ "proceeds"
       refute header =~ "currency"
       refute header =~ "revenue"
+
       assert rows == [
                "2026-10-30,2026-10-30,all,10,10,0,0,,,,,,,,3,1,3",
                "2026-10-31,2026-10-31,all,10,10,0,0,,,,,,,,0,0,0"

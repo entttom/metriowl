@@ -166,19 +166,16 @@ defmodule ReviewRelay.Sales.ReleaseImpact do
         else: :low
 
     caveats =
-      [
-        sales? and has_data? and before.covered < window and {"short_baseline", true},
-        has_data? and over? and (before.covered < window or aft.covered < window) and {"incomplete_days", true},
-        overlap? and {"overlapping_release", true},
-        has_data? and (Stats.median(before.daily) || 0) < @min_baseline and {"low_volume", true},
-        has_data? and store == "apple" and not (before.eng? or aft.eng?) and {"no_analytics", true},
-        not over? and {"window_not_complete", true},
-        {"rollout_unknown", true},
-        {"seasonality", true},
-        not has_data? and {"no_data", true}
-      ]
-      |> Enum.filter(& &1)
-      |> Enum.map(fn {code, true} -> Insights.caveat(code) end)
+      caveat_list(%{
+        sales?: sales?,
+        has_data?: has_data?,
+        over?: over?,
+        overlap?: overlap?,
+        store: store,
+        before: before,
+        after: aft,
+        window: window
+      })
 
     %{
       release: Map.take(release, [:version, :platform, :released_at, :source]),
@@ -199,6 +196,24 @@ defmodule ReviewRelay.Sales.ReleaseImpact do
       z: z,
       caveats: caveats
     }
+  end
+
+  # The caveats of one impact entry, in the order they are shown.
+  defp caveat_list(c) do
+    [
+      c.sales? and c.has_data? and c.before.covered < c.window and {"short_baseline", true},
+      c.has_data? and c.over? and (c.before.covered < c.window or c.after.covered < c.window) and
+        {"incomplete_days", true},
+      c.overlap? and {"overlapping_release", true},
+      c.has_data? and (Stats.median(c.before.daily) || 0) < @min_baseline and {"low_volume", true},
+      c.has_data? and c.store == "apple" and not (c.before.eng? or c.after.eng?) and {"no_analytics", true},
+      not c.over? and {"window_not_complete", true},
+      {"rollout_unknown", true},
+      {"seasonality", true},
+      not c.has_data? and {"no_data", true}
+    ]
+    |> Enum.filter(& &1)
+    |> Enum.map(fn {code, true} -> Insights.caveat(code) end)
   end
 
   defp store_of("app_store"), do: "apple"

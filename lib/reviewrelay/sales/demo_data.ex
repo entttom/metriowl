@@ -111,7 +111,10 @@ defmodule ReviewRelay.Sales.DemoData do
       insert(
         prefix,
         "sales_daily",
-        Enum.map(model.daily, &Map.merge(&1, %{id: Ash.UUID.generate(), source_id: source_id, created_at: ts, updated_at: ts}))
+        Enum.map(
+          model.daily,
+          &Map.merge(&1, %{id: Ash.UUID.generate(), source_id: source_id, created_at: ts, updated_at: ts})
+        )
       )
 
       insert(
@@ -189,7 +192,12 @@ defmodule ReviewRelay.Sales.DemoData do
 
     rows.("google_sales", sales_months, "salesreport", div(length(model.daily), max(length(sales_months), 1))) ++
       rows.("google_earnings", earnings_months, "earnings", div(length(model.finance), max(length(earnings_months), 1))) ++
-      rows.("google_installs", install_months, "installs_demo", div(length(model.engagement), max(length(install_months), 1)))
+      rows.(
+        "google_installs",
+        install_months,
+        "installs_demo",
+        div(length(model.engagement), max(length(install_months), 1))
+      )
   end
 
   defp next_month_start(date), do: date |> Date.beginning_of_month() |> Date.shift(month: 1)

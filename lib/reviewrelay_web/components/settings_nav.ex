@@ -52,7 +52,7 @@ defmodule ReviewRelayWeb.SettingsNav do
         },
         %{
           href: "/settings/sales",
-          label: {"Verkaufsdaten (Apple)", "Sales data (Apple)"},
+          label: {"Verkaufsdaten", "Sales data"},
           icon: "revenue",
           matches: ["/settings/sales/alerts"],
           description:

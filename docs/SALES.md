@@ -1,9 +1,11 @@
 # Sales analytics, revenue intelligence and ASO-Light
 
 ReviewRelay combines your reviews with the commercial performance of your apps: downloads, units sold, in-app
-purchases, subscriptions, proceeds and payouts from App Store Connect, the product-page funnel (impressions, product
-page views, conversion), automatic performance insights, periodic reports and a lightweight store listing optimiser
-(ASO-Light). Everything runs inside ReviewRelay: same login, same tenants, same roles, same notification channels, same
+purchases, subscriptions, proceeds and payouts from App Store Connect, **installs, purchases and earnings from the
+Google Play Console reports**, the product-page funnel (impressions, product page views, conversion), automatic
+performance insights, periodic reports and a lightweight store listing optimiser (ASO-Light). App Store and Google
+Play are shown **together but never merged where their definitions differ** (see *App Store and Google Play
+together*). Everything runs inside ReviewRelay: same login, same tenants, same roles, same notification channels, same
 AI provider settings and budget, no paid analytics or ASO subscription.
 
 Developer contract and architecture: [`docs/inventory/sales.md`](inventory/sales.md). Technical reference:
@@ -13,13 +15,13 @@ Developer contract and architecture: [`docs/inventory/sales.md`](inventory/sales
 
 | Where | What |
 |---|---|
-| **Sales & revenue** (`/sales`) | KPI tiles with change vs. previous period or previous year, time series (day / week / month / year), reviews and sales on one timeline with release and incident markers, per-app overview, countries, platforms, products, funnel, subscriptions, CSV export |
-| **App detail** (`/sales/apps/:id`) | tabs: overview, countries & platforms, funnel (impressions → product page views → downloads), subscriptions, releases (before/after), reviews & revenue |
-| **Performance insights** (`/sales/insights`) | rule-based detection of notable changes with confidence and caveats; optional AI explanation that is bound to the evidence |
-| **Reports** (`/sales/reports`) | weekly (Mon–Sun) and monthly performance summaries with changes, notable developments and recommended next steps; finance section only for authorised users |
-| **Payouts** (`/sales/payouts`) | Apple Finance reports per fiscal month and region (authorised users only) |
+| **Sales & revenue** (`/sales`) | store filter (all / App Store / Google Play), KPI tiles with change vs. previous period or previous year, the two stores side by side, time series (day / week / month / year), reviews and sales on one timeline with release and incident markers (per store), per-app overview with store badges, countries, platforms (incl. Android), products, funnel, subscriptions, CSV export |
+| **App detail** (`/sales/apps/:id`) | tabs: overview (with the store cards), countries & platforms, funnel (Apple: impressions → product page views → downloads; Google Play: installs, uninstalls, device installs/updates, active-device snapshot), subscriptions, releases (before/after, per store), reviews & revenue |
+| **Performance insights** (`/sales/insights`) | rule-based detection of notable changes **per store** with confidence and caveats, store filter; optional AI explanation that is bound to the evidence |
+| **Reports** (`/sales/reports`) | weekly (Mon–Sun) and monthly performance summaries with a section per store, changes, notable developments and recommended next steps; finance section only for authorised users |
+| **Payouts** (`/sales/payouts`) | Apple Finance reports per fiscal month and region, **and in a section of its own** the Google earnings report per calendar month (authorised users only) |
 | **ASO** (`/aso`, `/aso/apps/:id`) | store listing view per locale, rule-based analysis, AI suggestions to review, keyword ideas from reviews, localisations, conversion before/after listing changes |
-| **Settings → Stores → Sales data (Apple)** (`/settings/sales`) | connect, access check, sync status, manual refresh, analytics request, financial access, alert rules |
+| **Settings → Stores → Sales data** (`/settings/sales`) | connect App Store Connect and Google Play sources, access check per report type (Google: with the missing Play Console permission), sync status, manual refresh, analytics request (Apple), financial access, alert rules |
 
 The existing ReviewRelay features are unchanged. The public demo (`REVIEWRELAY_DEMO_MODE=1`) contains synthetic sales,
 analytics, ASO data, insights and notifications and never contacts Apple, Google or an AI provider.
@@ -35,7 +37,7 @@ Sales data uses the same App Store Connect API as the review sync, with its own 
    dedicated reporting key (recommended: a *Finance* or *Sales* key for reports, kept separate from a more privileged
    key). Keys are stored encrypted per tenant (AES-256-GCM) and never shown again.
 3. **Find your vendor number** in App Store Connect → *Payments and Financial Reports* (or *Sales and Trends*, top left).
-4. **Connect the source** under *Settings → Stores → Sales data (Apple)*: pick the connection, enter the vendor number,
+4. **Connect the source** under *Settings → Stores → Sales data*, form *Connect an App Store source*: pick the connection, enter the vendor number,
    choose which data to import and run **Check access**. The check tells you per report type whether the key may read it.
 5. ReviewRelay starts importing in the background. The status card shows the progress, the last successful sync and
    problems in plain language.
@@ -133,8 +135,10 @@ your developer account, and ReviewRelay reads those files (read only, nothing is
 3. **Connect the source** (`Sales.Sources.connect/2` with `store: "google_play"`, the Google Play connection and the bucket
    ID) and run **Check access**: the check lists one object per report type and tells you per type whether it is
    readable (`ok`), permitted but still empty (`empty`), or missing a permission (`forbidden`, with the name of the
-   permission). One source per bucket; `history_from` defaults to 24 months back. The settings form for Google sources
-   belongs to the UI step of this feature; import, source management and sync are complete in the domain code.
+   permission). One source per bucket; `history_from` defaults to 24 months back. In the interface this is the form
+   *Connect a Google Play source* under *Settings → Stores → Sales data* (connection, bucket ID or pasted `gs://…` address,
+   report types); the page explains the steps and the permissions - with the note *according to Google's documentation,
+   please check in your Play Console* because Google's permission names and requirements can change.
 
 | Report | Bucket path | Play Console permission |
 |---|---|---|
@@ -209,6 +213,92 @@ for at most 50 minutes and never logged. All requests go to `storage.googleapis.
 limits apply to the download and to the unpacked data (ZIP entry and size caps), and report content or upstream text is
 never copied into error messages. Connecting, checking, changing, disconnecting and deleting a source are audited
 (`sales.source_connected` with `store: "google_play"`, `sales.access_checked`, ...).
+
+## App Store and Google Play together
+
+Both stores can feed the same workspace and even the same app (an app has an Apple ID and/or a Google package name).
+The rule is: **combine what means the same, show side by side what does not, never invent equivalence.**
+
+### Definitions side by side
+
+| Measure | App Store | Google Play | Combined? |
+|---|---|---|---|
+| **Downloads** | first-time + re-downloads of app rows (Sales and Trends) | does not exist | no - Apple only (`nil` for Google, never 0) |
+| **Installs** | not reported | daily **user installs** (`install_user`: users who installed on at least one device that day), install statistics, `overview` rows | no - Google only |
+| **Uninstalls / device installs / device updates** | not reported (Apple "updates" are a different count) | `uninstall_user`, `install_device`, `update_device` | no |
+| **Active devices** | - | snapshot of one day (`active_device`), **not additive** | never added over days |
+| **Paid app purchases** | a download row with proceeds is a *paid* unit | a `download` row of the sales report = a *purchase* (free installs are not in the report) | yes, as **units sold** |
+| **Units sold** | paid apps + IAP + subscriptions, net of refunds | the same definition | **yes** |
+| **Transactions, refunds** | report rows / returned units | report rows / refunds (partial refunds count as one refunded unit, UNVERIFIED) | **yes** |
+| **Customer billing** | `customer price × units`, incl. taxes, customer currency | the amount charged to the buyer, incl. taxes, buyer currency | **yes, per currency** (never converted) |
+| **Proceeds** | developer proceeds after Apple's commission | **not reported per sale** - unknown, never 0 | no - Apple only |
+| **Earnings / payouts** | Finance reports per **fiscal month** | earnings report per **calendar month** (lines: charge, refund, Google fee, tax) | no - two sections |
+| **Impressions, page views, conversion** | Analytics reports | not in the files read today | no - Apple only |
+| **Day** | Pacific report day | UTC order day; install day of the report (zone UNVERIFIED) | axes may differ by a day |
+
+### What you see where
+
+* **Filter bar:** *Store* chips (all / App Store / Google Play, only when two stores have a source) and the platform
+  *Android*; both live in the URL (`?store=google_play&platform=android`).
+* **Key figures:** downloads (App Store) and installs (Google Play) are separate tiles; units sold, refunds, transactions
+  and customer billing are combined and say so; proceeds are labelled *App Store*. Every figure in the cards below shows
+  the per-store value.
+* **App Store and Google Play side by side:** one card per store with its own measures, purchase counts (paid apps,
+  in-app purchases, new/renewed subscriptions), customer billing, proceeds (App Store) or the note that Google reports none,
+  the Google earnings lines of the period (not netted) and the **availability of that store** (data through …).
+* **Charts:** stable colour per store (App Store blue, Google Play green, combined units orange, combined billing
+  purple), legends name the series, tables for screen readers list every value.
+* **Apps overview:** store badges, Apple downloads and Google installs as two figures with two sparklines.
+* **Funnel tab:** the Apple funnel and - separate - the Google install statistics with country table; impressions and page
+  views of Google are shown as *not reported*.
+* **Releases:** every release belongs to one store; the before/after windows read that store's figures
+  (downloads for the App Store, installs for Google Play).
+* **Combined timeline:** Apple downloads and Google installs as two lines, reviews of both stores (average rating per
+  store when both have reviews), release markers named with their store.
+
+### Coverage: when is a combined figure valid?
+
+Each store has its own imported days (Apple: report days; Google: the months with a complete sales-file import, the running
+month up to its newest order day). A **combined figure is only complete for days that every active store has imported**:
+
+* buckets with days outside that set are drawn as incomplete;
+* the change against the comparison period is computed over the days up to the last day both stores cover (the note under
+  the tiles names that day) - a store that lags a day behind cannot make the newest days look like a collapse;
+* the availability banner names the lagging store; the status of the combination is *partial* when the stores differ;
+* insights never use days a store has not imported, and a store that is backfilling or stale is skipped on its own while
+  the other one is still evaluated.
+
+### Insights, alerts, reports, export
+
+* **Insights run per app and store:** downloads rules for the App Store (`metric: "downloads"`), the same rules on
+  Google **installs** (`metric: "installs"`, kind `downloads_drop`/`downloads_surge`), conversion for the App Store only,
+  units sold per store, proceeds for the App Store, and **customer billing per currency** (`metric: "customer_billing"`,
+  financial) for apps that sell on Google Play - across both stores when the app is in both (`store: "all"`, only days
+  both stores imported). Keys stay as before for the App Store and end with `|google_play` / `|all` otherwise; every
+  insight carries `store`, titles and texts name it.
+* **Alerts** name the store in the title (Google Play / both stores) and in the first line of the body; a failing Google
+  source alerts administrators with the localised cause (`gp_*`); a Google source that is still warming up does not hold back
+  App Store alerts. Financial Google insights only go to financial recipients.
+* **Reports** have a section per store (counts) and, for authorised readers, customer billing per store; the summary
+  names Apple downloads and Google installs separately.
+* **CSV export** has a `store` column (`daily`, `daily_detail`, `platforms`, `products`, `payouts`; `stores` in
+  `countries`), the new kind `installs` (Google install statistics), and `payouts` lists Apple fiscal months and Google
+  earnings lines (per transaction type) in one file told apart by `store`. Proceeds columns of Google rows are empty.
+* **AI explanations** are told the store and that Apple downloads and Google installs must not be added or compared.
+
+### Payouts
+
+`/sales/payouts` (financial actors only) shows two sections that are never mixed: *Apple fiscal months* (per region and
+currency) and *Google Play: earnings per calendar month* - per merchant currency and transaction type exactly as reported,
+labelled *Berechnet aus dem Google-Earnings-Bericht / Calculated from the Google earnings report*. **No net amount is
+computed**, because the sign of fee and tax lines is not verified; neither section is a bank transfer.
+
+### Demo
+
+The demo workspace contains a synthetic Google Play source next to the App Store one for the apps that have a Google
+package (Kochbuch Pro, Haushaltsbuch Plus): purchases and refunds in EUR/CHF/GBP/USD/PLN, install statistics (overview
+and country), monthly earnings lines and insights that fit the demo release notes (a purchase dip with more refunds after
+Kochbuch Pro 5.2.1, halved in-app purchases for Haushaltsbuch Plus). Nothing leaves the server.
 
 ## Revenue & review intelligence
 
@@ -320,8 +410,8 @@ Defaults (editable): revenue drop 20 %, download change 30 %, conversion 15 %, p
 
 * **Google Play** is imported from the Play Console bulk reports (see the *Google Play* section): customer billing and
   monthly earnings exist, developer proceeds per sale do not (they stay unknown, never zero), free installs are not in the
-  sales report, there are no re-downloads, and the metric views, charts and settings form for Google data follow the
-  import. **Everything about the exact file and column layout of the Google reports is UNVERIFIED** against a live
+  sales report, there are no re-downloads. Metrics, charts, insights, reports, alerts, export, payouts and the settings
+  form show both stores (see *App Store and Google Play together*). **Everything about the exact file and column layout of the Google reports is UNVERIFIED** against a live
   bucket (Google's documentation could not be reached while this was written): the sales columns (`Order Number`,
   `Order Charged Date`, `Financial Status`, `Product ID`, `Product Type`, `SKU ID`, `Currency of Sale`, `Item Price`,
   `Taxes Collected`, `Charged Amount`, `Country of Buyer`), the earnings columns (`Transaction Date`, `Transaction
@@ -332,7 +422,17 @@ Defaults (editable): revenue drop 20 %, download change 30 %, conversion 15 %, p
   are Pacific days, whether transaction times are UTC, the sign of fee/tax lines, and the bucket retention. The parsers
   work by header name, accept extra and re-ordered columns, and refuse a file with a missing required column without
   writing anything, so a different layout shows up as a clear "unexpected format" error instead of wrong numbers.
-  Store listing performance files (`stats/store_performance`) and subscription statistics are not imported yet.
+  Store listing performance files (`stats/store_performance`) and subscription statistics are not imported yet, so a
+  Google store-listing funnel (visitors, acquisition) and Google subscription states do not exist in the interface.
+* **Two stores on one day axis.** Apple report days are Pacific days, Google orders are UTC days and the install
+  statistics use the day of the report (time zone UNVERIFIED); nothing is shifted, so a combined day axis can be off by a
+  day. Combined figures are only complete for days that **every** store has imported.
+* **No combined "new users".** Apple downloads and Google user installs are different measures; ReviewRelay does not add
+  them or put them in one ranking. Customer billing, units sold, transactions and refunds are the combined measures.
+* **Google earnings are not netted.** The sign convention of the fee and tax lines is unverified, so the payout view lists
+  the lines per transaction type exactly as reported and computes no net amount.
+* Google subscription events/states (counts of active subscribers) do not exist; new and renewed Google subscriptions
+  are counted from the sales report (by order number) in the store comparison.
 * A Google ZIP/CSV is processed in memory: at most 64 MiB compressed, 128 MiB per CSV, 600 000 rows per file; larger
   files are refused with a size error.
 * Apple keeps daily sales reports for one year; older history cannot be imported. Analytics history starts with the first

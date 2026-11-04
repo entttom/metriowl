@@ -62,7 +62,8 @@ defmodule ReviewRelayWeb.SalesLive.Insights do
       severity: if(params["severity"] in @severities, do: params["severity"], else: ""),
       kind: if(params["kind"] in SalesInsights.kinds(), do: params["kind"], else: ""),
       state: if(params["state"] in @states, do: params["state"], else: "open"),
-      app: if(params["app"] in app_ids, do: params["app"], else: "")
+      app: if(params["app"] in app_ids, do: params["app"], else: ""),
+      store: if(params["store"] in ~w(apple google_play all), do: params["store"], else: "")
     }
   end
 
@@ -73,7 +74,15 @@ defmodule ReviewRelayWeb.SalesLive.Insights do
             value != "",
             do: {key, value}
 
-    %{items: SalesInsights.list(actor, opts), total: SalesInsights.count(actor, opts)}
+    items = SalesInsights.list(actor, opts)
+
+    # The store of an insight lives in its evidence: filtered after the read.
+    if filters.store == "" do
+      %{items: items, total: SalesInsights.count(actor, opts)}
+    else
+      matching = Enum.filter(items, &(&1.store == filters.store))
+      %{items: matching, total: length(matching)}
+    end
   end
 
   defp state_filter("open"), do: ["open", "acknowledged"]
@@ -84,7 +93,7 @@ defmodule ReviewRelayWeb.SalesLive.Insights do
   def handle_event("filter", params, socket) do
     query =
       params
-      |> Map.take(~w(severity kind state app))
+      |> Map.take(~w(severity kind state app store))
       |> Enum.reject(fn {k, v} -> v == "" or (k == "state" and v == "open") end)
       |> Map.new()
 
@@ -288,6 +297,19 @@ defmodule ReviewRelayWeb.SalesLive.Insights do
               </select>
             </label>
             <label class="sxField">
+              <span>{dgettext("sales", "Store")}</span>
+              <select name="store">
+                <option value="">{dgettext("sales", "All stores")}</option>
+                <option value="apple" selected={@filters.store == "apple"}>{dgettext("sales", "App Store")}</option>
+                <option value="google_play" selected={@filters.store == "google_play"}>
+                  {dgettext("sales", "Google Play")}
+                </option>
+                <option value="all" selected={@filters.store == "all"}>
+                  {dgettext("sales", "Both stores combined")}
+                </option>
+              </select>
+            </label>
+            <label class="sxField">
               <span>{dgettext("sales", "App")}</span>
               <select name="app">
                 <option value="">{dgettext("sales", "All apps")}</option>
@@ -368,6 +390,7 @@ defmodule ReviewRelayWeb.SalesLive.Insights do
           <.severity_pill severity={@insight.severity} />
           <.state_pill state={@insight.state} />
           <.confidence_pill confidence={@insight.confidence} />
+          <.store_badge :if={Map.get(@insight, :store) in ["apple", "google_play", "all"]} store={@insight.store} />
         </div>
         <h3 id={"insight-#{@insight.id}-title"}>{insight_kind(@insight.kind)}</h3>
         <p class="muted">

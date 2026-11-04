@@ -101,7 +101,8 @@ defmodule ReviewRelay.Sales.DemoData.GoogleModel do
 
   @doc "Countries of an app key with their buyer currency."
   @spec countries(atom()) :: [{String.t(), String.t()}]
-  def countries(key), do: for({country, _} <- Map.fetch!(@shares, key), do: {country, elem(Map.fetch!(@countries, country), 0)})
+  def countries(key),
+    do: for({country, _} <- Map.fetch!(@shares, key), do: {country, elem(Map.fetch!(@countries, country), 0)})
 
   @type input :: %{today: Date.t(), apps: %{atom() => map()}, days: pos_integer(), engagement_days: pos_integer()}
 
@@ -330,7 +331,11 @@ defmodule ReviewRelay.Sales.DemoData.GoogleModel do
 
   defp finance(lines, apps, today) do
     closed_before = Date.beginning_of_month(today)
-    app_by_id = apps |> Enum.filter(fn {_key, app} -> is_binary(Map.get(app, :google_package_name)) end) |> Map.new(fn {key, app} -> {app.id, {key, app}} end)
+
+    app_by_id =
+      apps
+      |> Enum.filter(fn {_key, app} -> is_binary(Map.get(app, :google_package_name)) end)
+      |> Map.new(fn {key, app} -> {app.id, {key, app}} end)
 
     lines
     |> Enum.filter(&(Date.compare(Date.beginning_of_month(&1.date), closed_before) == :lt))

@@ -13,7 +13,7 @@ defmodule ReviewRelayWeb.SalesLive.State do
   alias ReviewRelay.Reviews.App
   alias ReviewRelay.Sales.{Access, Filters}
 
-  @form_keys ~w(from to granularity compare country platform currency)
+  @form_keys ~w(from to granularity compare store country platform currency)
   @presets [7, 30, 90, 365]
 
   @doc "Preset lengths in days, in display order."

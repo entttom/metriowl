@@ -1,8 +1,10 @@
 defmodule ReviewRelayWeb.SettingsLive.Sales do
   @moduledoc """
-  `/settings/sales` (admins): sales data sources (App Store Connect connection + vendor number), role guidance, access
-  check per report type, sync status and freshness, manual resync, the explicit "request Analytics reports" action,
-  disconnect and delete-all-data (danger zone, step-up), financial access management and a link to the alert rules.
+  `/settings/sales` (admins): sales data sources of both stores - App Store Connect (connection + vendor number) and
+  Google Play (existing Google Play connection + Cloud Storage bucket of the Play Console bulk reports) -, role and
+  permission guidance, access check per report type (Google: with the hint of the missing Play Console permission),
+  sync status and freshness, manual resync, the explicit "request Analytics reports" action (Apple), disconnect and
+  delete-all-data (danger zone, step-up), financial access management and a link to the alert rules.
 
   The page never shows credentials: the connection is referenced by name only. Mutations go through
   `ReviewRelay.Sales.Sources` / `Sales.Access`, which authorise and audit them; `StepUpGuard` protects disconnect, data
@@ -11,15 +13,19 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
   use ReviewRelayWeb, :live_view
 
   import ReviewRelayWeb.ReviewsLive.Helpers, only: [result: 2]
+  import ReviewRelayWeb.SalesComponents, only: [store_badge: 1]
 
   alias ReviewRelay.Accounts.User
   alias ReviewRelay.{Actor, Tenancy, UserError}
-  alias ReviewRelay.Reviews.Connections
+  alias ReviewRelay.Reviews.{Connections, GooglePlayConnection}
   alias ReviewRelay.Sales.{Access, Sources}
+  alias ReviewRelay.Sales.Google.Client, as: GoogleClient
+  alias ReviewRelay.Sales.Google.Errors, as: GoogleErrors
   alias ReviewRelayWeb.{Format, StepUpGuard}
   alias ReviewRelayWeb.SecurityComponents
 
   @report_types ~w(sales subscriptions finance analytics)
+  @google_report_types ~w(sales finance analytics)
   @max_resync_days 365
 
   @impl true
@@ -27,7 +33,7 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
     if Actor.admin?(socket.assigns.current_actor) do
       {:ok,
        socket
-       |> assign(page_title: dgettext("sales", "Sales data (Apple)"), connect_errors: %{})
+       |> assign(page_title: dgettext("sales", "Sales data"), connect_errors: %{}, google_errors: %{})
        |> StepUpGuard.assign_state()
        |> load()}
     else
@@ -44,12 +50,24 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
       sources: Sources.list(actor),
       statuses: Map.new(Sources.status(actor), &{&1.source.id, &1}),
       connections: actor |> Connections.list() |> Enum.filter(& &1.enabled),
+      google_connections: google_connections(actor),
       grants: grants,
       candidates:
         actor
         |> users()
         |> Enum.reject(&(&1.role == "admin" or MapSet.member?(granted_ids, &1.id)))
     )
+  end
+
+  # Existing Google Play connections (names only; the key never reaches the page).
+  defp google_connections(actor) do
+    GooglePlayConnection
+    |> Ash.Query.select([:id, :name, :enabled])
+    |> Ash.Query.sort(name: :asc)
+    |> Ash.read!(Tenancy.opts(actor))
+    |> Enum.filter(& &1.enabled)
+  rescue
+    _ -> []
   end
 
   defp grants(actor) do
@@ -81,6 +99,23 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
         {:noreply,
          socket
          |> assign(connect_errors: errors)
+         |> put_flash(:error, dgettext("sales", "Please check the highlighted fields."))}
+    end
+  end
+
+  def handle_event("connect_google", params, socket) do
+    case google_connect_attrs(params) do
+      {:ok, attrs} ->
+        {:noreply,
+         socket
+         |> source_result(Sources.connect(actor(socket), attrs), :connected)
+         |> assign(google_errors: %{})
+         |> load()}
+
+      {:error, errors} ->
+        {:noreply,
+         socket
+         |> assign(google_errors: errors)
          |> put_flash(:error, dgettext("sales", "Please check the highlighted fields."))}
     end
   end
@@ -250,6 +285,50 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
     end
   end
 
+  # The form of a Google Play source: an existing Google Play connection and the bucket ID (or the pasted gs:// URI).
+  defp google_connect_attrs(params) do
+    connection_id = String.trim(params["google_play_connection_id"] || "")
+    raw_bucket = String.trim(params["gcs_bucket"] || "")
+    bucket = GoogleClient.normalize_bucket(raw_bucket)
+    history = parse_date(params["history_from"])
+
+    errors =
+      %{}
+      |> put_if(connection_id == "", :google_play_connection_id, dgettext("sales", "Choose a Google Play connection."))
+      |> put_if(
+        is_nil(bucket),
+        :gcs_bucket,
+        dgettext(
+          "sales",
+          "Enter the bucket ID from the Play Console, for example pubsite_prod_rev_01234567890987654321."
+        )
+      )
+      |> put_if(
+        params["history_from"] not in [nil, ""] and history == nil,
+        :history_from,
+        dgettext("sales", "Enter a valid date.")
+      )
+
+    if errors == %{} do
+      attrs =
+        %{
+          store: "google_play",
+          google_play_connection_id: connection_id,
+          gcs_bucket: bucket,
+          name: String.trim(params["name"] || ""),
+          sales_enabled: truthy(params["sales_enabled"]),
+          finance_enabled: truthy(params["finance_enabled"]),
+          analytics_enabled: truthy(params["analytics_enabled"])
+        }
+        |> Map.reject(fn {_k, v} -> v == "" end)
+        |> then(&if(history, do: Map.put(&1, :history_from, history), else: &1))
+
+      {:ok, attrs}
+    else
+      {:error, errors}
+    end
+  end
+
   defp toggle_attrs(params) do
     %{
       enabled: truthy(params["enabled"]),
@@ -275,6 +354,10 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
       {from, to} = if Date.compare(from, to) == :gt, do: {to, from}, else: {from, to}
 
       cond do
+        # Google Play: monthly files; the domain function re-imports the months of the range (up to today, UTC).
+        params["store"] == "google_play" ->
+          {:ok, from, to}
+
         Date.compare(to, today) != :lt ->
           {:error, dgettext("sales", "Apple has no report for today. Choose days up to yesterday (PT).")}
 
@@ -331,6 +414,7 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
       case assigns.value do
         "ok" -> {"good", dgettext("sales", "Allowed")}
         "forbidden" -> {"bad", dgettext("sales", "Not allowed")}
+        "empty" -> {"info", dgettext("sales", "Allowed, no file yet")}
         _ -> {"neutral", dgettext("sales", "Not checked")}
       end
 
@@ -345,6 +429,31 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
   defp report_label("subscriptions"), do: dgettext("sales", "Subscriptions")
   defp report_label("finance"), do: dgettext("sales", "Finance reports")
   defp report_label("analytics"), do: dgettext("sales", "Analytics reports")
+
+  defp google_label("sales"), do: dgettext("sales", "Estimated sales reports (sales/)")
+  defp google_label("finance"), do: dgettext("sales", "Earnings reports (earnings/)")
+  defp google_label("analytics"), do: dgettext("sales", "Install statistics (stats/installs/)")
+
+  defp google_permission("sales"),
+    do:
+      dgettext(
+        "sales",
+        "Play Console: View financial data and Download bulk reports (according to Google's documentation, please verify)."
+      )
+
+  defp google_permission("finance"),
+    do:
+      dgettext(
+        "sales",
+        "Play Console: View financial data (according to Google's documentation, please verify)."
+      )
+
+  defp google_permission("analytics"),
+    do:
+      dgettext(
+        "sales",
+        "Play Console: Download bulk reports (according to Google's documentation, please verify)."
+      )
 
   defp role_hint("sales"), do: dgettext("sales", "Needs the role Sales, Finance, Admin or Account Holder.")
   defp role_hint("subscriptions"), do: dgettext("sales", "Needs the role Sales, Finance, Admin or Account Holder.")
@@ -366,11 +475,24 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
   defp connection_name(connections, nil), do: connections |> List.first() |> then(&(&1 && &1.name)) || nil
   defp connection_name(connections, id), do: Enum.find_value(connections, &(&1.id == id && &1.name))
 
+  # Which connection list a source refers to (App Store Connect or Google Play).
+  defp source_connection_name(%{store: "google_play"} = source, _asc, google),
+    do: connection_name(google, source.google_play_connection_id)
+
+  defp source_connection_name(source, asc, _google), do: connection_name(asc, source.connection_id)
+
+  defp google_hint(type, state, locale), do: GoogleErrors.capability_hint(type, state, locale)
+
   # ------------------------------------------------------------------------------------------------ render
 
   @impl true
   def render(assigns) do
-    assigns = assign(assigns, report_types: @report_types, today: ReviewRelay.Sales.Filters.pacific_today())
+    assigns =
+      assign(assigns,
+        report_types: @report_types,
+        google_report_types: @google_report_types,
+        today: ReviewRelay.Sales.Filters.pacific_today()
+      )
 
     ~H"""
     <Layouts.settings
@@ -380,11 +502,11 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
       current_path={@current_path}
       locale={@locale}
       theme={@theme}
-      title={dgettext("sales", "Sales data (Apple)")}
+      title={dgettext("sales", "Sales data")}
       description={
         dgettext(
           "sales",
-          "Import Apple sales, subscription, analytics and finance reports. ReviewRelay only reads; the only write at Apple is the optional request for Analytics reports."
+          "Import sales, subscription, analytics and finance reports of the App Store and Google Play. ReviewRelay only reads; the only write at Apple is the optional request for Analytics reports, Google Play is never written to."
         )
       }
     >
@@ -422,9 +544,58 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
       </.adm_section>
 
       <.adm_section
+        id="sales-google-roles"
+        title={dgettext("sales", "Google Play: bucket and permissions")}
+        description={
+          dgettext(
+            "sales",
+            "Google offers no sales API. The Play Console writes report files into a Cloud Storage bucket of your developer account; ReviewRelay reads them (read only)."
+          )
+        }
+      >
+        <ol class="sxSetupSteps" id="google-setup-steps">
+          <li>
+            {dgettext(
+              "sales",
+              "Open the Play Console, go to Download reports and copy the Cloud Storage URI. The bucket ID looks like pubsite_prod_rev_01234567890987654321; pasting the whole gs:// address is fine."
+            )}
+          </li>
+          <li>
+            {dgettext(
+              "sales",
+              "Use the service account of an existing Google Play connection (the one of the review sync works). In the Play Console under Users and permissions, invite the e-mail address of the service account and grant the permissions below at account level; an app-level grant is probably not enough for the bucket."
+            )}
+          </li>
+          <li>
+            {dgettext(
+              "sales",
+              "Choose the connection and enter the bucket ID below, connect the source and run Check access: the result tells you per report type whether it is readable."
+            )}
+          </li>
+        </ol>
+        <ul class="admList sxGuide">
+          <li :for={type <- @google_report_types}>
+            <strong>{google_label(type)}</strong> {google_permission(type)}
+          </li>
+        </ul>
+        <p class="fieldHint">
+          {dgettext(
+            "sales",
+            "According to Google's documentation – please check this in your Play Console: the permission names are shown in the language of your console and may change. Free installs are not part of the sales report; installs come from the install statistics."
+          )}
+          <.link navigate="/connections">{dgettext("sales", "Manage connections")}</.link>
+        </p>
+      </.adm_section>
+
+      <.adm_section
         id="sales-sources"
         title={dgettext("sales", "Sources")}
-        description={dgettext("sales", "One source per App Store Connect account (vendor number).")}
+        description={
+          dgettext(
+            "sales",
+            "One source per App Store Connect account (vendor number) or Google Play bucket."
+          )
+        }
       >
         <.empty_state
           :if={@sources == []}
@@ -438,8 +609,8 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
             :for={source <- @sources}
             source={source}
             status={@statuses[source.id]}
-            connection_name={connection_name(@connections, source.connection_id)}
-            report_types={@report_types}
+            connection_name={source_connection_name(source, @connections, @google_connections)}
+            report_types={if source.store == "google_play", do: @google_report_types, else: @report_types}
             locale={@locale}
             today={@today}
             step_up_active={@step_up_active}
@@ -448,7 +619,83 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
         </div>
       </.adm_section>
 
-      <.adm_section id="sales-connect" title={dgettext("sales", "Connect a source")}>
+      <.adm_section
+        id="sales-connect-google"
+        title={dgettext("sales", "Connect a Google Play source")}
+        description={dgettext("sales", "One source per bucket. The first import starts with the next sync pass.")}
+      >
+        <form id="connect-google-source" phx-submit="connect_google" class="stack" novalidate>
+          <div :if={@google_connections == []} class="notice warn" role="status">
+            <strong>{dgettext("sales", "No Google Play connection")}</strong>
+            <p>
+              {dgettext("sales", "Create a connection first.")}
+              <.link navigate="/connections">{dgettext("sales", "Open connections")}</.link>
+            </p>
+          </div>
+          <div class="admGrid2">
+            <.field label={dgettext("sales", "Google Play connection")} error={@google_errors[:google_play_connection_id]}>
+              <select
+                name="google_play_connection_id"
+                required
+                aria-invalid={to_string(@google_errors[:google_play_connection_id] != nil)}
+              >
+                <option value="">{dgettext("sales", "Choose …")}</option>
+                <option :for={c <- @google_connections} value={c.id}>{c.name}</option>
+              </select>
+            </.field>
+            <.field
+              label={dgettext("sales", "Bucket ID")}
+              hint={dgettext("sales", "Play Console, Download reports, Copy Cloud Storage URI. gs://… is accepted.")}
+              error={@google_errors[:gcs_bucket]}
+            >
+              <input
+                name="gcs_bucket"
+                maxlength="80"
+                required
+                autocomplete="off"
+                placeholder="pubsite_prod_rev_01234567890987654321"
+                aria-invalid={to_string(@google_errors[:gcs_bucket] != nil)}
+              />
+            </.field>
+            <.field label={dgettext("sales", "Name")} optional={dgettext("sales", "optional")}>
+              <input name="name" maxlength="80" autocomplete="off" />
+            </.field>
+            <.field
+              label={dgettext("sales", "Import history from")}
+              optional={dgettext("sales", "optional")}
+              hint={dgettext("sales", "The default is 24 months back.")}
+              error={@google_errors[:history_from]}
+            >
+              <input type="date" name="history_from" max={Date.to_iso8601(@today)} />
+            </.field>
+          </div>
+          <fieldset class="admFieldset">
+            <legend>{dgettext("sales", "Report types")}</legend>
+            <.check_field name="sales_enabled" label={dgettext("sales", "Estimated sales reports")} checked />
+            <.check_field
+              name="finance_enabled"
+              label={dgettext("sales", "Earnings reports")}
+              description={
+                dgettext("sales", "Monthly earnings after Google's fee and taxes. Only visible to financial users.")
+              }
+              checked
+            />
+            <.check_field
+              name="analytics_enabled"
+              label={dgettext("sales", "Install statistics")}
+              description={dgettext("sales", "Installs, uninstalls and updates per day and country.")}
+              checked
+            />
+          </fieldset>
+          <div class="formActions">
+            <button class="button" type="submit" disabled={@google_connections == []}>
+              {dgettext("sales", "Connect Google Play")}
+            </button>
+          </div>
+        </form>
+      </.adm_section>
+
+      <.adm_section id="sales-connect" title={dgettext("sales", "Connect an App Store source")}>
         <form id="connect-source" phx-submit="connect" class="stack" novalidate>
           <div :if={@connections == []} class="notice warn" role="status">
             <strong>{dgettext("sales", "No App Store Connect connection")}</strong>
@@ -587,14 +834,24 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
   def source_panel(assigns) do
     source = assigns.source
     caps = source.capabilities || %{}
-    assigns = assign(assigns, caps: caps, enabled_types: enabled_types(source))
+
+    assigns =
+      assign(assigns,
+        caps: caps,
+        enabled_types: enabled_types(source),
+        google?: source.store == "google_play"
+      )
 
     ~H"""
     <article class="sxSource" id={"source-#{@source.id}"} aria-labelledby={"source-#{@source.id}-title"}>
       <header class="sxSourceHead">
         <h3 id={"source-#{@source.id}-title"}>
           {@source.name}
-          <small class="muted">{dgettext("sales", "Vendor number")} {@source.vendor_number || Format.dash()}</small>
+          <.store_badge store={@source.store} />
+          <small :if={!@google?} class="muted">
+            {dgettext("sales", "Vendor number")} {@source.vendor_number || Format.dash()}
+          </small>
+          <small :if={@google?} class="muted">{dgettext("sales", "Bucket")} {@source.gcs_bucket || Format.dash()}</small>
         </h3>
         <span class="sxSourceBadges">
           <.source_status status={@source.status} />
@@ -608,11 +865,19 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
           <dd>{@connection_name || dgettext("sales", "none")}</dd>
         </div>
         <div>
-          <dt>{dgettext("sales", "Sales data through (PT)")}</dt>
+          <dt>
+            {if @google?,
+              do: dgettext("sales", "Sales data through (last day of the newest monthly file)"),
+              else: dgettext("sales", "Sales data through (PT)")}
+          </dt>
           <dd>{Format.date(@source.sales_synced_through, @locale)}</dd>
         </div>
         <div>
-          <dt>{dgettext("sales", "Finance through (fiscal month)")}</dt>
+          <dt>
+            {if @google?,
+              do: dgettext("sales", "Earnings through (calendar month)"),
+              else: dgettext("sales", "Finance through (fiscal month)")}
+          </dt>
           <dd>{@source.finance_synced_through || Format.dash()}</dd>
         </div>
         <div>
@@ -623,9 +888,13 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
           <dt>{dgettext("sales", "Freshness")}</dt>
           <dd>{freshness_label(@status.freshness)}</dd>
         </div>
-        <div :if={@status}>
+        <div :if={@status && !@google?}>
           <dt>{dgettext("sales", "Missing days / queued imports")}</dt>
           <dd>{length(@status.gaps)} / {@status.pending_imports}</dd>
+        </div>
+        <div :if={@status && @google? && Map.has_key?(@status, :google)} data-google-months>
+          <dt>{dgettext("sales", "Imported months / missing months")}</dt>
+          <dd>{length(@status.google.months.sales)} / {length(@status.google.missing_months)}</dd>
         </div>
         <div :if={@source.rate_limited_until}>
           <dt>{dgettext("sales", "Rate limited until")}</dt>
@@ -633,6 +902,9 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
         </div>
       </dl>
 
+      <p :if={@google? && @source.last_error && @source.last_error_code} class="fieldHint" data-google-error>
+        {ReviewRelay.Sales.Sources.error_message(@source.last_error, @locale)}
+      </p>
       <details :if={@source.last_error} class="admTech">
         <summary>{dgettext("sales", "Show last error")}</summary>
         <pre>{@source.last_error}</pre>
@@ -651,13 +923,18 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
           </thead>
           <tbody>
             <tr :for={type <- @report_types}>
-              <th scope="row">{report_label(type)}</th>
+              <th scope="row">{if @google?, do: google_label(type), else: report_label(type)}</th>
               <td>{if type in @enabled_types, do: dgettext("sales", "yes"), else: dgettext("sales", "no")}</td>
               <td><.capability_pill value={@caps[type]} /></td>
-              <td class="muted">{role_hint(type)}</td>
+              <td class="muted">{if @google?, do: google_permission(type), else: role_hint(type)}</td>
             </tr>
           </tbody>
         </table>
+        <ul :if={@google?} class="sxCapabilities" aria-label={dgettext("sales", "Hints on the access check")}>
+          <li :for={type <- @report_types} :if={google_hint(type, @caps[type], @locale)} data-capability-hint={type}>
+            <strong>{google_label(type)}:</strong> {google_hint(type, @caps[type], @locale)}
+          </li>
+        </ul>
         <p :if={@caps["checked_at"]} class="fieldHint">
           {dgettext("sales", "Checked %{when}", when: Format.relative(@caps["checked_at"], @locale))}
         </p>
@@ -674,7 +951,7 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
           {dgettext("sales", "Check access")}
         </button>
         <button
-          :if={@source.analytics_enabled}
+          :if={@source.analytics_enabled && !@google?}
           type="button"
           class="button secondary sm"
           phx-click="request_analytics"
@@ -689,10 +966,16 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
           {dgettext("sales", "Request Analytics reports")}
         </button>
       </div>
-      <p :if={@source.analytics_enabled} class="fieldHint">
+      <p :if={@source.analytics_enabled && !@google?} class="fieldHint">
         {dgettext(
           "sales",
           "Creates the ongoing Analytics report requests at Apple (Admin role needed). Apple delivers the first data after 24 to 48 hours; nothing else is changed at Apple."
+        )}
+      </p>
+      <p :if={@google?} class="fieldHint">
+        {dgettext(
+          "sales",
+          "Google writes one report file per month that it updates daily; ReviewRelay only downloads new or changed files."
         )}
       </p>
 
@@ -703,18 +986,19 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
           <.check_field name="enabled" label={dgettext("sales", "Import enabled")} checked={@source.enabled} />
           <.check_field name="sales_enabled" label={dgettext("sales", "Sales and trends")} checked={@source.sales_enabled} />
           <.check_field
+            :if={!@google?}
             name="subscriptions_enabled"
             label={dgettext("sales", "Subscription reports")}
             checked={@source.subscriptions_enabled}
           />
           <.check_field
             name="finance_enabled"
-            label={dgettext("sales", "Finance reports")}
+            label={if @google?, do: dgettext("sales", "Earnings reports"), else: dgettext("sales", "Finance reports")}
             checked={@source.finance_enabled}
           />
           <.check_field
             name="analytics_enabled"
-            label={dgettext("sales", "Analytics reports")}
+            label={if @google?, do: dgettext("sales", "Install statistics"), else: dgettext("sales", "Analytics reports")}
             checked={@source.analytics_enabled}
           />
         </fieldset>
@@ -723,7 +1007,7 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
             type="date"
             name="history_from"
             value={@source.history_from && Date.to_iso8601(@source.history_from)}
-            min={Date.to_iso8601(Date.add(@today, -365))}
+            min={if @google?, do: nil, else: Date.to_iso8601(Date.add(@today, -365))}
             max={Date.to_iso8601(@today)}
           />
         </.field>
@@ -732,6 +1016,7 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
 
       <form id={"resync-#{@source.id}"} phx-submit="resync" class="stack sxSourceForm">
         <input type="hidden" name="source_id" value={@source.id} />
+        <input type="hidden" name="store" value={@source.store} />
         <fieldset class="admFieldset">
           <legend>{dgettext("sales", "Re-import a period")}</legend>
           <div class="admGrid2">
@@ -740,8 +1025,8 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
                 type="date"
                 name="from"
                 required
-                min={Date.to_iso8601(Date.add(@today, -365))}
-                max={Date.to_iso8601(Date.add(@today, -1))}
+                min={if @google?, do: nil, else: Date.to_iso8601(Date.add(@today, -365))}
+                max={Date.to_iso8601(if @google?, do: @today, else: Date.add(@today, -1))}
               />
             </.field>
             <.field label={dgettext("sales", "To")}>
@@ -749,14 +1034,18 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
                 type="date"
                 name="to"
                 required
-                min={Date.to_iso8601(Date.add(@today, -365))}
-                max={Date.to_iso8601(Date.add(@today, -1))}
+                min={if @google?, do: nil, else: Date.to_iso8601(Date.add(@today, -365))}
+                max={Date.to_iso8601(if @google?, do: @today, else: Date.add(@today, -1))}
               />
             </.field>
           </div>
-          <small class="fieldHint">{dgettext(
+          <small :if={!@google?} class="fieldHint">{dgettext(
             "sales",
             "Apple report days (PT), at most one year back. Apple corrections replace the old figures of those days."
+          )}</small>
+          <small :if={@google?} class="fieldHint">{dgettext(
+            "sales",
+            "Google Play files are monthly: every month touched by the period is downloaded and imported again, replacing its figures."
           )}</small>
         </fieldset>
         <div class="formActions">
@@ -784,7 +1073,7 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
           <p class="fieldHint">
             {dgettext(
               "sales",
-              "Deletes this source and all of its imported sales, subscription, analytics and finance data permanently. Reports at Apple are not affected, but the data can only be restored by importing it again."
+              "Deletes this source and all of its imported sales, subscription, analytics and finance data permanently. Reports at the store are not affected, but the data can only be restored by importing it again."
             )}
           </p>
           <SecurityComponents.step_up_fields actor={@current_actor} locale={@locale} active={@step_up_active} />

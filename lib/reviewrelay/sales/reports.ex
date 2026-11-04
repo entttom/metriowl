@@ -202,7 +202,7 @@ defmodule ReviewRelay.Sales.Reports do
       previous: body_prev,
       delta: delta,
       stores:
-        for s <- overview.stores do
+        for s <- report_stores(overview) do
           %{
             store: s.store,
             kpis: Kpis.strip_money(s.kpis.current),
@@ -229,7 +229,11 @@ defmodule ReviewRelay.Sales.Reports do
     summary = ReportText.summary(Map.merge(body, %{period_start: from, period_end: to}), app && app.name)
 
     finance = %{
-      stores: for(s <- overview.stores, do: %{store: s.store, revenue: s.kpis.current.revenue, proceeds: s.kpis.current.proceeds}),
+      stores:
+        for(
+          s <- report_stores(overview),
+          do: %{store: s.store, revenue: s.kpis.current.revenue, proceeds: s.kpis.current.proceeds}
+        ),
       proceeds: current.proceeds,
       revenue: current.revenue,
       refund_proceeds: current.refund_proceeds,
@@ -259,6 +263,10 @@ defmodule ReviewRelay.Sales.Reports do
       recommendations_json: facts |> ReportText.recommendations() |> Jason.encode!()
     }
   end
+
+  # Only stores that have figures in the period get a section.
+  defp report_stores(overview),
+    do: Enum.reject(overview.stores, &ReviewRelay.Sales.Rollup.empty_kpis?(&1.kpis.current))
 
   defp review_stats(_ctx, _apps, _from, _to, false), do: %{count: nil, avg_rating: nil, negative: nil}
 
@@ -470,7 +478,8 @@ defmodule ReviewRelay.Sales.Reports do
             store: st["store"],
             kpis: kpis(st["kpis"]) || Kpis.empty(false),
             previous: kpis(st["previous"]),
-            status: st["status"] && Enum.find(Availability.statuses(), :no_source, &(Atom.to_string(&1) == st["status"]))
+            status:
+              st["status"] && Enum.find(Availability.statuses(), :no_source, &(Atom.to_string(&1) == st["status"]))
           }
         end),
       top_countries:

@@ -61,7 +61,7 @@ defmodule ReviewRelay.Sales.StubsTest do
              Sales.Export.csv_stream(@actor, "countries", @filters)
 
     line = IO.iodata_to_binary(header)
-    assert String.starts_with?(line, "country,downloads,")
+    assert String.starts_with?(line, "country,stores,downloads,")
     refute line =~ "proceeds"
     assert {:error, %UserError{}} = Sales.Export.csv_stream(@actor, :payouts, @filters)
     assert {:error, %UserError{}} = Sales.Export.csv_stream(@actor, "nope", @filters)

@@ -3,7 +3,10 @@ defmodule ReviewRelayWeb.SalesComponents do
   Building blocks of the sales pages (owner: ui agent, styles in `assets/css/areas/sales.css`, prefix `sx`).
 
     * formatting: counts, ratios, **money per currency** (never converted, `—` for `nil`), dates (Apple report days, PT)
-    * `filter_bar/1` – period presets, range, granularity, comparison, apps, country, platform, currency (URL state)
+    * `filter_bar/1` – period presets, range, granularity, comparison, apps, store (App Store / Google Play), country,
+      platform, currency (URL state)
+    * `store_badge/1`, `store_name/1`, `store_color/1` – the two stores with a stable chart colour each (App Store
+      `--chart-1`, Google Play `--chart-3`); a store is always named in text, never marked by colour alone
     * `count_tile/1`, `money_tile/1` – KPI tiles with delta, definition tooltip and footnote
     * `chart/1` – server-rendered line/bar chart with legend, hover tooltip (hook `SalesChart`), release markers and a
       screen-reader table
@@ -168,6 +171,36 @@ defmodule ReviewRelayWeb.SalesComponents do
   def event_name("Refund"), do: dgettext("sales", "Refunds")
   def event_name(other), do: other
 
+  # ------------------------------------------------------------------------------------------------ stores
+
+  @store_colors %{"apple" => 1, "google_play" => 3}
+
+  @doc "Display name of a store (translated)."
+  def store_name("apple"), do: dgettext("sales", "App Store")
+  def store_name("google_play"), do: dgettext("sales", "Google Play")
+  def store_name("all"), do: dgettext("sales", "App Store + Google Play")
+  def store_name(_), do: @dash
+
+  @doc "Stable categorical chart colour (`--chart-N`) of a store; neutral series use other numbers."
+  def store_color(store), do: Map.get(@store_colors, store, 7)
+
+  @doc "Colour of the combined (both stores) series: units sold."
+  def combined_color, do: 2
+
+  @doc "True when a list of stores contains Google Play."
+  def google?(stores), do: "google_play" in List.wrap(stores)
+
+  attr :store, :string, required: true
+
+  @doc "Small badge naming a store, with its chart colour as a dot (the name carries the meaning)."
+  def store_badge(assigns) do
+    ~H"""
+    <span class="sxStoreBadge" data-store={@store} style={"--sx-c: var(--chart-#{store_color(@store)})"}>
+      <i aria-hidden="true"></i>{store_name(@store)}
+    </span>
+    """
+  end
+
   # ------------------------------------------------------------------------------------------------ definitions
 
   @doc "Official definition text of a measure (shown as tooltip and in the definitions list)."
@@ -225,6 +258,44 @@ defmodule ReviewRelayWeb.SalesComponents do
       dgettext(
         "sales",
         "Apple's conversion rate = downloads and pre-orders ÷ unique device impressions. Our ratios use counts from the Analytics reports and are not the same as Apple's dashboard."
+      )
+
+  def definition_text(:installs),
+    do:
+      dgettext(
+        "sales",
+        "Installs (Google Play): daily user installs, i.e. users who installed the app on at least one device that day, according to the Google install statistics. Not the same as App Store downloads and never added to them."
+      )
+
+  def definition_text(:uninstalls),
+    do: dgettext("sales", "Uninstalls (Google Play): daily user uninstalls according to the Google install statistics.")
+
+  def definition_text(:device_installs),
+    do:
+      dgettext(
+        "sales",
+        "Device installs (Google Play): installs counted per device; a user with two devices counts twice."
+      )
+
+  def definition_text(:active_devices),
+    do:
+      dgettext(
+        "sales",
+        "Active devices (Google Play): a snapshot of one day (devices on which the app is installed and active). It is not added up over days."
+      )
+
+  def definition_text(:google_billing),
+    do:
+      dgettext(
+        "sales",
+        "Google Play reports what the buyer paid (incl. taxes, in the buyer's currency) but no developer proceeds per sale. Earnings after Google's fee and taxes appear monthly in the payouts."
+      )
+
+  def definition_text(:stores),
+    do:
+      dgettext(
+        "sales",
+        "Units sold, transactions and customer billing mean the same in both stores and are shown combined (money per currency, never converted). Downloads (App Store) and installs (Google Play) are different measures and are shown side by side."
       )
 
   def definition_text(:withheld),
@@ -338,10 +409,19 @@ defmodule ReviewRelayWeb.SalesComponents do
   @doc "Stale / partial / empty banner; nothing for complete data."
   def availability_banner(assigns) do
     status = assigns.availability[:status]
-    assigns = assign(assigns, status: status, note: text(assigns.availability[:note], assigns.locale))
+    stores = assigns.availability |> Map.get(:stores, %{}) |> Enum.sort_by(&elem(&1, 0))
+    only_google? = match?([{"google_play", _}], stores)
+
+    assigns =
+      assign(assigns,
+        status: status,
+        note: text(assigns.availability[:note], assigns.locale),
+        stores: if(length(stores) > 1, do: stores, else: []),
+        only_google?: only_google?
+      )
 
     ~H"""
-    <div :if={@status == :stale} class="notice warn sxBanner" role="status">
+    <div :if={@status == :stale and !@only_google?} class="notice warn sxBanner" role="status">
       <strong>{dgettext("sales", "The data is not up to date")}</strong>
       <p>
         {dgettext(
@@ -352,7 +432,44 @@ defmodule ReviewRelayWeb.SalesComponents do
         <.link :if={@can_admin} navigate="/settings/sales">{dgettext("sales", "Check sync status")}</.link>
       </p>
     </div>
-    <div :if={@status == :partial} class="notice info sxBanner" role="status">
+    <div :if={@status == :stale and @only_google?} class="notice warn sxBanner" role="status">
+      <strong>{dgettext("sales", "The data is not up to date")}</strong>
+      <p>
+        {dgettext(
+          "sales",
+          "The newest imported Google Play day is %{date}. Google updates its monthly report files once a day.",
+          date: Format.date(@availability[:data_through], @locale)
+        )}
+        <.link :if={@can_admin} navigate="/settings/sales">{dgettext("sales", "Check sync status")}</.link>
+      </p>
+    </div>
+    <div
+      :for={{store, a} <- @stores}
+      :if={a.status in [:stale, :partial]}
+      class="notice info sxBanner"
+      role="status"
+      data-store-banner={store}
+    >
+      <strong><.store_badge store={store} /></strong>
+      <p>
+        <%= if a.status == :stale do %>
+          {dgettext("sales", "Data only through %{date}; newer reports have not been imported yet.",
+            date: Format.date(a.data_through, @locale)
+          )}
+        <% else %>
+          {dgettext("sales", "%{count} days in this period have no data yet; figures may be incomplete.",
+            count: length(a.missing_days || [])
+          )}
+        <% end %>
+      </p>
+    </div>
+    <p :if={@stores != [] and @status in [:partial, :stale]} class="muted sxBannerNote">
+      {dgettext(
+        "sales",
+        "Combined figures are only complete for days that every store has imported; the change against the comparison period uses those days."
+      )}
+    </p>
+    <div :if={@status == :partial and @stores == []} class="notice info sxBanner" role="status">
       <strong>{dgettext("sales", "Some data is missing")}</strong>
       <p>
         {dgettext("sales", "%{count} report days in this period have no data yet; figures may be incomplete.",
@@ -378,8 +495,30 @@ defmodule ReviewRelayWeb.SalesComponents do
 
   @doc "Footnote: data through <date> (Apple report day, PT) and last import."
   def data_footnote(assigns) do
+    stores = assigns.availability |> Map.get(:stores, %{}) |> Enum.sort_by(&elem(&1, 0))
+    assigns = assign(assigns, stores: stores, google?: google?(Enum.map(stores, &elem(&1, 0))))
+
     ~H"""
-    <p class="sxFootnote">
+    <p :if={@stores != [] and @google?} class="sxFootnote" data-footnote="stores">
+      <%= for {{store, a}, i} <- Enum.with_index(@stores) do %>
+        <span :if={i > 0}> · </span>
+        <span>
+          {store_name(store)}:
+          <%= if a.data_through do %>
+            {dgettext("sales", "data through %{date}", date: Format.date(a.data_through, @locale))}
+          <% else %>
+            {dgettext("sales", "no days imported yet")}
+          <% end %>
+          ({if store == "apple",
+            do: dgettext("sales", "Pacific report days"),
+            else: dgettext("sales", "UTC order days of the monthly file")})
+        </span>
+      <% end %>
+      <span :if={@availability[:last_success_at]}>
+        · {dgettext("sales", "last import %{when}", when: Format.relative(@availability[:last_success_at], @locale))}
+      </span>
+    </p>
+    <p :if={!(@stores != [] and @google?)} class="sxFootnote">
       <%= if @availability[:data_through] do %>
         {dgettext("sales", "Data through %{date} (Apple report day, PT)",
           date: Format.date(@availability[:data_through], @locale)
@@ -598,7 +737,11 @@ defmodule ReviewRelayWeb.SalesComponents do
   attr :currencies, :list, default: []
   attr :drop, :list, default: [], doc: "query keys kept out of the URL (e.g. [\"apps\"] on app pages)"
   attr :query_extra, :map, default: %{}, doc: "extra params kept on every link (e.g. tab)"
-  attr :fields, :list, default: [:range, :granularity, :compare, :apps, :country, :platform, :currency]
+  attr :fields, :list, default: [:range, :granularity, :compare, :apps, :store, :country, :platform, :currency]
+
+  attr :stores, :list,
+    default: [],
+    doc: "stores that have a source; the store chips show when there are two (or a store filter is active)"
 
   @doc "Filter form: presets are links, everything else is a `phx-change` form (event `filter`)."
   def filter_bar(assigns) do
@@ -613,7 +756,13 @@ defmodule ReviewRelayWeb.SalesComponents do
           end,
         selected_apps: f.app_ids || [],
         reset_href: State.href(assigns.path, assigns.query_extra),
-        currency_options: Enum.uniq(assigns.currencies ++ List.wrap(f.currency))
+        currency_options: Enum.uniq(assigns.currencies ++ List.wrap(f.currency)),
+        show_stores: :store in assigns.fields and (length(assigns.stores) > 1 or not is_nil(Map.get(f, :store))),
+        store_options: [
+          {"", dgettext("sales", "All stores")},
+          {"apple", dgettext("sales", "App Store")},
+          {"google_play", dgettext("sales", "Google Play")}
+        ]
       )
 
     ~H"""
@@ -628,6 +777,16 @@ defmodule ReviewRelayWeb.SalesComponents do
           {dgettext("sales", "%{days} days", days: p.days)}
         </.link>
       </div>
+      <fieldset :if={@show_stores} class="sxStoreChips" id={"#{@id}-store"}>
+        <legend>{dgettext("sales", "Store")}</legend>
+        <label
+          :for={{value, label} <- @store_options}
+          class={["sxStoreChip", (Map.get(@filters, :store) || "") == value && "active"]}
+        >
+          <input type="radio" name="store" value={value} checked={(Map.get(@filters, :store) || "") == value} />
+          <span>{label}</span>
+        </label>
+      </fieldset>
       <div class="sxFilterGrid">
         <label :if={:range in @fields} class="sxField">
           <span>{dgettext("sales", "From")}</span>
@@ -682,7 +841,7 @@ defmodule ReviewRelayWeb.SalesComponents do
           <span>{dgettext("sales", "Platform")}</span>
           <select name="platform">
             <option value="">{dgettext("sales", "All")}</option>
-            <option :for={p <- ~w(ios macos tvos visionos other)} value={p} selected={@filters.platform == p}>
+            <option :for={p <- ~w(ios macos tvos visionos android other)} value={p} selected={@filters.platform == p}>
               {platform_name(p)}
             </option>
           </select>

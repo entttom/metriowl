@@ -56,7 +56,7 @@ defmodule ReviewRelayWeb.Sales.SettingsSalesLiveTest do
     } do
       {view, html} = open(conn, tenant, admin)
 
-      assert html =~ "Verkaufsdaten (Apple)"
+      assert html =~ "Verkaufsdaten"
       assert html =~ "Rollen und Berechtigungen"
       assert html =~ "Vertrieb und Berichte"
 

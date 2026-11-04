@@ -155,7 +155,7 @@ defmodule ReviewRelay.Sales.AISummary do
       "type" => "insight",
       "kind" => insight.kind,
       "metric" => insight.metric,
-      "store" => insight.store,
+      "store" => Map.get(insight, :store),
       "app" => Privacy.redact_text(tenant_id, insight.app_name),
       "period" => %{"from" => Date.to_iso8601(insight.period_start), "to" => Date.to_iso8601(insight.period_end)},
       "severity" => insight.severity,
@@ -204,13 +204,22 @@ defmodule ReviewRelay.Sales.AISummary do
   defp store_facts(%{store: store, metric: metric}) when is_binary(store) do
     case {store, metric} do
       {"google_play", "installs"} ->
-        %{"store" => "Google Play", "measure" => "daily user installs from the Google install statistics (not downloads)"}
+        %{
+          "store" => "Google Play",
+          "measure" => "daily user installs from the Google install statistics (not downloads)"
+        }
 
       {"google_play", "customer_billing"} ->
-        %{"store" => "Google Play", "measure" => "customer billing incl. taxes in the buyer currency (no proceeds reported)"}
+        %{
+          "store" => "Google Play",
+          "measure" => "customer billing incl. taxes in the buyer currency (no proceeds reported)"
+        }
 
       {"all", _} ->
-        %{"store" => "App Store and Google Play", "measure" => "customer billing per currency of both stores, only on days both stores imported"}
+        %{
+          "store" => "App Store and Google Play",
+          "measure" => "customer billing per currency of both stores, only on days both stores imported"
+        }
 
       {"apple", _} ->
         %{"store" => "App Store", "measure" => "Apple sales and trends figures (downloads = first-time + re-downloads)"}

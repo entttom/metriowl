@@ -90,7 +90,7 @@ defmodule ReviewRelay.Sales.InsightText do
       "apple"
   end
 
-  @doc "Name of a store in a language: `store_name(\"google_play\", \"en\")` is `\"Google Play\"`, `\"all\"` is both stores."
+  @doc "Name of a store in a language: google_play is Google Play, all is both stores."
   @spec store_name(String.t() | nil, String.t()) :: String.t()
   def store_name("apple", _locale), do: "App Store"
   def store_name("google_play", _locale), do: "Google Play"
@@ -111,13 +111,16 @@ defmodule ReviewRelay.Sales.InsightText do
     case store(insight) do
       "google_play" ->
         if locale == "de",
-          do: " Quelle: Google Play (Installationen laut Google-Installationsstatistik, Verkäufe laut Verkaufsbericht).",
+          do:
+            " Quelle: Google Play (Installationen laut Google-Installationsstatistik, Verkäufe laut Verkaufsbericht).",
           else: " Source: Google Play (installs from the Google install statistics, sales from the sales report)."
 
       "all" ->
         if locale == "de",
-          do: " Gemeinsame Auswertung von App Store und Google Play (Kundenzahlungen je Währung, nur Tage, die beide Stores importiert haben; keine Umrechnung).",
-          else: " Combined view of the App Store and Google Play (customer billing per currency, only days both stores have imported; no conversion)."
+          do:
+            " Gemeinsame Auswertung von App Store und Google Play (Kundenzahlungen je Währung, nur Tage, die beide Stores importiert haben; keine Umrechnung).",
+          else:
+            " Combined view of the App Store and Google Play (customer billing per currency, only days both stores have imported; no conversion)."
 
       _ ->
         ""
@@ -130,8 +133,14 @@ defmodule ReviewRelay.Sales.InsightText do
   @spec title(map()) :: text()
   def title(%{kind: "sync_failure"} = insight) do
     case failure_store(insight) do
-      nil -> t("Verkaufsdaten-Import gestört", "Sales data import disturbed")
-      store -> t("Verkaufsdaten-Import gestört (#{store_name(store, "de")})", "Sales data import disturbed (#{store_name(store, "en")})")
+      nil ->
+        t("Verkaufsdaten-Import gestört", "Sales data import disturbed")
+
+      store ->
+        t(
+          "Verkaufsdaten-Import gestört (#{store_name(store, "de")})",
+          "Sales data import disturbed (#{store_name(store, "en")})"
+        )
     end
   end
 
@@ -192,7 +201,9 @@ defmodule ReviewRelay.Sales.InsightText do
   defp do_summary(%{kind: "sync_failure"} = insight) do
     message = param(insight, "message") || ""
     store = failure_store(insight)
-    {de_from, en_from} = if store, do: {" aus #{store_name(store, "de")}", " from #{store_name(store, "en")}"}, else: {"", ""}
+
+    {de_from, en_from} =
+      if store, do: {" aus #{store_name(store, "de")}", " from #{store_name(store, "en")}"}, else: {"", ""}
 
     t(
       "Der Import der Verkaufsberichte#{de_from} meldet: #{failure_text(message, "de")}",
@@ -254,7 +265,11 @@ defmodule ReviewRelay.Sales.InsightText do
   defp do_summary(%{kind: "release_effect"} = insight) do
     v = insight.release_version
     days = param(insight, "window_days") || 14
-    {what_de, what_en} = if param(insight, "metric") == "installs", do: {"Installationen (Nutzer)", "installs (users)"}, else: {"Downloads", "downloads"}
+
+    {what_de, what_en} =
+      if param(insight, "metric") == "installs",
+        do: {"Installationen (Nutzer)", "installs (users)"},
+        else: {"Downloads", "downloads"}
 
     t(
       "In den #{days} Tagen nach Version #{v} wurden #{number(param(insight, "observed"), "de")} #{what_de} gezählt, #{percent(param(insight, "change"), "de")} gegenüber #{number(param(insight, "baseline"), "de")} in den #{days} Tagen davor (Veröffentlichungstag ausgenommen). Das fällt zeitlich mit dem Release zusammen; Saisonalität und Aktionen sind nicht herausgerechnet.",
@@ -269,7 +284,13 @@ defmodule ReviewRelay.Sales.InsightText do
   defp t(de, en), do: %{de: de, en: en}
 
   defp param(%{evidence_params: params}, key), do: Map.get(params, key)
-  defp param(_insight, _key), do: nil
+
+  defp param(insight, key) do
+    case get_in(insight, [Access.key(:evidence, %{}), Access.key("params", %{})]) do
+      %{} = params -> Map.get(params, key)
+      _ -> nil
+    end
+  end
 
   # The store of the failing source (only Google Play sources are named: App Store texts stay as they were).
   defp failure_store(insight) do

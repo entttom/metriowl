@@ -645,7 +645,7 @@ defmodule ReviewRelay.Sales.InsightRules do
 
   def release_candidates(_impact), do: []
 
-  @doc "The store (`\"apple\"` / `\"google_play\"`) of a release or review source (`\"app_store\"` / `\"google_play\"`)."
+  @doc "The store (apple or google_play) of a release or review source (app_store or google_play)."
   @spec store_of_source(String.t() | nil) :: String.t() | nil
   def store_of_source("app_store"), do: "apple"
   def store_of_source("google_play"), do: "google_play"

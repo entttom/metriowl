@@ -253,7 +253,10 @@ defmodule ReviewRelay.Sales.Insights do
   # Newest day the store has data for (imported sales file/report or install statistics).
   defp store_through(store_data) do
     synced =
-      store_data.sources |> Enum.map(& &1.sales_synced_through) |> Enum.reject(&is_nil/1) |> Enum.max(Date, fn -> nil end)
+      store_data.sources
+      |> Enum.map(& &1.sales_synced_through)
+      |> Enum.reject(&is_nil/1)
+      |> Enum.max(Date, fn -> nil end)
 
     synced
     |> Rollup.max_date(store_data.presence.sales_max_date)
@@ -288,7 +291,9 @@ defmodule ReviewRelay.Sales.Insights do
     }
 
     results =
-      for app <- apps, unit <- units(app, as_of_by_store, sales, eng), reduce: %{candidates: [], evaluated: MapSet.new()} do
+      for app <- apps,
+          unit <- units(app, as_of_by_store, sales, eng),
+          reduce: %{candidates: [], evaluated: MapSet.new()} do
         acc ->
           case unit_candidates(actor, app, unit, sales, eng, base) do
             :skip -> acc
@@ -326,9 +331,17 @@ defmodule ReviewRelay.Sales.Insights do
 
   # Candidates of one unit (an app in one store, or the combination of its stores).
   defp unit_candidates(_actor, app, "all", sales, _eng, base) do
-    stores = Enum.filter(["apple", "google_play"], &(Map.has_key?(sales, {app.id, &1}) and Map.has_key?(base.as_of_by_store, &1)))
+    stores =
+      Enum.filter(
+        ["apple", "google_play"],
+        &(Map.has_key?(sales, {app.id, &1}) and Map.has_key?(base.as_of_by_store, &1))
+      )
+
     as_of = stores |> Enum.map(&Map.fetch!(base.as_of_by_store, &1)) |> Enum.min(Date)
-    covered = stores |> Enum.map(&Map.get(base.covered_by_store, &1, MapSet.new())) |> Enum.reduce(&MapSet.intersection/2)
+
+    covered =
+      stores |> Enum.map(&Map.get(base.covered_by_store, &1, MapSet.new())) |> Enum.reduce(&MapSet.intersection/2)
+
     obs = InsightRules.obs_dates(as_of)
     basis = InsightRules.base_dates(as_of)
 

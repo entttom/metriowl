@@ -89,7 +89,8 @@ defmodule ReviewRelay.Sales.Export do
       ["date", "period_end", "impressions", "page_views", "first_downloads", "redownloads", "view_rate", "download_rate"]
   """
   @spec columns(kind(), boolean()) :: [String.t()]
-  def columns(:daily, financial?), do: ["date", "period_end", "store"] ++ @counts ++ if(financial?, do: @money, else: [])
+  def columns(:daily, financial?),
+    do: ["date", "period_end", "store"] ++ @counts ++ if(financial?, do: @money, else: [])
 
   def columns(:daily_detail, financial?) do
     base = ~w(date app_id app country platform store kind units gross_units refund_units transactions)
@@ -229,6 +230,7 @@ defmodule ReviewRelay.Sales.Export do
     {:ok,
      Enum.flat_map(result.buckets, fn b ->
        releases = Enum.map_join(b.releases, "; ", &"#{&1.app_name} #{&1.version}")
+
        lead = [
          b.date,
          b.period_end,
@@ -366,7 +368,17 @@ defmodule ReviewRelay.Sales.Export do
 
   defp google_payout_rows(month) do
     for currency <- month.currencies, type <- currency.types do
-      encode_row(["google_play", month.month, currency.currency, type.type, type.lines, amount(type.amount), nil, nil, "GP"])
+      encode_row([
+        "google_play",
+        month.month,
+        currency.currency,
+        type.type,
+        type.lines,
+        amount(type.amount),
+        nil,
+        nil,
+        "GP"
+      ])
     end
   end
 

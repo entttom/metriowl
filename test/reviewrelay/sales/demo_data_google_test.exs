@@ -78,8 +78,10 @@ defmodule ReviewRelay.Sales.DemoDataGoogleTest do
 
       units = fn app, from, to ->
         model.daily
-        |> Enum.filter(&(&1.app_id == app and &1.kind == "download" and Date.compare(&1.report_date, from) != :lt))
-        |> Enum.filter(&(Date.compare(&1.report_date, to) != :gt))
+        |> Enum.filter(
+          &(&1.app_id == app and &1.kind == "download" and Date.compare(&1.report_date, from) != :lt and
+              Date.compare(&1.report_date, to) != :gt)
+        )
         |> Enum.map(& &1.gross_units)
         |> Enum.sum()
       end
@@ -160,14 +162,22 @@ defmodule ReviewRelay.Sales.DemoDataGoogleTest do
 
       # install statistics: overview and country rows, finance lines of the closed months by transaction type
       types =
-        from(e in "sales_engagement", where: e.measure == "install_user", distinct: e.source_type, select: e.source_type)
+        from(e in "sales_engagement",
+          where: e.measure == "install_user",
+          distinct: e.source_type,
+          select: e.source_type
+        )
         |> Repo.all(prefix: ctx.prefix)
         |> Enum.sort()
 
       assert types == ["country", "overview"]
 
       lines =
-        from(l in "sales_finance_lines", where: l.store == "google_play", distinct: l.transaction_type, select: l.transaction_type)
+        from(l in "sales_finance_lines",
+          where: l.store == "google_play",
+          distinct: l.transaction_type,
+          select: l.transaction_type
+        )
         |> Repo.all(prefix: ctx.prefix)
         |> Enum.sort()
 
@@ -244,10 +254,30 @@ defmodule ReviewRelay.Sales.DemoDataGoogleTest do
   end
 
   defp fingerprint(prefix) do
-    daily = Repo.all(from(d in "sales_daily", where: d.platform == "android", select: {sum(d.units), count()}), prefix: prefix)
-    facts = Repo.all(from(f in "sales_facts", where: f.platform == "android", select: {sum(f.units), count()}), prefix: prefix)
-    engagement = Repo.all(from(e in "sales_engagement", where: e.measure == "install_user", select: {sum(e.count), count()}), prefix: prefix)
-    finance = Repo.all(from(l in "sales_finance_lines", where: l.store == "google_play", select: {sum(l.extended_partner_share), count()}), prefix: prefix)
+    daily =
+      Repo.all(from(d in "sales_daily", where: d.platform == "android", select: {sum(d.units), count()}),
+        prefix: prefix
+      )
+
+    facts =
+      Repo.all(from(f in "sales_facts", where: f.platform == "android", select: {sum(f.units), count()}),
+        prefix: prefix
+      )
+
+    engagement =
+      Repo.all(from(e in "sales_engagement", where: e.measure == "install_user", select: {sum(e.count), count()}),
+        prefix: prefix
+      )
+
+    finance =
+      Repo.all(
+        from(l in "sales_finance_lines",
+          where: l.store == "google_play",
+          select: {sum(l.extended_partner_share), count()}
+        ),
+        prefix: prefix
+      )
+
     {daily, facts, engagement, finance}
   end
 end

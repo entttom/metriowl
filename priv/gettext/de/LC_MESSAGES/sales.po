@@ -1343,3 +1343,378 @@ msgstr "ggü. %{range}"
 
 msgid "yes"
 msgstr "ja"
+
+msgid "App Store"
+msgstr "App Store"
+
+msgid "Google Play"
+msgstr "Google Play"
+
+msgid "App Store + Google Play"
+msgstr "App Store + Google Play"
+
+msgid "Installs (Google Play): daily user installs, i.e. users who installed the app on at least one device that day, according to the Google install statistics. Not the same as App Store downloads and never added to them."
+msgstr "Installationen (Google Play): tägliche Nutzer-Installationen, also Nutzer, die die App an dem Tag auf mindestens einem Gerät installiert haben, laut Google-Installationsstatistik. Nicht dasselbe wie Downloads im App Store und werden nie mit ihnen addiert."
+
+msgid "Uninstalls (Google Play): daily user uninstalls according to the Google install statistics."
+msgstr "Deinstallationen (Google Play): tägliche Nutzer-Deinstallationen laut Google-Installationsstatistik."
+
+msgid "Device installs (Google Play): installs counted per device; a user with two devices counts twice."
+msgstr "Geräte-Installationen (Google Play): Installationen je Gerät gezählt; ein Nutzer mit zwei Geräten zählt doppelt."
+
+msgid "Active devices (Google Play): a snapshot of one day (devices on which the app is installed and active). It is not added up over days."
+msgstr "Aktive Geräte (Google Play): eine Momentaufnahme eines Tages (Geräte, auf denen die App installiert und aktiv ist). Sie wird nicht über mehrere Tage addiert."
+
+msgid "Google Play reports what the buyer paid (incl. taxes, in the buyer's currency) but no developer proceeds per sale. Earnings after Google's fee and taxes appear monthly in the payouts."
+msgstr "Google Play meldet, was die Käuferin bzw. der Käufer bezahlt hat (inkl. Steuern, in der Währung des Käufers), aber keinen Entwicklererlös je Verkauf. Die Einnahmen nach Googles Gebühr und Steuern erscheinen monatlich in den Auszahlungen."
+
+msgid "Units sold, transactions and customer billing mean the same in both stores and are shown combined (money per currency, never converted). Downloads (App Store) and installs (Google Play) are different measures and are shown side by side."
+msgstr "Verkaufte Einheiten, Transaktionen und Kundenzahlungen bedeuten in beiden Stores dasselbe und werden zusammen gezeigt (Geld je Währung, nie umgerechnet). Downloads (App Store) und Installationen (Google Play) sind verschiedene Messgrößen und stehen nebeneinander."
+
+msgid "The newest imported Google Play day is %{date}. Google updates its monthly report files once a day."
+msgstr "Der neueste importierte Google-Play-Tag ist der %{date}. Google aktualisiert seine Monatsberichte einmal täglich."
+
+msgid "Data only through %{date}; newer reports have not been imported yet."
+msgstr "Daten nur bis %{date}; neuere Berichte sind noch nicht importiert."
+
+msgid "%{count} days in this period have no data yet; figures may be incomplete."
+msgstr "Für %{count} Tage in diesem Zeitraum liegen noch keine Daten vor; die Zahlen können unvollständig sein."
+
+msgid "Combined figures are only complete for days that every store has imported; the change against the comparison period uses those days."
+msgstr "Zusammengefasste Zahlen sind nur für Tage vollständig, die jeder Store importiert hat; die Veränderung zum Vergleichszeitraum nutzt genau diese Tage."
+
+msgid "data through %{date}"
+msgstr "Daten bis %{date}"
+
+msgid "no days imported yet"
+msgstr "noch keine Tage importiert"
+
+msgid "Pacific report days"
+msgstr "Berichtstage in Pacific Time"
+
+msgid "UTC order days of the monthly file"
+msgstr "UTC-Bestelltage der Monatsdatei"
+
+msgid "All stores"
+msgstr "Alle Stores"
+
+msgid "Store"
+msgstr "Store"
+
+msgid "Sales data"
+msgstr "Verkaufsdaten"
+
+msgid "Sales, funnel and releases of this app in the App Store and on Google Play. Apple report days are Pacific days, Google Play orders UTC days."
+msgstr "Verkäufe, Funnel und Releases dieser App im App Store und bei Google Play. Apples Berichtstage sind Pacific-Tage, Bestellungen bei Google Play UTC-Tage."
+
+msgid "Apple report days are Pacific days, Google Play orders UTC days. Created automatically from imported data."
+msgstr "Apples Berichtstage sind Pacific-Tage, Bestellungen bei Google Play UTC-Tage. Automatisch aus importierten Daten erstellt."
+
+msgid "Per store"
+msgstr "Je Store"
+
+msgid "App Store downloads and Google Play installs are different measures and are not added up."
+msgstr "Downloads im App Store und Installationen bei Google Play sind verschiedene Messgrößen und werden nicht addiert."
+
+msgid "Installs (users)"
+msgstr "Installationen (Nutzer)"
+
+msgid "Uninstalls (users)"
+msgstr "Deinstallationen (Nutzer)"
+
+msgid "Google Play reports no proceeds per sale."
+msgstr "Google Play meldet keinen Erlös je Verkauf."
+
+msgid "Downloads (App Store)"
+msgstr "Downloads (App Store)"
+
+msgid "Installs (Google Play)"
+msgstr "Installationen (Google Play)"
+
+msgid "Uninstalls: %{count}"
+msgstr "Deinstallationen: %{count}"
+
+msgid "Units sold (all stores)"
+msgstr "Verkaufte Einheiten (alle Stores)"
+
+msgid "App Store only"
+msgstr "Nur App Store"
+
+msgid "Proceeds (App Store)"
+msgstr "Erlöse (App Store)"
+
+msgid "Google Play reports no proceeds per sale"
+msgstr "Google Play meldet keinen Erlös je Verkauf"
+
+msgid "Customer billing, all stores (incl. taxes)"
+msgstr "Kundenzahlungen, alle Stores (inkl. Steuern)"
+
+msgid "Combined change against the comparison period: computed for the days up to %{date}, the last day every store has imported."
+msgstr "Zusammengefasste Veränderung zum Vergleichszeitraum: berechnet für die Tage bis zum %{date}, dem letzten Tag, den jeder Store importiert hat."
+
+msgid "App Store and Google Play side by side"
+msgstr "App Store und Google Play nebeneinander"
+
+msgid "Each store with its own measures. Downloads and installs are different measures and are not added up."
+msgstr "Jeder Store mit seinen eigenen Messgrößen. Downloads und Installationen sind verschiedene Messgrößen und werden nicht addiert."
+
+msgid "Re-downloads"
+msgstr "Erneute Downloads"
+
+msgid "Device installs"
+msgstr "Geräte-Installationen"
+
+msgid "Paid apps"
+msgstr "Bezahlte Apps"
+
+msgid "In-app purchases"
+msgstr "In-App-Käufe"
+
+msgid "Subscription renewals"
+msgstr "Abo-Verlängerungen"
+
+msgid "Not reported by Google Play (unknown, not 0)"
+msgstr "Von Google Play nicht gemeldet (unbekannt, nicht 0)"
+
+msgid "Earnings report lines in the period"
+msgstr "Zeilen des Earnings-Berichts im Zeitraum"
+
+msgid "Data through %{date}"
+msgstr "Daten bis %{date}"
+
+msgid "Signs as in the report; no net amount is calculated."
+msgstr "Vorzeichen wie im Bericht; es wird kein Nettobetrag berechnet."
+
+msgid "Per %{unit}. App Store: Pacific report days; Google Play: UTC order days and install days of the report."
+msgstr "Je %{unit}. App Store: Berichtstage in Pacific Time; Google Play: UTC-Bestelltage und Installationstage des Berichts."
+
+msgid "Downloads, installs and units sold"
+msgstr "Downloads, Installationen und verkaufte Einheiten"
+
+msgid "Proceeds (App Store) in %{currency}"
+msgstr "Erlöse (App Store) in %{currency}"
+
+msgid "Customer billing, all stores, in %{currency}"
+msgstr "Kundenzahlungen, alle Stores, in %{currency}"
+
+msgid "Installs of %{app} over the period"
+msgstr "Installationen von %{app} im Zeitraum"
+
+msgid "Apps, in-app purchases and subscriptions as reported by the stores (by SKU)."
+msgstr "Apps, In-App-Käufe und Abonnements, wie die Stores sie melden (nach SKU)."
+
+msgid "Counts from the Apple subscription reports (App Store only; Google Play new and renewed subscriptions are in the store comparison). No amounts here."
+msgstr "Zählungen aus den Apple-Abonnementberichten (nur App Store; neue und verlängerte Abonnements bei Google Play stehen im Store-Vergleich). Hier keine Beträge."
+
+msgid "Device updates"
+msgstr "Geräte-Updates"
+
+msgid "From the Google Play install statistics. Not comparable with App Store downloads."
+msgstr "Aus der Google-Play-Installationsstatistik. Nicht mit Downloads im App Store vergleichbar."
+
+msgid "No install statistics"
+msgstr "Keine Installationsstatistik"
+
+msgid "Google Play installs"
+msgstr "Installationen bei Google Play"
+
+msgid "Active devices (snapshot)"
+msgstr "Aktive Geräte (Momentaufnahme)"
+
+msgid "As of %{date}"
+msgstr "Stand %{date}"
+
+msgid "Several apps with snapshots of different days: not added up"
+msgstr "Mehrere Apps mit Momentaufnahmen verschiedener Tage: nicht addiert"
+
+msgid "Not reported by Google in these files"
+msgstr "In diesen Dateien von Google nicht gemeldet"
+
+msgid "Installs and uninstalls (users)"
+msgstr "Installationen und Deinstallationen (Nutzer)"
+
+msgid "Device installs and updates"
+msgstr "Geräte-Installationen und -Updates"
+
+msgid "Installs by country (Google Play)"
+msgstr "Installationen nach Land (Google Play)"
+
+msgid "Downloads and installs"
+msgstr "Downloads und Installationen"
+
+msgid "Average rating (%{store})"
+msgstr "Durchschnittliche Bewertung (%{store})"
+
+msgid "Installs (users, Google Play)"
+msgstr "Installationen (Nutzer, Google Play)"
+
+msgid "Install statistics (Google Play)"
+msgstr "Installationsstatistik (Google Play)"
+
+msgid "Status per store"
+msgstr "Status je Store"
+
+msgid "Google Play: orders are dated by UTC day and come from one monthly file that Google updates daily; install statistics use the day of the report (time zone not verified). Free installs are not part of the sales report."
+msgstr "Google Play: Bestellungen sind nach UTC-Tag datiert und stammen aus einer Monatsdatei, die Google täglich aktualisiert; die Installationsstatistik nutzt den Tag des Berichts (Zeitzone nicht geprüft). Kostenlose Installationen sind nicht Teil des Verkaufsberichts."
+
+msgid "Choose a Google Play connection."
+msgstr "Wähle eine Google-Play-Verbindung."
+
+msgid "Enter the bucket ID from the Play Console, for example pubsite_prod_rev_01234567890987654321."
+msgstr "Gib die Bucket-ID aus der Play Console ein, zum Beispiel pubsite_prod_rev_01234567890987654321."
+
+msgid "Allowed, no file yet"
+msgstr "Erlaubt, noch keine Datei"
+
+msgid "Estimated sales reports (sales/)"
+msgstr "Geschätzte Verkaufsberichte (sales/)"
+
+msgid "Earnings reports (earnings/)"
+msgstr "Earnings-Berichte (earnings/)"
+
+msgid "Install statistics (stats/installs/)"
+msgstr "Installationsstatistik (stats/installs/)"
+
+msgid "Play Console: View financial data and Download bulk reports (according to Google's documentation, please verify)."
+msgstr "Play Console: „Finanzdaten ansehen“ und „Berichte herunterladen“ – laut Google-Dokumentation, bitte prüfen."
+
+msgid "Play Console: View financial data (according to Google's documentation, please verify)."
+msgstr "Play Console: „Finanzdaten ansehen“ – laut Google-Dokumentation, bitte prüfen."
+
+msgid "Play Console: Download bulk reports (according to Google's documentation, please verify)."
+msgstr "Play Console: „Berichte herunterladen“ – laut Google-Dokumentation, bitte prüfen."
+
+msgid "Import sales, subscription, analytics and finance reports of the App Store and Google Play. ReviewRelay only reads; the only write at Apple is the optional request for Analytics reports, Google Play is never written to."
+msgstr "Importiert Verkaufs-, Abonnement-, Analytics- und Finanzberichte von App Store und Google Play. ReviewRelay liest nur; die einzige Schreibaktion bei Apple ist die optionale Anforderung der Analytics-Berichte, bei Google Play wird nie geschrieben."
+
+msgid "Google Play: bucket and permissions"
+msgstr "Google Play: Bucket und Berechtigungen"
+
+msgid "Google offers no sales API. The Play Console writes report files into a Cloud Storage bucket of your developer account; ReviewRelay reads them (read only)."
+msgstr "Google bietet keine Verkaufs-API. Die Play Console legt Berichtsdateien in einem Cloud-Storage-Bucket deines Entwicklerkontos ab; ReviewRelay liest sie (nur lesend)."
+
+msgid "Open the Play Console, go to Download reports and copy the Cloud Storage URI. The bucket ID looks like pubsite_prod_rev_01234567890987654321; pasting the whole gs:// address is fine."
+msgstr "Öffne die Play Console, gehe zu „Berichte herunterladen“ und kopiere den Cloud-Storage-URI. Die Bucket-ID sieht aus wie pubsite_prod_rev_01234567890987654321; die ganze gs://-Adresse einzufügen ist in Ordnung."
+
+msgid "Use the service account of an existing Google Play connection (the one of the review sync works). In the Play Console under Users and permissions, invite the e-mail address of the service account and grant the permissions below at account level; an app-level grant is probably not enough for the bucket."
+msgstr "Nutze das Servicekonto einer bestehenden Google-Play-Verbindung (die der Bewertungs-Synchronisierung genügt). Lade in der Play Console unter „Nutzer und Berechtigungen“ die E-Mail-Adresse des Servicekontos ein und vergib die folgenden Berechtigungen auf Kontoebene; eine Berechtigung nur für einzelne Apps reicht für den Bucket vermutlich nicht."
+
+msgid "Choose the connection and enter the bucket ID below, connect the source and run Check access: the result tells you per report type whether it is readable."
+msgstr "Wähle unten die Verbindung, trage die Bucket-ID ein, verbinde die Quelle und starte „Zugriff prüfen“: Das Ergebnis zeigt je Berichtsart, ob sie lesbar ist."
+
+msgid "According to Google's documentation – please check this in your Play Console: the permission names are shown in the language of your console and may change. Free installs are not part of the sales report; installs come from the install statistics."
+msgstr "Laut Google-Dokumentation – bitte in deiner Play Console prüfen: Die Namen der Berechtigungen erscheinen in der Sprache deiner Konsole und können sich ändern. Kostenlose Installationen sind nicht Teil des Verkaufsberichts; Installationen stammen aus der Installationsstatistik."
+
+msgid "One source per App Store Connect account (vendor number) or Google Play bucket."
+msgstr "Eine Quelle je App-Store-Connect-Konto (Vendor-Nummer) oder Google-Play-Bucket."
+
+msgid "Connect a Google Play source"
+msgstr "Google-Play-Quelle verbinden"
+
+msgid "One source per bucket. The first import starts with the next sync pass."
+msgstr "Eine Quelle je Bucket. Der erste Import startet mit dem nächsten Synchronisierungslauf."
+
+msgid "No Google Play connection"
+msgstr "Keine Google-Play-Verbindung"
+
+msgid "Google Play connection"
+msgstr "Google-Play-Verbindung"
+
+msgid "Bucket ID"
+msgstr "Bucket-ID"
+
+msgid "Play Console, Download reports, Copy Cloud Storage URI. gs://… is accepted."
+msgstr "Play Console, „Berichte herunterladen“, „Cloud-Storage-URI kopieren“. gs://… wird akzeptiert."
+
+msgid "The default is 24 months back."
+msgstr "Standard sind 24 Monate rückwirkend."
+
+msgid "Estimated sales reports"
+msgstr "Geschätzte Verkaufsberichte"
+
+msgid "Earnings reports"
+msgstr "Earnings-Berichte"
+
+msgid "Monthly earnings after Google's fee and taxes. Only visible to financial users."
+msgstr "Monatliche Einnahmen nach Googles Gebühr und Steuern. Nur für Nutzer mit Finanzzugriff sichtbar."
+
+msgid "Install statistics"
+msgstr "Installationsstatistik"
+
+msgid "Installs, uninstalls and updates per day and country."
+msgstr "Installationen, Deinstallationen und Updates je Tag und Land."
+
+msgid "Connect Google Play"
+msgstr "Google Play verbinden"
+
+msgid "Connect an App Store source"
+msgstr "App-Store-Quelle verbinden"
+
+msgid "Bucket"
+msgstr "Bucket"
+
+msgid "Sales data through (last day of the newest monthly file)"
+msgstr "Verkaufsdaten bis (letzter Tag der neuesten Monatsdatei)"
+
+msgid "Earnings through (calendar month)"
+msgstr "Earnings bis (Kalendermonat)"
+
+msgid "Imported months / missing months"
+msgstr "Importierte Monate / fehlende Monate"
+
+msgid "Hints on the access check"
+msgstr "Hinweise zur Zugriffsprüfung"
+
+msgid "Google writes one report file per month that it updates daily; ReviewRelay only downloads new or changed files."
+msgstr "Google legt eine Berichtsdatei je Monat ab und aktualisiert sie täglich; ReviewRelay lädt nur neue oder geänderte Dateien."
+
+msgid "Google Play files are monthly: every month touched by the period is downloaded and imported again, replacing its figures."
+msgstr "Google-Play-Dateien sind monatlich: Jeder vom Zeitraum berührte Monat wird erneut geladen und importiert und ersetzt seine Zahlen."
+
+msgid "Deletes this source and all of its imported sales, subscription, analytics and finance data permanently. Reports at the store are not affected, but the data can only be restored by importing it again."
+msgstr "Löscht diese Quelle und alle importierten Verkaufs-, Abonnement-, Analytics- und Finanzdaten dauerhaft. Die Berichte beim Store sind davon nicht betroffen, die Daten lassen sich aber nur durch erneuten Import wiederherstellen."
+
+msgid "App Store and Google Play side by side: downloads, installs, units sold and key figures. Missing data is shown as —."
+msgstr "App Store und Google Play nebeneinander: Downloads, Installationen, verkaufte Einheiten und Kennzahlen. Fehlende Daten erscheinen als —."
+
+msgid "Both stores combined"
+msgstr "Beide Stores zusammen"
+
+msgid "Earnings per Apple fiscal month and per Google Play calendar month, in separate sections."
+msgstr "Einnahmen je Apple-Geschäftsmonat und je Google-Play-Kalendermonat, in getrennten Abschnitten."
+
+msgid "The same applies to Google Play: the earnings report lists transactions, not payments."
+msgstr "Bei Google Play gilt dasselbe: Der Earnings-Bericht listet Transaktionen, keine Zahlungen."
+
+msgid "No Google Play source"
+msgstr "Keine Google-Play-Quelle"
+
+msgid "Connect a Google Play source in the sales data settings to see its earnings here."
+msgstr "Verbinde in den Verkaufsdaten-Einstellungen eine Google-Play-Quelle, um ihre Einnahmen hier zu sehen."
+
+msgid "Apple fiscal months"
+msgstr "Apple-Geschäftsmonate"
+
+msgid "Google Play: earnings per calendar month"
+msgstr "Google Play: Einnahmen je Kalendermonat"
+
+msgid "Calculated from the Google earnings report"
+msgstr "Berechnet aus dem Google-Earnings-Bericht"
+
+msgid "Google Play earnings per calendar month"
+msgstr "Google-Play-Einnahmen je Kalendermonat"
+
+msgid "Calendar month"
+msgstr "Kalendermonat"
+
+msgid "Merchant currency"
+msgstr "Händlerwährung"
+
+msgid "Lines by transaction type (sign as reported)"
+msgstr "Zeilen nach Transaktionsart (Vorzeichen wie im Bericht)"
+
+msgid "%{count} lines"
+msgstr "%{count} Zeilen"
+
+msgid "No net amount is calculated: the sign of fee and tax lines in the Google report is not verified. Months are calendar months (UTC), not Apple fiscal months, and the two sections are never added up."
+msgstr "Es wird kein Nettobetrag berechnet: Das Vorzeichen der Gebühren- und Steuerzeilen im Google-Bericht ist nicht geprüft. Die Monate sind Kalendermonate (UTC), keine Apple-Geschäftsmonate, und die beiden Abschnitte werden nie addiert."

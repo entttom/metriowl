@@ -94,8 +94,44 @@ of the report files is **UNVERIFIED** (see `docs/SALES.md`, *Known limitations*)
 Financial rule: customer billing, earnings and every amount of a Google source are financial (field policies and
 `Actor.financial?` apply unchanged); counts (units, installs) are not. `Sales.Query` selects `customer_currency` for the
 money rows (`COALESCE(NULLIF(customer_currency, ''), proceeds_currency)`), `Sales.Rollup` books customer billing under
-it and counts Google `download` rows as paid units, finance queries filter `store = 'apple'` until the payout view is
-extended; install measures are not in the Apple analytics queries (explicit measure lists).
+it; a Google `download` row is a **paid purchase** (units sold, transactions) and never a download. Finance queries are
+per store (`finance_rows` Apple fiscal months, `google_finance_rows` calendar months); install measures are not in the
+Apple analytics queries (explicit measure lists per family).
+
+### Multi-store presentation (second step of the Google feature)
+
+Contract of the read model with two stores (details for users: `docs/SALES.md`, *App Store and Google Play together*):
+
+* **Store of a row.** `sales_daily`/`sales_facts`: `platform = 'android'` ⇔ `google_play`, everything else `apple`
+  (SQL `CASE` in `Sales.Query`, every row carries `store`). `sales_engagement`: Apple measures (`impression`, `page_view`,
+  `first_time_download`, `redownload`) vs. Google measures (`install_user` ... `active_device`). `sales_finance_lines.store`.
+  Sources have `store`.
+* **Filters.** `Filters.store` (`nil | "apple" | "google_play"`, URL param `store`), platform `"android"`;
+  `Filters.store_of_platform/1`, `Filters.stores/0`. `Metrics.stores/2` lists the stores that have a source.
+* **Kpis.** New count keys `installs`, `uninstalls`, `device_installs`, `device_uninstalls`, `device_updates` (Google install
+  statistics, `overview` rows only - `country` rows are the same installs per territory and are only read with a country
+  filter or for the country table; `active_device` is a snapshot and only appears in `Metrics.funnel/3`).
+  `downloads`/`first_downloads`/`redownloads`/`updates` are `nil` without Apple rows; `proceeds`/`refund_proceeds` are `nil`
+  without Apple rows; `units_sold`, `refund_units`, `transactions` and `revenue` (customer billing per customer currency)
+  combine both stores.
+* **Metrics.** `overview/3` gains `stores` (per-store KPIs, comparison and availability) and `comparison` (`through` = last
+  day all stores have imported when the stores differ); `by_store/3` (per store: KPIs, purchase counts incl. new/renewed
+  subscriptions, `customer_billing`, `proceeds` (Apple), `earnings` lines by type (Google), availability); `apps_overview/3`
+  rows gain `stores`, `by_store`, `sparklines`; `funnel/3` gains `stores` and `google` (installs, uninstalls, device
+  installs/updates, active-device snapshot, series, countries, availability, note); `payouts/3` gains `google`
+  (calendar months per merchant currency and transaction type, never netted); `by_country`/`by_product` rows carry
+  `stores`/`store`; `availability` carries `stores` (per store) and `measures.installs`. `Metrics.restrict/2` gives the loaded
+  data of one store; `covered_days/5` treats Google by imported months.
+* **Combined.** buckets gain `installs`, `units_sold`, `revenue`, `reviews_by_store`; release markers `source`/`store`.
+* **ReleaseImpact.** impacts gain `store` and `primary_metric` (`:downloads` | `:installs`); windows read the store of the
+  release.
+* **Insights.** evaluation units are `{app, store}` plus `{app, "all"}` for customer billing; `insight.store`
+  (`evidence["params"]["store"]`, legacy insights are Apple's); keys: Apple unchanged, others end with the store.
+* **Export.** `store` columns, kind `installs`, `payouts` with Google lines; **Reports** body `stores`, finance `stores`.
+* **UI.** store chips in `SalesComponents.filter_bar/1`, `store_badge/1`, `Sections.stores_section/1`,
+  `Sections.google_installs_section/1`, Google section of `/sales/payouts`, Google form and panel in `/settings/sales`.
+* **Demo.** `Sales.DemoData.GoogleModel` (pure, deterministic) + `Sales.DemoData.seed/1` insert a `google_play` demo source,
+  daily rows, facts (90 days), install statistics and earnings lines.
 
 Fact kind mapping (`product_kind`, also used in `sales_daily.kind`), by `Product Type Identifier`:
 `1, 1F, 1T, F1, 1E, 1EP, 1EU, 1-B, F1-B` → `"download"` (first-time purchase/download; if proceeds > 0 it is a

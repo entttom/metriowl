@@ -665,11 +665,14 @@ defmodule ReviewRelay.Sales.Metrics do
     with_eng = app_data.eng_rows |> Enum.map(& &1.store) |> Enum.uniq()
 
     mapped =
-      [(app.apple_id not in [nil, ""] && "apple") || nil, (app.google_package_name not in [nil, ""] && "google_play") || nil]
+      [
+        (app.apple_id not in [nil, ""] && "apple") || nil,
+        (app.google_package_name not in [nil, ""] && "google_play") || nil
+      ]
 
-    @stores
-    |> Enum.filter(&(&1 in with_rows or &1 in with_eng or &1 in mapped))
-    |> Enum.filter(&(is_nil(store_filter) or &1 == store_filter))
+    Enum.filter(@stores, fn store ->
+      (store in with_rows or store in with_eng or store in mapped) and (is_nil(store_filter) or store == store_filter)
+    end)
   end
 
   defp sparkline_metric(["google_play"]), do: :installs
@@ -1030,6 +1033,22 @@ defmodule ReviewRelay.Sales.Metrics do
   end
 
   @doc """
+  The stores that have a sales source in the workspace (`"apple"`, `"google_play"`, in that order), for the store
+  filter of the pages. `[]` without a source or tenant. Readable by every signed-in user (store names only).
+  """
+  @spec stores(Actor.t(), keyword()) :: [store()]
+  def stores(actor, opts \\ []) do
+    case Query.ctx(actor, opts) do
+      nil ->
+        []
+
+      ctx ->
+        present = ctx |> Query.run(fn -> Query.sources(ctx) end) |> Enum.map(& &1.store)
+        Enum.filter(@stores, &(&1 in present))
+    end
+  end
+
+  @doc """
   The two stores side by side: one entry per store in the filter's scope that has a source or data (`[]` without any),
   App Store first. Nothing is merged: Apple's `downloads` and Google's `installs` sit in their own `kpis`, proceeds
   exist for Apple only, the Google earnings lines are listed by transaction type and are not netted.
@@ -1100,7 +1119,9 @@ defmodule ReviewRelay.Sales.Metrics do
   end
 
   defp store_sales(acc, split) do
-    kind_units = fn kind -> split |> Enum.filter(&(&1.subscription_kind == kind)) |> Enum.map(& &1.units) |> Enum.sum() end
+    kind_units = fn kind ->
+      split |> Enum.filter(&(&1.subscription_kind == kind)) |> Enum.map(& &1.units) |> Enum.sum()
+    end
 
     %{
       paid_app_units: acc.paid_app_units,
@@ -1183,9 +1204,9 @@ defmodule ReviewRelay.Sales.Metrics do
   defp google_payout_note do
     %{
       de:
-        "Berechnet aus dem Google-Earnings-Bericht: Zeilen je Kalendermonat (UTC) und Händlerwährung, nach Transaktionsart wie im Bericht (Vorzeichen wie im Bericht). Es wird kein Nettobetrag berechnet, weil die Vorzeichenregel der Gebühren- und Steuerzeilen nicht geprüft ist. Das sind keine Banküberweisungen und nicht Apples Geschäftsmonate.",
+        "Zeilen je Kalendermonat (UTC) und Händlerwährung, nach Transaktionsart wie im Bericht (Vorzeichen wie im Bericht). Es wird kein Nettobetrag berechnet, weil die Vorzeichenregel der Gebühren- und Steuerzeilen nicht geprüft ist. Das sind keine Banküberweisungen und nicht Apples Geschäftsmonate.",
       en:
-        "Calculated from the Google earnings report: lines per calendar month (UTC) and merchant currency, by transaction type as reported (signs as in the report). No net amount is computed because the sign convention of fee and tax lines is not verified. These are not bank transfers and not Apple's fiscal months."
+        "Lines per calendar month (UTC) and merchant currency, by transaction type as reported (signs as in the report). No net amount is computed because the sign convention of fee and tax lines is not verified. These are not bank transfers and not Apple's fiscal months."
     }
   end
 
@@ -1340,12 +1361,19 @@ defmodule ReviewRelay.Sales.Metrics do
   def load(ctx, q, {rfrom, rto} = range, prev_range) do
     {from, to} = union_range(range, prev_range)
 
-    {sales_rows, apple_eng, google_eng, all_sources, row_days, import_days, google_months, presence, presence_by_store} =
+    {sales_rows, apple_eng, google_eng, all_sources, row_days, import_days, google_months, presence, presence_by_store,
+     mapped_apps} =
       Query.run(ctx, fn ->
         sources = Query.sources(ctx)
         row_days = Query.sales_row_days(ctx, from, to)
         scoped = if q.store, do: [q.store], else: @stores
-        in_scope = Enum.filter(@stores, &(&1 in scoped and (&1 in Enum.map(sources, fn x -> x.store end) or Map.has_key?(row_days, &1))))
+
+        in_scope =
+          Enum.filter(
+            @stores,
+            &(&1 in scoped and (&1 in Enum.map(sources, fn x -> x.store end) or Map.has_key?(row_days, &1)))
+          )
+
         presence = Query.presence(ctx, q, rfrom, rto)
 
         by_store =
@@ -1356,12 +1384,21 @@ defmodule ReviewRelay.Sales.Metrics do
 
         {Query.sales_rows(ctx, q, from, to), Query.engagement_rows(ctx, q, from, to),
          Query.google_engagement_rows(ctx, q, from, to), sources, row_days, Query.import_days(ctx, from, to),
-         Query.google_sales_months(ctx, from, to), presence, by_store}
+         Query.google_sales_months(ctx, from, to), presence, by_store,
+         if(q.apps, do: Query.apps(ctx, q.apps), else: [])}
       end)
 
     scoped = if q.store, do: [q.store], else: @stores
     sources = Enum.filter(all_sources, &(&1.store in scoped))
-    source_stores = Enum.filter(@stores, &(&1 in scoped and (&1 in Enum.map(sources, fn x -> x.store end) or Map.has_key?(row_days, &1))))
+
+    source_stores =
+      Enum.filter(
+        @stores,
+        &(&1 in scoped and (&1 in Enum.map(sources, fn x -> x.store end) or Map.has_key?(row_days, &1)))
+      )
+
+    # With an app selection only the stores the apps belong to count: mapped (Apple ID / package name) or with data.
+    source_stores = scope_to_apps(source_stores, q.apps, mapped_apps, sales_rows, apple_eng ++ google_eng)
 
     covered_by_store =
       Map.new(source_stores, fn store ->
@@ -1389,6 +1426,23 @@ defmodule ReviewRelay.Sales.Metrics do
       presence_by_store: presence_by_store,
       range: range
     })
+  end
+
+  defp scope_to_apps(stores, nil, _apps, _sales, _eng), do: stores
+
+  defp scope_to_apps(stores, _selection, apps, sales_rows, eng_rows) do
+    relevant =
+      Enum.flat_map(apps, fn app ->
+        [
+          if(app.apple_id not in [nil, ""], do: "apple"),
+          if(app.google_package_name not in [nil, ""], do: "google_play")
+        ]
+      end) ++ Enum.map(sales_rows, &Map.get(&1, :store, "apple")) ++ Enum.map(eng_rows, & &1.store)
+
+    case Enum.filter(stores, &(&1 in relevant)) do
+      [] -> stores
+      scoped -> scoped
+    end
   end
 
   # Days every store of the combination has imported (a single store: its own days; no store: none).
@@ -1457,7 +1511,8 @@ defmodule ReviewRelay.Sales.Metrics do
     synced =
       case google_months do
         [_ | _] ->
-          through = sources |> Enum.map(& &1.sales_synced_through) |> Enum.reject(&is_nil/1) |> Enum.max(Date, fn -> nil end)
+          through =
+            sources |> Enum.map(& &1.sales_synced_through) |> Enum.reject(&is_nil/1) |> Enum.max(Date, fn -> nil end)
 
           for month <- google_months,
               last when not is_nil(last) <- [month_last_day(month, through)],
@@ -1569,7 +1624,10 @@ defmodule ReviewRelay.Sales.Metrics do
     per_store =
       Map.new(data.source_stores, fn store ->
         store_data = restrict(data, store)
-        store_presence = if presence, do: app_presence(store_data, range, store_data.presence), else: store_data.presence
+
+        store_presence =
+          if presence, do: app_presence(store_data, range, store_data.presence), else: store_data.presence
+
         {store, build_availability(store_data.sources, store_data.covered, store_presence, range, ctx)}
       end)
 
@@ -1596,7 +1654,8 @@ defmodule ReviewRelay.Sales.Metrics do
         true -> :partial
       end
 
-    through = with_data |> Enum.map(fn {_s, a} -> a.data_through end) |> Enum.reject(&is_nil/1) |> Enum.min(Date, fn -> nil end)
+    through =
+      with_data |> Enum.map(fn {_s, a} -> a.data_through end) |> Enum.reject(&is_nil/1) |> Enum.min(Date, fn -> nil end)
 
     missing =
       with_data
@@ -1614,7 +1673,10 @@ defmodule ReviewRelay.Sales.Metrics do
     %{
       status: status,
       last_success_at:
-        list |> Enum.map(fn {_s, a} -> a.last_success_at end) |> Enum.reject(&is_nil/1) |> Enum.max(DateTime, fn -> nil end),
+        list
+        |> Enum.map(fn {_s, a} -> a.last_success_at end)
+        |> Enum.reject(&is_nil/1)
+        |> Enum.max(DateTime, fn -> nil end),
       data_through: through,
       missing_days: missing,
       note: combined_note(status, notes, with_data),
@@ -1645,7 +1707,7 @@ defmodule ReviewRelay.Sales.Metrics do
     }
   end
 
-  @doc "Display name of a store (`\"apple\"` is App Store, `\"google_play\"` Google Play)."
+  @doc "Display name of a store: apple is the App Store, google_play is Google Play."
   @spec store_name(store() | nil) :: String.t()
   def store_name("apple"), do: "App Store"
   def store_name("google_play"), do: "Google Play"
@@ -1658,12 +1720,23 @@ defmodule ReviewRelay.Sales.Metrics do
     horizon = Rollup.min_date(to, latest)
     install_rows = Map.get(presence, :install_rows, 0)
     synced = sources |> Enum.map(& &1.sales_synced_through) |> Enum.reject(&is_nil/1) |> Enum.max(Date, fn -> nil end)
-    data_through = Rollup.max_date(Rollup.max_date(synced, presence.sales_max_date), Map.get(presence, :install_max_date))
+
+    data_through =
+      Rollup.max_date(Rollup.max_date(synced, presence.sales_max_date), Map.get(presence, :install_max_date))
+
     rows = presence.sales_rows
     has_data? = rows > 0 or install_rows > 0
     lag = data_through && Date.diff(horizon, data_through)
     stale? = not is_nil(lag) and lag > 2
-    store = sources |> Enum.map(& &1.store) |> Enum.uniq() |> then(fn [one] -> one; _ -> nil end)
+
+    store =
+      sources
+      |> Enum.map(& &1.store)
+      |> Enum.uniq()
+      |> then(fn
+        [one] -> one
+        _ -> nil
+      end)
 
     missing =
       if data_through,

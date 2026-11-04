@@ -1,8 +1,10 @@
 defmodule ReviewRelayWeb.SalesLive.Payouts do
   @moduledoc """
-  `/sales/payouts`: earnings per Apple **fiscal month** from the Finance reports, per region and currency. Only for
-  financial actors; everybody else sees an explanatory page without any figure or placeholder. Apple's API does not
-  expose bank transfers, which the page says explicitly.
+  `/sales/payouts`: earnings per Apple **fiscal month** from the Finance reports, per region and currency, and - in a
+  section of its own - the Google Play earnings report per **calendar month** and merchant currency. The two are never
+  mixed: different calendars, different reports, no common total. Only for financial actors; everybody else sees an
+  explanatory page without any figure or placeholder. Neither API exposes bank transfers, which the page says
+  explicitly.
   """
   use ReviewRelayWeb, :live_view
 
@@ -20,6 +22,7 @@ defmodule ReviewRelayWeb.SalesLive.Payouts do
      assign(socket,
        page_title: dgettext("sales", "Payouts"),
        financial?: Access.financial?(actor),
+       stores: Metrics.stores(actor),
        payouts: nil
      )}
   end
@@ -102,7 +105,15 @@ defmodule ReviewRelayWeb.SalesLive.Payouts do
         <.page_header
           title={dgettext("sales", "Payouts")}
           back={%{href: "/sales", label: dgettext("sales", "Sales & revenue")}}
-          description={dgettext("sales", "Earnings per Apple fiscal month from the Finance reports.")}
+          description={
+            if "google_play" in @stores,
+              do:
+                dgettext(
+                  "sales",
+                  "Earnings per Apple fiscal month and per Google Play calendar month, in separate sections."
+                ),
+              else: dgettext("sales", "Earnings per Apple fiscal month from the Finance reports.")
+          }
         >
           <:actions>
             <a
@@ -122,6 +133,12 @@ defmodule ReviewRelayWeb.SalesLive.Payouts do
               "sales",
               "These figures are the earnings Apple reports per fiscal month. Actual bank transfers are not available through Apple's API, so dates and amounts of payments can differ."
             )}
+            <%= if "google_play" in @stores do %>
+              {dgettext(
+                "sales",
+                "The same applies to Google Play: the earnings report lists transactions, not payments."
+              )}
+            <% end %>
           </p>
         </div>
 
@@ -130,7 +147,8 @@ defmodule ReviewRelayWeb.SalesLive.Payouts do
           filters={@filters}
           path="/sales/payouts"
           locale={@locale}
-          fields={[:range]}
+          fields={[:range, :store]}
+          stores={@stores}
           drop={["apps"]}
           financial={true}
         />
@@ -138,7 +156,7 @@ defmodule ReviewRelayWeb.SalesLive.Payouts do
         <.async_boundary :let={result} result={@payouts}>
           <%= case result do %>
             <% {:ok, payouts} -> %>
-              <.payout_content payouts={payouts} locale={@locale} />
+              <.payout_content payouts={payouts} locale={@locale} store={@filters.store} />
             <% {:error, _} -> %>
               <.empty_state
                 icon="security"
@@ -154,9 +172,37 @@ defmodule ReviewRelayWeb.SalesLive.Payouts do
 
   attr :payouts, :map, required: true
   attr :locale, :string, required: true
+  attr :store, :string, default: nil
 
   def payout_content(assigns) do
+    google = Map.get(assigns.payouts, :google)
+
+    assigns =
+      assign(assigns,
+        google: google,
+        show_apple: assigns.store != "google_play",
+        show_google: assigns.store != "apple" and not is_nil(google) and google.availability.status != :no_source
+      )
+
     ~H"""
+    <.payout_apple :if={@show_apple} payouts={@payouts} locale={@locale} multi={@show_google} />
+    <.payout_google :if={@show_google} google={@google} locale={@locale} />
+    <.empty_state
+      :if={!@show_apple and !@show_google}
+      icon="revenue"
+      title={dgettext("sales", "No Google Play source")}
+      text={dgettext("sales", "Connect a Google Play source in the sales data settings to see its earnings here.")}
+    />
+    """
+  end
+
+  attr :payouts, :map, required: true
+  attr :locale, :string, required: true
+  attr :multi, :boolean, default: false
+
+  defp payout_apple(assigns) do
+    ~H"""
+    <h2 :if={@multi} class="sxPayoutHead"><.store_badge store="apple" /> {dgettext("sales", "Apple fiscal months")}</h2>
     <.availability_banner availability={@payouts.availability} locale={@locale} />
     <p class="muted">{text(@payouts.note, @locale)}</p>
 
@@ -258,6 +304,71 @@ defmodule ReviewRelayWeb.SalesLive.Payouts do
       </details>
     </section>
     <.data_footnote availability={@payouts.availability} locale={@locale} />
+    """
+  end
+
+  attr :google, :map, required: true
+  attr :locale, :string, required: true
+
+  # Google Play earnings per calendar month and merchant currency, by transaction type as reported. No net amount.
+  defp payout_google(assigns) do
+    ~H"""
+    <section class="sxSection" aria-labelledby="payout-google-title" id="payout-google">
+      <h2 class="sxPayoutHead" id="payout-google-title">
+        <.store_badge store="google_play" /> {dgettext("sales", "Google Play: earnings per calendar month")}
+      </h2>
+      <p class="sxPayoutNote" data-google-calculated>
+        <strong>{dgettext("sales", "Calculated from the Google earnings report")}</strong> – {text(@google.note, @locale)}
+      </p>
+      <.availability_banner availability={@google.availability} locale={@locale} />
+      <div class="sxCard flush">
+        <div class="tableWrap sxTableWrap">
+          <table class="compact" id="payout-google-table">
+            <caption class="srOnly">{dgettext("sales", "Google Play earnings per calendar month")}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{dgettext("sales", "Calendar month")}</th>
+                <th scope="col">{dgettext("sales", "Report")}</th>
+                <th scope="col">{dgettext("sales", "Merchant currency")}</th>
+                <th scope="col">{dgettext("sales", "Lines by transaction type (sign as reported)")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <%= for month <- @google.months do %>
+                <tr :if={!month.report_available}>
+                  <th scope="row">{month.month}</th>
+                  <td>
+                    <span class="badge dot">{dgettext("sales", "not published yet")}</span>
+                  </td>
+                  <td>{dash()}</td>
+                  <td>{dash()}</td>
+                </tr>
+                <tr :for={c <- month.currencies} :if={month.report_available} data-google-month={month.month}>
+                  <th scope="row">{month.month}</th>
+                  <td><span class="badge dot good">{dgettext("sales", "available")}</span></td>
+                  <td><span class="sxChipCur">{c.currency}</span></td>
+                  <td>
+                    <ul class="sxChips">
+                      <li :for={t <- c.types}>
+                        <span class="sxChipCur">{t.type}</span>
+                        <span class="sxChipVal">{money(t.amount, @locale, c.currency)}</span>
+                        <span class="muted">({dgettext("sales", "%{count} lines", count: t.lines)})</span>
+                      </li>
+                    </ul>
+                  </td>
+                </tr>
+              <% end %>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <p class="muted">
+        {dgettext(
+          "sales",
+          "No net amount is calculated: the sign of fee and tax lines in the Google report is not verified. Months are calendar months (UTC), not Apple fiscal months, and the two sections are never added up."
+        )}
+      </p>
+    </section>
     """
   end
 end

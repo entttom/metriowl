@@ -1,8 +1,8 @@
 defmodule ReviewRelayWeb.SalesExportController do
   @moduledoc """
-  `GET /api/sales/export?kind=daily|countries|platforms|products|funnel|combined|payouts&<filters>`: the CSV of a sales
-  view for the same filters as the pages (`from`, `to`, `granularity`, `compare`, `apps`, `country`, `platform`,
-  `currency`). The filters are normalised and limited to the apps the user may access; money columns exist only for
+  `GET /api/sales/export?kind=daily|countries|platforms|products|funnel|installs|combined|payouts&<filters>`: the CSV of a sales
+  view for the same filters as the pages (`from`, `to`, `granularity`, `compare`, `apps`, `store`, `country`,
+  `platform`, `currency`). The filters are normalised and limited to the apps the user may access; money columns exist only for
   financial actors (and `payouts` is refused for everybody else) because `Sales.Export` builds on the access-checked
   metrics. Streamed in chunks (UTF-8 with BOM, CRLF), `no-store`, audited as `sales.exported`. No step-up: an export
   contains what the user may already see on screen.
@@ -58,6 +58,7 @@ defmodule ReviewRelayWeb.SalesExportController do
         apps: filters.app_ids,
         country: filters.country,
         platform: filters.platform,
+        store: filters.store,
         currency: filters.currency,
         financial: Access.financial?(actor)
       }

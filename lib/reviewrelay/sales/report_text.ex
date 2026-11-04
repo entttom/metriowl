@@ -141,7 +141,10 @@ defmodule ReviewRelay.Sales.ReportText do
         stores
         |> Enum.map(fn %{store: store, revenue: revenue} ->
           name = F.store_name(store, locale)
-          amounts = revenue |> Money.entries() |> Enum.map_join("; ", fn {cur, amount} -> F.money(amount, cur, locale) end)
+
+          amounts =
+            revenue |> Money.entries() |> Enum.map_join("; ", fn {cur, amount} -> F.money(amount, cur, locale) end)
+
           if amounts == "", do: nil, else: "#{name}: #{amounts}"
         end)
         |> Enum.reject(&is_nil/1)
@@ -294,7 +297,9 @@ defmodule ReviewRelay.Sales.ReportText do
     end
   end
 
-  defp analytics_missing(%{kpis: %{impressions: nil}, availability: %{measures: %{sales: true}}} = body, %{sources?: true}) do
+  defp analytics_missing(%{kpis: %{impressions: nil}, availability: %{measures: %{sales: true}}} = body, %{
+         sources?: true
+       }) do
     if apple_in_scope?(body), do: analytics_missing_rec()
   end
 

@@ -265,10 +265,14 @@ defmodule ReviewRelayWeb.SalesLive.Reports do
     body = report.body
     delta = body.delta || %{}
 
+    store_parts = Map.get(body, :stores, [])
+
     assigns =
       assign(assigns,
         body: body,
         delta: delta,
+        google?: Enum.any?(store_parts, &(&1.store == "google_play")),
+        store_parts: store_parts,
         has_delta: body.previous != nil and body.delta != nil,
         title: report_title(report, assigns.locale),
         export: export_href(report)
@@ -279,7 +283,15 @@ defmodule ReviewRelayWeb.SalesLive.Reports do
       <.page_header
         title={@title}
         back={%{href: "/sales/reports", label: dgettext("sales", "Reports")}}
-        description={dgettext("sales", "Apple report days (PT). Created automatically from imported data.")}
+        description={
+          if @google?,
+            do:
+              dgettext(
+                "sales",
+                "Apple report days are Pacific days, Google Play orders UTC days. Created automatically from imported data."
+              ),
+            else: dgettext("sales", "Apple report days (PT). Created automatically from imported data.")
+        }
       >
         <:actions>
           <a class="button secondary sm" href={@export} download>{dgettext("sales", "CSV export of the period")}</a>
@@ -307,7 +319,7 @@ defmodule ReviewRelayWeb.SalesLive.Reports do
         />
         <.kpi_row label={dgettext("sales", "Key figures")}>
           <.count_tile
-            :for={{key, label, term} <- kpi_defs()}
+            :for={{key, label, term} <- kpi_defs(@google?)}
             id={"report-kpi-#{key}"}
             label={label}
             term={term}
@@ -317,6 +329,64 @@ defmodule ReviewRelayWeb.SalesLive.Reports do
             locale={@locale}
           />
         </.kpi_row>
+      </section>
+
+      <section :if={@google?} class="sxSection" aria-labelledby="report-stores" id="report-stores-section">
+        <.section_head
+          id="report-stores"
+          title={dgettext("sales", "Per store")}
+          description={
+            dgettext(
+              "sales",
+              "App Store downloads and Google Play installs are different measures and are not added up."
+            )
+          }
+        />
+        <div class="sxStoreCards">
+          <article :for={part <- @store_parts} class="sxCard sxStoreCard" data-report-store={part.store}>
+            <header class="sxStoreHead">
+              <h3><.store_badge store={part.store} /></h3>
+            </header>
+            <dl class="sxFactGrid">
+              <div :if={part.store == "apple"}>
+                <dt>{dgettext("sales", "Downloads")}</dt>
+                <dd>{count(part.kpis.downloads, @locale)}</dd>
+              </div>
+              <div :if={part.store == "google_play"}>
+                <dt>{dgettext("sales", "Installs (users)")}</dt>
+                <dd>{count(part.kpis.installs, @locale)}</dd>
+              </div>
+              <div :if={part.store == "google_play"}>
+                <dt>{dgettext("sales", "Uninstalls (users)")}</dt>
+                <dd>{count(part.kpis.uninstalls, @locale)}</dd>
+              </div>
+              <div>
+                <dt>{dgettext("sales", "Units sold")}</dt>
+                <dd>{count(part.kpis.units_sold, @locale)}</dd>
+              </div>
+              <div>
+                <dt>{dgettext("sales", "Refunds")}</dt>
+                <dd>{count(part.kpis.refund_units, @locale)}</dd>
+              </div>
+            </dl>
+            <div
+              :if={
+                (@financial and @report.finance) &&
+                  Enum.any?(Map.get(@report.finance, :stores, []), &(&1.store == part.store))
+              }
+              class="sxStoreMoney"
+            >
+              <% fin = Enum.find(@report.finance.stores, &(&1.store == part.store)) %>
+              <h4>{dgettext("sales", "Customer billing (incl. taxes)")}</h4>
+              <.money_chips money={fin.revenue} locale={@locale} />
+              <h4 :if={part.store == "apple"}>{dgettext("sales", "Proceeds")}</h4>
+              <.money_chips :if={part.store == "apple"} money={fin.proceeds} locale={@locale} />
+              <p :if={part.store == "google_play"} class="muted">
+                {dgettext("sales", "Google Play reports no proceeds per sale.")}
+              </p>
+            </div>
+          </article>
+        </div>
       </section>
 
       <section :if={@body.top_countries != []} class="sxSection" aria-labelledby="report-countries">
@@ -482,13 +552,17 @@ defmodule ReviewRelayWeb.SalesLive.Reports do
     """
   end
 
-  defp kpi_defs do
+  defp kpi_defs(google?) do
     [
-      {:downloads, dgettext("sales", "Downloads"), :downloads},
-      {:units_sold, dgettext("sales", "Units sold"), :units_sold},
-      {:refund_units, dgettext("sales", "Refunds"), :refunds},
-      {:impressions, dgettext("sales", "Impressions"), :impressions},
-      {:page_views, dgettext("sales", "Product page views"), :page_views}
-    ]
+      {:downloads, if(google?, do: dgettext("sales", "Downloads (App Store)"), else: dgettext("sales", "Downloads")),
+       :downloads}
+    ] ++
+      if(google?, do: [{:installs, dgettext("sales", "Installs (Google Play)"), :installs}], else: []) ++
+      [
+        {:units_sold, dgettext("sales", "Units sold"), :units_sold},
+        {:refund_units, dgettext("sales", "Refunds"), :refunds},
+        {:impressions, dgettext("sales", "Impressions"), :impressions},
+        {:page_views, dgettext("sales", "Product page views"), :page_views}
+      ]
   end
 end

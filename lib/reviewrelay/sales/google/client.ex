@@ -44,7 +44,8 @@ defmodule ReviewRelay.Sales.Google.Client do
   @page_size 1000
   @token_ttl_seconds 50 * 60
   @default_retry_seconds 300
-  # Cloud Storage dictates MD5 (`md5Hash` of the object metadata); it only detects a damaged or changed download (no security use).
+  # Cloud Storage dictates MD5 (`md5Hash` of the object metadata); it only detects a damaged or changed download
+  # (no security use).
   @object_digest :md5
 
   @type ctx :: %{tenant_id: String.t(), connection: struct(), bucket: String.t()}

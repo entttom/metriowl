@@ -51,7 +51,11 @@ defmodule ReviewRelay.Sales.Combined do
           released_at: DateTime.t() | nil
         }
 
-  @type review_figures :: %{count: non_neg_integer() | nil, avg_rating: float() | nil, negative: non_neg_integer() | nil}
+  @type review_figures :: %{
+          count: non_neg_integer() | nil,
+          avg_rating: float() | nil,
+          negative: non_neg_integer() | nil
+        }
 
   @type bucket :: %{
           required(:date) => Date.t(),
@@ -224,6 +228,7 @@ defmodule ReviewRelay.Sales.Combined do
         kpis,
         if(financial?, do: [:downloads, :installs, :proceeds, :revenue], else: [:downloads, :installs])
       )
+
     Map.merge(base, review_figures(reviews, review_data?))
   end
 

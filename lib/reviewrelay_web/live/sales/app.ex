@@ -29,6 +29,7 @@ defmodule ReviewRelayWeb.SalesLive.App do
            page_title: app.name,
            financial?: Access.financial?(actor),
            can_admin?: Actor.admin?(actor),
+           stores: Metrics.stores(actor),
            tab: "overview"
          )}
     end
@@ -52,7 +53,10 @@ defmodule ReviewRelayWeb.SalesLive.App do
     assign_async(socket, :data, fn -> {:ok, %{data: fetch(tab, actor, app, filters)}} end, reset: reset?)
   end
 
-  defp fetch("overview", actor, _app, filters), do: %{ov: Metrics.overview(actor, filters)}
+  defp fetch("overview", actor, _app, filters) do
+    by_store = if "google_play" in Metrics.stores(actor), do: Metrics.by_store(actor, filters), else: []
+    %{ov: Metrics.overview(actor, filters), by_store: by_store}
+  end
 
   defp fetch("geo", actor, _app, filters) do
     %{
@@ -108,6 +112,10 @@ defmodule ReviewRelayWeb.SalesLive.App do
     end
   end
 
+  defp stores_of(%{ov: ov}), do: Enum.map(ov.stores, & &1.store)
+  defp stores_of(%{funnel: f}), do: f.stores
+  defp stores_of(_), do: []
+
   defp availability_of(%{ov: ov}), do: ov.availability
   defp availability_of(%{funnel: f}), do: f.availability
   defp availability_of(%{subscriptions: s}), do: s.availability
@@ -115,7 +123,7 @@ defmodule ReviewRelayWeb.SalesLive.App do
   defp availability_of(%{availability: a}), do: a
 
   defp export_kinds("geo"), do: ~w(countries platforms products)
-  defp export_kinds("funnel"), do: ~w(funnel)
+  defp export_kinds("funnel"), do: ~w(funnel installs)
   defp export_kinds("reviews"), do: ~w(combined)
   defp export_kinds("overview"), do: ~w(daily)
   defp export_kinds(_), do: ~w(daily countries platforms products)
@@ -142,7 +150,15 @@ defmodule ReviewRelayWeb.SalesLive.App do
         <.page_header
           title={@app.name}
           back={%{href: "/sales", label: dgettext("sales", "Sales & revenue")}}
-          description={dgettext("sales", "Sales, funnel and releases of this app. Apple report days (PT).")}
+          description={
+            if "google_play" in @stores,
+              do:
+                dgettext(
+                  "sales",
+                  "Sales, funnel and releases of this app in the App Store and on Google Play. Apple report days are Pacific days, Google Play orders UTC days."
+                ),
+              else: dgettext("sales", "Sales, funnel and releases of this app. Apple report days (PT).")
+          }
         >
           <:actions>
             <Sections.export_menu filters={@filters} financial={@financial?} drop={["apps"]} kinds={export_kinds(@tab)} />
@@ -154,7 +170,8 @@ defmodule ReviewRelayWeb.SalesLive.App do
         <.filter_bar
           filters={@filters}
           path={"/sales/apps/#{@app.id}"}
-          fields={[:range, :granularity, :compare, :country, :platform, :currency]}
+          fields={[:range, :granularity, :compare, :store, :country, :platform, :currency]}
+          stores={@stores}
           locale={@locale}
           financial={@financial?}
           drop={["apps"]}
@@ -186,7 +203,7 @@ defmodule ReviewRelayWeb.SalesLive.App do
       <.availability_banner availability={@availability} locale={@locale} can_admin={@can_admin} />
       <.tab_body tab={@tab} data={@data} locale={@locale} financial={@financial} />
       <.data_footnote availability={@availability} locale={@locale} />
-      <Sections.definitions financial={@financial} />
+      <Sections.definitions financial={@financial} stores={stores_of(@data)} />
     <% end %>
     """
   end
@@ -199,6 +216,7 @@ defmodule ReviewRelayWeb.SalesLive.App do
   defp tab_body(%{tab: "overview"} = assigns) do
     ~H"""
     <Sections.kpi_section ov={@data.ov} locale={@locale} financial={@financial} />
+    <Sections.stores_section by_store={@data.by_store} ov={@data.ov} locale={@locale} financial={@financial} />
     <Sections.series_section ov={@data.ov} locale={@locale} financial={@financial} />
     """
   end
@@ -217,7 +235,12 @@ defmodule ReviewRelayWeb.SalesLive.App do
 
   defp tab_body(%{tab: "funnel"} = assigns) do
     ~H"""
-    <Sections.funnel_section funnel={@data.funnel} locale={@locale} />
+    <Sections.funnel_section
+      :if={"apple" in @data.funnel.stores or @data.funnel.stores == []}
+      funnel={@data.funnel}
+      locale={@locale}
+    />
+    <Sections.google_installs_section funnel={@data.funnel} locale={@locale} />
     """
   end
 

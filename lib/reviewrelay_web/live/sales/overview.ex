@@ -20,6 +20,7 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
      assign(socket,
        page_title: dgettext("sales", "Sales & revenue"),
        apps: State.accessible_apps(actor),
+       stores: Metrics.stores(actor),
        financial?: Access.financial?(actor),
        can_admin?: Actor.admin?(actor)
      )}
@@ -34,11 +35,20 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
   end
 
   defp load(socket, actor, filters) do
+    google? = "google_play" in socket.assigns.stores
+
     socket
     |> assign_async(
       :overview,
       fn ->
-        {:ok, %{overview: %{ov: Metrics.overview(actor, filters), apps: Metrics.apps_overview(actor, filters)}}}
+        {:ok,
+         %{
+           overview: %{
+             ov: Metrics.overview(actor, filters),
+             apps: Metrics.apps_overview(actor, filters),
+             by_store: if(google?, do: Metrics.by_store(actor, filters), else: [])
+           }
+         }}
       end,
       reset: false
     )
@@ -69,6 +79,12 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
   defp currencies(%{ok?: true, result: %{ov: ov}}), do: ov.currencies
   defp currencies(_), do: []
 
+  # The install export only exists with a Google Play source.
+  defp export_kinds(stores) do
+    base = ~w(daily countries platforms products funnel combined)
+    if "google_play" in stores, do: List.insert_at(base, 5, "installs"), else: base
+  end
+
   @impl true
   def render(assigns) do
     assigns = assign(assigns, currencies: currencies(assigns.overview))
@@ -86,11 +102,21 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
         <.page_header
           title={dgettext("sales", "Sales & revenue")}
           description={
-            dgettext("sales", "Downloads, units sold and key figures from the Apple reports. Missing data is shown as —.")
+            if "google_play" in @stores,
+              do:
+                dgettext(
+                  "sales",
+                  "App Store and Google Play side by side: downloads, installs, units sold and key figures. Missing data is shown as —."
+                ),
+              else:
+                dgettext(
+                  "sales",
+                  "Downloads, units sold and key figures from the Apple reports. Missing data is shown as —."
+                )
           }
         >
           <:actions>
-            <Sections.export_menu filters={@filters} financial={@financial?} />
+            <Sections.export_menu filters={@filters} financial={@financial?} kinds={export_kinds(@stores)} />
             <.link :if={@can_admin?} navigate="/settings/sales" class="button ghost sm">
               {dgettext("sales", "Sales data settings")}
             </.link>
@@ -104,6 +130,7 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
           locale={@locale}
           financial={@financial?}
           currencies={@currencies}
+          stores={@stores}
         />
 
         <.async_boundary :let={data} result={@overview}>
@@ -112,6 +139,7 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
           <% else %>
             <.availability_banner availability={data.ov.availability} locale={@locale} can_admin={@can_admin?} />
             <Sections.kpi_section ov={data.ov} locale={@locale} financial={@financial?} />
+            <Sections.stores_section by_store={data.by_store} ov={data.ov} locale={@locale} financial={@financial?} />
             <Sections.series_section ov={data.ov} locale={@locale} financial={@financial?} />
             <Sections.apps_section rows={data.apps} locale={@locale} financial={@financial?} query={@query} />
 
@@ -137,7 +165,7 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
               can_admin={@can_admin?}
             />
             <.data_footnote availability={data.ov.availability} locale={@locale} />
-            <Sections.definitions financial={@financial?} />
+            <Sections.definitions financial={@financial?} stores={Enum.map(data.ov.stores, & &1.store)} />
           <% end %>
         </.async_boundary>
       </div>

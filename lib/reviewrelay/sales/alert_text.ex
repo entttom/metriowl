@@ -185,7 +185,9 @@ defmodule ReviewRelay.Sales.AlertText do
     {title, Enum.join(lines, "\n")}
   end
 
-  defp insight_label("sales_drop", true, "customer_billing"), do: {"Kundenzahlungen gesunken", "Customer billing dropped"}
+  defp insight_label("sales_drop", true, "customer_billing"),
+    do: {"Kundenzahlungen gesunken", "Customer billing dropped"}
+
   defp insight_label("sales_drop", true, _), do: {"Umsatzrückgang", "Revenue drop"}
   defp insight_label("sales_drop", _, _), do: {"Verkäufe gesunken", "Sales dropped"}
   defp insight_label("sales_surge", _, _), do: {"Verkäufe gestiegen", "Sales increased"}
