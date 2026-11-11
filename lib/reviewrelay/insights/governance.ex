@@ -314,17 +314,36 @@ defmodule ReviewRelay.Insights.Governance do
     end)
   end
 
-  @doc "Today's executive briefs go to every user of the app once (`executive_brief.delivered`)."
+  @brief_app_limit 15
+
+  @doc """
+  Today's executive briefs go out once (`executive_brief.delivered` per brief) as one combined notification per
+  user: one line per accessible app, apps without anything notable are left out. A user with nothing notable gets no
+  notification at all.
+  """
   def deliver_executive_briefs(tenant_id) do
     SQL.run(tenant_id, fn ->
-      briefs = rows(Repo.query!("SELECT * FROM executive_briefs WHERE brief_date=$1", [SQL.day_key(SQL.now())]))
+      pending =
+        Repo.query!(
+          "SELECT b.id,b.app_id,b.body_json,a.name app_name FROM executive_briefs b JOIN apps a ON a.id=b.app_id WHERE b.brief_date=$1 ORDER BY a.name,b.id",
+          [SQL.day_key(SQL.now())]
+        )
+        |> rows()
+        |> Enum.map(&Map.put(&1, "summary", brief_summary(&1)))
+        |> Enum.reject(&(&1["summary"] == [] or delivered?("executive_brief.delivered", &1["id"])))
 
-      delivered =
-        Enum.count(briefs, fn b ->
-          if delivered?("executive_brief.delivered", b["id"]), do: false, else: deliver_brief(tenant_id, b)
-        end)
+      recipients = notify_brief_recipients(tenant_id, pending)
 
-      %{delivered: delivered}
+      Enum.each(pending, fn b ->
+        ReviewRelay.Audit.log(tenant_id, "executive_brief.delivered",
+          entity_type: "executive_brief",
+          entity_id: b["id"],
+          actor: "worker",
+          detail: %{appId: b["app_id"]}
+        )
+      end)
+
+      %{delivered: length(pending), recipients: recipients}
     end)
   end
 
@@ -364,27 +383,42 @@ defmodule ReviewRelay.Insights.Governance do
     end)
   end
 
-  defp deliver_brief(tenant_id, b) do
-    body = SQL.decode(b["body_json"], %{})
-    summary = body["summary"]
-    health = get_in(body, ["health", "score"])
-
-    text =
-      if is_list(summary) and summary != [],
-        do: Enum.join(summary, " · "),
-        else: "Product Health #{if is_nil(health), do: "—", else: health}/100"
-
-    Recipients.notify_app_users(tenant_id, b["app_id"], "trend_alert", "Daily Executive Brief", text)
-
-    ReviewRelay.Audit.log(tenant_id, "executive_brief.delivered",
-      entity_type: "executive_brief",
-      entity_id: b["id"],
-      actor: "worker",
-      detail: %{appId: b["app_id"]}
-    )
-
-    true
+  defp brief_summary(b) do
+    case SQL.decode(b["body_json"], %{})["summary"] do
+      summary when is_list(summary) -> Enum.filter(summary, &(is_binary(&1) and &1 != ""))
+      _ -> []
+    end
   end
+
+  # One notification per user with the briefs of the apps that user may access (in app name order).
+  defp notify_brief_recipients(tenant_id, briefs) do
+    briefs
+    |> Enum.flat_map(fn b -> Enum.map(Recipients.users_for_app(tenant_id, b["app_id"]), &{&1.id, b}) end)
+    |> Enum.group_by(&elem(&1, 0), &elem(&1, 1))
+    |> Enum.map(fn {user_id, user_briefs} ->
+      ReviewRelay.Notifications.Core.notify_user(tenant_id, user_id, "trend_alert",
+        title: "Daily Executive Brief",
+        body: brief_text(user_briefs),
+        app_id: single_app_id(user_briefs)
+      )
+    end)
+    |> length()
+  end
+
+  defp brief_text(briefs) do
+    {shown, rest} = Enum.split(briefs, @brief_app_limit)
+    lines = Enum.map(shown, &"#{&1["app_name"]}: #{Enum.join(&1["summary"], " · ")}")
+
+    case length(rest) do
+      0 -> lines
+      1 -> lines ++ ["… und 1 weitere App"]
+      n -> lines ++ ["… und #{n} weitere Apps"]
+    end
+    |> Enum.join("\n")
+  end
+
+  defp single_app_id([b]), do: b["app_id"]
+  defp single_app_id(_briefs), do: nil
 
   defp delivered?(event, id) do
     scalar(Repo.query!("SELECT 1 FROM audit_logs WHERE event=$1 AND entity_id=$2 LIMIT 1", [event, id])) != nil

@@ -196,7 +196,7 @@ defmodule ReviewRelayWeb.NotificationsLive.Index do
                   </.link>
                   <span :if={!row.review_id && !sales_path}>{ReviewRelayWeb.IntelI18n.text(row.title, @locale)}</span>
                 </div>
-                <p :if={text != ""} class="ixRowText ixClamp3">{body_text(row.type, text, @locale)}</p>
+                <p :if={text != ""} class="ixRowText ixClamp3 ixPreLine">{body_text(row.type, text, @locale)}</p>
                 <div class="ixRowMeta">
                   <time datetime={DateTime.to_iso8601(row.created_at)} title={Format.date_time(row.created_at, @locale)}>
                     {Format.relative(row.created_at, @locale, @now)}

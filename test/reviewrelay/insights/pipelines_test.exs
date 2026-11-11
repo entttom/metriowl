@@ -210,8 +210,8 @@ defmodule ReviewRelay.Insights.PipelinesTest do
     assert value!(tenant, "SELECT title FROM board_packs WHERE app_id='pl-app'") =~ "Pipeline App · Board Pack "
 
     # brief/board delivery happens once per brief/pack (audit marker)
-    assert %{delivered: 1} = Governance.deliver_executive_briefs(tenant.id)
-    assert %{delivered: 0} = Governance.deliver_executive_briefs(tenant.id)
+    assert %{delivered: 1, recipients: _} = Governance.deliver_executive_briefs(tenant.id)
+    assert %{delivered: 0, recipients: 0} = Governance.deliver_executive_briefs(tenant.id)
     assert %{delivered: 1} = Governance.deliver_board_pack_notifications(tenant.id)
     assert %{delivered: 0} = Governance.deliver_board_pack_notifications(tenant.id)
 
@@ -219,6 +219,57 @@ defmodule ReviewRelay.Insights.PipelinesTest do
              tenant,
              "SELECT COUNT(*) FROM audit_logs WHERE event IN ('executive_brief.delivered','board_pack.delivered')"
            ) == 2
+  end
+
+  test "executive briefs: one combined notification per user, quiet apps left out", %{tenant: tenant} do
+    app!(tenant, "pl-b", "Beta App")
+    app!(tenant, "pl-quiet", "Quiet App")
+    admin = ReviewRelay.Fixtures.user_fixture(tenant, role: "admin")
+    limited = ReviewRelay.Fixtures.user_fixture(tenant, role: "editor", access_all_apps: false)
+    nobody = ReviewRelay.Fixtures.user_fixture(tenant, role: "editor", access_all_apps: false)
+    now = NaiveDateTime.utc_now()
+
+    for {user, app_id} <- [{limited, "pl-b"}, {nobody, "pl-quiet"}] do
+      sql!(tenant, "INSERT INTO user_app_access (user_id,app_id,created_at) VALUES ($1,$2,$3)", [user.id, app_id, now])
+    end
+
+    for {app_id, summary} <- [
+          {"pl-app", ["Product Health 55/100", "2 priorisierte unbeantwortete Fragen"]},
+          {"pl-b", ["Mindestens ein Release mit erhöhtem Risiko"]},
+          {"pl-quiet", []}
+        ] do
+      sql!(
+        tenant,
+        "INSERT INTO executive_briefs (id,app_id,brief_date,body_json,created_at) VALUES ($1,$2,$3,$4,$5)",
+        ["brief-" <> app_id, app_id, Date.to_iso8601(Date.utc_today()), Jason.encode!(%{summary: summary}), now]
+      )
+    end
+
+    assert %{delivered: 2, recipients: recipients} = Governance.deliver_executive_briefs(tenant.id)
+    assert recipients >= 2
+    assert %{delivered: 0, recipients: 0} = Governance.deliver_executive_briefs(tenant.id)
+
+    rows =
+      sql!(
+        tenant,
+        "SELECT user_id,app_id,body FROM notifications WHERE title='Daily Executive Brief' AND user_id=ANY($1)",
+        [[admin.id, limited.id, nobody.id]]
+      )
+
+    by_user = Map.new(rows, &{&1["user_id"], &1})
+    assert length(rows) == 2
+
+    assert by_user[admin.id]["app_id"] == nil
+
+    assert by_user[admin.id]["body"] ==
+             "Beta App: Mindestens ein Release mit erhöhtem Risiko\nPipeline App: Product Health 55/100 · 2 priorisierte unbeantwortete Fragen"
+
+    assert by_user[limited.id]["app_id"] == "pl-b"
+    assert by_user[limited.id]["body"] == "Beta App: Mindestens ein Release mit erhöhtem Risiko"
+    refute Map.has_key?(by_user, nobody.id)
+
+    assert sql!(tenant, "SELECT entity_id FROM audit_logs WHERE event='executive_brief.delivered' ORDER BY 1") ==
+             [%{"entity_id" => "brief-pl-app"}, %{"entity_id" => "brief-pl-b"}]
   end
 
   test "draft intelligence uses the edit distance against the published reply", %{tenant: tenant} do

@@ -247,6 +247,7 @@
 .ixLink:hover{text-decoration:underline;text-underline-offset:3px}
 .ixRowText a,.ixCallout p a,.ixTableFoot a,.ixFootnote a,.ixRowMeta a{color:var(--accent)}
 .ixRowTextStrong{color:var(--text);margin:0}
+.ixPreLine{white-space:pre-line}
 .ixCellEnd{text-align:right}
 .ixBarMeta{grid-column:1 / -1}
 .ixChipsTight{margin-top:4px}
