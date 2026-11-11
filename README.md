@@ -93,7 +93,7 @@ For a public installation, put a reverse proxy with HTTPS in front and set `REVI
 
 - [Sales analytics, revenue intelligence and ASO-Light](docs/SALES.md): Apple connection, permissions, metrics, import behaviour, limits
 - [Technical reference](docs/TECHNICAL.md): configuration, development, backups, demo mode settings
-- [Porting notes](PORTING.md) and [contributor rules](AGENTS.md)
+- [Contributor rules](AGENTS.md) and the [history of the port](PORTING.md) from the Node version
 - Running your own public demo: set `REVIEWRELAY_DEMO_MODE=1` on a separate instance (never on a real installation)
 
 ## License

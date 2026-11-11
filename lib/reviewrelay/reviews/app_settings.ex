@@ -355,7 +355,7 @@ defmodule ReviewRelay.Reviews.AppSettings do
            ),
          :ok <-
            fail_if(
-             package != nil and not Regex.match?(~r/^[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+$/, package),
+             package != nil and not Regex.match?(ReviewRelay.Reviews.StoreLinks.google_package_name_pattern(), package),
              {"Der Package-Name ist ungültig.", "The package name is invalid."},
              {"Format: com.example.app", "Format: com.example.app"}
            ),

@@ -28,7 +28,7 @@ defmodule ReviewRelayWeb.OnboardingLive do
 
   defp load(socket) do
     actor = socket.assigns.current_actor
-    opts = ReviewRelay.Tenancy.system_opts(actor.tenant_id)
+    opts = ReviewRelay.Tenancy.opts(actor)
     summary = Onboarding.summary(actor.tenant_id, actor.user_id)
     asc = AppStoreConnection |> Ash.Query.sort(created_at: :asc) |> Ash.read!(opts)
     gp = GooglePlayConnection |> Ash.Query.sort(name: :asc) |> Ash.read!(opts)
@@ -126,15 +126,30 @@ defmodule ReviewRelayWeb.OnboardingLive do
 
   def handle_event("validate", _params, socket), do: {:noreply, socket}
 
-  def handle_event("connection_create", params, socket) do
-    key_file =
-      consume_uploaded_entries(socket, :private_key_file, fn %{path: path}, _entry ->
-        {:ok, Helpers.read_upload(path)}
-      end)
-      |> List.first()
+  def handle_event("cancel_key_file", %{"ref" => ref}, socket),
+    do: {:noreply, cancel_upload(socket, :private_key_file, ref)}
 
-    params = if key_file, do: Map.put(params, "privateKey", key_file), else: params
-    contract(socket, :connection_create, params, :appstore, "store")
+  def handle_event("connection_create", params, socket) do
+    # A rejected file (over 64 KB) never finishes uploading; consuming it would raise. Its error is shown at the field.
+    case uploaded_entries(socket, :private_key_file) do
+      {_done, []} ->
+        key_file =
+          consume_uploaded_entries(socket, :private_key_file, fn %{path: path}, _entry ->
+            {:ok, Helpers.read_upload(path)}
+          end)
+          |> List.first()
+
+        params = if key_file, do: Map.put(params, "privateKey", key_file), else: params
+        contract(socket, :connection_create, params, :appstore, "store")
+
+      {_done, _rejected} ->
+        {:noreply,
+         Feedback.put_error_text(
+           socket,
+           {"Die ausgewählte Datei ist keine gültige .p8-Schlüsseldatei.",
+            "The selected file is not a valid .p8 key file."}
+         )}
+    end
   end
 
   def handle_event("google_connection_save", params, socket),
@@ -652,6 +667,16 @@ defmodule ReviewRelayWeb.OnboardingLive do
             hint={dgettext("settings", "Stored encrypted and never shown again.")}
           >
             <.live_file_input upload={@uploads.private_key_file} />
+            <p
+              :for={entry <- @uploads.private_key_file.entries}
+              :if={upload_errors(@uploads.private_key_file, entry) != []}
+              class="fieldError"
+            >
+              {dgettext("settings", "This file is too large for a .p8 key (at most 64 KB). Please pick the key file.")}
+              <button type="button" class="link" phx-click="cancel_key_file" phx-value-ref={entry.ref}>
+                {dgettext("settings", "Remove file")}
+              </button>
+            </p>
           </.field>
           <details id="onb-asc-paste" class="helpDisclosure" phx-mounted={JS.ignore_attributes("open")}>
             <summary>{dgettext("settings", "Paste the key text instead")}</summary>

@@ -28,7 +28,7 @@ defmodule ReviewRelayWeb.UsersLive.Index do
 
     apps =
       ReviewRelay.Reviews.App
-      |> Ash.read!(Tenancy.system_opts(actor.tenant_id))
+      |> Ash.read!(Tenancy.opts(actor))
       |> Enum.sort_by(&String.downcase(&1.name))
 
     socket
@@ -69,7 +69,12 @@ defmodule ReviewRelayWeb.UsersLive.Index do
 
     case Users.create(actor, normalize(params), socket.assigns.client_ip) do
       {:ok, message} ->
-        {:noreply, socket |> Helpers.flash(:info, message) |> update(:form_nonce, &(&1 + 1)) |> load()}
+        {:noreply,
+         socket
+         |> Helpers.flash(:info, message)
+         |> update(:form_nonce, &(&1 + 1))
+         |> ReviewRelayWeb.FormReset.reset("new-user")
+         |> load()}
 
       {:error, error, detail} ->
         {:noreply, socket |> Helpers.flash(:error, error, detail) |> load()}
@@ -78,8 +83,11 @@ defmodule ReviewRelayWeb.UsersLive.Index do
 
   def handle_event("update", params, socket) do
     case Users.update(socket.assigns.current_actor, normalize(params), socket.assigns.client_ip) do
-      {:ok, message} -> {:noreply, socket |> Helpers.flash(:info, message) |> load()}
-      {:error, error, detail} -> {:noreply, socket |> Helpers.flash(:error, error, detail) |> load()}
+      {:ok, message} ->
+        {:noreply, socket |> Helpers.flash(:info, message) |> update(:form_nonce, &(&1 + 1)) |> load()}
+
+      {:error, error, detail} ->
+        {:noreply, socket |> Helpers.flash(:error, error, detail) |> load()}
     end
   end
 
@@ -281,7 +289,7 @@ defmodule ReviewRelayWeb.UsersLive.Index do
       theme={@theme}
       title={@user.display_name}
       description={user_meta(@user, @access, @locale)}
-      back={%{href: ~p"/users", label: dgettext("auth", "All users")}}
+      back={%{href: ~p"/users", label: dgettext("auth", "Users & access")}}
     >
       <:actions><.user_pills user={@user} roles={@roles} current_actor={@current_actor} /></:actions>
 
@@ -327,7 +335,13 @@ defmodule ReviewRelayWeb.UsersLive.Index do
             hint={dgettext("auth", "Only fill in to reset the password. At least 10 characters.")}
             error={dgettext("auth", "At least %{count} characters.", count: 10)}
           >
-            <input type="password" name="newPassword" minlength="10" autocomplete="new-password" />
+            <input
+              type="password"
+              name="newPassword"
+              id={"user-new-password-#{@form_nonce}"}
+              minlength="10"
+              autocomplete="new-password"
+            />
           </.field>
           <.check_field
             name="enabled"
@@ -472,9 +486,9 @@ defmodule ReviewRelayWeb.UsersLive.Index do
         />
       </.adm_section>
 
-      <form phx-submit="create" id="new-user" data-nonce={@form_nonce}>
+      <form phx-submit="create" id="new-user">
         <.adm_section
-          id={"new-user-section-#{@form_nonce}"}
+          id="new-user-section"
           title={dgettext("auth", "Add user")}
           description={
             dgettext(

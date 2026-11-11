@@ -82,7 +82,6 @@ defmodule ReviewRelayWeb.FeedbackComponents do
   attr :filtered_count, :integer, required: true
   attr :page_size, :integer, required: true
   attr :feature_options, :list, default: []
-  attr :form_nonce, :integer, default: 0, doc: "changes after a successful action: create forms render empty again"
 
   def inbox(assigns) do
     counts = Map.new(@feedback_statuses, fn s -> {s, Enum.count(assigns.all_items, &(&1.status == s))} end)
@@ -241,7 +240,7 @@ defmodule ReviewRelayWeb.FeedbackComponents do
           dgettext("intelligence", "For feedback from emails, calls or tests that no source delivers automatically.")
         }
       >
-        <form id={"add-feedback-form-#{@form_nonce}"} phx-submit="intel" class="ixFormGrid">
+        <form id="add-feedback-form" phx-submit="intel" class="ixFormGrid">
           <input type="hidden" name="endpoint" value="feedback" />
           <label>
             {dgettext("intelligence", "Source")}
@@ -350,7 +349,7 @@ defmodule ReviewRelayWeb.FeedbackComponents do
               "Connect GitHub Issues or a JSON source. Private GitHub repositories require a token with read access."
             )}
           </p>
-          <form id={"add-source-form-#{@form_nonce}"} phx-submit="intel" class="ixFormGrid">
+          <form id="add-source-form" phx-submit="intel" class="ixFormGrid">
             <input type="hidden" name="endpoint" value="feedback" />
             <label>{dgettext("intelligence", "Name")}<input name="name" required placeholder="GitHub Issues" /></label>
             <label>

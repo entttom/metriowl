@@ -134,27 +134,29 @@ defmodule ReviewRelayWeb.Parity.P3ParityTest do
     assert {:ok, _, _} = Admin.update_target(actor, base)
   end
 
-  describe "create forms render empty after a success (TS forms redirected)" do
+  # A patch never clears typed input, so a successful create tells the browser which form to empty
+  # (`ReviewRelayWeb.FormReset`, assets/js/form_reset.js); a rejected one keeps the input.
+  describe "create forms are emptied after a success" do
     test "templates and labels", %{conn: conn} do
-      {:ok, view, html} = live(conn, "/templates")
-      assert html =~ ~s(id="template-create-0") and html =~ ~s(id="label-create-0")
+      {:ok, view, _html} = live(conn, "/templates")
 
-      html =
-        view
-        |> form("#template-create-form", %{name: "Dank", kind: "text", body: "Danke {{reviewer}}"})
-        |> render_submit()
+      view |> form("#template-create-form", %{name: "", kind: "text", body: ""}) |> render_submit()
+      refute_push_event(view, "form-reset", %{})
 
-      assert html =~ ~s(id="template-create-1")
-      html = view |> form("#label-create-form", %{name: "Sync", slug: "sync-reset"}) |> render_submit()
-      assert html =~ ~s(id="label-create-2")
+      view
+      |> form("#template-create-form", %{name: "Dank", kind: "text", body: "Danke {{reviewer}}"})
+      |> render_submit()
+
+      assert_push_event(view, "form-reset", %{id: "template-create-form"})
+      view |> form("#label-create-form", %{name: "Sync", slug: "sync-reset"}) |> render_submit()
+      assert_push_event(view, "form-reset", %{id: "label-create-form"})
     end
 
     test "escalation form of the review tools", %{conn: conn, tenant: tenant} do
       review = review_fixture(tenant, app_fixture(tenant))
-      {:ok, view, html} = live(conn, "/reviews/#{review.id}/tools")
-      assert html =~ ~s(id="escalate-0")
-      html = view |> form("#escalate-form", %{kind: "support", note: "Bitte prüfen"}) |> render_submit()
-      assert html =~ ~s(id="escalate-1")
+      {:ok, view, _html} = live(conn, "/reviews/#{review.id}/tools")
+      view |> form("#escalate-form", %{kind: "support", note: "Bitte prüfen"}) |> render_submit()
+      assert_push_event(view, "form-reset", %{id: "escalate-form"})
     end
   end
 end

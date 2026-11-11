@@ -25,21 +25,21 @@ defmodule ReviewRelayWeb.ReviewsLive.QualityGate do
   def handle_params(params, _uri, socket) do
     draft_id = if is_binary(params["draftId"]), do: params["draftId"]
     tenant_id = tenant_id(socket)
-    draft = draft_id && Ash.get!(ReviewDraft, draft_id, Tenancy.system_opts(tenant_id, error?: false))
+    draft = draft_id && Ash.get!(ReviewDraft, draft_id, Tenancy.opts(actor(socket), error?: false))
     if is_nil(draft) or draft.review_id != socket.assigns.review.id, do: raise(ReviewRelayWeb.ReviewsLive.NotFoundError)
 
     {:noreply,
      assign(socket,
        draft: draft,
        gate: QualityGate.latest_for_draft(tenant_id, draft.id),
-       quality: quality(tenant_id, draft.id)
+       quality: quality(actor(socket), draft.id)
      )}
   end
 
-  defp quality(tenant_id, draft_id) do
+  defp quality(actor, draft_id) do
     ReviewRelay.Insights.DraftQualityScore
     |> Ash.Query.filter(draft_id == ^draft_id)
-    |> Ash.read_one!(Tenancy.system_opts(tenant_id))
+    |> Ash.read_one!(Tenancy.opts(actor))
   rescue
     _ -> nil
   end

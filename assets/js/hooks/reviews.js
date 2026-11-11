@@ -482,7 +482,17 @@ const P8File = {
       const file = this.el.files?.[0]
       if (!file) return
       const target = this.el.form?.querySelector('textarea[name="privateKey"]')
-      const fail = (message) => { this.el.value = ""; this.el.setCustomValidity(message); this.el.reportValidity() }
+      // The message is shown once; the next action in the form (pasting the key, clicking submit) clears it, so a
+      // rejected file never blocks a submit with a pasted key.
+      const clear = () => this.el.setCustomValidity("")
+      const fail = (message) => {
+        this.el.value = ""
+        this.el.setCustomValidity(message)
+        this.el.reportValidity()
+        const form = this.el.form
+        form?.addEventListener("pointerdown", clear, {once: true, capture: true})
+        form?.addEventListener("keydown", clear, {once: true, capture: true})
+      }
       this.el.setCustomValidity("")
       if (file.size > 64 * 1024) return fail(de ? "Die hochgeladene .p8-Datei ist unerwartet groß. Apple-.p8-Schlüssel sind nur wenige KB groß." : "The uploaded .p8 file is unexpectedly large. Apple .p8 keys are only a few KB in size.")
       if (file.name && !file.name.toLowerCase().endsWith(".p8")) return fail(de ? "Bitte eine Apple-.p8-Schlüsseldatei auswählen." : "Please select an Apple .p8 key file.")

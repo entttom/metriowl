@@ -23,7 +23,7 @@ defmodule ReviewRelayWeb.ReviewsLive.Index do
       ReviewRelay.Accounts.User
       |> Ash.Query.filter(enabled == true)
       |> Ash.Query.sort(display_name: :asc)
-      |> Ash.read!(Tenancy.system_opts(actor.tenant_id))
+      |> Ash.read!(Tenancy.opts(actor))
 
     {:ok,
      assign(socket,
@@ -134,7 +134,7 @@ defmodule ReviewRelayWeb.ReviewsLive.Index do
         {:error, reason} -> assign_error(socket, reason)
       end
 
-    {:noreply, push_patch(socket, to: href(socket.assigns.export_query))}
+    {:noreply, push_patch(socket, to: page_href(socket.assigns.filters, socket.assigns.result.current_page))}
   end
 
   def handle_event("bulk", params, socket) do

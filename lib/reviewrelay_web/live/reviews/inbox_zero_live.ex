@@ -46,7 +46,7 @@ defmodule ReviewRelayWeb.ReviewsLive.InboxZero do
     skipped = socket.assigns.skipped
     queue = actor |> InboxZero.queue(4 + length(skipped)) |> Enum.reject(&(&1.id in skipped))
     review = List.first(queue)
-    review = review && Ash.load!(review, [:triage_state], Tenancy.system_opts(actor.tenant_id))
+    review = review && Ash.load!(review, [:triage_state], Tenancy.opts(actor))
     stats = InboxZero.stats(actor)
     start = DateTime.utc_now() |> DateTime.to_date() |> DateTime.new!(~T[00:00:00], "Etc/UTC")
     done = InboxZero.done_today(actor.tenant_id, actor.user_id, start)

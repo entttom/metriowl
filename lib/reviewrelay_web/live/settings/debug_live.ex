@@ -31,7 +31,7 @@ defmodule ReviewRelayWeb.SettingsLive.Debug do
   defp load(socket) do
     actor = socket.assigns.current_actor
     tenant_id = actor.tenant_id
-    opts = ReviewRelay.Tenancy.system_opts(tenant_id)
+    opts = ReviewRelay.Tenancy.opts(actor)
     bots = TelegramBot |> Ash.read!(opts) |> Map.new(&{&1.id, if(&1.username, do: "@#{&1.username}", else: &1.name)})
 
     assign(socket,
@@ -219,10 +219,18 @@ defmodule ReviewRelayWeb.SettingsLive.Debug do
   def handle_event("transcribe", _params, socket) do
     tenant_id = socket.assigns.current_actor.tenant_id
 
+    # A rejected file (too large, wrong type) never finishes uploading; consuming it would raise. Its error is
+    # already shown next to the file field.
     results =
-      consume_uploaded_entries(socket, :audio, fn %{path: path}, entry ->
-        {:ok, {Helpers.read_upload(path), entry}}
-      end)
+      case uploaded_entries(socket, :audio) do
+        {_done, []} ->
+          consume_uploaded_entries(socket, :audio, fn %{path: path}, entry ->
+            {:ok, {Helpers.read_upload(path), entry}}
+          end)
+
+        {_done, _rejected} ->
+          :rejected
+      end
 
     case results do
       [{data, entry}] ->
@@ -243,6 +251,9 @@ defmodule ReviewRelayWeb.SettingsLive.Debug do
             text = Enum.join(Enum.reject([friendly.message, friendly.detail], &is_nil/1), " ")
             {:noreply, assign(socket, transcription: nil, transcription_error: text)}
         end
+
+      :rejected ->
+        {:noreply, assign(socket, transcription: nil, transcription_error: nil)}
 
       _ ->
         {:noreply,

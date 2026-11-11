@@ -12,7 +12,8 @@ defmodule ReviewRelayWeb.ServerLive.AI do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, socket |> assign(page_title: dgettext("ai", "AI access"), tenant_id: nil, tenant_row: nil) |> load()}
+    {:ok,
+     socket |> assign(page_title: dgettext("ai", "AI access"), tenant_id: nil, tenant_row: nil, form_nonce: 0) |> load()}
   end
 
   @impl true
@@ -89,7 +90,11 @@ defmodule ReviewRelayWeb.ServerLive.AI do
     end
   end
 
-  defp result(socket, {:ok, message}), do: {:noreply, socket |> Feedback.put_success(message) |> load() |> pick()}
+  # A new form id after every successful save: the per-action password confirmation starts empty again.
+  defp result(socket, {:ok, message}) do
+    {:noreply, socket |> Feedback.put_success(message) |> update(:form_nonce, &(&1 + 1)) |> load() |> pick()}
+  end
+
   defp result(socket, {:error, error}), do: {:noreply, Feedback.put_error(socket, error, :openai)}
 
   @doc false
@@ -197,6 +202,7 @@ defmodule ReviewRelayWeb.ServerLive.AI do
               actor={@current_actor}
               locale={@locale}
               active={false}
+              key={"tenant-#{@form_nonce}"}
               hint={dgettext("ai", "Server changes are confirmed for every action.")}
             />
           </.adm_section>
@@ -446,6 +452,7 @@ defmodule ReviewRelayWeb.ServerLive.AI do
               actor={@current_actor}
               locale={@locale}
               active={false}
+              key={"save-#{@form_nonce}"}
               hint={dgettext("ai", "Server changes are confirmed for every action.")}
             />
             <:footer>
@@ -503,6 +510,7 @@ defmodule ReviewRelayWeb.ServerLive.AI do
               actor={@current_actor}
               locale={@locale}
               active={false}
+              key={"remove-#{@form_nonce}"}
               hint={dgettext("ai", "Server changes are confirmed for every action.")}
             />
             <:footer>

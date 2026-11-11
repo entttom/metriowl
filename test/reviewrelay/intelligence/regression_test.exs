@@ -204,6 +204,14 @@ defmodule ReviewRelay.Intelligence.RegressionTest do
     assert IntelI18n.text("App-übergreifendes Muster: Sync", "en") == "Cross-app pattern: Sync"
     assert IntelI18n.text("App-übergreifendes Muster: Sync", "de") == "App-übergreifendes Muster: Sync"
 
+    # inbox notifications are stored in German and shown in English to English-locale users
+    assert IntelI18n.text("SLA überschritten: Pulse Fitness", "en") == "SLA breached: Pulse Fitness"
+
+    assert IntelI18n.text("4★ Review · Entwurf Version 1 ist bereit zur Prüfung.", "en") ==
+             "4★ review · draft version 1 is ready for review."
+
+    assert IntelI18n.text("SLA überschritten: Pulse Fitness", "de") == "SLA überschritten: Pulse Fitness"
+
     assert IntelI18n.text("Known Issue „Crash“: behoben in Version 9.1.", "en") ==
              "Known issue “Crash”: fixed in version 9.1."
 

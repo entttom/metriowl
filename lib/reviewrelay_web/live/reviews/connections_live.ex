@@ -33,6 +33,13 @@ defmodule ReviewRelayWeb.ConnectionsLive.Index do
     do: {:noreply, socket |> assign(connection_id: nil, page_title: "App Store Connect") |> assign_connection()}
 
   # The connection of the subpage, picked from the (tenant-scoped) list.
+  # The entry of this subpage was removed meanwhile (other tab, other admin): back to the list instead of showing
+  # the list under the entry's address.
+  defp leave_if_gone(%{assigns: %{connection_id: id, connection: nil}} = socket) when is_binary(id),
+    do: push_navigate(socket, to: "/connections")
+
+  defp leave_if_gone(socket), do: socket
+
   defp assign_connection(%{assigns: %{connection_id: id, connections: connections}} = socket),
     do: assign(socket, connection: id && Enum.find(connections, &(&1.id == id)))
 
@@ -57,19 +64,21 @@ defmodule ReviewRelayWeb.ConnectionsLive.Index do
 
   def handle_event("update", params, socket) do
     ReviewRelayWeb.StepUpGuard.run(socket, params, fn socket ->
-      {:noreply, socket |> result(Connections.update(actor(socket), params)) |> load() |> assign_connection()}
+      {:noreply,
+       socket |> result(Connections.update(actor(socket), params)) |> load() |> assign_connection() |> leave_if_gone()}
     end)
   end
 
   def handle_event("sync", %{"connection_id" => id}, socket) do
-    {:noreply, socket |> result(Connections.sync(actor(socket), id)) |> load() |> assign_connection()}
+    {:noreply,
+     socket |> result(Connections.sync(actor(socket), id)) |> load() |> assign_connection() |> leave_if_gone()}
   end
 
   # After a delete the subpage is gone: back to the list with the flash.
   def handle_event("delete", %{"connection_id" => id}, socket) do
     case Connections.delete(actor(socket), id) do
       {:ok, _} = ok -> {:noreply, socket |> result(ok) |> push_navigate(to: ~p"/connections")}
-      error -> {:noreply, socket |> result(error) |> load() |> assign_connection()}
+      error -> {:noreply, socket |> result(error) |> load() |> assign_connection() |> leave_if_gone()}
     end
   end
 
@@ -125,7 +134,12 @@ defmodule ReviewRelayWeb.ConnectionsLive.Index do
         <:status>
           <.status_pill tone="info">{apps_label(@apps, @locale)}</.status_pill>
         </:status>
-        <details :if={@connection.last_error} id={"connection-#{@connection.id}-error"} class="admTech">
+        <details
+          :if={@connection.last_error}
+          id={"connection-#{@connection.id}-error"}
+          class="admTech"
+          phx-mounted={JS.ignore_attributes("open")}
+        >
           <summary>{tx("Letzten Fehler anzeigen", "Show last error")}</summary><pre>{@connection.last_error}</pre>
         </details>
         <div class="admRowActions">

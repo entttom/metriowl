@@ -15,14 +15,20 @@ defmodule ReviewRelayWeb.ReviewsLive.SavedViews do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    query = params |> Map.get("query", "") |> to_string() |> String.slice(0, 1500)
+    query = if is_binary(params["query"]), do: String.slice(params["query"], 0, 1500), else: ""
     {:noreply, assign(socket, suggested_query: query, views: SavedViews.for_user(actor(socket)))}
   end
 
   @impl true
   def handle_event("save", %{"name" => name} = params, socket) do
-    socket = result(socket, SavedViews.save(actor(socket), name, params["queryString"]))
-    {:noreply, push_patch(socket, to: "/reviews/views")}
+    saved = SavedViews.save(actor(socket), name, params["queryString"])
+    socket = result(socket, saved)
+
+    # A rejected name keeps the form with its filters; only a saved view leads back to the plain list.
+    case saved do
+      {:error, _} -> {:noreply, socket}
+      _ -> {:noreply, push_patch(socket, to: "/reviews/views")}
+    end
   end
 
   def handle_event("delete", %{"view_id" => id}, socket) do
@@ -66,6 +72,7 @@ defmodule ReviewRelayWeb.ReviewsLive.SavedViews do
             <label>{tx("Name", "Name")}<input
               name="name"
               required
+              maxlength="80"
               placeholder={tx("z. B. Meine offenen 1–2-Sterne-Reviews", "e.g. My open 1–2 star reviews")}
             /></label>
             <button class="button">{tx("Ansicht speichern", "Save view")}</button>

@@ -32,6 +32,9 @@ defmodule ReviewRelayWeb.Routes.Settings do
       live "/settings/support/telemetry", ReviewRelayWeb.SettingsLive.Support, :telemetry
       live "/settings/support/status", ReviewRelayWeb.SettingsLive.Support, :status
       live "/settings/support/integrations/:id", ReviewRelayWeb.SettingsLive.Support, :edit
+      live "/settings/support/issues/:id", ReviewRelayWeb.SettingsLive.Support, :issue
+      live "/settings/support/telemetry/:id", ReviewRelayWeb.SettingsLive.Support, :telemetry_source
+      live "/settings/support/status/:id", ReviewRelayWeb.SettingsLive.Support, :status_source
       live "/github", ReviewRelayWeb.SettingsLive.Github
       live "/debug", ReviewRelayWeb.SettingsLive.Debug
       live "/onboarding", ReviewRelayWeb.OnboardingLive

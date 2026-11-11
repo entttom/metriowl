@@ -571,7 +571,7 @@ msgid "Last backup"
 msgstr "Letztes Backup"
 
 msgid "Last restore test"
-msgstr "Letzter Restore-Test"
+msgstr "Letzter Wiederherstellungstest"
 
 msgid "Leave blank to keep the stored value."
 msgstr "Leer lassen, um den gespeicherten Wert zu behalten."
@@ -1177,7 +1177,7 @@ msgid "Test repository"
 msgstr "Repository testen"
 
 msgid "Test restore"
-msgstr "Restore testen"
+msgstr "Wiederherstellung testen"
 
 msgid "Test transcription"
 msgstr "Transkription testen"
@@ -1821,3 +1821,62 @@ msgstr[1] "%{count} Repositories verfügbar – tippe zum Suchen oder wähle ein
 
 msgid "Reload"
 msgstr "Neu laden"
+
+msgid "This file is too large for a .p8 key (at most 64 KB). Please pick the key file."
+msgstr "Diese Datei ist zu groß für einen .p8-Schlüssel (höchstens 64 KB). Bitte die Schlüsseldatei auswählen."
+
+msgid "Stored encrypted. Not needed for GitHub when the GitHub App is connected."
+msgstr "Wird verschlüsselt gespeichert. Für GitHub nicht nötig, wenn die GitHub-App verbunden ist."
+
+msgid "1 source"
+msgid_plural "%{count} sources"
+msgstr[0] "1 Quelle"
+msgstr[1] "%{count} Quellen"
+
+msgid "Remove file"
+msgstr "Datei entfernen"
+
+msgid "Expected: owner/repository"
+msgstr "Erwartet: owner/repository"
+
+msgid "Still linked to %{count} issue(s), so it cannot be deleted. Disable the integration instead – the links are kept."
+msgstr "Noch mit %{count} Ticket(s) verknüpft und daher nicht löschbar. Deaktiviere die Integration stattdessen – die Verknüpfungen bleiben erhalten."
+
+msgid "Permanently delete the issue integration “%{name}”?"
+msgstr "Die Ticket-Integration „%{name}“ endgültig löschen?"
+
+msgid "The last synchronization failed"
+msgstr "Die letzte Synchronisierung ist fehlgeschlagen"
+
+msgid "Ingest endpoint"
+msgstr "Ingest-Endpunkt"
+
+msgid "The ingest secret is shown only once, right after it was issued, and cannot be displayed again."
+msgstr "Das Ingest-Secret wird nur einmal angezeigt – direkt nachdem es erzeugt wurde – und lässt sich nicht erneut anzeigen."
+
+msgid "Delete source"
+msgstr "Quelle löschen"
+
+msgid "Permanently removes the source, its credentials and the signals collected from it."
+msgstr "Entfernt die Quelle, ihre Zugangsdaten und die daraus gesammelten Signale endgültig."
+
+msgid "Permanently delete the telemetry source “%{name}”?"
+msgstr "Die Telemetrie-Quelle „%{name}“ endgültig löschen?"
+
+msgid "Delete status source"
+msgstr "Statusquelle löschen"
+
+msgid "Permanently removes the source and the incidents it reported."
+msgstr "Entfernt die Quelle und die von ihr gemeldeten Störungen endgültig."
+
+msgid "Permanently delete the status source “%{name}”?"
+msgstr "Die Statusquelle „%{name}“ endgültig löschen?"
+
+msgid "Remove stored authorization"
+msgstr "Gespeicherte Autorisierung entfernen"
+
+msgid "Issue a new ingest secret"
+msgstr "Neues Ingest-Secret erzeugen"
+
+msgid "The current secret stops working as soon as you save."
+msgstr "Das bisherige Secret funktioniert ab dem Speichern nicht mehr."

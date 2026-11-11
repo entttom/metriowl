@@ -574,7 +574,7 @@ msgid "System"
 msgstr "System"
 
 msgid "The latest 500 recorded actions in this workspace."
-msgstr "Die letzten 500 protokollierten Aktionen in diesem Workspace."
+msgstr "Die letzten 500 protokollierten Aktionen in diesem Arbeitsbereich."
 
 msgid "Filter by area"
 msgstr "Nach Bereich filtern"
@@ -974,3 +974,6 @@ msgstr "%{count} aktiv"
 
 msgid "Nothing delivered yet"
 msgstr "Noch nichts zugestellt"
+
+msgid "Issuer URL"
+msgstr "Issuer-URL"

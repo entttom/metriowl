@@ -1,5 +1,8 @@
 # Phase 4 – independent parity review (2026-10-31)
 
+> **Historical document.** The port is finished and parity with the Node version is no longer a goal. The Elixir app
+> itself is authoritative; new features and deliberate deviations are allowed (see [`AGENTS.md`](../../AGENTS.md)).
+
 Read-only review by a fresh agent comparing the TS app with the Elixir port. Mapping: all 51 pages and all 111 API
 routes have a counterpart; public/machine interfaces match (paths, methods, status codes, JSON keys, scopes) except
 P1-1. Worker cadences match except the items below. 58 of 64 spot-checked ✅ rows were fully done.

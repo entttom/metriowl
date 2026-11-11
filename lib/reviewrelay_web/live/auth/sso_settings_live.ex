@@ -148,7 +148,7 @@ defmodule ReviewRelayWeb.SettingsLive.Sso do
             <input readonly value={@redirect_uri} class="admMono" />
           </.field>
           <div class="admGrid2">
-            <.field label="Issuer-URL" error={dgettext("auth", "Please enter a full https URL.")}>
+            <.field label={dgettext("auth", "Issuer URL")} error={dgettext("auth", "Please enter a full https URL.")}>
               <input
                 name="issuer"
                 type="url"

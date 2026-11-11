@@ -80,8 +80,14 @@ defmodule ReviewRelayWeb.SettingsLive.Backups do
          |> Feedback.put_success({"Backup erstellt (#{bytes} Bytes).", "Backup created (#{bytes} bytes)."})
          |> load()}
 
-      {:ok, _} ->
-        {:noreply, socket |> Feedback.put_success({"Backup erstellt.", "Backup created."}) |> load()}
+      {:ok, %{skipped: true}} ->
+        {:noreply,
+         socket
+         |> Feedback.put_error_text(
+           {"Es wurde kein Backup erstellt: Externe Backups sind deaktiviert.",
+            "No backup was created: external backups are disabled."}
+         )
+         |> load()}
 
       {:error, error} ->
         {:noreply, socket |> Feedback.put_error(error) |> load()}
@@ -91,12 +97,13 @@ defmodule ReviewRelayWeb.SettingsLive.Backups do
   def handle_event("backup_test", _params, socket) do
     case ExternalBackup.run_restore_test(socket.assigns.current_actor.tenant_id) do
       {:ok, %{skipped: true}} ->
-        {:noreply, socket |> Feedback.put_success({"Restore-Test übersprungen.", "Restore test skipped."}) |> load()}
+        {:noreply,
+         socket |> Feedback.put_success({"Wiederherstellungstest übersprungen.", "Restore test skipped."}) |> load()}
 
       {:ok, %{backup_name: name}} ->
         {:noreply,
          socket
-         |> Feedback.put_success({"Restore-Test erfolgreich: #{name}.", "Restore test successful: #{name}."})
+         |> Feedback.put_success({"Wiederherstellungstest erfolgreich: #{name}.", "Restore test successful: #{name}."})
          |> load()}
 
       {:error, error} ->
@@ -113,7 +120,7 @@ defmodule ReviewRelayWeb.SettingsLive.Backups do
         {:noreply,
          socket
          |> Feedback.put_success(
-           {"Restore-Drill bestanden · Schema v#{result.schema_version} · #{result.quick_check}",
+           {"Wiederherstellungsprüfung bestanden · Schema v#{result.schema_version} · #{result.quick_check}",
             "Restore drill passed · schema v#{result.schema_version} · #{result.quick_check}"}
          )
          |> load()}
@@ -123,7 +130,11 @@ defmodule ReviewRelayWeb.SettingsLive.Backups do
          socket
          |> put_flash(:error, %{
            message:
-             ReviewRelayWeb.I18n.tr(socket.assigns.locale, "Restore-Drill fehlgeschlagen.", "Restore drill failed."),
+             ReviewRelayWeb.I18n.tr(
+               socket.assigns.locale,
+               "Wiederherstellungsprüfung fehlgeschlagen.",
+               "Restore drill failed."
+             ),
            detail: result.error
          })
          |> load()}
@@ -136,7 +147,9 @@ defmodule ReviewRelayWeb.SettingsLive.Backups do
   defp external_pill(assigns) do
     ~H"""
     <%= cond do %>
-      <% !(@backup && @backup.enabled) -> %>
+      <% is_nil(@backup) -> %>
+        <.status_pill>{dgettext("settings", "Not configured")}</.status_pill>
+      <% !@backup.enabled -> %>
         <.status_pill tone="warn">{dgettext("settings", "Disabled")}</.status_pill>
       <% @backup.last_error -> %>
         <.status_pill tone="bad">{dgettext("settings", "Error")}</.status_pill>
@@ -220,7 +233,7 @@ defmodule ReviewRelayWeb.SettingsLive.Backups do
           {dgettext("settings", "Last restore test"),
            ReviewRelayWeb.Format.date_time(@backup.last_restore_test_at, @locale)}
         ]} />
-        <details :if={@backup.last_error} class="admTech">
+        <details :if={@backup.last_error} id="backup-error" class="admTech" phx-mounted={JS.ignore_attributes("open")}>
           <summary>{dgettext("settings", "Show last error")}</summary>
           <pre>{@backup.last_error}</pre>
         </details>

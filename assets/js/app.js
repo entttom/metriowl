@@ -17,6 +17,7 @@ import publicHooks from "./hooks/public"
 import demo from "./hooks/demo"
 import {installScrollMemory} from "./scroll_memory"
 import {installPageTransitions} from "./page_transitions"
+import {installFormReset} from "./form_reset"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
@@ -29,8 +30,19 @@ topbar.config({barColors: {0: "#4361ee"}, shadowColor: "rgba(0, 0, 0, .3)"})
 window.addEventListener("phx:page-loading-start", _info => topbar.show(300))
 window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
 
+// A sign-in page starts a new session in this tab: views remembered for the previous user (review list filters,
+// scroll positions, setup step) must not be restored for the next one.
+if (/^\/(login|server\/login|demo)(\/|$)/.test(window.location.pathname)) {
+  try {
+    Object.keys(window.sessionStorage).filter((key) => key.startsWith("reviewrelay.") || key.startsWith("rr:")).forEach((key) => window.sessionStorage.removeItem(key))
+  } catch {
+    // storage unavailable: nothing was remembered
+  }
+}
+
 installScrollMemory()
 installPageTransitions()
+installFormReset()
 liveSocket.connect()
 window.liveSocket = liveSocket
 registerServiceWorker()

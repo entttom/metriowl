@@ -28,6 +28,13 @@ defmodule ReviewRelayWeb.AppsLive.Index do
   def handle_params(_params, _uri, socket),
     do: {:noreply, socket |> assign(app_id: nil, page_title: "Apps") |> assign_app()}
 
+  # The entry of this subpage was removed meanwhile (other tab, other admin): back to the list instead of showing
+  # the list under the entry's address.
+  defp leave_if_gone(%{assigns: %{app_id: id, app: nil}} = socket) when is_binary(id),
+    do: push_navigate(socket, to: "/apps")
+
+  defp leave_if_gone(socket), do: socket
+
   defp assign_app(socket),
     do: assign(socket, app: socket.assigns.app_id && Enum.find(socket.assigns.apps, &(&1.id == socket.assigns.app_id)))
 
@@ -53,7 +60,7 @@ defmodule ReviewRelayWeb.AppsLive.Index do
 
     github_app =
       try do
-        Ash.read_one!(ReviewRelay.Settings.GithubAppConfig, ReviewRelay.Tenancy.system_opts(actor.tenant_id))
+        Ash.read_one!(ReviewRelay.Settings.GithubAppConfig, ReviewRelay.Tenancy.opts(actor))
       rescue
         _ -> nil
       end
@@ -69,7 +76,8 @@ defmodule ReviewRelayWeb.AppsLive.Index do
 
   @impl true
   def handle_event("save_app", params, socket) do
-    {:noreply, socket |> result(AppSettings.update_app(actor(socket), params)) |> load() |> assign_app()}
+    {:noreply,
+     socket |> result(AppSettings.update_app(actor(socket), params)) |> load() |> assign_app() |> leave_if_gone()}
   end
 
   def handle_event("github_repos_reload", _params, socket), do: {:noreply, load_github_repos(socket)}
@@ -122,7 +130,7 @@ defmodule ReviewRelayWeb.AppsLive.Index do
       theme={@theme}
       title={@app.name}
       description={"#{identifier(@app)}#{meta_rest(@app, @locale)}"}
-      back={%{href: ~p"/apps", label: tx("Alle Apps", "All apps")}}
+      back={%{href: ~p"/apps", label: "Apps"}}
     >
       <:actions>
         <.status_pill tone={elem(status(@app, @locale), 0)}>{elem(status(@app, @locale), 1)}</.status_pill>
@@ -456,8 +464,8 @@ defmodule ReviewRelayWeb.AppsLive.Index do
         title={tx("Android-App hinzufügen", "Add Android app")}
         description={
           tx(
-            "Für Apps, die nur bei Google Play gelistet sind. Apps mit App-Store-Eintrag ordnest du stattdessen unter Plattform › Google Play zu.",
-            "For apps listed only on Google Play. For apps that are also on the App Store, map the package name under Platform › Google Play instead."
+            "Für Apps, die nur bei Google Play gelistet sind. Apps mit App-Store-Eintrag ordnest du stattdessen unter Einstellungen › Google Play zu.",
+            "For apps listed only on Google Play. For apps that are also on the App Store, map the package name under Settings › Google Play instead."
           )
         }
       >

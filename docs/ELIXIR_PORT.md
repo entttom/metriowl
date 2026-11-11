@@ -1,5 +1,9 @@
 # Auftrag: ReviewRelay nach Elixir / Phoenix / Ash portieren
 
+> **Historisches Dokument.** Die Portierung ist abgeschlossen; Parität zur Node-Version ist kein Ziel mehr. Maßgeblich
+> ist die Elixir-App selbst, neue Funktionen und bewusste Abweichungen sind erlaubt (siehe [`AGENTS.md`](../AGENTS.md)).
+> Der folgende Text hält den Stand und die Entscheidungen der Portierung fest und ist keine Vorgabe.
+
 ## Goal
 
 > Im Unterordner `elixir/` existiert eine Elixir-/Phoenix-/Ash-Anwendung, die den kompletten Funktionsumfang der

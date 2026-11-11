@@ -17,6 +17,7 @@ defmodule ReviewRelayWeb.SecurityComponents do
   attr :variant, :string, default: "adm"
   attr :hint, :string, default: nil
   attr :active, :any, default: nil, doc: "precomputed window state (avoids one lookup per form)"
+  attr :key, :any, default: nil, doc: "changes after a successful action, so the fields are rendered empty again"
 
   def step_up_fields(assigns) do
     active = if is_boolean(assigns.active), do: assigns.active, else: ReviewRelay.Auth.StepUp.active?(assigns.actor)
@@ -29,7 +30,7 @@ defmodule ReviewRelayWeb.SecurityComponents do
 
     ~H"""
     <%= if !@active do %>
-      <fieldset :if={@variant == "plain"} class="spanAll stepUpFields">
+      <fieldset :if={@variant == "plain"} id={@key && "step-up-#{@key}"} class="spanAll stepUpFields">
         <legend>{dgettext("auth", "Confirm with your password or 2FA code")}</legend>
         <input type="text" autocomplete="username" value={@username} hidden readonly />
         <label>
@@ -52,7 +53,7 @@ defmodule ReviewRelayWeb.SecurityComponents do
         </label>
         <small class="muted">{@note}</small>
       </fieldset>
-      <fieldset :if={@variant != "plain"} class="admFieldset stepUpFields">
+      <fieldset :if={@variant != "plain"} id={@key && "step-up-#{@key}"} class="admFieldset stepUpFields">
         <legend>{dgettext("auth", "Confirm with your password or 2FA code")}</legend>
         <input type="text" autocomplete="username" value={@username} hidden readonly />
         <div class="admGrid2">

@@ -94,7 +94,7 @@ Für eine öffentliche Installation setzen Sie einen Reverse-Proxy mit HTTPS dav
 
 - [Verkaufsdaten, Revenue Intelligence und ASO-Light](docs/SALES.md) (englisch): Apple-Verbindung, Berechtigungen, Kennzahlen, Importverhalten, Grenzen
 - [Technische Referenz](docs/TECHNICAL.md) (englisch): Konfiguration, Entwicklung, Backups, Einstellungen des Demo-Modus
-- [Portierungsnotizen](PORTING.md) und [Regeln für Mitwirkende](AGENTS.md)
+- [Regeln für Mitwirkende](AGENTS.md) und die [Geschichte der Portierung](PORTING.md) aus der Node-Version
 - Eigene öffentliche Demo betreiben: `REVIEWRELAY_DEMO_MODE=1` auf einer separaten Instanz setzen (nie bei einer echten Installation)
 
 ## Lizenz

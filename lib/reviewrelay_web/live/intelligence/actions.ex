@@ -158,17 +158,25 @@ defmodule ReviewRelayWeb.IntelligenceLive.Actions do
   # -- /api/intelligence/advanced -------------------------------------------------------------------------------------
 
   defp advanced("run_now", _params, actor) do
-    {:ok, insights} = Util.contract(ReviewRelay.Insights.Processing).run_tenant(tid(actor), %{advanced: true})
-    severity = SeveritySla.apply(tid(actor))
-    reviews = get_in(insights, [:advanced, :reviews, :processed]) || get_in(insights, [:reviews, :processed]) || 0
-    incidents = get_in(insights, [:advanced, :incidents, :updated]) || get_in(insights, [:incidents, :updated]) || 0
+    case Util.contract(ReviewRelay.Insights.Processing).run_tenant(tid(actor), %{advanced: true}) do
+      # A failed step is stored as `{:error, message}` under its name (already logged by the processing module).
+      {:ok, %{advanced: {:error, _}}} ->
+        {:error,
+         {"Die Analysen konnten nicht neu berechnet werden. Bitte später erneut versuchen.",
+          "The analyses could not be recalculated. Please try again later."}}
 
-    ok(
-      "Advanced Intelligence neu berechnet.",
-      "Advanced Intelligence recalculated.",
-      {"Reviews #{reviews} · Incidents #{incidents} · SLA-Eskalationen #{severity.escalated}",
-       "Reviews #{reviews} · Incidents #{incidents} · SLA escalations #{severity.escalated}"}
-    )
+      {:ok, insights} ->
+        severity = SeveritySla.apply(tid(actor))
+        reviews = advanced_count(insights, [:reviews, :processed])
+        incidents = advanced_count(insights, [:incidents, :updated])
+
+        ok(
+          "Advanced Intelligence neu berechnet.",
+          "Advanced Intelligence recalculated.",
+          {"Reviews #{reviews} · Incidents #{incidents} · SLA-Eskalationen #{severity.escalated}",
+           "Reviews #{reviews} · Incidents #{incidents} · SLA escalations #{severity.escalated}"}
+        )
+    end
   end
 
   defp advanced("watchlist_save", params, actor) do
@@ -346,6 +354,12 @@ defmodule ReviewRelayWeb.IntelligenceLive.Actions do
   end
 
   defp advanced(_action, _params, _actor), do: {:error, {"Unbekannte Aktion.", "Unknown action."}}
+
+  defp advanced_count(insights, path) do
+    nested = if is_map(insights[:advanced]), do: get_in(insights, [:advanced | path])
+    top = if is_map(insights[hd(path)]), do: get_in(insights, path)
+    nested || top || 0
+  end
 
   defp decision_target_visible(%{entity_type: "incident", entity_id: id}, actor),
     do: visible(ProductIntelligence.get_incident(tid(actor), id, actor))

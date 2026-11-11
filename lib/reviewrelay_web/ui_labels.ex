@@ -110,6 +110,7 @@ defmodule ReviewRelayWeb.UILabels do
     "resolved" => {"Erledigt", "Resolved"},
     "fixed" => {"Behoben", "Fixed"},
     "investigating" => {"In Prüfung", "Investigating"},
+    "monitoring" => {"Beobachtung", "Monitoring"},
     "considering" => {"In Prüfung", "Considering"},
     "in_progress" => {"In Bearbeitung", "In progress"},
     "requested" => {"Angefragt", "Requested"},

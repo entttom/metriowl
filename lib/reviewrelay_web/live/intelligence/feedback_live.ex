@@ -16,7 +16,9 @@ defmodule ReviewRelayWeb.FeedbackLive.Index do
   @page 40
 
   @impl true
-  def mount(_params, _session, socket), do: {:ok, assign(socket, params: %{}, form_nonce: 0)}
+  def mount(_params, _session, socket) do
+    {:ok, assign(socket, page_title: dgettext("intelligence", "Customer feedback"), params: %{})}
+  end
 
   @impl true
   def handle_params(params, _uri, socket), do: {:noreply, socket |> assign(:params, params) |> load()}
@@ -33,8 +35,15 @@ defmodule ReviewRelayWeb.FeedbackLive.Index do
 
   def handle_event("intel", params, socket) do
     result = Actions.run(params, socket.assigns.current_actor, socket.assigns.locale)
-    # after a success the create forms (manual feedback, new source) render empty again, like the TS redirect
-    socket = if match?({:ok, _}, result), do: Phoenix.Component.update(socket, :form_nonce, &(&1 + 1)), else: socket
+    # after a success the create forms (manual feedback, new source) are empty again
+    socket =
+      if match?({:ok, _}, result),
+        do:
+          socket
+          |> ReviewRelayWeb.FormReset.reset("add-feedback-form")
+          |> ReviewRelayWeb.FormReset.reset("add-source-form"),
+        else: socket
+
     socket |> flash(result) |> load() |> noreply()
   end
 
@@ -45,9 +54,9 @@ defmodule ReviewRelayWeb.FeedbackLive.Index do
 
   defp one(params, key) do
     case params[key] do
-      [first | _] -> to_string(first)
-      nil -> ""
-      value -> to_string(value)
+      [first | _] when is_binary(first) -> first
+      value when is_binary(value) -> value
+      _ -> ""
     end
   end
 
@@ -229,7 +238,6 @@ defmodule ReviewRelayWeb.FeedbackLive.Index do
           filtered_count={@filtered_count}
           page_size={40}
           feature_options={@feature_options}
-          form_nonce={@form_nonce}
         />
       </div>
     </Layouts.app>

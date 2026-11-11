@@ -79,6 +79,7 @@ defmodule ReviewRelayWeb.IntelligenceLive.IncidentShow do
         events = tenant_id |> timeline(incident) |> Enum.reject(&(&1.type == "incident.detected"))
 
         assign(socket,
+          page_title: incident.title,
           incident: incident,
           app_name: (app && app.name) || incident.app_id,
           brief: brief,
@@ -397,7 +398,12 @@ defmodule ReviewRelayWeb.IntelligenceLive.IncidentShow do
                     <dd>{summarize(platforms(@brief["platforms"]))}</dd>
                   </div>
                 </dl>
-                <small :if={@brief["disclaimer"]} class="ixMuted">{@brief["disclaimer"]}</small>
+                <small :if={@brief["disclaimer"]} class="ixMuted">
+                  {dgettext(
+                    "intelligence",
+                    "Root-cause and regression fields are hypotheses until confirmed by a human or authoritative engineering source."
+                  )}
+                </small>
               </div>
             <% else %>
               <p :if={@incident.summary} class="ixQuote">{IntelI18n.text(@incident.summary, @locale)}</p>

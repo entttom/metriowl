@@ -13,7 +13,7 @@ earlier Node.js version lives in the separate repository `reviewrelay-node`.) St
 | Outbound HTTP | one module (`ReviewRelay.ExternalHTTP`) with SSRF protection and DNS/IP pinning |
 | Passwords / login | Argon2id, passkeys (WebAuthn), TOTP, OIDC, API tokens |
 
-Porting status, decisions and the full parity matrix: [`PORTING.md`](../PORTING.md). Rules for contributors:
+History of the port from the Node version (finished; parity is no longer a goal): [`PORTING.md`](../PORTING.md). Rules for contributors:
 [`AGENTS.md`](../AGENTS.md).
 
 ## Quick start (Docker)

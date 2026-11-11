@@ -116,7 +116,8 @@ defmodule ReviewRelayWeb.SettingsLive.Telegram do
          socket
          |> put_flash(:info, Settings.flash(message, detail, locale))
          |> load()
-         |> pick()}
+         |> pick()
+         |> leave_if_gone()}
 
       {:ok, message, detail} ->
         {:noreply,
@@ -129,9 +130,16 @@ defmodule ReviewRelayWeb.SettingsLive.Telegram do
          socket
          |> put_flash(:error, Settings.flash(message, detail, locale))
          |> load()
-         |> pick()}
+         |> pick()
+         |> leave_if_gone()}
     end
   end
+
+  # The bot or target of this subpage was removed meanwhile (other tab, other admin): back to the list.
+  defp leave_if_gone(%{assigns: %{live_action: action, bot: nil, target: nil}} = socket) when action in [:bot, :target],
+    do: push_navigate(socket, to: "/telegram")
+
+  defp leave_if_gone(socket), do: socket
 
   defp t(assigns, de, en), do: I18n.tr(assigns.locale, de, en)
 
@@ -185,7 +193,7 @@ defmodule ReviewRelayWeb.SettingsLive.Telegram do
       else: t(assigns, "Alle im Chat dürfen handeln", "Everyone in the chat may act")
   end
 
-  defp back(assigns), do: %{href: ~p"/telegram", label: t(assigns, "Alle Bots und Ziele", "All bots and targets")}
+  defp back(_assigns), do: %{href: ~p"/telegram", label: "Telegram"}
 
   @impl true
   def render(%{bot: %{}} = assigns) do
@@ -206,7 +214,12 @@ defmodule ReviewRelayWeb.SettingsLive.Telegram do
       <form id={"bot-form-#{@bot.id}"} phx-submit="update_bot" class="admForm admStack">
         <input type="hidden" name="botId" value={@bot.id} />
         <.adm_section id="bot-general" title="Bot">
-          <details :if={@bot.last_error} class="admTech">
+          <details
+            :if={@bot.last_error}
+            id={"bot-#{@bot.id}-error"}
+            class="admTech"
+            phx-mounted={JS.ignore_attributes("open")}
+          >
             <summary>{t(assigns, "Technische Fehlerdetails", "Technical error details")}</summary>
             <pre>{@bot.last_error}</pre>
           </details>
@@ -464,7 +477,7 @@ defmodule ReviewRelayWeb.SettingsLive.Telegram do
         )
       }
     >
-      <details class="helpDisclosure">
+      <details id="telegram-help" class="helpDisclosure" phx-mounted={JS.ignore_attributes("open")}>
         <summary>{t(assigns, "So richtest du Telegram ein", "How to set up Telegram")}</summary>
         <div class="helpDisclosureBody">
           <ol>

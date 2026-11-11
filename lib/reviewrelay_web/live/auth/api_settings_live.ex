@@ -21,7 +21,6 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
      socket
      |> assign(:client_ip, Helpers.client_ip(socket))
      |> assign(:revealed, nil)
-     |> assign(:nonce, 0)
      |> load()}
   end
 
@@ -36,7 +35,7 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
 
   defp load(socket) do
     actor = socket.assigns.current_actor
-    opts = Tenancy.system_opts(actor.tenant_id)
+    opts = Tenancy.opts(actor)
     apps = ReviewRelay.Reviews.App |> Ash.read!(opts) |> Enum.sort_by(&String.downcase(&1.name))
 
     users =
@@ -89,7 +88,7 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
       {:noreply,
        socket
        |> assign(:revealed, %{title: dgettext("auth", "New ReviewRelay API token"), value: result.token})
-       |> update(:nonce, &(&1 + 1))
+       |> ReviewRelayWeb.FormReset.reset("token-form")
        |> load()}
     else
       {:error, error, detail} -> {:noreply, socket |> Helpers.flash(:error, error, detail) |> load()}
@@ -170,7 +169,7 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
         {:noreply,
          socket
          |> assign(:revealed, %{title: dgettext("auth", "New webhook secret"), value: secret})
-         |> update(:nonce, &(&1 + 1))
+         |> ReviewRelayWeb.FormReset.reset("webhook-form")
          |> load()}
 
       {:ok, _} ->
@@ -200,7 +199,7 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
         {:noreply,
          socket
          |> Helpers.flash(:info, UserError.new("Collaboration-Kanal gespeichert.", "Collaboration channel saved."))
-         |> update(:nonce, &(&1 + 1))
+         |> ReviewRelayWeb.FormReset.reset("channel-form")
          |> load()}
 
       {:error, %UserError{} = error} ->
@@ -222,6 +221,7 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
         {:noreply,
          socket
          |> Helpers.flash(:info, UserError.new("Externer Benutzer verknüpft.", "External user linked."))
+         |> ReviewRelayWeb.FormReset.reset("channel-link-form-#{params["channelId"]}")
          |> load()}
 
       {:error, %UserError{} = error} ->
@@ -365,7 +365,7 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
   defp webhooks_pill(assigns) do
     ~H"""
     <.status_pill :if={@failing > 0} tone="bad">{dgettext("auth", "Error")}</.status_pill>
-    <.status_pill :if={@failing == 0} tone={if @webhooks != [], do: "good", else: "neutral"}>
+    <.status_pill :if={@failing == 0} tone={if Enum.any?(@webhooks, & &1.enabled), do: "good", else: "neutral"}>
       {cond do
         length(@webhooks) == 1 -> dgettext("auth", "1 webhook")
         @webhooks != [] -> dgettext("auth", "%{count} webhooks", count: length(@webhooks))
@@ -393,7 +393,7 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
 
   defp revealed_secret(assigns) do
     ~H"""
-    <div :if={@revealed} class="notice warn" role="status" id="revealed-secret">
+    <div :if={@revealed} class="notice warn" role="status" id="revealed-secret" tabindex="-1" phx-mounted={JS.focus()}>
       <strong>{@revealed.title}</strong>
       <p>{dgettext("auth", "This value is shown in plain text only this once. Please copy it somewhere safe.")}</p>
       <code class="admSecretCode">{@revealed.value}</code>
@@ -486,11 +486,16 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
           title={dgettext("auth", "No API tokens yet")}
           text={dgettext("auth", "With a token, scripts or n8n read reviews and analytics through the REST API.")}
         />
-        <details class="admDisclosure admAdd" open={@tokens == []}>
+        <details
+          id="api-add-1"
+          class="admDisclosure admAdd"
+          phx-mounted={JS.ignore_attributes("open")}
+          open={@tokens == []}
+        >
           <summary>
             <span class="admAddLabel">{dgettext("auth", "Create token")}</span><span class="admChevron" aria-hidden="true"></span>
           </summary>
-          <form phx-submit="api_token_create" class="admDisclosureBody" id={"token-form-#{@nonce}"}>
+          <form phx-submit="api_token_create" class="admDisclosureBody" id="token-form">
             <div class="admGrid3">
               <.field label={dgettext("auth", "Name")} error={dgettext("auth", "Please enter a name.")}>
                 <input
@@ -579,7 +584,12 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
                   do:
                     " · #{dgettext("auth", "Last delivered")} #{ReviewRelayWeb.Format.date_time(hook.last_delivery_at, @locale)}"}
               </span>
-              <details :if={hook.last_error not in [nil, ""]} class="admTech">
+              <details
+                :if={hook.last_error not in [nil, ""]}
+                id={"webhook-#{hook.id}-error"}
+                class="admTech"
+                phx-mounted={JS.ignore_attributes("open")}
+              >
                 <summary>{dgettext("auth", "Show last webhook error")}</summary>
                 <pre>{hook.last_error}</pre>
               </details>
@@ -603,11 +613,16 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
             dgettext("auth", "Webhooks report new reviews, incidents or blocked responses to other systems right away.")
           }
         />
-        <details class="admDisclosure admAdd" open={@webhooks == []}>
+        <details
+          id="api-add-2"
+          class="admDisclosure admAdd"
+          phx-mounted={JS.ignore_attributes("open")}
+          open={@webhooks == []}
+        >
           <summary>
             <span class="admAddLabel">{dgettext("auth", "Add webhook")}</span><span class="admChevron" aria-hidden="true"></span>
           </summary>
-          <form phx-submit="webhook_save" class="admDisclosureBody" id={"webhook-form-#{@nonce}"}>
+          <form phx-submit="webhook_save" class="admDisclosureBody" id="webhook-form">
             <div class="admGrid3">
               <.field label={dgettext("auth", "Name")} error={dgettext("auth", "Please enter a name.")}>
                 <input name="name" required maxlength="100" autocomplete="off" />
@@ -683,7 +698,7 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
                   do: dgettext("auth", "1 user mapping"),
                   else: dgettext("auth", "%{count} user mappings", count: row.user_links)}
               </span>
-              <form class="admRowActions" phx-submit="collab_link">
+              <form class="admRowActions" phx-submit="collab_link" id={"channel-link-form-#{row.channel.id}"}>
                 <input type="hidden" name="channelId" value={row.channel.id} />
                 <input
                   name="externalUserId"
@@ -730,11 +745,16 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
           </select>
           <button class="button secondary" type="submit">{dgettext("auth", "Send test review")}</button>
         </form>
-        <details class="admDisclosure admAdd" open={@channels == []}>
+        <details
+          id="api-add-3"
+          class="admDisclosure admAdd"
+          phx-mounted={JS.ignore_attributes("open")}
+          open={@channels == []}
+        >
           <summary>
             <span class="admAddLabel">{dgettext("auth", "Add channel")}</span><span class="admChevron" aria-hidden="true"></span>
           </summary>
-          <form phx-submit="collab_save" class="admDisclosureBody" id={"channel-form-#{@nonce}"}>
+          <form phx-submit="collab_save" class="admDisclosureBody" id="channel-form">
             <div class="admGrid3">
               <.field label={dgettext("auth", "Name")} error={dgettext("auth", "Please enter a name.")}>
                 <input name="name" required maxlength="100" autocomplete="off" />

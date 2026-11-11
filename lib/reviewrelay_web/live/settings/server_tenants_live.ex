@@ -16,7 +16,7 @@ defmodule ReviewRelayWeb.ServerLive.Tenants do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, assign(socket, page_title: dgettext("settings", "Tenants"), origin: nil, form_key: 0)}
+    {:ok, assign(socket, page_title: dgettext("settings", "Tenants"), origin: nil)}
   end
 
   @impl true
@@ -111,7 +111,7 @@ defmodule ReviewRelayWeb.ServerLive.Tenants do
       {:ok, %{tenant: tenant}} ->
         {:noreply,
          socket
-         |> update(:form_key, &(&1 + 1))
+         |> ReviewRelayWeb.FormReset.reset("new-tenant")
          |> push_patch(to: "/server/tenants?created=#{URI.encode_www_form(tenant.id)}")}
 
       {:error, %ReviewRelay.UserError{} = error} ->
@@ -228,7 +228,7 @@ defmodule ReviewRelayWeb.ServerLive.Tenants do
         <section
           :if={@handoff}
           class="card onbHandoff"
-          id="created"
+          id={"created-#{@handoff.tenant.id}"}
           aria-labelledby="handoff-title"
           phx-hook="HashFocus"
           data-selector="#handoff-title"
@@ -426,7 +426,7 @@ defmodule ReviewRelayWeb.ServerLive.Tenants do
         </.adm_section>
 
         <%!-- a new key after each created tenant renders a fresh, empty form (the TS route redirected) --%>
-        <div id={"new-tenant-form-#{@form_key}"} style="display: contents">
+        <div id="new-tenant-form" style="display: contents">
           <form id="new-tenant" phx-submit="create">
             <.adm_section
               id="create-tenant"

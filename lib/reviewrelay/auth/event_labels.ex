@@ -19,9 +19,9 @@ defmodule ReviewRelay.Auth.EventLabels do
     "api_token.created" => {"API-Token erstellt", "API token created"},
     "api_token.revoked" => {"API-Token widerrufen", "API token revoked"},
     "oidc.settings_updated" => {"SSO-Einstellungen geändert", "SSO settings updated"},
-    "tenant.created" => {"Workspace angelegt", "Workspace created"},
-    "tenant.enabled" => {"Workspace aktiviert", "Workspace enabled"},
-    "tenant.disabled" => {"Workspace deaktiviert", "Workspace disabled"},
+    "tenant.created" => {"Arbeitsbereich angelegt", "Workspace created"},
+    "tenant.enabled" => {"Arbeitsbereich aktiviert", "Workspace enabled"},
+    "tenant.disabled" => {"Arbeitsbereich deaktiviert", "Workspace disabled"},
     "review.created" => {"Review importiert", "Review imported"},
     "review.google_play_imported" => {"Google-Play-Review importiert", "Google Play review imported"},
     "review.updated_by_reviewer" => {"Review vom Kunden geändert", "Review edited by customer"},
@@ -221,7 +221,10 @@ defmodule ReviewRelay.Auth.EventLabels do
     "sales.insight_resolved" => {"Umsatz-Insight erledigt", "Sales insight resolved"},
     "sales.exported" => {"Verkaufsdaten exportiert", "Sales data exported"},
     "aso.listing_saved" => {"Store-Eintrag gespeichert", "Store listing saved"},
-    "aso.suggestion_decided" => {"ASO-Vorschlag entschieden", "ASO suggestion decided"}
+    "aso.suggestion_decided" => {"ASO-Vorschlag entschieden", "ASO suggestion decided"},
+    "operations.issue_integration_deleted" => {"Ticket-Integration gelöscht", "Issue integration deleted"},
+    "operations.service_status_deleted" => {"Statusquelle gelöscht", "Status source deleted"},
+    "operations.telemetry_deleted" => {"Telemetrie-Integration gelöscht", "Telemetry integration deleted"}
   }
 
   @entities %{
@@ -251,7 +254,11 @@ defmodule ReviewRelay.Auth.EventLabels do
     "evidence_pack" => {"Evidenzpaket", "Evidence pack"},
     "approval_policy" => {"Freigaberegel", "Approval policy"},
     "api_token" => {"API-Token", "API token"},
-    "tenant" => {"Workspace", "Workspace"},
+    "tenant" => {"Arbeitsbereich", "Workspace"},
+    "issue_integration" => {"Ticket-Integration", "Issue integration"},
+    "telemetry_integration" => {"Telemetrie-Quelle", "Telemetry source"},
+    "service_status_integration" => {"Statusquelle", "Status source"},
+    "support_integration" => {"Support-Integration", "Support integration"},
     "intelligence" => {"Analyse", "Analysis"},
     "knowledge" => {"Wissensbasis", "Knowledge base"},
     "telegram_bot" => {"Telegram-Bot", "Telegram bot"},

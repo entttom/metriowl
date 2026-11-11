@@ -272,6 +272,12 @@ html[data-nav-transition] .admLayout{overflow-x:clip}
 .admDisclosure>summary>.admRowMain,.admDisclosure>summary>.admUserHead{flex:1 1 auto;min-width:0}
 .admDisclosure>summary>.admSummaryEnd,.admDisclosure>summary>.admChevron{flex:0 0 auto}
 @media(max-width:480px){.admUserHead .avatar{display:none}}
+/* Narrow screens: a long status may not squeeze the title into a sliver; it wraps inside its half instead */
+@media(max-width:640px){
+  :is(.admLinkRow,.admDisclosure>summary)>.admRowMain{flex:1 1 55%}
+  :is(.admLinkRow,.admDisclosure>summary)>.admSummaryEnd{flex:0 1 auto;min-width:0;max-width:45%}
+  :is(.admLinkRow,.admDisclosure>summary)>.admSummaryEnd .badge{white-space:normal;border-radius:var(--radius-md);text-align:left}
+}
 .admSingle{margin:0 auto;width:100%}
 
 /* 2FA setup steps */

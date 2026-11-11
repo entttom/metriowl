@@ -350,8 +350,8 @@ msgstr "Anbieter"
 msgid "Model for background tasks"
 msgstr "Modell für Hintergrundaufgaben"
 
-msgid "Review texts are sent to the server administrator's provider account. The AI privacy filter below still applies."
-msgstr "Review-Texte werden an das Anbieter-Konto des Server-Administrators gesendet. Der KI-Datenschutzfilter unten gilt weiterhin."
+msgid "Review texts are sent to the server administrator's provider account. The AI privacy filter still applies."
+msgstr "Review-Texte werden an das Anbieter-Konto des Server-Administrators gesendet. Der KI-Datenschutzfilter gilt weiterhin."
 
 msgid "Base URL"
 msgstr "Basis-URL"

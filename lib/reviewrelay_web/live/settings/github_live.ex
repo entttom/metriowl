@@ -116,7 +116,7 @@ defmodule ReviewRelayWeb.SettingsLive.Github do
         </.status_pill>
       </:actions>
 
-      <div :if={@github_setup} class="notice good" role="status">
+      <div :if={@github_setup && @config} class="notice good" role="status">
         <strong>{dgettext("settings", "GitHub installation completed")}</strong>
         <p>{dgettext("settings", "Test a repository below to confirm that ReviewRelay can access it.")}</p>
       </div>

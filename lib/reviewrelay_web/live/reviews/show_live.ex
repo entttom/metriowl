@@ -91,26 +91,28 @@ defmodule ReviewRelayWeb.ReviewsLive.Show do
   defp load(socket, review, app) do
     actor = actor(socket)
     tenant_id = actor.tenant_id
-    sys = Tenancy.system_opts(tenant_id)
-    review = Ash.load!(review, [:triage_state, label_assignments: :label], sys)
+    opts = Tenancy.opts(actor)
+    review = Ash.load!(review, [:triage_state, label_assignments: :label], opts)
     review_id = review.id
 
     drafts =
       ReviewDraft
       |> Ash.Query.filter(review_id == ^review_id and status not in ["manual_input", "consumed"])
       |> Ash.Query.sort(version_number: :desc)
-      |> Ash.read!(sys)
+      |> Ash.read!(opts)
 
     notes =
-      ReviewNote |> Ash.Query.filter(review_id == ^review_id) |> Ash.Query.sort(created_at: :desc) |> Ash.read!(sys)
+      ReviewNote |> Ash.Query.filter(review_id == ^review_id) |> Ash.Query.sort(created_at: :desc) |> Ash.read!(opts)
 
+    # The audit log as a whole is admin-only; the history of this one review belongs to the review and is shown to
+    # everyone who may open it (access to the review was checked above), hence the system read.
     history =
       ReviewRelay.Accounts.AuditLog
       |> Ash.Query.filter(entity_id == ^review_id)
       |> Ash.Query.sort(created_at: :desc)
-      |> Ash.read!(sys)
+      |> Ash.read!(Tenancy.system_opts(tenant_id))
 
-    users = Ash.read!(ReviewRelay.Accounts.User, sys)
+    users = Ash.read!(ReviewRelay.Accounts.User, opts)
     can_respond = Collaboration.user_can_work_on_review?(tenant_id, actor, review)
 
     needs_approval =
@@ -480,8 +482,8 @@ defmodule ReviewRelayWeb.ReviewsLive.Show do
   defp gate_badge("warning"), do: "badge warn"
   defp gate_badge(_), do: "badge good"
 
-  defp translation_language("German", _), do: "Deutsch"
-  defp translation_language("English", _), do: "English"
+  defp translation_language("German", locale), do: ReviewRelayWeb.I18n.tr(locale, "Deutsch", "German")
+  defp translation_language("English", locale), do: ReviewRelayWeb.I18n.tr(locale, "Englisch", "English")
   defp translation_language(lang, _), do: lang
 
   @impl true

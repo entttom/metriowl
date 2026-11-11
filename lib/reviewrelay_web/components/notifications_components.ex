@@ -1,11 +1,9 @@
 defmodule ReviewRelayWeb.NotificationsComponents do
   @moduledoc """
   UI pieces of the Notifications pages (ports of `Pill`/`Disclosure` from src/components/insights/Charts.tsx,
-  src/components/NotificationMatrix.tsx, src/components/PushControls.tsx and the settings `EmptyState` /
-  collapsible `Section` of src/app/settings/_components/ui.tsx). Same markup and CSS classes.
+  src/components/NotificationMatrix.tsx, src/components/PushControls.tsx and the settings `EmptyState`).
   """
   use Phoenix.Component
-  import ReviewRelayWeb.CoreComponents, only: [icon: 1]
 
   @doc "Insights pill: `badge good|warn|bad` + `ixPill`."
   attr :tone, :string, default: "neutral"
@@ -43,42 +41,16 @@ defmodule ReviewRelayWeb.NotificationsComponents do
     """
   end
 
-  @doc "Settings empty state (`emptyState admEmpty`)."
+  @doc "Settings empty state – same markup as `CoreComponents.empty_state/1`, with the text wrapped in a paragraph."
   attr :title, :string, required: true
   slot :inner_block
 
   def adm_empty(assigns) do
     ~H"""
-    <div class="emptyState admEmpty">
-      <strong>{@title}</strong>
+    <div class="emptyState">
+      <h3>{@title}</h3>
       <p :if={@inner_block != []}>{render_slot(@inner_block)}</p>
     </div>
-    """
-  end
-
-  @doc "Collapsible settings section (`Section collapsible` of the settings UI)."
-  attr :id, :string, default: nil
-  attr :title, :string, required: true
-  attr :description, :string, default: nil
-  attr :open, :boolean, default: false
-  slot :status
-  slot :footer
-  slot :inner_block
-
-  def adm_collapsible(assigns) do
-    ~H"""
-    <details id={@id} class="card flush uiSection admSection admCollapsible" open={@open}>
-      <summary class="uiSectionSummary">
-        <.icon name="chevronDown" class="uiSectionChevron" />
-        <h2 class="uiSectionTitle">{@title}</h2>
-        <span :if={@description} class="uiSectionDescription">{@description}</span>
-        <span :if={@status != []} class="uiSectionStatus">{render_slot(@status)}</span>
-      </summary>
-      <div :if={@inner_block != []} class="uiSectionBody">
-        <div class="admSectionBody">{render_slot(@inner_block)}</div>
-      </div>
-      <div :if={@footer != []} class="cardFooter uiSectionFooter">{render_slot(@footer)}</div>
-    </details>
     """
   end
 

@@ -6,8 +6,24 @@ function setCookie(name, value) {
 }
 
 // Language + appearance preferences (PreferencesControls.tsx): language reloads, theme applies at once.
+const THEME_COLORS = {light: "#fbfbfc", dark: "#0e1016"}
+
+// Browser / PWA chrome colour follows the theme chosen in the app, not only the system setting.
+function applyThemeColor(theme) {
+  document.querySelectorAll('meta[name="theme-color"]').forEach((meta) => {
+    const system = meta.media.includes("dark") ? THEME_COLORS.dark : THEME_COLORS.light
+    meta.content = THEME_COLORS[theme] || system
+  })
+}
+
 const Preferences = {
   mounted() {
+    // A live navigation renders the menu with the theme of the first page load; the document knows the current one.
+    const current = document.documentElement.dataset.theme
+    if (current) {
+      this.el.querySelectorAll("button[data-pref=theme]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === current)))
+      this.el.querySelectorAll("select[data-pref=theme]").forEach((select) => { select.value = current })
+    }
     this.el.addEventListener("click", (event) => {
       const button = event.target.closest("[data-pref]")
       if (!button) return
@@ -18,14 +34,19 @@ const Preferences = {
       } else if (pref === "theme") {
         setCookie("reviewrelay_theme", value)
         document.documentElement.dataset.theme = value
-        this.el.querySelectorAll("[data-pref=theme]").forEach((b) => b.setAttribute("aria-pressed", String(b === button)))
+        applyThemeColor(value)
+        document.querySelectorAll("button[data-pref=theme]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === value)))
       }
     })
     this.el.addEventListener("change", (event) => {
       const select = event.target.closest("select[data-pref]")
       if (!select) return
       if (select.dataset.pref === "locale") { setCookie("reviewrelay_locale", select.value); window.location.reload() }
-      if (select.dataset.pref === "theme") { setCookie("reviewrelay_theme", select.value); document.documentElement.dataset.theme = select.value }
+      if (select.dataset.pref === "theme") {
+        setCookie("reviewrelay_theme", select.value)
+        document.documentElement.dataset.theme = select.value
+        applyThemeColor(select.value)
+      }
     })
   }
 }
@@ -84,9 +105,25 @@ const StickyBack = {
   destroyed() { this.observer?.disconnect() }
 }
 
+// Settings subnav: as a horizontal strip (narrow screens) it scrolls the current entry into view, so the
+// highlighted page is never hidden beyond the edge. A vertical list (wide screens) is left alone.
+const SubnavActive = {
+  mounted() { this.reveal() },
+  updated() { this.reveal() },
+  reveal() {
+    const nav = this.el
+    const link = nav.querySelector('[aria-current="page"]')
+    if (!link || nav.scrollWidth <= nav.clientWidth + 1) return
+    const navRect = nav.getBoundingClientRect()
+    const rect = link.getBoundingClientRect()
+    if (rect.left >= navRect.left + 8 && rect.right <= navRect.right - 8) return
+    nav.scrollLeft += rect.left - navRect.left - (navRect.width - rect.width) / 2
+  }
+}
+
 export function registerServiceWorker() {
   if (!window.isSecureContext || !("serviceWorker" in navigator)) return
   window.addEventListener("load", () => navigator.serviceWorker.register("/sw.js").catch(() => {}))
 }
 
-export default {Preferences, Flash, AccountMenu, NetworkStatus, StickyBack}
+export default {Preferences, Flash, AccountMenu, NetworkStatus, StickyBack, SubnavActive}

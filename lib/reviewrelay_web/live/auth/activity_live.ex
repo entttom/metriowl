@@ -19,8 +19,7 @@ defmodule ReviewRelayWeb.ActivityLive.Index do
 
     rows = AuditLog |> Ash.Query.sort(created_at: :desc) |> Ash.Query.limit(500) |> Ash.read!(opts)
     users = User |> Ash.read!(opts)
-    system = Tenancy.system_opts(actor.tenant_id)
-    apps = ReviewRelay.Reviews.App |> Ash.read!(system) |> Map.new(&{&1.id, &1.name})
+    apps = ReviewRelay.Reviews.App |> Ash.read!(opts) |> Map.new(&{&1.id, &1.name})
 
     review_ids =
       rows |> Enum.filter(&(&1.entity_type == "review" and &1.entity_id)) |> Enum.map(& &1.entity_id) |> Enum.uniq()
@@ -31,7 +30,7 @@ defmodule ReviewRelayWeb.ActivityLive.Index do
         else:
           ReviewRelay.Reviews.Review
           |> Ash.Query.filter(id in ^review_ids)
-          |> Ash.read!(system)
+          |> Ash.read!(opts)
           |> Map.new(&{&1.id, &1})
 
     {:ok,

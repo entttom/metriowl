@@ -17,13 +17,13 @@ defmodule ReviewRelayWeb.ReviewsLive.Tools do
   @impl true
   def mount(%{"id" => id}, _session, socket) do
     {review, app} = load_review!(socket, id)
-    {:ok, socket |> assign(review_id: review.id, page_title: "Review", form_nonce: 0) |> load(review, app)}
+    {:ok, socket |> assign(review_id: review.id, page_title: "Review") |> load(review, app)}
   end
 
   defp load(socket, review, app) do
     actor = actor(socket)
     tenant_id = actor.tenant_id
-    sys = Tenancy.system_opts(tenant_id)
+    sys = Tenancy.opts(actor)
     review = Ash.load!(review, [label_assignments: :label], sys)
     review_id = review.id
 
@@ -59,8 +59,8 @@ defmodule ReviewRelayWeb.ReviewsLive.Tools do
   @impl true
   def handle_event("escalate", params, socket) do
     result = Tools.escalate(actor(socket), socket.assigns.review_id, params)
-    # a fresh, empty escalation form after a success (the TS form redirected)
-    socket = if match?({:ok, _}, result), do: Phoenix.Component.update(socket, :form_nonce, &(&1 + 1)), else: socket
+    # an empty escalation form after a success
+    socket = if match?({:ok, _}, result), do: ReviewRelayWeb.FormReset.reset(socket, "escalate-form"), else: socket
     {:noreply, socket |> feedback(result) |> reload()}
   end
 
@@ -81,9 +81,9 @@ defmodule ReviewRelayWeb.ReviewsLive.Tools do
     {:noreply, socket |> feedback(Tools.integration(actor(socket), socket.assigns.review_id, params)) |> reload()}
   end
 
-  defp language("German"), do: "Deutsch"
-  defp language("English"), do: "English"
-  defp language(other), do: UILabels.humanize(other)
+  defp language("German", locale), do: ReviewRelayWeb.I18n.tr(locale, "Deutsch", "German")
+  defp language("English", locale), do: ReviewRelayWeb.I18n.tr(locale, "Englisch", "English")
+  defp language(other, _locale), do: UILabels.humanize(other)
 
   @impl true
   def render(assigns) do
@@ -103,7 +103,7 @@ defmodule ReviewRelayWeb.ReviewsLive.Tools do
         <div class="card">
           <h3 class="rdCardTitle">{tx("An Support oder Entwicklung übergeben", "Escalate to support or development")}</h3>
           <%= if @can_work do %>
-            <div id={"escalate-#{@form_nonce}"} style="display: contents">
+            <div id="escalate" style="display: contents">
               <form class="stack" phx-submit="escalate" id="escalate-form">
                 <label>
                   {tx("Ziel", "Destination")}
@@ -323,7 +323,7 @@ defmodule ReviewRelayWeb.ReviewsLive.Tools do
           </form>
           <div class="stack" style="margin-top: 12px">
             <div :for={x <- Enum.filter(@translations, &(&1.kind == "review_translation"))} class="noteCard">
-              <strong>{language(x.target_language)}</strong><p class="reviewBody">{x.body}</p>
+              <strong>{language(x.target_language, @locale)}</strong><p class="reviewBody">{x.body}</p>
             </div>
           </div>
           <h4 style="margin-top: 16px">{tx("Entwürfe rückübersetzen", "Backtranslate drafts")}</h4>

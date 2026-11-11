@@ -17,16 +17,26 @@ defmodule ReviewRelay.Settings.ServiceStatus do
     ServiceStatusIntegration |> Ash.Query.sort(name: :asc) |> Ash.read!(Tenancy.system_opts(tenant_id))
   end
 
-  @doc "Saves a source. `input`: `id`, `app_id`, `name`, `provider`, `url`, `auth`, `enabled`."
+  @doc """
+  Saves a source. `input`: `id`, `app_id`, `name`, `provider`, `url`, `auth` (blank keeps the stored value),
+  `clear_auth` (removes it), `enabled`. An `id` that no longer exists is an error, not a new source.
+  """
   def save(tenant_id, actor, input) do
     provider = to_string(input[:provider] || "generic")
     name = String.trim(to_string(input[:name] || ""))
     url = String.trim(to_string(input[:url] || ""))
     app_id = blank(input[:app_id])
     auth = blank(input[:auth])
-    existing = if id = blank(input[:id]), do: get(tenant_id, id)
+    id = blank(input[:id])
+    existing = if id, do: get(tenant_id, id)
 
-    with :ok <- check(provider in @providers, "Unbekannter Anbieter.", "Unknown provider."),
+    with :ok <-
+           check(
+             is_nil(id) or existing != nil,
+             "Die Statusquelle wurde nicht gefunden.",
+             "The status source was not found."
+           ),
+         :ok <- check(provider in @providers, "Unbekannter Anbieter.", "Unknown provider."),
          :ok <- check(name != "" and url != "", "Name und URL sind erforderlich.", "Name and URL are required."),
          {:ok, _} <- ExternalHTTP.validate_external_http_url(url, "Service-Status-URL"),
          :ok <-
@@ -36,7 +46,14 @@ defmodule ReviewRelay.Settings.ServiceStatus do
              "The selected app no longer exists."
            ) do
       attrs = %{app_id: app_id, name: name, provider: provider, url: url, enabled: input[:enabled] != false}
-      attrs = if auth, do: Map.put(attrs, :auth_encrypted, Crypto.encrypt_secret(tenant_id, auth)), else: attrs
+
+      attrs =
+        cond do
+          auth -> Map.put(attrs, :auth_encrypted, Crypto.encrypt_secret(tenant_id, auth))
+          input[:clear_auth] == true -> Map.put(attrs, :auth_encrypted, nil)
+          true -> attrs
+        end
+
       opts = Tenancy.opts(actor)
 
       result =
@@ -53,6 +70,29 @@ defmodule ReviewRelay.Settings.ServiceStatus do
 
         {:ok, row.id}
       end
+    end
+  end
+
+  @doc """
+  Deletes a status source together with the incidents it reported (they exist only as long as their source).
+  Returns `{:ok, name}` or `{:error, %UserError{}}`.
+  """
+  def delete(tenant_id, actor, id) do
+    case get(tenant_id, to_string(id)) do
+      nil ->
+        {:error, UserError.new("Die Statusquelle wurde nicht gefunden.", "The status source was not found.")}
+
+      row ->
+        with :ok <- Ash.destroy(row, Tenancy.opts(actor)) do
+          ReviewRelay.Audit.log(tenant_id, "operations.service_status_deleted",
+            entity_type: "service_status_integration",
+            entity_id: row.id,
+            actor: actor,
+            detail: %{name: row.name}
+          )
+
+          {:ok, row.name}
+        end
     end
   end
 

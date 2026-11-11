@@ -90,14 +90,19 @@ defmodule ReviewRelayWeb.DashboardLive do
   end
 
   @impl true
-  def handle_async(:poll, {:ok, {:ok, %{google_play: %{failed: failed}}}}, socket) when failed > 0 do
+  def handle_async(:poll, {:ok, {:ok, %{app_store: %{failed: apple}, google_play: %{failed: google}}}}, socket)
+      when apple > 0 or google > 0 do
+    stores =
+      [apple > 0 && "App Store (#{apple})", google > 0 && "Google Play (#{google})"]
+      |> Enum.filter(& &1)
+      |> Enum.join(", ")
+
     {:noreply,
      socket
      |> assign(polling: false)
      |> flash(
        :error,
-       {"Google Play konnte für #{failed} App(s) nicht abgefragt werden.",
-        "Google Play could not be polled for #{failed} app(s)."},
+       {"Nicht alle Apps konnten abgefragt werden: #{stores}.", "Not all apps could be polled: #{stores}."},
        {"Details stehen bei der jeweiligen App unter Einstellungen › Apps bzw. Google Play.",
         "See the affected app under Settings › Apps or Google Play for details."}
      )
@@ -153,7 +158,7 @@ defmodule ReviewRelayWeb.DashboardLive do
             do: t.("davon #{s.new} neu", "#{s.new} of them new"),
             else: t.("Keine neuen Reviews", "No new reviews")
           ),
-        href: "/reviews",
+        href: "/reviews?scope=open",
         tone: "default"
       },
       %{

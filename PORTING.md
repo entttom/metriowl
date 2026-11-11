@@ -1,5 +1,9 @@
 # ReviewRelay – Port nach Elixir / Phoenix / Ash: Paritätsmatrix und Fortschritt
 
+> **Historisches Dokument.** Die Portierung ist abgeschlossen; Parität zur Node-Version ist kein Ziel mehr. Maßgeblich
+> ist die Elixir-App selbst, neue Funktionen und bewusste Abweichungen sind erlaubt (siehe [`AGENTS.md`](AGENTS.md)).
+> Der folgende Text hält den Stand und die Entscheidungen der Portierung fest und ist keine Vorgabe.
+
 Quelle der Wahrheit für das Verhalten ist die Next.js-Anwendung im Repository-Root (unverändert). Dieses Dokument
 hält fest, was portiert ist, damit eine neue Session jederzeit übernehmen kann. Arbeitsweise und Regeln für alle
 Bereiche: [`AGENTS.md`](AGENTS.md). Phase-0-Inventare mit Details zu jedem Bereich: [`docs/inventory/`](docs/inventory/).

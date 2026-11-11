@@ -31,7 +31,7 @@ defmodule ReviewRelayWeb.ReviewsLive.Operations do
       |> Ash.Query.filter(review_id == ^review_id)
       |> Ash.Query.sort(created_at: :desc)
       |> Ash.Query.limit(12)
-      |> Ash.read!(Tenancy.system_opts(tenant_id))
+      |> Ash.read!(Tenancy.opts(actor))
 
     explanations = Context.explanations(tenant_id, Enum.map(drafts, & &1.id))
 

@@ -68,6 +68,15 @@ defmodule ReviewRelayWeb.NotificationsLive.Index do
     "sales_alert" => {"Umsatz-Hinweis", "Sales alert"}
   }
 
+  # Bodies of these types quote customers or teammates; only system-written text is localised.
+  @quoted_body_types ~w(new_review assigned mention publish_error)
+
+  defp body_text("new_review", "Neue App-Store-Bewertung ohne Text.", locale),
+    do: I18n.tr(locale, "Neue App-Store-Bewertung ohne Text.", "New App Store rating without text.")
+
+  defp body_text(type, body, _locale) when type in @quoted_body_types, do: body
+  defp body_text(_type, body, locale), do: ReviewRelayWeb.IntelI18n.text(body, locale)
+
   defp type_label(type, locale) do
     case @labels[type] do
       {de, en} -> I18n.tr(locale, de, en)
@@ -177,13 +186,17 @@ defmodule ReviewRelayWeb.NotificationsLive.Index do
               <% {text, sales_path} = SalesLink.split(row.type, row.body) %>
               <div class="ixRowMain">
                 <div class="ixRowTitle">
-                  <span :if={is_nil(row.read_at)} class="ixDot" aria-label={t(assigns, "Ungelesen", "Unread")}></span>
+                  <span :if={is_nil(row.read_at)} class="ixDot" role="img" aria-label={t(assigns, "Ungelesen", "Unread")}></span>
                   <.pill tone={type_tone(row.type)}>{type_label(row.type, @locale)}</.pill>
-                  <.link :if={row.review_id} navigate={"/reviews/#{row.review_id}"}>{row.title}</.link>
-                  <.link :if={!row.review_id && sales_path} navigate={sales_path}>{row.title}</.link>
-                  <span :if={!row.review_id && !sales_path}>{row.title}</span>
+                  <.link :if={row.review_id} navigate={"/reviews/#{row.review_id}"}>
+                    {ReviewRelayWeb.IntelI18n.text(row.title, @locale)}
+                  </.link>
+                  <.link :if={!row.review_id && sales_path} navigate={sales_path}>
+                    {ReviewRelayWeb.IntelI18n.text(row.title, @locale)}
+                  </.link>
+                  <span :if={!row.review_id && !sales_path}>{ReviewRelayWeb.IntelI18n.text(row.title, @locale)}</span>
                 </div>
-                <p :if={text != ""} class="ixRowText ixClamp3">{text}</p>
+                <p :if={text != ""} class="ixRowText ixClamp3">{body_text(row.type, text, @locale)}</p>
                 <div class="ixRowMeta">
                   <time datetime={DateTime.to_iso8601(row.created_at)} title={Format.date_time(row.created_at, @locale)}>
                     {Format.relative(row.created_at, @locale, @now)}

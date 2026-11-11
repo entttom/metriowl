@@ -72,9 +72,9 @@ defmodule ReviewRelayWeb.InsightsLive.Analyst do
 
   defp one(params, key) do
     case Map.get(params, key) do
-      [value | _] -> to_string(value)
-      nil -> ""
-      value -> to_string(value)
+      [value | _] when is_binary(value) -> value
+      value when is_binary(value) -> value
+      _ -> ""
     end
   end
 

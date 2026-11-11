@@ -14,20 +14,11 @@ defmodule ReviewRelayWeb.NotificationsLive.Settings do
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(page_title: dgettext("notifications", "My notifications"), client_ip: client_ip(socket))
+     |> assign(
+       page_title: dgettext("notifications", "My notifications"),
+       client_ip: ReviewRelayWeb.AuthLive.Helpers.client_ip(socket)
+     )
      |> load()}
-  end
-
-  defp client_ip(socket) do
-    if connected?(socket) do
-      peer =
-        case get_connect_info(socket, :peer_data) do
-          %{address: address} -> address |> :inet.ntoa() |> to_string()
-          _ -> nil
-        end
-
-      ReviewRelay.Auth.ClientIP.from_headers(get_connect_info(socket, :x_headers) || [], peer)
-    end
   end
 
   defp load(socket) do
@@ -81,7 +72,7 @@ defmodule ReviewRelayWeb.NotificationsLive.Settings do
   @types [
     {"new_review", "Neues Review", "New review"},
     {"assigned", "Zuweisung", "Assignment"},
-    {"mention", "@Erwähnung", "@mention"},
+    {"mention", "Erwähnung", "Mention"},
     {"draft_ready", "KI-Entwurf fertig", "AI draft ready"},
     {"publish_error", "Veröffentlichungsfehler", "Publishing error"},
     {"approval_required", "Freigabe erforderlich", "Approval required"},

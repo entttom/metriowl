@@ -43,6 +43,16 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
   def handle_params(_params, _uri, socket),
     do: {:noreply, socket |> assign(connection_id: nil, app_id: nil, page_title: "Google Play") |> assign_entry()}
 
+  # The entry of this subpage was removed meanwhile (other tab, other admin): back to the list instead of showing
+  # the list under the entry's address.
+  defp leave_if_gone(%{assigns: %{connection_id: id, connection: nil}} = socket) when is_binary(id),
+    do: push_navigate(socket, to: "/settings/google-play")
+
+  defp leave_if_gone(%{assigns: %{app_id: id, app: nil}} = socket) when is_binary(id),
+    do: push_navigate(socket, to: "/settings/google-play")
+
+  defp leave_if_gone(socket), do: socket
+
   # The service account or app of the subpage, picked from the (tenant-scoped) lists.
   defp assign_entry(socket) do
     %{connection_id: connection_id, app_id: app_id, connections: connections, apps: apps} = socket.assigns
@@ -62,8 +72,15 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
   # Security review finding 4: the service-account key is a store credential.
   def handle_event("save_connection", params, socket) do
     ReviewRelayWeb.StepUpGuard.run(socket, params, fn socket ->
-      {:noreply,
-       socket |> result(AppSettings.save_google_connection(actor(socket), params)) |> load() |> assign_entry()}
+      saved = AppSettings.save_google_connection(actor(socket), params)
+
+      # A new connection came from the "add" form of the list: it is emptied (the pasted key must not linger).
+      socket =
+        if match?({:ok, _}, saved) and params["connectionId"] in [nil, ""],
+          do: ReviewRelayWeb.FormReset.reset(socket, "gp-create-form"),
+          else: socket
+
+      {:noreply, socket |> result(saved) |> load() |> assign_entry() |> leave_if_gone()}
     end)
   end
 
@@ -71,16 +88,18 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
   def handle_event("delete_connection", %{"connection_id" => id}, socket) do
     case AppSettings.delete_google_connection(actor(socket), id) do
       {:ok, _} = ok -> {:noreply, socket |> result(ok) |> push_navigate(to: ~p"/settings/google-play")}
-      error -> {:noreply, socket |> result(error) |> load() |> assign_entry()}
+      error -> {:noreply, socket |> result(error) |> load() |> assign_entry() |> leave_if_gone()}
     end
   end
 
   def handle_event("save_app", %{"intent" => "test"} = params, socket) do
-    {:noreply, socket |> result(AppSettings.test_google(actor(socket), params)) |> load() |> assign_entry()}
+    {:noreply,
+     socket |> result(AppSettings.test_google(actor(socket), params)) |> load() |> assign_entry() |> leave_if_gone()}
   end
 
   def handle_event("save_app", params, socket) do
-    {:noreply, socket |> result(AppSettings.save_google_app(actor(socket), params)) |> load() |> assign_entry()}
+    {:noreply,
+     socket |> result(AppSettings.save_google_app(actor(socket), params)) |> load() |> assign_entry() |> leave_if_gone()}
   end
 
   defp assigned_count(apps, connection), do: Enum.count(apps, &(&1.google_play_connection_id == connection.id))
@@ -95,7 +114,7 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
       <% @connection.last_error -> %>
         <.status_pill tone="bad">{tx("Fehler", "Error")}</.status_pill>
       <% true -> %>
-        <.status_pill tone="good">{tx("Aktiv", "Active")}</.status_pill>
+        <.status_pill tone="good">{tx("Verbunden", "Connected")}</.status_pill>
     <% end %>
     """
   end
@@ -141,7 +160,12 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
       <form class="admForm admStack" phx-submit="save_connection" id={"gp-form-#{@connection.id}"}>
         <input type="hidden" name="connectionId" value={@connection.id} />
         <.adm_section id="gp-connection-general" title={tx("Service-Account", "Service account")}>
-          <details :if={@connection.last_error} id={"gp-connection-#{@connection.id}-error"} class="admTech">
+          <details
+            :if={@connection.last_error}
+            id={"gp-connection-#{@connection.id}-error"}
+            class="admTech"
+            phx-mounted={JS.ignore_attributes("open")}
+          >
             <summary>{tx("Letzten Verbindungsfehler anzeigen", "Show last connection error")}</summary><pre>{@connection.last_error}</pre>
           </details>
           <.field label={tx("Name", "Name")} error={tx("Bitte einen Namen eingeben.", "Please enter a name.")}>
@@ -240,7 +264,12 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
             )
           }
         >
-          <details :if={@app.google_last_error} id={"gp-app-#{@app.id}-error"} class="admTech">
+          <details
+            :if={@app.google_last_error}
+            id={"gp-app-#{@app.id}-error"}
+            class="admTech"
+            phx-mounted={JS.ignore_attributes("open")}
+          >
             <summary>{tx("Letzten App-Fehler anzeigen", "Show last app error")}</summary><pre>{@app.google_last_error}</pre>
           </details>
           <div class="admGrid2">
@@ -259,7 +288,7 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
               <input
                 name="packageName"
                 value={@app.google_package_name}
-                pattern="[A-Za-z0-9_]+(\.[A-Za-z0-9_]+)+"
+                pattern="[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+"
                 placeholder="com.example.app"
                 autocapitalize="none"
                 autocomplete="off"
@@ -361,7 +390,12 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
             )}
           </.empty_state>
         <% end %>
-        <details class="admDisclosure admAdd" open={@connections == []}>
+        <details
+          id="gplay-add-1"
+          class="admDisclosure admAdd"
+          phx-mounted={JS.ignore_attributes("open")}
+          open={@connections == []}
+        >
           <summary>
             <span class="admAddLabel">{tx("Verbindung hinzufügen", "Add connection")}</span><span
               class="admChevron"

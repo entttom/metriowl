@@ -9,15 +9,25 @@ defmodule ReviewRelayWeb.SettingsLive.Index do
   require Ash.Query
   alias ReviewRelay.Accounts.{ApiToken, OidcSetting, User}
   alias ReviewRelay.Notifications.{SmtpSetting, TelegramBot, WebhookEndpoint, WebPushSetting}
+  alias ReviewRelay.Public.TelemetryIntegration
   alias ReviewRelay.Reviews.{App, AppStoreConnection, GooglePlayConnection, ResponseTemplate}
-  alias ReviewRelay.Settings.{ExternalBackup, GithubApp, RestoreDrills, SupportIntegration}
+
+  alias ReviewRelay.Settings.{
+    ExternalBackup,
+    GithubApp,
+    IssueIntegration,
+    RestoreDrills,
+    ServiceStatusIntegration,
+    SupportIntegration
+  }
+
   alias ReviewRelay.Tenancy
 
   @impl true
   def mount(_params, _session, socket) do
     actor = socket.assigns.current_actor
     tenant_id = actor.tenant_id
-    opts = Tenancy.system_opts(tenant_id)
+    opts = Tenancy.opts(actor)
     count = fn q -> Ash.count!(q, opts) end
     exists = fn q -> Ash.exists?(q, opts) end
     now = DateTime.utc_now()
@@ -43,7 +53,13 @@ defmodule ReviewRelayWeb.SettingsLive.Index do
       github: GithubApp.get_config(tenant_id) != nil,
       tokens: tokens,
       webhooks: count.(WebhookEndpoint |> Ash.Query.filter(enabled == true)),
-      support: count.(SupportIntegration |> Ash.Query.filter(enabled == true)),
+      # The card stands for all four areas of "Tickets & signal sources".
+      support:
+        Enum.sum(
+          for resource <- [SupportIntegration, IssueIntegration, TelemetryIntegration, ServiceStatusIntegration] do
+            count.(resource |> Ash.Query.filter(enabled == true))
+          end
+        ),
       oidc: oidc != nil and oidc.enabled and oidc.issuer not in [nil, ""] and oidc.client_id not in [nil, ""],
       backup: ExternalBackup.get(tenant_id),
       last_drill: tenant_id |> RestoreDrills.list(1) |> List.first(),
@@ -83,7 +99,7 @@ defmodule ReviewRelayWeb.SettingsLive.Index do
       "/settings/api" => api_status(f, off),
       "/settings/support" =>
         if(f.support > 0,
-          do: %{tone: "good", label: dngettext("settings", "1 integration", "%{count} integrations", f.support)},
+          do: %{tone: "good", label: dngettext("settings", "1 source", "%{count} sources", f.support)},
           else: off
         ),
       "/settings/sso" =>

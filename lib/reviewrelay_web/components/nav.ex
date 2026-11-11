@@ -229,10 +229,12 @@ defmodule ReviewRelayWeb.Nav do
         type="button"
         class="menuButton"
         aria-controls="mobile-navigation"
+        aria-expanded="false"
         aria-label={tr(@locale, "Navigation", "Navigation")}
         phx-click={
-          JS.show(to: "#mobile-drawer", display: "block")
-          |> JS.add_class("open")
+          JS.toggle(to: "#mobile-drawer", display: "block")
+          |> JS.toggle_class("open")
+          |> JS.toggle_attribute({"aria-expanded", "true", "false"})
           |> JS.focus_first(to: "#mobile-navigation")
         }
       >
@@ -247,18 +249,24 @@ defmodule ReviewRelayWeb.Nav do
         role="dialog"
         aria-modal="true"
         aria-label={tr(@locale, "Navigation", "Navigation")}
-        phx-click-away={close_drawer()}
         phx-window-keydown={close_drawer()}
         phx-key="Escape"
       >
         <.section_navigation sections={@sections} active_href={@active_href} label={@navigation_label} />
-        <.account_menu id="account-menu-mobile" {account_props(assigns)} />
+        <%!-- Clicks in the account menu (open it, switch theme) must not reach the backdrop's close handler. --%>
+        <div phx-click={%JS{}}>
+          <.account_menu id="account-menu-mobile" {account_props(assigns)} />
+        </div>
       </aside>
     </div>
     """
   end
 
-  defp close_drawer, do: JS.hide(to: "#mobile-drawer")
+  defp close_drawer do
+    JS.hide(to: "#mobile-drawer")
+    |> JS.remove_class("open", to: ".menuButton")
+    |> JS.set_attribute({"aria-expanded", "false"}, to: ".menuButton")
+  end
 
   defp account_props(assigns) do
     Map.take(assigns, [:user, :locale, :theme, :account_menu_label, :account_links, :active_account_href])

@@ -383,7 +383,6 @@ defmodule ReviewRelayWeb.ReviewsLiveTest do
       refute html =~ "app-form-#{app.id}"
       {:ok, app_view, app_html} = live(conn, ~p"/apps/#{app.id}")
       assert app_html =~ ~r/<a[^>]*href="\/apps"[^>]*data-nav-transition="back"/
-      assert app_html =~ "Alle Apps"
       # Slim back bar for when the header has scrolled away (shown by the StickyBack hook), not on the list itself.
       assert app_html =~ ~r/id="sticky-back"[^>]*phx-hook="StickyBack"/
       assert app_html =~ ~r/class="stickyBackLink"[^>]*data-nav-transition="back"/
@@ -402,6 +401,49 @@ defmodule ReviewRelayWeb.ReviewsLiveTest do
       |> render_submit()
 
       assert render(view) =~ "Android-App „Droid“ angelegt."
+    end
+
+    test "editors and viewers (with and without an app restriction) open every member page; pages read as the user",
+         %{tenant: tenant, app: app, admin: admin} do
+      other_app = app_fixture(tenant, %{name: "Andere App"})
+      review = review_fixture(tenant, app, %{title: "Sichtbar"})
+      hidden = review_fixture(tenant, other_app, %{title: "Verborgen"})
+      draft_fixture(tenant, review)
+      ReviewRelay.Audit.log(tenant.id, "review.assigned", entity_type: "review", entity_id: review.id, actor: nil)
+
+      restricted = user_fixture(tenant, %{role: "editor", access_all_apps: false})
+      grant_app(tenant, restricted, app)
+
+      users = [user_fixture(tenant, %{role: "editor"}), user_fixture(tenant, %{role: "viewer"}), restricted]
+
+      paths =
+        ~w(/ /reviews /reviews/inbox-zero /reviews/views /approvals /notifications /notification-settings /feedback
+           /intelligence /intelligence/automation /intelligence/analyst /analytics /security) ++
+          for(
+            suffix <- ["", "/tools", "/operations", "/handoff", "/journey", "/similar"],
+            do: "/reviews/#{review.id}#{suffix}"
+          )
+
+      for user <- users, path <- paths do
+        case live(log_in_user(build_conn(), tenant, user), path) do
+          {:ok, _view, html} -> assert html =~ "ReviewRelay", "#{user.role} #{path}"
+          {:error, {kind, %{to: _}}} when kind in [:redirect, :live_redirect] -> :ok
+        end
+      end
+
+      # The review's own history is visible to everyone who may open the review (the audit log page stays admin-only).
+      {:ok, _view, html} = live(log_in_user(build_conn(), tenant, restricted), "/reviews/#{review.id}")
+      assert html =~ "Sichtbar"
+      assert {:error, {:redirect, %{to: "/"}}} = live(log_in_user(build_conn(), tenant, restricted), "/activity")
+
+      # A review of an app the user has no access to stays hidden.
+      assert_raise ReviewRelayWeb.ReviewsLive.NotFoundError, fn ->
+        live(log_in_user(build_conn(), tenant, restricted), "/reviews/#{hidden.id}")
+      end
+
+      {:ok, _view, html} = live(log_in_user(build_conn(), tenant, restricted), "/reviews")
+      refute html =~ "Verborgen"
+      assert admin.role == "admin"
     end
 
     test "editors are redirected away from admin pages", %{tenant: tenant} do

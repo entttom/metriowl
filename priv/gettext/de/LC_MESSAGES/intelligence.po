@@ -1558,3 +1558,5 @@ msgstr "Status für %{signal}"
 msgid "No anomalies detected"
 msgstr "Keine Anomalien erkannt"
 
+msgid "Root-cause and regression fields are hypotheses until confirmed by a human or authoritative engineering source."
+msgstr "Angaben zu Ursache und Regression sind Vermutungen, bis ein Mensch oder eine verlässliche Engineering-Quelle sie bestätigt."

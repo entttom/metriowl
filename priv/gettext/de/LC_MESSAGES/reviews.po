@@ -526,8 +526,8 @@ msgstr "Markiert Reviews, die nicht rechtzeitig beantwortet wurden."
 msgid "Focus mode"
 msgstr "Fokusmodus"
 
-msgid "For apps listed only on Google Play. For apps that are also on the App Store, map the package name under Platform › Google Play instead."
-msgstr "Für Apps, die nur bei Google Play gelistet sind. Apps mit App-Store-Eintrag ordnest du stattdessen unter Plattform › Google Play zu."
+msgid "For apps listed only on Google Play. For apps that are also on the App Store, map the package name under Settings › Google Play instead."
+msgstr "Für Apps, die nur bei Google Play gelistet sind. Apps mit App-Store-Eintrag ordnest du stattdessen unter Einstellungen › Google Play zu."
 
 msgid "For cases where the GitHub App cannot be used. If a GitHub App is set up it takes precedence and the token is only used as a fallback."
 msgstr "Für Fälle, in denen die GitHub App nicht genutzt werden kann. Ist eine GitHub App eingerichtet, hat sie Vorrang; der Token dient dann nur als Rückfallebene."

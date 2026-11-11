@@ -50,7 +50,7 @@ defmodule ReviewRelayWeb.IntelligenceLive.Automation do
   defp load(socket) do
     actor = socket.assigns.current_actor
     tenant_id = actor.tenant_id
-    system = ReviewRelay.Tenancy.system_opts(tenant_id)
+    opts = ReviewRelay.Tenancy.opts(actor)
 
     apps = Apps.list(tenant_id, actor)
     enabled_apps = Enum.filter(apps, & &1.enabled)
@@ -58,13 +58,13 @@ defmodule ReviewRelayWeb.IntelligenceLive.Automation do
     users =
       ReviewRelay.Accounts.User
       |> Ash.Query.sort(display_name: :asc)
-      |> Ash.read!(system)
+      |> Ash.read!(opts)
       |> Enum.filter(&(&1.enabled and &1.role != "viewer"))
 
     labels =
       ReviewRelay.AI.ReviewLabel
       |> Ash.Query.sort(name: :asc)
-      |> Ash.read!(system)
+      |> Ash.read!(opts)
       |> Enum.filter(& &1.enabled)
 
     rules = Triage.list_rules(tenant_id, actor)

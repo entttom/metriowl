@@ -21,8 +21,16 @@ defmodule ReviewRelayWeb.Layouts do
         <meta charset="utf-8" />
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
         <meta name="csrf-token" content={get_csrf_token()} />
-        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#fbfbfc" />
-        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0e1016" />
+        <meta
+          name="theme-color"
+          media="(prefers-color-scheme: light)"
+          content={if assigns[:theme] == "dark", do: "#0e1016", else: "#fbfbfc"}
+        />
+        <meta
+          name="theme-color"
+          media="(prefers-color-scheme: dark)"
+          content={if assigns[:theme] == "light", do: "#fbfbfc", else: "#0e1016"}
+        />
         <meta name="application-name" content="ReviewRelay" />
         <meta name="mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-capable" content="yes" />

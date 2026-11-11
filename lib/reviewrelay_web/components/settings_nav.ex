@@ -114,7 +114,7 @@ defmodule ReviewRelayWeb.SettingsNav do
         },
         %{
           href: "/settings/support",
-          label: {"Tickets & Signale", "Tickets & signals"},
+          label: {"Tickets & Signalquellen", "Tickets & signal sources"},
           icon: "lifebuoy",
           description:
             {"Ticketsysteme, Telemetrie und Statusquellen anbinden.",
@@ -161,7 +161,7 @@ defmodule ReviewRelayWeb.SettingsNav do
         },
         %{
           href: "/debug",
-          label: {"Diagnose", "Diagnostics"},
+          label: {"Diagnose & Tests", "Diagnostics & tests"},
           icon: "wrench",
           description:
             {"Integrationen testen, ohne echt zu veröffentlichen.", "Test integrations without publishing for real."}
@@ -196,7 +196,12 @@ defmodule ReviewRelayWeb.SettingsNav do
     assigns = assign(assigns, :groups, groups(assigns.locale))
 
     ~H"""
-    <nav class="admSubnav" aria-label={tr(@locale, "Einstellungen", "Settings")}>
+    <nav
+      id="settings-subnav"
+      class="admSubnav"
+      phx-hook="SubnavActive"
+      aria-label={tr(@locale, "Einstellungen", "Settings")}
+    >
       <ul class="admSubnavList">
         <li class="admSubnavGroup">
           <ul>

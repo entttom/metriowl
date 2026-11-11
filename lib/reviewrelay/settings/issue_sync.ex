@@ -24,16 +24,24 @@ defmodule ReviewRelay.Settings.IssueSync do
   `token`, `enabled`. Returns `{:ok, id}` or `{:error, %UserError{}}`.
   """
   def save(tenant_id, actor, input) do
-    provider = to_string(input[:provider] || "github")
+    id = blank(input[:id])
+    existing = if id, do: get(tenant_id, id)
+    # The provider of an existing integration is fixed: its token and issue links belong to that provider.
+    provider = if existing, do: existing.provider, else: to_string(input[:provider] || "github")
     name = String.trim(to_string(input[:name] || ""))
     base_url = blank(input[:base_url])
     repo = blank(input[:repo])
     token = blank(input[:token])
     app_id = to_string(input[:app_id] || "")
-    existing = if id = blank(input[:id]), do: get(tenant_id, id)
     app_only = provider == "github" and GithubApp.get_config(tenant_id) != nil
 
-    with :ok <- check(provider in @providers, "Unbekannter Anbieter.", "Unknown provider."),
+    with :ok <-
+           check(
+             is_nil(id) or existing != nil,
+             "Die Integration wurde nicht gefunden.",
+             "The integration was not found."
+           ),
+         :ok <- check(provider in @providers, "Unbekannter Anbieter.", "Unknown provider."),
          :ok <-
            check(
              app_exists?(tenant_id, app_id),
@@ -90,10 +98,58 @@ defmodule ReviewRelay.Settings.IssueSync do
     end
   end
 
+  @doc "Number of issue links (on reviews, feature requests and known issues) that use the integration."
+  def link_count(tenant_id, integration_id) do
+    IssueLink
+    |> Ash.Query.filter(integration_id == ^integration_id)
+    |> Ash.count!(Tenancy.system_opts(tenant_id))
+  end
+
+  @doc """
+  Deletes an integration that no review is linked to. Returns `{:ok, name}` or `{:error, %UserError{}}`; an
+  integration with links is kept (deleting it would remove the issue links from the reviews) and can be disabled.
+  """
+  def delete(tenant_id, actor, id) do
+    case get(tenant_id, to_string(id)) do
+      nil ->
+        {:error, UserError.new("Die Integration wurde nicht gefunden.", "The integration was not found.")}
+
+      row ->
+        case link_count(tenant_id, row.id) do
+          0 ->
+            with :ok <- Ash.destroy(row, Tenancy.opts(actor)) do
+              ReviewRelay.Audit.log(tenant_id, "operations.issue_integration_deleted",
+                entity_type: "issue_integration",
+                entity_id: row.id,
+                actor: actor,
+                detail: %{name: row.name}
+              )
+
+              {:ok, row.name}
+            end
+
+          links ->
+            {:error,
+             UserError.new(
+               "„#{row.name}“ ist mit #{links} Ticket(s) verknüpft und kann nicht gelöscht werden. Deaktiviere die Integration stattdessen – die Verknüpfungen an den Reviews bleiben so erhalten.",
+               "“#{row.name}” is linked to #{links} issue(s) and cannot be deleted. Disable the integration instead – this keeps the links on the reviews."
+             )}
+        end
+    end
+  end
+
   defp check_provider("jira", nil, _),
     do: {:error, UserError.new("Bitte die Jira-Basis-URL angeben.", "Please enter the Jira base URL.")}
 
   defp check_provider("jira", base_url, _), do: validate_url(base_url, "Jira Base URL")
+
+  defp check_provider("github", _, nil),
+    do:
+      {:error,
+       UserError.new(
+         "Bitte das GitHub-Repository angeben (owner/repository).",
+         "Please enter the GitHub repository (owner/repository)."
+       )}
 
   defp check_provider("github", _, repo) when is_binary(repo) do
     check(

@@ -119,7 +119,7 @@ defmodule ReviewRelayWeb.Auth.LiveTest do
       refute html =~ "user-form-#{user.id}"
       {:ok, view, html} = live(conn, "/users/#{user.id}")
       assert html =~ ~r/<a[^>]*href="\/users"[^>]*data-nav-transition="back"/
-      assert html =~ "Alle Benutzer"
+      assert html =~ "Benutzer &amp; Zugriffe"
 
       html =
         view

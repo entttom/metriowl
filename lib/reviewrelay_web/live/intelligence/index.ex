@@ -39,7 +39,12 @@ defmodule ReviewRelayWeb.IntelligenceLive.Index do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, assign(socket, tab: "incidents", legacy_hashes: Jason.encode!(@legacy_hashes))}
+    {:ok,
+     assign(socket,
+       page_title: dgettext("intelligence", "Issues & releases"),
+       tab: "incidents",
+       legacy_hashes: Jason.encode!(@legacy_hashes)
+     )}
   end
 
   @impl true

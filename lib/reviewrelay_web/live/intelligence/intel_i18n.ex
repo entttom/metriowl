@@ -123,7 +123,27 @@ defmodule ReviewRelayWeb.IntelI18n do
       {~r"(\d+) passende Reviews wurden gefunden\."u, "\\1 matching reviews were found."},
       {~r"Keine direkt passenden Reviews gefunden\."u, "No directly matching reviews found."},
       {~r"Deterministische Fallback-Antwort; semantische Analysten-KI war nicht verfügbar\."u,
-       "Deterministic fallback answer; the semantic analyst AI was not available."}
+       "Deterministic fallback answer; the semantic analyst AI was not available."},
+      # notifications/core.ex, review_alerts.ex, escalations.ex: inbox titles and bodies
+      {~r"^(\d)★ Review für "u, "\\1★ review for "},
+      {~r"^Review zugewiesen: "u, "Review assigned: "},
+      {~r"^(\d)★ · Bewertung ohne Text$"u, "\\1★ · Rating without text"},
+      {~r"^KI-Entwurf fertig: "u, "AI draft ready: "},
+      {~r"^(\d)★ Review · Entwurf Version (\d+) ist bereit zur Prüfung\.$"u,
+       "\\1★ review · draft version \\2 is ready for review."},
+      {~r"^(\d)★ Review ist bereit zur Prüfung\.$"u, "\\1★ review is ready for review."},
+      {~r"^Du wurdest erwähnt: "u, "You were mentioned: "},
+      {~r"^Veröffentlichung fehlgeschlagen: "u, "Publishing failed: "},
+      {~r"^Freigabe erforderlich: "u, "Approval required: "},
+      {~r"^(.+) hat einen Antwortentwurf für einen (\d)★ Review zur Freigabe eingereicht\.$"u,
+       "\\1 submitted a response draft for a \\2★ review for approval."},
+      {~r"^Support-Eskalation: "u, "Support escalation: "},
+      {~r"^Entwicklung-Eskalation: "u, "Engineering escalation: "},
+      {~r"^(.+) hat einen (\d)★ Review eskaliert\."u, "\\1 escalated a \\2★ review."},
+      {~r"^SLA überschritten: "u, "SLA breached: "},
+      {~r"^(\d)★ Review ist seit (.+) fällig\.$"u, "\\1★ review has been due since \\2."},
+      {~r"^SLA bald fällig: "u, "SLA due soon: "},
+      {~r"^(\d)★ Review ist spätestens um (.+) zu bearbeiten\.$"u, "\\1★ review must be handled by \\2."}
     ]
   end
 

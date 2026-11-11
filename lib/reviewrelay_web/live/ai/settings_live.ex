@@ -530,7 +530,7 @@ defmodule ReviewRelayWeb.AILive.Settings do
             <p class="admFootNote">
               {dgettext(
                 "ai",
-                "Review texts are sent to the server administrator's provider account. The AI privacy filter below still applies."
+                "Review texts are sent to the server administrator's provider account. The AI privacy filter still applies."
               )}
             </p>
           <% else %>
@@ -922,7 +922,13 @@ defmodule ReviewRelayWeb.AILive.Settings do
             )}
           </.empty_state>
         <% end %>
-        <details :if={@apps != []} class="admDisclosure admAdd" open={@brand == []}>
+        <details
+          :if={@apps != []}
+          id="brand-add"
+          class="admDisclosure admAdd"
+          phx-mounted={JS.ignore_attributes("open")}
+          open={@brand == []}
+        >
           <summary>
             <span class="admAddLabel">{dgettext("ai", "Add rule")}</span><span class="admChevron" aria-hidden="true"></span>
           </summary>

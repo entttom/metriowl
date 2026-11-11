@@ -37,26 +37,37 @@ defmodule ReviewRelay.Public.Telemetry do
   @doc """
   Creates or updates an integration (admins only, enforced by the policy) and writes `operations.telemetry_saved`.
   Attributes: `:id` (update), `:app_id`, `:provider`, `:name`, `:base_url`, `:project_key`, `:app_key`, `:auth`
-  (token, encrypted; blank keeps the stored one), `:enabled` (default true).
-  Returns `{:ok, %{id, ingest_secret}}` (`ingest_secret` only when a generic integration got its first secret).
+  (token, encrypted; blank keeps the stored one), `:clear_auth` (removes the stored token), `:rotate_ingest_secret`
+  (generic integrations: issues a new ingest secret, the old one stops working), `:enabled` (default true).
+  The provider of an existing integration is fixed; an `:id` that no longer exists is an error, not a new one.
+  Returns `{:ok, %{id, ingest_secret}}` (`ingest_secret` only when a generic integration got a new secret).
   """
   def save_integration(%Actor{} = actor, attrs) do
     attrs = Map.new(attrs, fn {k, v} -> {to_string(k), v} end)
     opts = Tenancy.opts(actor)
-    provider = to_string(attrs["provider"] || "")
     app_id = to_string(attrs["app_id"] || "")
     name = attrs["name"] |> to_string() |> String.trim()
     base_url = blank_to_nil(attrs["base_url"])
+    id = blank_to_nil(attrs["id"])
 
-    with :ok <- check(provider in @providers, "Ungültiger Telemetry-Anbieter.", "Invalid telemetry provider."),
+    with {:ok, existing} <- existing_integration(id, opts),
+         :ok <-
+           check(
+             is_nil(id) or existing != nil,
+             "Die Telemetry-Quelle wurde nicht gefunden.",
+             "The telemetry source was not found."
+           ),
+         provider = if(existing, do: existing.provider, else: to_string(attrs["provider"] || "")),
+         :ok <- check(provider in @providers, "Ungültiger Telemetry-Anbieter.", "Invalid telemetry provider."),
          :ok <- check(app_exists?(actor.tenant_id, app_id), "App nicht gefunden.", "App not found."),
          :ok <- check(name != "", "Bitte einen Namen eingeben.", "Please enter a name."),
-         :ok <- validate_base_url(base_url),
-         {:ok, existing} <- existing_integration(attrs["id"], opts) do
+         :ok <- validate_base_url(base_url) do
+      rotate = attrs["rotate_ingest_secret"] in [true, "true", "1", 1]
+
       {ingest_secret, ingest_hash} =
         cond do
-          existing && existing.ingest_secret_hash -> {nil, existing.ingest_secret_hash}
-          provider == "generic" -> new_secret()
+          provider == "generic" and (rotate or is_nil(existing) or is_nil(existing.ingest_secret_hash)) -> new_secret()
+          existing -> {nil, existing.ingest_secret_hash}
           true -> {nil, nil}
         end
 
@@ -74,9 +85,11 @@ defmodule ReviewRelay.Public.Telemetry do
       }
 
       values =
-        if auth,
-          do: Map.put(values, :auth_encrypted, ReviewRelay.Crypto.encrypt_secret(actor.tenant_id, auth)),
-          else: values
+        cond do
+          auth -> Map.put(values, :auth_encrypted, ReviewRelay.Crypto.encrypt_secret(actor.tenant_id, auth))
+          attrs["clear_auth"] in [true, "true", "1", 1] -> Map.put(values, :auth_encrypted, nil)
+          true -> values
+        end
 
       result =
         if existing do
@@ -94,6 +107,31 @@ defmodule ReviewRelay.Public.Telemetry do
 
         {:ok, %{id: integration.id, ingest_secret: ingest_secret}}
       end
+    end
+  end
+
+  @doc """
+  Deletes an integration together with its collected signals and their review links (admins only, enforced by the
+  policy) and writes `operations.telemetry_deleted`. Returns `{:ok, name}` or `{:error, %UserError{}}`.
+  """
+  def delete_integration(%Actor{} = actor, id) do
+    opts = Tenancy.opts(actor)
+
+    case existing_integration(id, opts) do
+      {:ok, %TelemetryIntegration{} = integration} ->
+        with :ok <- Ash.destroy(integration, opts) do
+          ReviewRelay.Audit.log(actor.tenant_id, "operations.telemetry_deleted",
+            entity_type: "telemetry_integration",
+            entity_id: integration.id,
+            actor: actor,
+            detail: %{name: integration.name}
+          )
+
+          {:ok, integration.name}
+        end
+
+      _ ->
+        {:error, UserError.new("Die Telemetry-Quelle wurde nicht gefunden.", "The telemetry source was not found.")}
     end
   end
 

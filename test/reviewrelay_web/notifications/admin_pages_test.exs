@@ -211,7 +211,6 @@ defmodule ReviewRelayWeb.NotificationsAdminPagesTest do
       # Bot page: back link to the list (slides back), saving stays on the page.
       {:ok, view, html} = live(conn, "/telegram/bots/#{bot.id}")
       assert html =~ ~r/<a[^>]*href="\/telegram"[^>]*data-nav-transition="back"/
-      assert html =~ "Alle Bots und Ziele"
       assert html =~ "Alpha Bot"
 
       html = view |> form("#bot-form-#{bot.id}", %{name: "Beta Bot", enabled: "1"}) |> render_submit()

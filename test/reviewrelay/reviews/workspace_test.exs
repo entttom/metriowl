@@ -422,7 +422,7 @@ defmodule ReviewRelay.Reviews.WorkspaceTest do
   end
 
   describe "admin modules" do
-    test "connections: PEM markers, team keys need an issuer, failed test stores last_error", %{
+    test "connections: PEM markers, team keys need an issuer, a failed first test saves nothing", %{
       tenant: tenant,
       admin: admin
     } do
@@ -443,9 +443,26 @@ defmodule ReviewRelay.Reviews.WorkspaceTest do
       assert {:error, {"Die hochgeladene .p8-Datei ist unerwartet groß.", _}, _} =
                Connections.create(actor, base, %{name: "key.p8", size: 70_000, content: ""})
 
-      assert {:error, {"App Store Connect hat die Anmeldung abgelehnt.", _}, _} = Connections.create(actor, base)
+      assert {:error, {message, _}, _} = Connections.create(actor, base)
+      assert message == "App Store Connect hat die Anmeldung abgelehnt. Die Verbindung wurde nicht gespeichert."
+      assert Connections.list(actor) == []
+
+      # Apple unreachable or failing is no verdict on the credentials: the connection is kept with the error.
+      Req.Test.stub(ReviewRelay.ExternalHTTP, fn conn ->
+        conn |> Plug.Conn.put_status(503) |> Req.Test.json(%{errors: [%{detail: "down"}]})
+      end)
+
+      assert {:error, {"Die Verbindung wurde gespeichert, aber der Verbindungstest ist fehlgeschlagen.", _}, _} =
+               Connections.create(actor, Map.put(base, "name", "Später testen"))
+
+      [kept] = Connections.list(actor)
+      assert kept.last_error not in [nil, ""]
+      assert {:ok, _} = Connections.delete(actor, kept.id)
+
+      Req.Test.stub(ReviewRelay.ExternalHTTP, fn conn -> Req.Test.json(conn, %{data: []}) end)
+      assert {:ok, _} = Connections.create(actor, base)
       [connection] = Connections.list(actor)
-      assert connection.last_error =~ "App Store Connect hat die Anmeldung abgelehnt."
+      assert is_nil(connection.last_error)
       refute connection.private_key_encrypted =~ "PRIVATE KEY"
 
       app_fixture(tenant, %{connection_id: connection.id, apple_id: "1"})

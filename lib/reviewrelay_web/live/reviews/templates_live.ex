@@ -12,7 +12,7 @@ defmodule ReviewRelayWeb.TemplatesLive.Index do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, socket |> assign(form_nonce: 0, template_id: nil, label_id: nil) |> load()}
+    {:ok, socket |> assign(template_id: nil, label_id: nil) |> load()}
   end
 
   @impl true
@@ -45,6 +45,16 @@ defmodule ReviewRelayWeb.TemplatesLive.Index do
      |> assign_entry()}
   end
 
+  # The entry of this subpage was removed meanwhile (other tab, other admin): back to the list instead of showing
+  # the list under the entry's address.
+  defp leave_if_gone(%{assigns: %{template_id: id, template: nil}} = socket) when is_binary(id),
+    do: push_navigate(socket, to: "/templates")
+
+  defp leave_if_gone(%{assigns: %{label_id: id, label: nil}} = socket) when is_binary(id),
+    do: push_navigate(socket, to: "/templates")
+
+  defp leave_if_gone(socket), do: socket
+
   # The template or label of the subpage, picked from the (tenant-scoped) lists.
   defp assign_entry(socket) do
     %{template_id: template_id, label_id: label_id, templates: templates, labels: labels} = socket.assigns
@@ -70,20 +80,23 @@ defmodule ReviewRelayWeb.TemplatesLive.Index do
 
   @impl true
   def handle_event("create_template", params, socket),
-    do: {:noreply, socket |> created(Templates.create(actor(socket), params)) |> load()}
+    do: {:noreply, socket |> created(Templates.create(actor(socket), params), "template-create-form") |> load()}
 
   def handle_event("update_template", params, socket),
-    do: {:noreply, socket |> result(Templates.update(actor(socket), params)) |> load() |> assign_entry()}
+    do:
+      {:noreply,
+       socket |> result(Templates.update(actor(socket), params)) |> load() |> assign_entry() |> leave_if_gone()}
 
   def handle_event("create_label", params, socket),
-    do: {:noreply, socket |> created(Labels.create(actor(socket), params)) |> load()}
+    do: {:noreply, socket |> created(Labels.create(actor(socket), params), "label-create-form") |> load()}
 
   def handle_event("update_label", params, socket),
-    do: {:noreply, socket |> result(Labels.update(actor(socket), params)) |> load() |> assign_entry()}
+    do:
+      {:noreply, socket |> result(Labels.update(actor(socket), params)) |> load() |> assign_entry() |> leave_if_gone()}
 
-  # Flash plus a fresh (empty) create form after a success.
-  defp created(socket, {:ok, _} = ok), do: socket |> result(ok) |> Phoenix.Component.update(:form_nonce, &(&1 + 1))
-  defp created(socket, error), do: result(socket, error)
+  # Flash plus an empty create form after a success.
+  defp created(socket, {:ok, _} = ok, form_id), do: socket |> result(ok) |> ReviewRelayWeb.FormReset.reset(form_id)
+  defp created(socket, error, _form_id), do: result(socket, error)
 
   attr :value, :string, default: nil
   attr :apps, :list, required: true
@@ -279,8 +292,7 @@ defmodule ReviewRelayWeb.TemplatesLive.Index do
         <% end %>
       </.adm_section>
 
-      <%!-- keyed by form_nonce: after a successful create the form renders empty again (TS redirect) --%>
-      <div id={"template-create-#{@form_nonce}"} style="display: contents">
+      <div id="template-create" style="display: contents">
         <form phx-submit="create_template" id="template-create-form">
           <.adm_section title={tx("Vorlage anlegen", "Create template")}>
             <.field label={tx("Name", "Name")} error={tx("Bitte einen Namen eingeben.", "Please enter a name.")}>
@@ -334,7 +346,7 @@ defmodule ReviewRelayWeb.TemplatesLive.Index do
         <% end %>
       </.adm_section>
 
-      <div id={"label-create-#{@form_nonce}"} style="display: contents">
+      <div id="label-create" style="display: contents">
         <form phx-submit="create_label" id="label-create-form">
           <.adm_section title={tx("Label anlegen", "Create label")}>
             <div class="admGrid2">

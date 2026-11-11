@@ -94,12 +94,31 @@ defmodule ReviewRelay.Reviews.Connections do
             "App Store Connect connection saved and tested successfully."}}
 
         {:error, reason} ->
-          {message, detail} = FriendlyError.explain(reason, :appstore)
-          Records.update!(actor.tenant_id, connection, %{last_error: FriendlyError.line(reason, :appstore)})
-          {:error, message, detail}
+          {{de, en}, detail} = FriendlyError.explain(reason, :appstore)
+
+          if rejected_credentials?(reason) do
+            # Apple refused the key: nothing is kept, so correcting the form and submitting again does not leave a
+            # second, broken entry behind. The message itself says so (callers may drop the detail).
+            Ash.destroy!(connection, Tenancy.system_opts(actor.tenant_id))
+
+            {:error, {"#{de} Die Verbindung wurde nicht gespeichert.", "#{en} The connection was not saved."}, detail}
+          else
+            # Apple could not be asked (network, timeout, 5xx, rate limit): the credentials may be fine, so the
+            # connection is kept with the error and can be tested again from its page.
+            Records.update!(actor.tenant_id, connection, %{last_error: FriendlyError.line(reason, :appstore)})
+            audit(actor, "appstore.connection_created", connection.id, nil)
+
+            {:error,
+             {"Die Verbindung wurde gespeichert, aber der Verbindungstest ist fehlgeschlagen.",
+              "The connection was saved, but the connection test failed."}, detail || {de, en}}
+          end
       end
     end
   end
+
+  # App Store Connect answers 401/403 for a wrong key, key ID or issuer ID.
+  defp rejected_credentials?(reason),
+    do: reason |> AppStore.error_text() |> String.match?(~r/App Store Connect (401|403)\b/)
 
   defp check(condition, text, detail \\ nil)
   defp check(true, text, detail), do: {:error, text, detail}

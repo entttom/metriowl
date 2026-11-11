@@ -42,7 +42,7 @@ defmodule ReviewRelayWeb.DemoLive.Stats do
   @impl true
   def handle_params(params, _url, socket) do
     days =
-      case Integer.parse(to_string(params["days"])) do
+      case Integer.parse(if(is_binary(params["days"]), do: params["days"], else: "")) do
         {days, ""} when days in @periods -> days
         _ -> 30
       end

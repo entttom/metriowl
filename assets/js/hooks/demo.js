@@ -14,7 +14,11 @@ const DemoStart = {
 // actually looked at the demo (the server counts at most 90 s per beat).
 const DemoHeartbeat = {
   mounted() {
-    this.beat = () => { if (document.visibilityState === "visible") this.pushEvent("demo:heartbeat", {}) }
+    // While the socket is down (server restart, offline) a beat is simply skipped instead of raising in the console.
+    this.beat = () => {
+      if (document.visibilityState !== "visible" || !this.liveSocket?.isConnected()) return
+      Promise.resolve(this.pushEvent("demo:heartbeat", {})).catch(() => {})
+    }
     this.onVisible = () => { if (document.visibilityState === "visible") this.beat() }
     this.timer = window.setInterval(this.beat, 30000)
     document.addEventListener("visibilitychange", this.onVisible)
