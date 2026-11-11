@@ -2,28 +2,36 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
   @moduledoc """
   Google Play settings (`src/app/settings/google-play/page.tsx`): `/settings/google-play` lists the service accounts
   (and adds one) and the app mapping; `/settings/google-play/connections/:id` is the page of one service account,
-  `/settings/google-play/apps/:id` the Google Play mapping of one app.
+  `/settings/google-play/apps/:id` the Google Play mapping of one app. The page of a service account can load the
+  apps it may access from Google Play (`GooglePlay.list_apps/2`) and add or map the selected ones
+  (`AndroidApps.import_discovered/3`).
   """
   use ReviewRelayWeb, :live_view
 
   import ReviewRelayWeb.ReviewComponents
   import ReviewRelayWeb.ReviewsLive.Helpers
 
-  alias ReviewRelay.Reviews.AppSettings
+  alias ReviewRelay.Reviews.{AndroidApps, AppSettings, GooglePlay}
   alias ReviewRelayWeb.Format
 
   @impl true
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(connection_id: nil, app_id: nil)
+     |> assign(connection_id: nil, app_id: nil, discovery: nil)
      |> ReviewRelayWeb.StepUpGuard.assign_state()
      |> load()}
   end
 
   @impl true
   def handle_params(%{"id" => id}, _uri, %{assigns: %{live_action: :connection}} = socket) do
-    socket = socket |> assign(connection_id: id, app_id: nil) |> assign_entry()
+    socket =
+      socket
+      |> assign(connection_id: id, app_id: nil)
+      |> then(
+        &if(&1.assigns.discovery && &1.assigns.discovery.connection_id != id, do: assign(&1, discovery: nil), else: &1)
+      )
+      |> assign_entry()
 
     case socket.assigns.connection do
       nil -> raise ReviewRelayWeb.ReviewsLive.NotFoundError
@@ -102,6 +110,71 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
      socket |> result(AppSettings.save_google_app(actor(socket), params)) |> load() |> assign_entry() |> leave_if_gone()}
   end
 
+  # Discovery state of the connection page: nil (not loaded), or %{connection_id, state: :loading |
+  # {:ok, discovered, planned} | {:error, %UserError{}}}.
+  def handle_event("discover_apps", _params, %{assigns: %{connection: %{id: connection_id}}} = socket) do
+    tenant_id = tenant_id(socket)
+
+    {:noreply,
+     socket
+     |> assign(discovery: %{connection_id: connection_id, state: :loading})
+     |> start_async(:discover_apps, fn -> {connection_id, GooglePlay.list_apps(tenant_id, connection_id)} end)}
+  end
+
+  def handle_event("discover_apps", _params, socket), do: {:noreply, socket}
+
+  def handle_event("import_discovered", params, %{assigns: %{connection: %{id: connection_id}}} = socket) do
+    selected = params |> Map.get("packages", []) |> List.wrap()
+
+    case AndroidApps.import_discovered(actor(socket), connection_id, selected) do
+      {:ok, counts} ->
+        {:noreply,
+         socket
+         |> flash(:info, import_summary(counts))
+         |> load()
+         |> assign_entry()
+         |> replan()}
+
+      {:error, error} ->
+        {:noreply, socket |> result({:error, error}) |> load() |> assign_entry() |> leave_if_gone()}
+    end
+  end
+
+  def handle_event("import_discovered", _params, socket), do: {:noreply, socket}
+
+  @impl true
+  def handle_async(:discover_apps, {:ok, {connection_id, outcome}}, socket) do
+    if socket.assigns.discovery && socket.assigns.discovery.connection_id == connection_id do
+      state =
+        case outcome do
+          {:ok, discovered} -> {:ok, discovered, AndroidApps.plan_discovered(tenant_id(socket), discovered)}
+          {:error, %ReviewRelay.UserError{} = error} -> {:error, error}
+        end
+
+      {:noreply, assign(socket, discovery: %{connection_id: connection_id, state: state})}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_async(:discover_apps, {:exit, _reason}, %{assigns: %{discovery: %{} = discovery}} = socket),
+    do: {:noreply, assign(socket, discovery: %{discovery | state: {:error, GooglePlay.discovery_error(:failed)}})}
+
+  def handle_async(:discover_apps, _result, socket), do: {:noreply, socket}
+
+  # After an import the loaded list stays and shows the new state of each app.
+  defp replan(%{assigns: %{discovery: %{state: {:ok, discovered, _planned}} = discovery}} = socket) do
+    planned = AndroidApps.plan_discovered(tenant_id(socket), discovered)
+    assign(socket, discovery: %{discovery | state: {:ok, discovered, planned}})
+  end
+
+  defp replan(socket), do: socket
+
+  defp import_summary(%{created: created, mapped: mapped, skipped: skipped}) do
+    {"#{created} angelegt, #{mapped} zugeordnet, #{skipped} übersprungen.",
+     "#{created} added, #{mapped} mapped, #{skipped} skipped."}
+  end
+
   defp assigned_count(apps, connection), do: Enum.count(apps, &(&1.google_play_connection_id == connection.id))
 
   attr :connection, :map, required: true
@@ -133,6 +206,111 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
     <% end %>
     """
   end
+
+  attr :connection, :map, required: true
+  attr :discovery, :map, default: nil
+  attr :locale, :string, default: "de"
+
+  defp discovery_section(assigns) do
+    assigns =
+      assign(assigns,
+        state: assigns.discovery && assigns.discovery.connection_id == assigns.connection.id && assigns.discovery.state
+      )
+
+    ~H"""
+    <.adm_section
+      id="gp-connection-discover"
+      title={tx("Apps von Google Play laden", "Load apps from Google Play")}
+      description={
+        tx(
+          "Listet alle Apps, auf die dieser Service-Account in der Play Console Zugriff hat, und legt die ausgewählten an.",
+          "Lists every app this service account can access in the Play Console and adds the selected ones."
+        )
+      }
+    >
+      <:action>
+        <button
+          id="gp-discover-button"
+          type="button"
+          class="button secondary"
+          phx-click="discover_apps"
+          disabled={!@connection.enabled or @state == :loading}
+        >
+          {if @state == :loading,
+            do: tx("Apps werden geladen …", "Loading apps …"),
+            else: tx("Apps von Google Play laden", "Load apps from Google Play")}
+        </button>
+      </:action>
+      <%= case @state do %>
+        <% {:ok, _discovered, []} -> %>
+          <.empty_state
+            compact
+            title={tx("Keine Apps gefunden", "No apps found")}
+            text={
+              tx(
+                "Der Service-Account hat in der Play Console noch keinen Zugriff auf Apps. Du kannst Apps weiterhin manuell per Package-Name anlegen.",
+                "The service account has no access to any app in the Play Console yet. You can still add apps manually by package name."
+              )
+            }
+          >
+            <:action>
+              <.link class="link" navigate="/apps#add-android-app">{tx("Android-App hinzufügen", "Add Android app")}</.link>
+            </:action>
+          </.empty_state>
+        <% {:ok, _discovered, planned} -> %>
+          <form class="admForm admStack" id="gp-discover-form" phx-submit="import_discovered">
+            <div class="admStack">
+              <.check_field
+                :for={entry <- planned}
+                name="packages[]"
+                value={entry.package_name}
+                label={"#{entry.display_name} · #{entry.package_name}"}
+                description={discovery_hint(entry.status)}
+                checked={!match?({:taken, _}, entry.status)}
+                disabled={match?({:taken, _}, entry.status)}
+              />
+            </div>
+            <div class="admRowActions">
+              <button
+                class="button"
+                type="submit"
+                disabled={Enum.all?(planned, &match?({:taken, _}, &1.status))}
+              >{tx("Ausgewählte hinzufügen", "Add selected")}</button>
+            </div>
+          </form>
+        <% {:error, error} -> %>
+          <div class="admStack" id="gp-discover-error">
+            <.inline_error error={ReviewRelayWeb.I18n.error_message(error, @locale)} />
+            <p class="fieldHint">
+              {tx(
+                "Du kannst Apps weiterhin manuell per Package-Name anlegen.",
+                "You can still add apps manually by package name."
+              )}
+              <.link class="link" navigate="/apps#add-android-app">{tx("Android-App hinzufügen", "Add Android app")}</.link>
+            </p>
+          </div>
+        <% _ -> %>
+          <p class="fieldHint">
+            {tx(
+              "Erfordert die „Google Play Developer Reporting API“ im Google-Cloud-Projekt des Service-Accounts. Vorhandene Apps mit gleicher Bundle-ID werden zugeordnet statt doppelt angelegt.",
+              "Requires the “Google Play Developer Reporting API” in the Google Cloud project of the service account. Existing apps with the same bundle ID are mapped instead of added twice."
+            )}
+          </p>
+      <% end %>
+    </.adm_section>
+    """
+  end
+
+  defp discovery_hint(:new), do: tx("Wird als Android-App angelegt.", "Will be added as an Android app.")
+
+  defp discovery_hint({:map, app}),
+    do:
+      tx("Wird der vorhandenen App „%{name}“ zugeordnet.", "Will be mapped to the existing app “%{name}”.",
+        name: app.name
+      )
+
+  defp discovery_hint({:taken, app}),
+    do: tx("Bereits angelegt: „%{name}“.", "Already added: “%{name}”.", name: app.name)
 
   defp last_sync(%{google_last_polled_at: nil}, _locale), do: nil
 
@@ -196,6 +374,8 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
           <button class="button" type="submit">{tx("Speichern", "Save")}</button>
         </div>
       </form>
+
+      <.discovery_section connection={@connection} discovery={@discovery} locale={@locale} />
 
       <.adm_section id="gp-connection-delete" tone="danger" title={tx("Verbindung löschen", "Delete connection")}>
         <div class="admDangerRow">
@@ -477,6 +657,16 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
               "Apps come from App Store Connect or are added as Android-only apps."
             )}
             <.link class="link" navigate="/apps#add-android-app">{tx("Android-App hinzufügen", "Add Android app")}</.link>
+            <p :if={@connections != []} id="gp-map-discover-hint">
+              {tx(
+                "Oder lade alle Apps eines Service-Accounts mit „Apps von Google Play laden“ auf seiner Seite:",
+                "Or load all apps of a service account with “Load apps from Google Play” on its page:"
+              )}
+              <span :for={{c, i} <- Enum.with_index(@connections)}>{if i > 0, do: ", "}<.link
+                class="link"
+                navigate={~p"/settings/google-play/connections/#{c.id}"}
+              >{c.name}</.link></span>
+            </p>
           </.empty_state>
         <% end %>
       </.adm_section>

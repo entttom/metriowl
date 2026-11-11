@@ -1880,3 +1880,9 @@ msgstr "Neues Ingest-Secret erzeugen"
 
 msgid "The current secret stops working as soon as you save."
 msgstr "Das bisherige Secret funktioniert ab dem Speichern nicht mehr."
+
+msgid "Optional: to load your apps from Google Play instead of entering each package name, also enable the “Google Play Developer Reporting API” in the same project."
+msgstr "Optional: Damit ReviewRelay deine Apps von Google Play laden kann, statt dass du jeden Package-Namen eingibst, aktiviere im selben Projekt auch die „Google Play Developer Reporting API“."
+
+msgid "Open the Reporting API in Google Cloud"
+msgstr "Reporting API in Google Cloud öffnen"

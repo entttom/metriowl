@@ -126,6 +126,41 @@ defmodule ReviewRelay.ReviewsFixtures do
   end
 
   def all(tenant, resource), do: Ash.read!(resource, sys(tenant))
+
+  @doc """
+  Stubs `ReviewRelay.ExternalHTTP` for the Google Play app discovery: the OAuth token endpoint (each token request
+  sends `{:google_token_scope, scope}` to the test process) and `apps:search`. `search` gets the `pageToken`
+  (nil on the first page) and returns `{status, body_map}`. Other hosts answer 404 and send `{:unexpected, url}`.
+  """
+  def stub_google_discovery(search) when is_function(search, 1) do
+    test_pid = self()
+
+    Req.Test.stub(ReviewRelay.ExternalHTTP, fn conn ->
+      cond do
+        conn.host == "oauth2.googleapis.com" and conn.request_path == "/token" ->
+          {:ok, body, conn} = Plug.Conn.read_body(conn)
+          assertion = URI.decode_query(body)["assertion"]
+          send(test_pid, {:google_token_scope, JOSE.JWT.peek_payload(assertion).fields["scope"]})
+          Req.Test.json(conn, %{access_token: "tok-#{System.unique_integer([:positive])}", expires_in: 3600})
+
+        conn.host == "playdeveloperreporting.googleapis.com" and conn.request_path == "/v1beta1/apps:search" ->
+          query = URI.decode_query(conn.query_string)
+          send(test_pid, {:apps_search, query, Plug.Conn.get_req_header(conn, "authorization")})
+          {status, body} = search.(query["pageToken"])
+
+          conn
+          |> Plug.Conn.put_resp_content_type("application/json")
+          |> Plug.Conn.send_resp(status, Jason.encode!(body))
+
+        true ->
+          send(test_pid, {:unexpected, "#{conn.host}#{conn.request_path}"})
+          Plug.Conn.send_resp(conn, 404, "")
+      end
+    end)
+  end
+
+  @doc "One App resource of the Reporting API."
+  def play_app(package, name), do: %{name: "apps/#{package}", packageName: package, displayName: name}
 end
 
 defmodule ReviewRelay.ReviewsFakes do

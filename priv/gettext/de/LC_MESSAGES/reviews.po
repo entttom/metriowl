@@ -1720,3 +1720,39 @@ msgstr "%{count} Konfigurationshinweise"
 
 msgid "These settings may cause errors or data loss."
 msgstr "Diese Einstellungen können zu Fehlern oder Datenverlust führen."
+
+msgid "Load apps from Google Play"
+msgstr "Apps von Google Play laden"
+
+msgid "Lists every app this service account can access in the Play Console and adds the selected ones."
+msgstr "Listet alle Apps, auf die dieser Service-Account in der Play Console Zugriff hat, und legt die ausgewählten an."
+
+msgid "Loading apps …"
+msgstr "Apps werden geladen …"
+
+msgid "No apps found"
+msgstr "Keine Apps gefunden"
+
+msgid "The service account has no access to any app in the Play Console yet. You can still add apps manually by package name."
+msgstr "Der Service-Account hat in der Play Console noch keinen Zugriff auf Apps. Du kannst Apps weiterhin manuell per Package-Name anlegen."
+
+msgid "Add selected"
+msgstr "Ausgewählte hinzufügen"
+
+msgid "You can still add apps manually by package name."
+msgstr "Du kannst Apps weiterhin manuell per Package-Name anlegen."
+
+msgid "Requires the “Google Play Developer Reporting API” in the Google Cloud project of the service account. Existing apps with the same bundle ID are mapped instead of added twice."
+msgstr "Erfordert die „Google Play Developer Reporting API“ im Google-Cloud-Projekt des Service-Accounts. Vorhandene Apps mit gleicher Bundle-ID werden zugeordnet statt doppelt angelegt."
+
+msgid "Will be added as an Android app."
+msgstr "Wird als Android-App angelegt."
+
+msgid "Will be mapped to the existing app “%{name}”."
+msgstr "Wird der vorhandenen App „%{name}“ zugeordnet."
+
+msgid "Already added: “%{name}”."
+msgstr "Bereits angelegt: „%{name}“."
+
+msgid "Or load all apps of a service account with “Load apps from Google Play” on its page:"
+msgstr "Oder lade alle Apps eines Service-Accounts mit „Apps von Google Play laden“ auf seiner Seite:"

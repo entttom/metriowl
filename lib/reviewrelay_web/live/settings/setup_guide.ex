@@ -23,6 +23,7 @@ defmodule ReviewRelayWeb.SetupGuide do
       "https://developer.apple.com/help/app-store-connect/monitor-ratings-and-reviews/respond-to-reviews",
     gcp_project: "https://console.cloud.google.com/projectcreate",
     gcp_api: "https://console.cloud.google.com/apis/library/androidpublisher.googleapis.com",
+    gcp_reporting_api: "https://console.cloud.google.com/apis/library/playdeveloperreporting.googleapis.com",
     gcp_accounts: "https://console.cloud.google.com/iam-admin/serviceaccounts",
     gcp_keys_help: "https://docs.cloud.google.com/iam/docs/keys-create-delete",
     gcp_policy_help:
@@ -281,6 +282,15 @@ defmodule ReviewRelayWeb.SetupGuide do
             <.links>
               <.vendor_link href={@links.gcp_api}>{dgettext("settings", "Open the API in Google Cloud")}</.vendor_link>
               <.vendor_link href={@links.gcp_project}>{dgettext("settings", "Create a project")}</.vendor_link>
+            </.links>
+            <p class="kgNote">
+              {dgettext(
+                "settings",
+                "Optional: to load your apps from Google Play instead of entering each package name, also enable the “Google Play Developer Reporting API” in the same project."
+              )}
+            </p>
+            <.links>
+              <.vendor_link href={@links.gcp_reporting_api}>{dgettext("settings", "Open the Reporting API in Google Cloud")}</.vendor_link>
             </.links>
             <:shot label={
               dgettext(

@@ -2,7 +2,8 @@ defmodule ReviewRelay.Reviews.GooglePlay do
   @moduledoc """
   Google Play Developer API client (`src/lib/google-play.ts`): RS256 JWT-bearer OAuth against a fixed token endpoint
   (the uploaded `token_uri` is only validated, never requested), an in-memory token cache per tenant + connection +
-  credential fingerprint, reviews import (baseline as `imported`), replies and production-track release notes.
+  credential fingerprint + scope, reviews import (baseline as `imported`), replies, production-track release notes
+  and the app discovery of a connection (`list_apps/2`, Play Developer Reporting API).
   """
 
   require Ash.Query
@@ -15,6 +16,11 @@ defmodule ReviewRelay.Reviews.GooglePlay do
   @token_url "https://oauth2.googleapis.com/token"
   @accepted_token_uris [@token_url, "https://accounts.google.com/o/oauth2/token"]
   @api "https://androidpublisher.googleapis.com"
+  @reporting_api "https://playdeveloperreporting.googleapis.com"
+  @publisher_scope "https://www.googleapis.com/auth/androidpublisher"
+  @reporting_scope "https://www.googleapis.com/auth/playdeveloperreporting"
+  @apps_page_size 1000
+  @apps_max_pages 20
   @timeout 20_000
   @max_body 8 * 1024 * 1024
 
@@ -81,49 +87,66 @@ defmodule ReviewRelay.Reviews.GooglePlay do
 
   # --------------------------------------------------------------------------------------------- token cache
 
-  defp cache_key(tenant_id, connection_id), do: {__MODULE__, :token, tenant_id, connection_id}
+  # The token cache is keyed by scope as well: the Android Publisher token (reviews, replies, listings) and the
+  # Play Developer Reporting token (app discovery) of one connection must not overwrite each other.
+  defp cache_key(tenant_id, connection_id, scope), do: {__MODULE__, :token, tenant_id, connection_id, scope}
 
-  defp cached_token(tenant_id, connection_id, fingerprint) do
-    case :persistent_term.get(cache_key(tenant_id, connection_id), nil) do
+  defp cached_token(tenant_id, connection_id, scope, fingerprint) do
+    case :persistent_term.get(cache_key(tenant_id, connection_id, scope), nil) do
       %{fingerprint: ^fingerprint, token: token, expires_at: expires_at} ->
-        if expires_at > System.system_time(:millisecond), do: token, else: drop_token(tenant_id, connection_id)
+        if expires_at > System.system_time(:millisecond),
+          do: token,
+          else: drop_token(tenant_id, connection_id, scope)
 
       nil ->
         nil
 
       _ ->
-        drop_token(tenant_id, connection_id)
+        drop_token(tenant_id, connection_id, scope)
     end
   end
 
-  defp drop_token(tenant_id, connection_id) do
-    :persistent_term.erase(cache_key(tenant_id, connection_id))
+  defp drop_token(tenant_id, connection_id, scope) do
+    :persistent_term.erase(cache_key(tenant_id, connection_id, scope))
     nil
   end
 
+  # Error texts of the Android Publisher path stay as they were (they end up in `google_last_error`).
   defp access_token(tenant_id, connection_id) do
+    case scoped_token(tenant_id, connection_id, @publisher_scope) do
+      {:ok, token} -> {:ok, token}
+      {:error, :unavailable} -> {:error, "Google Play connection is unavailable or disabled"}
+      {:error, {_kind, text}} -> {:error, text}
+    end
+  end
+
+  # `{:ok, token}` or `{:error, :unavailable | {:credentials | :oauth | :transport, text}}`.
+  defp scoped_token(tenant_id, connection_id, scope) do
     case get_connection(tenant_id, connection_id) do
       %GooglePlayConnection{enabled: true} = connection ->
         fingerprint = :crypto.hash(:sha256, connection.service_account_encrypted) |> Base.encode16(case: :lower)
 
-        case cached_token(tenant_id, connection_id, fingerprint) do
-          nil -> fetch_token(tenant_id, connection, fingerprint)
+        case cached_token(tenant_id, connection_id, scope, fingerprint) do
+          nil -> fetch_token(tenant_id, connection, scope, fingerprint)
           token -> {:ok, token}
         end
 
       _ ->
-        {:error, "Google Play connection is unavailable or disabled"}
+        {:error, :unavailable}
     end
   end
 
-  defp fetch_token(tenant_id, connection, fingerprint) do
-    with {:ok, json} <- decrypt(tenant_id, connection.service_account_encrypted),
-         {:ok, account} <- validate_or_text(json),
-         {:ok, assertion} <- assertion(account),
+  defp fetch_token(tenant_id, connection, scope, fingerprint) do
+    with {:ok, json} <- tag(decrypt(tenant_id, connection.service_account_encrypted), :credentials),
+         {:ok, account} <- tag(validate_or_text(json), :credentials),
+         {:ok, assertion} <- tag(assertion(account, scope), :credentials),
          {:ok, response} <- token_request(assertion) do
-      store_token(tenant_id, connection.id, fingerprint, response)
+      store_token(tenant_id, connection.id, scope, fingerprint, response)
     end
   end
+
+  defp tag({:error, text}, kind), do: {:error, {kind, text}}
+  defp tag(ok, _kind), do: ok
 
   defp decrypt(tenant_id, encrypted) do
     case ReviewRelay.Crypto.decrypt_secret_or_nil(tenant_id, encrypted) do
@@ -139,11 +162,11 @@ defmodule ReviewRelay.Reviews.GooglePlay do
     end
   end
 
-  defp assertion(account) do
+  defp assertion(account, scope) do
     now = System.system_time(:second)
 
     claims = %{
-      "scope" => "https://www.googleapis.com/auth/androidpublisher",
+      "scope" => scope,
       "iss" => account.client_email,
       "aud" => @token_url,
       "iat" => now,
@@ -167,19 +190,19 @@ defmodule ReviewRelay.Reviews.GooglePlay do
       {:ok, %{status: status} = response} when status in 200..299 ->
         case Jason.decode(response.body) do
           {:ok, %{"access_token" => token} = json} when is_binary(token) and token != "" -> {:ok, json}
-          _ -> {:error, "Google OAuth returned no access token"}
+          _ -> {:error, {:oauth, "Google OAuth returned no access token"}}
         end
 
       {:ok, %{status: status} = response} ->
         detail = ReviewRelay.ExternalHTTP.upstream_error_detail(response)
-        {:error, "Google OAuth #{status}" <> if(detail != "", do: ": " <> detail, else: "")}
+        {:error, {:oauth, "Google OAuth #{status}" <> if(detail != "", do: ": " <> detail, else: "")}}
 
       {:error, error} ->
-        {:error, AppStore.error_text(error)}
+        {:error, {:transport, AppStore.error_text(error)}}
     end
   end
 
-  defp store_token(tenant_id, connection_id, fingerprint, %{"access_token" => token} = json) do
+  defp store_token(tenant_id, connection_id, scope, fingerprint, %{"access_token" => token} = json) do
     lifetime =
       case json["expires_in"] do
         n when is_integer(n) and n > 0 -> n
@@ -187,7 +210,7 @@ defmodule ReviewRelay.Reviews.GooglePlay do
       end
 
     if lifetime > 180 do
-      :persistent_term.put(cache_key(tenant_id, connection_id), %{
+      :persistent_term.put(cache_key(tenant_id, connection_id, scope), %{
         fingerprint: fingerprint,
         token: token,
         expires_at: System.system_time(:millisecond) + (lifetime - 120) * 1000
@@ -217,7 +240,7 @@ defmodule ReviewRelay.Reviews.GooglePlay do
           end
 
         {:ok, %{status: status} = response} ->
-          if status == 401, do: drop_token(tenant_id, connection_id)
+          if status == 401, do: drop_token(tenant_id, connection_id, @publisher_scope)
           detail = ReviewRelay.ExternalHTTP.upstream_error_detail(response)
           {:error, "Google Play #{status}" <> if(detail != "", do: ": " <> detail, else: "")}
 
@@ -243,6 +266,193 @@ defmodule ReviewRelay.Reviews.GooglePlay do
       "/androidpublisher/v3/applications/#{URI.encode_www_form(package_name)}/reviews?maxResults=1"
     )
   end
+
+  # --------------------------------------------------------------------------------------------- app discovery
+
+  @doc """
+  Lists the apps the service account of a connection can access, via the Google Play Developer Reporting API
+  (`GET /v1beta1/apps:search`; the Android Publisher API cannot list apps). Needs the Reporting API enabled in the
+  Cloud project of the service account (OAuth scope `playdeveloperreporting`). Follows `nextPageToken` up to
+  #{@apps_max_pages} pages.
+
+  Returns `{:ok, [%{package_name: String.t(), display_name: String.t()}]}` (sorted by name, unique per package name,
+  invalid package names dropped) or `{:error, %UserError{}}` without upstream texts.
+  """
+  def list_apps(tenant_id, connection_id) do
+    case scoped_token(tenant_id, connection_id, @reporting_scope) do
+      {:ok, token} -> search_pages(tenant_id, connection_id, token, nil, 1, [])
+      {:error, reason} -> {:error, token_error(reason)}
+    end
+  end
+
+  defp search_pages(tenant_id, connection_id, token, page_token, page, acc) do
+    query = URI.encode_query([pageSize: @apps_page_size] ++ if(page_token, do: [pageToken: page_token], else: []))
+
+    case ReviewRelay.ExternalHTTP.vendor_request(:get, @reporting_api <> "/v1beta1/apps:search?" <> query,
+           headers: [{"authorization", "Bearer " <> token}],
+           timeout: @timeout,
+           max_body: @max_body,
+           label: "Google Play"
+         ) do
+      {:ok, %{status: status, body: body}} when status in 200..299 ->
+        case Jason.decode(body) do
+          {:ok, %{} = json} ->
+            acc = Enum.reverse(discovered_apps(json["apps"]), acc)
+
+            case json["nextPageToken"] do
+              next when is_binary(next) and next != "" and page < @apps_max_pages ->
+                search_pages(tenant_id, connection_id, token, next, page + 1, acc)
+
+              next when is_binary(next) and next != "" ->
+                Logger.warning("[google_play] app search stopped after #{@apps_max_pages} pages")
+                {:ok, finish_discovery(acc)}
+
+              _ ->
+                {:ok, finish_discovery(acc)}
+            end
+
+          _ ->
+            {:error, discovery_error(:invalid)}
+        end
+
+      {:ok, %{status: status} = response} ->
+        if status == 401, do: drop_token(tenant_id, connection_id, @reporting_scope)
+
+        Logger.warning(
+          "[google_play] app search failed: #{status} #{ReviewRelay.ExternalHTTP.upstream_error_detail(response)}"
+        )
+
+        {:error, discovery_error(classify_search_error(status, response))}
+
+      {:error, %UserError{} = error} ->
+        {:error, error}
+
+      {:error, _other} ->
+        {:error, discovery_error(:network)}
+    end
+  end
+
+  defp discovered_apps(apps) when is_list(apps) do
+    pattern = ReviewRelay.Reviews.StoreLinks.google_package_name_pattern()
+
+    for %{} = app <- apps,
+        package = app["packageName"] || package_from_name(app["name"]),
+        is_binary(package) and String.length(package) <= 150 and Regex.match?(pattern, package) do
+      name = ReviewRelay.ExternalHTTP.sanitize_upstream_text(display_name(app["displayName"]), 100)
+      %{package_name: package, display_name: if(name == "", do: package, else: name)}
+    end
+  end
+
+  defp discovered_apps(_), do: []
+
+  # `to_string/1` in `sanitize_upstream_text/2` raises for a map or list.
+  defp display_name(name) when is_binary(name), do: name
+  defp display_name(_name), do: ""
+
+  defp package_from_name("apps/" <> package), do: package
+  defp package_from_name(_), do: nil
+
+  defp finish_discovery(acc) do
+    acc
+    |> Enum.reverse()
+    |> Enum.uniq_by(&String.downcase(&1.package_name))
+    |> Enum.sort_by(&{String.downcase(&1.display_name), &1.package_name})
+  end
+
+  defp classify_search_error(status, response) when status in [401, 403] do
+    if service_disabled?(response.body), do: :api_disabled, else: :permission
+  end
+
+  defp classify_search_error(429, _response), do: :rate_limited
+  defp classify_search_error(status, _response) when status >= 500, do: :unavailable
+  defp classify_search_error(_status, _response), do: :failed
+
+  # Google answers a disabled API with 403 PERMISSION_DENIED and an ErrorInfo detail `reason: SERVICE_DISABLED`
+  # (older answers only say "… has not been used in project … or it is disabled").
+  defp service_disabled?(body) when is_binary(body) do
+    case Jason.decode(body) do
+      {:ok, %{"error" => %{} = error}} ->
+        details = if is_list(error["details"]), do: error["details"], else: []
+
+        Enum.any?(details, &(is_map(&1) and &1["reason"] in ["SERVICE_DISABLED", "ACCESS_NOT_CONFIGURED"])) or
+          (is_binary(error["message"]) and
+             Regex.match?(~r/has not been used in project|it is disabled|is disabled/i, error["message"]))
+
+      _ ->
+        false
+    end
+  end
+
+  defp service_disabled?(_), do: false
+
+  defp token_error(:unavailable), do: discovery_error(:connection)
+  defp token_error({:credentials, _}), do: discovery_error(:credentials)
+  defp token_error({:oauth, _}), do: discovery_error(:credentials)
+  defp token_error({:transport, _}), do: discovery_error(:network)
+
+  @doc false
+  def discovery_error(:api_disabled),
+    do:
+      UserError.new(
+        "Die „Google Play Developer Reporting API“ ist im Google-Cloud-Projekt des Service-Accounts nicht aktiviert. Aktiviere sie in der Google Cloud Console (APIs & Dienste → Bibliothek) und versuche es nach ein paar Minuten erneut.",
+        "The “Google Play Developer Reporting API” is not enabled in the Google Cloud project of the service account. Enable it in the Google Cloud Console (APIs & Services → Library) and try again in a few minutes."
+      )
+
+  def discovery_error(:permission),
+    do:
+      UserError.new(
+        "Der Service-Account darf die Apps nicht auflisten. Prüfe in der Play Console unter „Nutzer und Berechtigungen“, ob er Zugriff auf die Apps hat (mindestens „App-Informationen ansehen“). Neue Berechtigungen können bis zu 24 Stunden brauchen.",
+        "The service account may not list the apps. Check under “Users and permissions” in the Play Console that it has access to the apps (at least “View app information”). New permissions can take up to 24 hours."
+      )
+
+  def discovery_error(:rate_limited),
+    do:
+      UserError.new(
+        "Google begrenzt gerade die Anfragen. Bitte in ein paar Minuten erneut versuchen.",
+        "Google is rate-limiting requests right now. Please try again in a few minutes."
+      )
+
+  def discovery_error(:unavailable),
+    do:
+      UserError.new(
+        "Google Play ist gerade nicht erreichbar. Bitte später erneut versuchen.",
+        "Google Play is unavailable right now. Please try again later."
+      )
+
+  def discovery_error(:network),
+    do:
+      UserError.new(
+        "Google Play konnte nicht erreicht werden. Bitte die Netzwerkverbindung prüfen und erneut versuchen.",
+        "Google Play could not be reached. Please check the network connection and try again."
+      )
+
+  def discovery_error(:connection),
+    do:
+      UserError.new(
+        "Die Google-Play-Verbindung existiert nicht oder ist deaktiviert.",
+        "The Google Play connection does not exist or is disabled."
+      )
+
+  def discovery_error(:credentials),
+    do:
+      UserError.new(
+        "Die Anmeldung bei Google ist fehlgeschlagen. Bitte das Service-Account-JSON der Verbindung prüfen.",
+        "Signing in to Google failed. Please check the service account JSON of the connection."
+      )
+
+  def discovery_error(:invalid),
+    do:
+      UserError.new(
+        "Google Play hat eine unerwartete Antwort geliefert. Bitte später erneut versuchen.",
+        "Google Play returned an unexpected response. Please try again later."
+      )
+
+  def discovery_error(_),
+    do:
+      UserError.new(
+        "Die Apps konnten nicht von Google Play geladen werden.",
+        "The apps could not be loaded from Google Play."
+      )
 
   defp configured?(app),
     do:
