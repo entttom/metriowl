@@ -217,8 +217,6 @@ defmodule ReviewRelay.ASO.SuggestionEngine do
     else
       [] -> {:error, unusable()}
       {:error, %UserError{} = error} -> {:error, error}
-      {:error, _other} -> {:error, unavailable()}
-      other -> other
     end
   end
 

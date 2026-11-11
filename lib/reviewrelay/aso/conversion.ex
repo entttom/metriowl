@@ -158,7 +158,6 @@ defmodule ReviewRelay.ASO.Conversion do
   defp delta(before_kpis, after_kpis),
     do: Map.new(@kpi_keys, fn key -> {Atom.to_string(key), Stats.pct_change(after_kpis[key], before_kpis[key])} end)
 
-  defp days_with_data(nil), do: 0
   defp days_with_data(funnel), do: Enum.count(funnel.series, &(is_integer(&1.page_views) and &1.complete))
 
   defp sufficient?(before_funnel, after_funnel) do

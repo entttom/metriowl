@@ -54,7 +54,6 @@ defmodule ReviewRelay.Sales.Sync do
   """
 
   require Ash.Query
-  require Logger
 
   alias ReviewRelay.{DemoMode, Tenancy, Tenants}
   alias ReviewRelay.Reviews.AppStoreConnection

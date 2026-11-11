@@ -96,7 +96,6 @@ defmodule ReviewRelayWeb.SettingsLive.SalesAlerts do
        }}
     else
       {:error, message} -> {:error, message}
-      _ -> {:error, dgettext("sales", "The rule could not be saved.")}
     end
   end
 

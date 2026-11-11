@@ -52,7 +52,6 @@ defmodule ReviewRelay.Sales.Google.Sync do
   import Ecto.Query, only: [from: 2]
 
   require Ash.Query
-  require Logger
 
   alias ReviewRelay.Repo
   alias ReviewRelay.Reviews.{App, GooglePlayConnection}

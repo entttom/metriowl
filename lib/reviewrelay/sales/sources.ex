@@ -949,7 +949,6 @@ defmodule ReviewRelay.Sales.Sources do
       end
     else
       {:error, reason} -> failed_google_probe(actor, source, reason)
-      _ -> failed_google_probe(actor, source, :bucket_missing)
     end
   end
 

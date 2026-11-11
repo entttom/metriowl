@@ -1206,9 +1206,6 @@ msgstr "Der neueste importierte Apple-Berichtstag ist der %{date} (PT). Neuere B
 msgid "The ratio of downloads to page views falls."
 msgstr "Das Verhältnis von Downloads zu Seitenaufrufen sinkt."
 
-msgid "The rule could not be saved."
-msgstr "Die Regel konnte nicht gespeichert werden."
-
 msgid "The source and all of its imported data were deleted."
 msgstr "Die Quelle und alle importierten Daten wurden gelöscht."
 
