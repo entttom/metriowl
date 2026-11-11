@@ -28,6 +28,8 @@ defmodule ReviewRelay.SQLiteImport do
     (`rr_set_tenant_user_triggers/2`), so the edit-version and draft-version triggers do not alter imported rows;
     the triggers are re-enabled before the commit (a rollback restores them as well).
   * Idempotent: rows are inserted with `ON CONFLICT (<primary key>) DO NOTHING`, a second run inserts nothing.
+  * Apps sharing a Google Play package name (case-insensitive) fail the import before anything is written: Postgres
+    allows one package name per tenant (`apps_google_package_name_unique`).
   * Secrets (`v2t.` tenant / `v2c.` control values, also inside JSON such as `recovery_codes_json`) are decrypted
     with the source key and encrypted again with the current `APP_ENCRYPTION_KEY`; with the same key they are
     copied as they are. `login_directory.email_digest` is recomputed with the current key.
@@ -153,6 +155,7 @@ defmodule ReviewRelay.SQLiteImport do
         |> Enum.map(&to_tenant(&1, ctx.source.tenants_dir))
 
       check_tenant_files(ctx, tenants)
+      Enum.each(tenants, &with_sqlite(&1.path, fn conn -> check_package_names(conn, &1) end))
 
       ctx.log.("Importing #{ctx.source.dir} (#{length(tenants)} tenant(s))" <> key_note(ctx))
       control_new = import_control(ctx, control, control_tables -- ["login_directory"])
@@ -218,6 +221,33 @@ defmodule ReviewRelay.SQLiteImport do
     end
 
     :ok
+  end
+
+  # `apps_google_package_name_unique` allows one package name per tenant (case-insensitive; NULL and '' are "none").
+  # Duplicates in the source would fail the insert with a constraint error halfway through, so they are reported
+  # up front, before anything is written; they are never dropped or changed silently.
+  defp check_package_names(conn, tenant) do
+    if "apps" in source_tables(conn) and "google_package_name" in sqlite_columns(conn, "apps") do
+      conn
+      |> read_rows("apps", ["id", "google_package_name"])
+      |> Enum.filter(&(is_binary(&1["google_package_name"]) and &1["google_package_name"] != ""))
+      |> Enum.group_by(&String.downcase(&1["google_package_name"]))
+      |> Enum.filter(fn {_package, apps} -> length(apps) > 1 end)
+      |> case do
+        [] ->
+          :ok
+
+        duplicates ->
+          raise Error,
+                "tenant #{tenant.id}: several apps use the same Google Play package name (" <>
+                  Enum.map_join(duplicates, "; ", fn {package, apps} ->
+                    "#{package}: #{Enum.map_join(apps, ", ", & &1["id"])}"
+                  end) <>
+                  "). Assign each package name to one app only in the source installation, then import again."
+      end
+    else
+      :ok
+    end
   end
 
   # Control tables (public). The tenants rows are inserted disabled (enabled at the end).

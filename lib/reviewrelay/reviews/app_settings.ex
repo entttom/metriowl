@@ -346,13 +346,6 @@ defmodule ReviewRelay.Reviews.AppSettings do
              {"Zum Pausieren „Google-Play-Reviews abfragen“ deaktivieren.",
               "To pause, turn off “Poll Google Play reviews”."}
            ),
-         :ok <- available(tenant_id, package, app.id),
-         :ok <-
-           fail_if(
-             connection_id != nil and is_nil(GooglePlay.get_connection(tenant_id, connection_id)),
-             {"Die ausgewählte Google-Play-Verbindung existiert nicht mehr.",
-              "The selected Google Play connection no longer exists."}
-           ),
          :ok <-
            fail_if(
              package != nil and not Regex.match?(ReviewRelay.Reviews.StoreLinks.google_package_name_pattern(), package),
@@ -364,15 +357,8 @@ defmodule ReviewRelay.Reviews.AppSettings do
              enabled and (is_nil(connection_id) or is_nil(package)),
              {"Für aktiviertes Google Play sind Verbindung und Package-Name erforderlich.",
               "Enabling Google Play requires a connection and a package name."}
-           ) do
-      app
-      |> Ash.Changeset.for_update(:update, %{
-        google_play_connection_id: connection_id,
-        google_package_name: package,
-        google_play_enabled: enabled
-      })
-      |> Ash.update!(Tenancy.opts(actor))
-
+           ),
+         :ok <- assign_google_app(actor, app, connection_id, package, enabled) do
       audit(actor, "app.google_play_updated", "app", app.id, %{
         connectionId: connection_id,
         packageName: package,
@@ -381,6 +367,62 @@ defmodule ReviewRelay.Reviews.AppSettings do
 
       {:ok, {"Google-Play-Zuordnung gespeichert.", "Google Play assignment saved."}}
     end
+  end
+
+  # Under the same `android-app:<tenant>` lock as `AndroidApps.create/2` and `AndroidApps.import_discovered/3`, so
+  # two admins (or an import running meanwhile) cannot give one package name to two apps. The unique index
+  # `apps_google_package_name_unique` is the last line of defence; its violation gets the same message.
+  defp assign_google_app(actor, app, connection_id, package, enabled) do
+    tenant_id = actor.tenant_id
+
+    result =
+      ReviewRelay.KeyLock.with_lock("android-app:#{tenant_id}", fn ->
+        with :ok <- available(tenant_id, package, app.id),
+             :ok <-
+               fail_if(
+                 connection_id != nil and is_nil(GooglePlay.get_connection(tenant_id, connection_id)),
+                 {"Die ausgewählte Google-Play-Verbindung existiert nicht mehr.",
+                  "The selected Google Play connection no longer exists."}
+               ) do
+          app
+          |> Ash.Changeset.for_update(:update, %{
+            google_play_connection_id: connection_id,
+            google_package_name: package,
+            google_play_enabled: enabled
+          })
+          |> Ash.update(Tenancy.opts(actor, return_notifications?: true))
+        end
+      end)
+
+    case result do
+      # Notifications of a write inside the lock transaction are sent once it has committed.
+      {:ok, _app, notifications} ->
+        Ash.Notifier.notify(notifications)
+        :ok
+
+      {:error, {_de, _en}, _detail} = error ->
+        error
+
+      {:error, error} ->
+        write_error(error, package)
+    end
+  end
+
+  defp write_error(%{errors: errors}, package) when is_list(errors) do
+    if Enum.any?(errors, &match?(%{field: :google_package_name}, &1)),
+      do: taken(package),
+      else:
+        {:error,
+         {"Die Google-Play-Zuordnung konnte nicht gespeichert werden.",
+          "The Google Play assignment could not be saved."}, nil}
+  end
+
+  defp write_error(_error, package), do: write_error(%{errors: []}, package)
+
+  defp taken(package) do
+    {:error,
+     {"Der Package-Name #{package} ist bereits einer anderen App zugeordnet.",
+      "The package name #{package} is already assigned to another app."}, nil}
   end
 
   defp available(_tenant_id, nil, _app_id), do: :ok

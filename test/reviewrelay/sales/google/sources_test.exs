@@ -382,8 +382,9 @@ defmodule ReviewRelay.Sales.Google.SourcesTest do
       assert {:error, _} = Sources.purge(admin_b, source.id)
       assert {:error, _} = Sources.request_resync(admin_b, source.id, ~D[2026-10-01], ~D[2026-10-02])
 
-      # a connection of tenant A cannot be used for a source of tenant B
-      %{connection: conn_a} = setup_source(a, %{gcs_bucket: "pubsite_prod_rev_2", enabled: false})
+      # a connection of tenant A cannot be used for a source of tenant B (a second `setup_source(a)` would give a
+      # second app the same package name, which `apps_google_package_name_unique` forbids)
+      conn_a = google_connection_fixture(a)
 
       assert {:error, %UserError{}} =
                Sources.connect(admin_b, %{

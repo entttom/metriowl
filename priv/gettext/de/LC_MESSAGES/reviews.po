@@ -1757,35 +1757,11 @@ msgstr "Bereits angelegt: „%{name}“."
 msgid "Or load all apps of a service account with “Load apps from Google Play” on its page:"
 msgstr "Oder lade alle Apps eines Service-Accounts mit „Apps von Google Play laden“ auf seiner Seite:"
 
-msgid "Merge “%{source}” into “%{target}”? Reviews, sales and analytics data of the Android app move to “%{target}”, the Android app is removed. This cannot be undone."
-msgstr "„%{source}“ mit „%{target}“ zusammenführen? Reviews, Verkaufs- und Analysedaten der Android-App gehen auf „%{target}“ über, die Android-App wird entfernt. Das lässt sich nicht rückgängig machen."
+msgid "Select the apps to add"
+msgstr "Apps zum Hinzufügen auswählen"
 
-msgid "Link matching apps"
-msgstr "Zusammengehörige Apps verknüpfen"
+msgid "Adding apps …"
+msgstr "Apps werden hinzugefügt …"
 
-msgid "These Android apps probably belong to an existing app. Merged, one app shows the reviews and data from the App Store and Google Play."
-msgstr "Diese Android-Apps gehören vermutlich zu einer vorhandenen App. Zusammengeführt zeigt eine App die Reviews und Daten aus App Store und Google Play."
-
-msgid "Choose another app"
-msgstr "Andere App wählen"
-
-msgid "Merge"
-msgstr "Zusammenführen"
-
-msgid "Merge with another app"
-msgstr "Mit einer anderen App zusammenführen"
-
-msgid "Does this app exist for iOS as well? Then merge it into the iOS app: reviews, sales and analytics data move to the selected app, as does the Google Play mapping. Where both have a value (e.g. health score) the selected app's value stays, as do its access rights."
-msgstr "Gibt es diese App auch für iOS? Dann führe sie mit der iOS-App zusammen: Reviews, Verkaufs- und Analysedaten gehen auf die gewählte App über, die Google-Play-Zuordnung auch. Bei Überschneidungen (z. B. Health-Score) bleiben die Werte der gewählten App, ebenso deren Zugriffsrechte."
-
-msgid "Merge into"
-msgstr "Zusammenführen mit"
-
-msgid "Select an app …"
-msgstr "App auswählen …"
-
-msgid "Merge “%{source}” into the selected app? The Android app is removed. This cannot be undone."
-msgstr "„%{source}“ mit der gewählten App zusammenführen? Die Android-App wird dabei entfernt. Das lässt sich nicht rückgängig machen."
-
-msgid "Android only"
-msgstr "Nur Android"
+msgid "Apps are being added for another service account right now. Please wait a moment."
+msgstr "Für einen anderen Service-Account werden gerade Apps hinzugefügt. Bitte kurz warten."

@@ -4,22 +4,22 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
   (and adds one) and the app mapping; `/settings/google-play/connections/:id` is the page of one service account,
   `/settings/google-play/apps/:id` the Google Play mapping of one app. The page of a service account can load the
   apps it may access from Google Play (`GooglePlay.list_apps/2`) and add or map the selected ones
-  (`AndroidApps.import_discovered/3`). An Android-only app can be merged into its iOS app (`AppMerge.merge/3`): the
-  list suggests pairs of the same product, the page of an Android-only app offers every possible target.
+  (`AndroidApps.import_discovered/3`). Both run in `start_async` tasks; a result is applied only while the page still
+  shows the list it belongs to.
   """
   use ReviewRelayWeb, :live_view
 
   import ReviewRelayWeb.ReviewComponents
   import ReviewRelayWeb.ReviewsLive.Helpers
 
-  alias ReviewRelay.Reviews.{AndroidApps, AppMerge, AppSettings, GooglePlay}
+  alias ReviewRelay.Reviews.{AndroidApps, AppSettings, GooglePlay}
   alias ReviewRelayWeb.Format
 
   @impl true
   def mount(_params, _session, socket) do
     {:ok,
      socket
-     |> assign(connection_id: nil, app_id: nil, discovery: nil)
+     |> assign(connection_id: nil, app_id: nil, discovery: nil, importing: nil)
      |> ReviewRelayWeb.StepUpGuard.assign_state()
      |> load()}
   end
@@ -111,55 +111,49 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
      socket |> result(AppSettings.save_google_app(actor(socket), params)) |> load() |> assign_entry() |> leave_if_gone()}
   end
 
-  # From the page of the Android-only app the merged (target) app's page follows, since the source is gone; from the
-  # list the list stays with the next suggestions.
-  def handle_event("merge_app", %{"sourceId" => source_id, "targetId" => target_id}, socket) do
-    case AppMerge.merge(actor(socket), source_id, target_id) do
-      {:ok, _} = ok when socket.assigns.app_id == source_id ->
-        {:noreply, socket |> result(ok) |> push_navigate(to: ~p"/settings/google-play/apps/#{target_id}")}
-
-      {:ok, _} = ok ->
-        {:noreply, socket |> result(ok) |> load() |> assign_entry()}
-
-      error ->
-        {:noreply, socket |> result(error) |> load() |> assign_entry() |> leave_if_gone()}
-    end
-  end
-
-  # The suggestion buttons send `phx-value-*` (lower-case attribute names).
-  def handle_event("merge_app", %{"source_id" => source_id, "target_id" => target_id}, socket),
-    do: handle_event("merge_app", %{"sourceId" => source_id, "targetId" => target_id}, socket)
-
-  def handle_event("merge_app", _params, socket), do: {:noreply, socket}
-
   # Discovery state of the connection page: nil (not loaded), or %{connection_id, state: :loading |
-  # {:ok, discovered, planned} | {:error, %UserError{}}}.
+  # {:ok, discovered, planned} | {:error, %UserError{}}, import_ref: nil | reference}. Leaving the connection page
+  # (other connection, list) drops it, so a late result of that page finds no matching state and is ignored.
+  def handle_event(
+        "discover_apps",
+        _params,
+        %{assigns: %{importing: %{connection_id: id}, connection: %{id: id}}} = socket
+      ),
+      do: {:noreply, socket}
+
   def handle_event("discover_apps", _params, %{assigns: %{connection: %{id: connection_id}}} = socket) do
     tenant_id = tenant_id(socket)
 
     {:noreply,
      socket
-     |> assign(discovery: %{connection_id: connection_id, state: :loading})
+     |> assign(discovery: %{connection_id: connection_id, state: :loading, import_ref: nil})
      |> start_async(:discover_apps, fn -> {connection_id, GooglePlay.list_apps(tenant_id, connection_id)} end)}
   end
 
   def handle_event("discover_apps", _params, socket), do: {:noreply, socket}
 
-  def handle_event("import_discovered", params, %{assigns: %{connection: %{id: connection_id}}} = socket) do
+  # The import runs in a task: `AndroidApps.import_discovered/3` loads the list from Google again (up to 20 pages),
+  # which must not block this page. Only the package names come from the form; names and the "really listed" check
+  # come from that fresh, server-side list. One import at a time per page.
+  def handle_event("import_discovered", _params, %{assigns: %{importing: %{}}} = socket), do: {:noreply, socket}
+
+  def handle_event(
+        "import_discovered",
+        params,
+        %{assigns: %{connection: %{id: connection_id}, discovery: %{connection_id: connection_id} = discovery}} =
+          socket
+      ) do
     selected = params |> Map.get("packages", []) |> List.wrap()
+    actor = actor(socket)
+    ref = make_ref()
 
-    case AndroidApps.import_discovered(actor(socket), connection_id, selected) do
-      {:ok, counts} ->
-        {:noreply,
-         socket
-         |> flash(:info, import_summary(counts))
-         |> load()
-         |> assign_entry()
-         |> replan()}
-
-      {:error, error} ->
-        {:noreply, socket |> result({:error, error}) |> load() |> assign_entry() |> leave_if_gone()}
-    end
+    {:noreply,
+     socket
+     |> assign(
+       importing: %{ref: ref, connection_id: connection_id},
+       discovery: %{discovery | import_ref: ref}
+     )
+     |> start_async(:import_discovered, fn -> AndroidApps.import_discovered(actor, connection_id, selected) end)}
   end
 
   def handle_event("import_discovered", _params, socket), do: {:noreply, socket}
@@ -173,7 +167,7 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
           {:error, %ReviewRelay.UserError{} = error} -> {:error, error}
         end
 
-      {:noreply, assign(socket, discovery: %{connection_id: connection_id, state: state})}
+      {:noreply, assign(socket, discovery: %{socket.assigns.discovery | state: state})}
     else
       {:noreply, socket}
     end
@@ -183,6 +177,42 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
     do: {:noreply, assign(socket, discovery: %{discovery | state: {:error, GooglePlay.discovery_error(:failed)}})}
 
   def handle_async(:discover_apps, _result, socket), do: {:noreply, socket}
+
+  # The result is applied only while the page still shows the list the import was started from (same connection,
+  # not reloaded). Otherwise only the app lists are refreshed (the import did happen), without a message.
+  def handle_async(:import_discovered, result, %{assigns: %{importing: %{ref: ref, connection_id: id}}} = socket) do
+    current? =
+      socket.assigns.connection_id == id and
+        match?(%{connection_id: ^id, import_ref: ^ref}, socket.assigns.discovery)
+
+    socket = socket |> assign(importing: nil) |> load() |> assign_entry()
+
+    if current? do
+      socket = update(socket, :discovery, &%{&1 | import_ref: nil})
+
+      case result do
+        {:ok, {:ok, counts}} ->
+          {:noreply, socket |> flash(:info, import_summary(counts)) |> replan()}
+
+        {:ok, {:error, %ReviewRelay.UserError{} = error}} ->
+          {:noreply, socket |> result({:error, error}) |> leave_if_gone()}
+
+        {:exit, _reason} ->
+          {:noreply,
+           socket
+           |> flash(
+             :error,
+             {"Die Apps konnten nicht hinzugefügt werden. Bitte erneut versuchen.",
+              "The apps could not be added. Please try again."}
+           )
+           |> leave_if_gone()}
+      end
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_async(:import_discovered, _result, socket), do: {:noreply, socket}
 
   # After an import the loaded list stays and shows the new state of each app.
   defp replan(%{assigns: %{discovery: %{state: {:ok, discovered, _planned}} = discovery}} = socket) do
@@ -198,118 +228,6 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
   end
 
   defp assigned_count(apps, connection), do: Enum.count(apps, &(&1.google_play_connection_id == connection.id))
-
-  defp merge_confirm(source, target),
-    do:
-      tx(
-        "„%{source}“ mit „%{target}“ zusammenführen? Reviews, Verkaufs- und Analysedaten der Android-App gehen auf „%{target}“ über, die Android-App wird entfernt. Das lässt sich nicht rückgängig machen.",
-        "Merge “%{source}” into “%{target}”? Reviews, sales and analytics data of the Android app move to “%{target}”, the Android app is removed. This cannot be undone.",
-        source: source.name,
-        target: target.name
-      )
-
-  attr :apps, :list, required: true
-
-  # Pairs of an Android-only app and the app of the same product (name or bundle id), one click each.
-  defp merge_suggestions(assigns) do
-    assigns = assign(assigns, pairs: AppMerge.suggestions(assigns.apps))
-
-    ~H"""
-    <.adm_section
-      :if={@pairs != []}
-      id="merge-suggestions"
-      flush
-      title={tx("Zusammengehörige Apps verknüpfen", "Link matching apps")}
-      description={
-        tx(
-          "Diese Android-Apps gehören vermutlich zu einer vorhandenen App. Zusammengeführt zeigt eine App die Reviews und Daten aus App Store und Google Play.",
-          "These Android apps probably belong to an existing app. Merged, one app shows the reviews and data from the App Store and Google Play."
-        )
-      }
-    >
-      <:status>
-        <.status_pill tone="info">{length(@pairs)}</.status_pill>
-      </:status>
-      <ul class="admList">
-        <li :for={{source, target} <- @pairs} class="admRow" id={"merge-suggestion-#{source.id}"}>
-          <div class="admRowMain">
-            <span class="admRowTitle">{source.name} → {target.name}</span>
-            <span class="admRowMeta">
-              <span class="admMono">{source.google_package_name}</span>
-              <%= if target.bundle_id do %>
-                · <span class="admMono">{target.bundle_id}</span>
-              <% end %>
-            </span>
-          </div>
-          <div class="admRowActions">
-            <.link class="button secondary" navigate={~p"/settings/google-play/apps/#{source.id}"}>
-              {tx("Andere App wählen", "Choose another app")}
-            </.link>
-            <button
-              type="button"
-              class="button"
-              phx-click="merge_app"
-              phx-value-source_id={source.id}
-              phx-value-target_id={target.id}
-              data-confirm={merge_confirm(source, target)}
-            >{tx("Zusammenführen", "Merge")}</button>
-          </div>
-        </li>
-      </ul>
-    </.adm_section>
-    """
-  end
-
-  attr :app, :map, required: true
-  attr :apps, :list, required: true
-
-  # Page of an Android-only app: merge it into any app without a Google Play package name.
-  defp merge_section(assigns) do
-    assigns =
-      assign(assigns,
-        candidates: AppMerge.candidates(assigns.apps, assigns.app),
-        suggested: AppMerge.suggested_target(assigns.apps, assigns.app)
-      )
-
-    ~H"""
-    <.adm_section
-      :if={@candidates != []}
-      id="gp-app-merge"
-      title={tx("Mit einer anderen App zusammenführen", "Merge with another app")}
-      description={
-        tx(
-          "Gibt es diese App auch für iOS? Dann führe sie mit der iOS-App zusammen: Reviews, Verkaufs- und Analysedaten gehen auf die gewählte App über, die Google-Play-Zuordnung auch. Bei Überschneidungen (z. B. Health-Score) bleiben die Werte der gewählten App, ebenso deren Zugriffsrechte.",
-          "Does this app exist for iOS as well? Then merge it into the iOS app: reviews, sales and analytics data move to the selected app, as does the Google Play mapping. Where both have a value (e.g. health score) the selected app's value stays, as do its access rights."
-        )
-      }
-    >
-      <form class="admForm admStack" id={"gp-app-merge-form-#{@app.id}"} phx-submit="merge_app">
-        <input type="hidden" name="sourceId" value={@app.id} />
-        <.field label={tx("Zusammenführen mit", "Merge into")}>
-          <select name="targetId" required>
-            <option :if={is_nil(@suggested)} value="">{tx("App auswählen …", "Select an app …")}</option>
-            <option :for={c <- @candidates} value={c.id} selected={@suggested && c.id == @suggested.id}>
-              {c.name}{if c.bundle_id, do: " · #{c.bundle_id}"}
-            </option>
-          </select>
-        </.field>
-        <div class="admRowActions">
-          <button
-            class="button"
-            type="submit"
-            data-confirm={
-              tx(
-                "„%{source}“ mit der gewählten App zusammenführen? Die Android-App wird dabei entfernt. Das lässt sich nicht rückgängig machen.",
-                "Merge “%{source}” into the selected app? The Android app is removed. This cannot be undone.",
-                source: @app.name
-              )
-            }
-          >{tx("Zusammenführen", "Merge")}</button>
-        </div>
-      </form>
-    </.adm_section>
-    """
-  end
 
   attr :connection, :map, required: true
 
@@ -343,12 +261,15 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
 
   attr :connection, :map, required: true
   attr :discovery, :map, default: nil
+  attr :importing, :map, default: nil, doc: "nil or %{ref, connection_id} of the import that is running"
   attr :locale, :string, default: "de"
 
   defp discovery_section(assigns) do
     assigns =
       assign(assigns,
-        state: assigns.discovery && assigns.discovery.connection_id == assigns.connection.id && assigns.discovery.state
+        state: assigns.discovery && assigns.discovery.connection_id == assigns.connection.id && assigns.discovery.state,
+        busy: assigns.importing != nil,
+        importing_here: assigns.importing != nil and assigns.importing.connection_id == assigns.connection.id
       )
 
     ~H"""
@@ -368,7 +289,7 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
           type="button"
           class="button secondary"
           phx-click="discover_apps"
-          disabled={!@connection.enabled or @state == :loading}
+          disabled={!@connection.enabled or @state == :loading or @importing_here}
         >
           {if @state == :loading,
             do: tx("Apps werden geladen …", "Loading apps …"),
@@ -392,24 +313,44 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
             </:action>
           </.empty_state>
         <% {:ok, _discovered, planned} -> %>
-          <form class="admForm admStack" id="gp-discover-form" phx-submit="import_discovered">
-            <div class="admStack">
-              <.check_field
-                :for={entry <- planned}
-                name="packages[]"
-                value={entry.package_name}
-                label={"#{entry.display_name} · #{entry.package_name}"}
-                description={discovery_hint(entry.status)}
-                checked={!match?({:taken, _}, entry.status)}
-                disabled={match?({:taken, _}, entry.status)}
-              />
-            </div>
+          <form
+            class="admForm admStack"
+            id="gp-discover-form"
+            phx-submit="import_discovered"
+            aria-busy={if @importing_here, do: "true"}
+          >
+            <fieldset class="admFieldset" id="gp-discover-apps" disabled={@busy}>
+              <legend>{tx("Apps zum Hinzufügen auswählen", "Select the apps to add")}</legend>
+              <div class="admCheckGroup">
+                <.check_field
+                  :for={entry <- planned}
+                  name="packages[]"
+                  value={entry.package_name}
+                  label={"#{entry.display_name} · #{entry.package_name}"}
+                  description={discovery_hint(entry.status)}
+                  checked={!match?({:taken, _}, entry.status)}
+                  disabled={match?({:taken, _}, entry.status)}
+                />
+              </div>
+            </fieldset>
+            <p :if={@busy and not @importing_here} class="fieldHint" id="gp-discover-busy">
+              {tx(
+                "Für einen anderen Service-Account werden gerade Apps hinzugefügt. Bitte kurz warten.",
+                "Apps are being added for another service account right now. Please wait a moment."
+              )}
+            </p>
             <div class="admRowActions">
               <button
+                id="gp-discover-submit"
                 class="button"
                 type="submit"
-                disabled={Enum.all?(planned, &match?({:taken, _}, &1.status))}
-              >{tx("Ausgewählte hinzufügen", "Add selected")}</button>
+                disabled={@busy or Enum.all?(planned, &match?({:taken, _}, &1.status))}
+                phx-disable-with={tx("Apps werden hinzugefügt …", "Adding apps …")}
+              >
+                {if @importing_here,
+                  do: tx("Apps werden hinzugefügt …", "Adding apps …"),
+                  else: tx("Ausgewählte hinzufügen", "Add selected")}
+              </button>
             </div>
           </form>
         <% {:error, error} -> %>
@@ -509,7 +450,7 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
         </div>
       </form>
 
-      <.discovery_section connection={@connection} discovery={@discovery} locale={@locale} />
+      <.discovery_section connection={@connection} discovery={@discovery} importing={@importing} locale={@locale} />
 
       <.adm_section id="gp-connection-delete" tone="danger" title={tx("Verbindung löschen", "Delete connection")}>
         <div class="admDangerRow">
@@ -630,8 +571,6 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
           <button class="button" type="submit" name="intent" value="save">{tx("Speichern", "Save")}</button>
         </div>
       </form>
-
-      <.merge_section :if={AppMerge.android_only?(@app)} app={@app} apps={@apps} />
     </Layouts.settings>
     """
   end
@@ -755,8 +694,6 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
         </details>
       </.adm_section>
 
-      <.merge_suggestions apps={@apps} />
-
       <.adm_section
         id="map-apps"
         flush
@@ -778,7 +715,6 @@ defmodule ReviewRelayWeb.SettingsLive.GooglePlay do
             <.link_row :for={app <- @apps} id={"gp-app-#{app.id}"} navigate={~p"/settings/google-play/apps/#{app.id}"}>
               <:title>{app.name}</:title>
               <:meta>
-                {if AppMerge.android_only?(app), do: "#{tx("Nur Android", "Android only")} · "}
                 <%= if app.google_package_name do %>
                   <span class="admMono">{app.google_package_name}</span>
                 <% else %>

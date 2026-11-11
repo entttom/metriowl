@@ -359,7 +359,10 @@ defmodule ReviewRelay.Reviews.GooglePlay do
     |> Enum.sort_by(&{String.downcase(&1.display_name), &1.package_name})
   end
 
-  defp classify_search_error(status, response) when status in [401, 403] do
+  # 401: the access token was rejected (expired, revoked, wrong scope); the cached token is dropped by the caller.
+  defp classify_search_error(401, _response), do: :unauthenticated
+
+  defp classify_search_error(403, response) do
     if service_disabled?(response.body), do: :api_disabled, else: :permission
   end
 
@@ -367,16 +370,23 @@ defmodule ReviewRelay.Reviews.GooglePlay do
   defp classify_search_error(status, _response) when status >= 500, do: :unavailable
   defp classify_search_error(_status, _response), do: :failed
 
+  @service_disabled_reasons ["SERVICE_DISABLED", "ACCESS_NOT_CONFIGURED", "accessNotConfigured"]
+  # Fallback for answers without ErrorInfo: Google's own wording for an API that is off in the project.
+  @service_disabled_text ~r/has not been used in project \S+ before or it is disabled/i
+
   # Google answers a disabled API with 403 PERMISSION_DENIED and an ErrorInfo detail `reason: SERVICE_DISABLED`
-  # (older answers only say "… has not been used in project … or it is disabled").
+  # (`ACCESS_NOT_CONFIGURED` / `accessNotConfigured` from older front ends, also as `error.status` or in
+  # `error.errors[].reason`). Only when
+  # no reason is given at all does the exact sentence "… has not been used in project … before or it is disabled"
+  # count; any other 403 (e.g. `IAM_PERMISSION_DENIED`, or a message that merely says "disabled") is a permission
+  # problem.
   defp service_disabled?(body) when is_binary(body) do
     case Jason.decode(body) do
       {:ok, %{"error" => %{} = error}} ->
-        details = if is_list(error["details"]), do: error["details"], else: []
-
-        Enum.any?(details, &(is_map(&1) and &1["reason"] in ["SERVICE_DISABLED", "ACCESS_NOT_CONFIGURED"])) or
-          (is_binary(error["message"]) and
-             Regex.match?(~r/has not been used in project|it is disabled|is disabled/i, error["message"]))
+        case error_reasons(error) do
+          [] -> is_binary(error["message"]) and Regex.match?(@service_disabled_text, error["message"])
+          reasons -> Enum.any?(reasons, &(&1 in @service_disabled_reasons))
+        end
 
       _ ->
         false
@@ -384,6 +394,15 @@ defmodule ReviewRelay.Reviews.GooglePlay do
   end
 
   defp service_disabled?(_), do: false
+
+  defp error_reasons(error) do
+    from_list = fn key ->
+      for %{"reason" => reason} <- List.wrap(error[key]), is_binary(reason), do: reason
+    end
+
+    status = if error["status"] in @service_disabled_reasons, do: [error["status"]], else: []
+    from_list.("details") ++ from_list.("errors") ++ status
+  end
 
   defp token_error(:unavailable), do: discovery_error(:connection)
   defp token_error({:credentials, _}), do: discovery_error(:credentials)
@@ -403,6 +422,13 @@ defmodule ReviewRelay.Reviews.GooglePlay do
       UserError.new(
         "Der Service-Account darf die Apps nicht auflisten. Prüfe in der Play Console unter „Nutzer und Berechtigungen“, ob er Zugriff auf die Apps hat (mindestens „App-Informationen ansehen“). Neue Berechtigungen können bis zu 24 Stunden brauchen.",
         "The service account may not list the apps. Check under “Users and permissions” in the Play Console that it has access to the apps (at least “View app information”). New permissions can take up to 24 hours."
+      )
+
+  def discovery_error(:unauthenticated),
+    do:
+      UserError.new(
+        "Die Anmeldung bei Google ist fehlgeschlagen (Zugriffstoken ungültig oder abgelaufen). Bitte erneut versuchen; tritt der Fehler wieder auf, den Service-Account der Verbindung prüfen (Schlüssel gültig, nicht widerrufen).",
+        "Signing in to Google failed (access token invalid or expired). Please try again; if it happens again, check the service account of the connection (key valid, not revoked)."
       )
 
   def discovery_error(:rate_limited),

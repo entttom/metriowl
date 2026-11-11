@@ -116,7 +116,10 @@ defmodule ReviewRelay.SQLiteImportTest do
          ]
        ]},
       # legacy_column does not exist in Postgres: skipped with a warning.
-      {"apps", [[id: "app-1", name: "Imported App", legacy_column: "dropped", created_at: @ts, updated_at: @ts]]},
+      {"apps",
+       Keyword.get(opts, :apps, [
+         [id: "app-1", name: "Imported App", legacy_column: "dropped", created_at: @ts, updated_at: @ts]
+       ])},
       {"app_store_connections",
        [
          [
@@ -363,6 +366,31 @@ defmodule ReviewRelay.SQLiteImportTest do
 
     assert {:error, message} = SQLiteImport.run(data_dir: dir, log: fn _ -> :ok end)
     assert message =~ "#{@tenant_id}.review_notes (SQLite 1, Postgres 2)"
+  end
+
+  test "apps without, with empty or with distinct Google Play package names import fine", %{tmp_dir: tmp} do
+    apps =
+      for {id, package} <- [{"app-1", nil}, {"app-2", ""}, {"app-3", ""}, {"app-4", "com.example.a"}],
+          do: [id: id, name: "App #{id}", google_package_name: package, created_at: @ts, updated_at: @ts]
+
+    report = import!(node_data_dir!(tmp, apps: apps))
+    assert Enum.all?(report.counts, &(&1.sqlite == &1.postgres))
+
+    assert [nil, "", "", "com.example.a"] ==
+             "apps" |> tenant_rows([:id, :google_package_name]) |> Enum.map(& &1.google_package_name)
+  end
+
+  test "apps sharing a Google Play package name fail the import before anything is written", %{tmp_dir: tmp} do
+    apps =
+      for {id, package} <- [{"app-1", "com.example.dup"}, {"app-2", "COM.Example.Dup"}, {"app-3", "com.example.ok"}],
+          do: [id: id, name: "App #{id}", google_package_name: package, created_at: @ts, updated_at: @ts]
+
+    assert {:error, message} = SQLiteImport.run(data_dir: node_data_dir!(tmp, apps: apps), log: fn _ -> :ok end)
+    assert message =~ "tenant #{@tenant_id}: several apps use the same Google Play package name"
+    assert message =~ "com.example.dup: app-1, app-2"
+    refute message =~ "com.example.ok"
+    assert {:ok, nil} = ReviewRelay.Tenants.get(@tenant_id)
+    refute Tenancy.schema_exists?(@tenant_id)
   end
 
   test "the source key comes from the key file, --source-key or fails clearly", %{tmp_dir: tmp} do

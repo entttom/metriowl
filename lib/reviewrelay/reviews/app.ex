@@ -37,6 +37,16 @@ defmodule ReviewRelay.Reviews.App do
         name: "apps_connection_apple_unique",
         unique: true,
         where: "connection_id IS NOT NULL"
+
+      # One package name per tenant (case-insensitive); NULL and '' (imported data) mean "none". The domain checks
+      # this under the `android-app:<tenant>` lock (`AndroidApps.assert_package_available/3`); the index is the
+      # last line of defence. The tenant migration skips it in a schema that already holds duplicates.
+      index ["lower(google_package_name)"],
+        name: "apps_google_package_name_unique",
+        unique: true,
+        where: "google_package_name IS NOT NULL AND google_package_name <> ''",
+        error_fields: [:google_package_name],
+        message: "is already assigned to another app"
     end
   end
 

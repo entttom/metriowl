@@ -133,6 +133,68 @@ defmodule ReviewRelay.Reviews.GooglePlayDiscoveryTest do
       refute en =~ "Reporting API"
     end
 
+    test "only a disabled API counts as \"API not enabled\": reasons first, then Google's exact sentence", %{
+      tenant: tenant,
+      gp: gp
+    } do
+      api_disabled? = fn body ->
+        stub_google_discovery(fn _ -> {403, body} end)
+        assert {:error, %UserError{en: en}} = GooglePlay.list_apps(tenant.id, gp.id)
+        en =~ "Reporting API” is not enabled"
+      end
+
+      sentence = "Google Play Developer Reporting API has not been used in project 42 before or it is disabled."
+
+      # ErrorInfo reason (current format), legacy `errors[].reason`, and the sentence without any reason.
+      assert api_disabled?.(error_body("ACCESS_NOT_CONFIGURED", "x"))
+      assert api_disabled?.(%{error: %{code: 403, message: "x", errors: [%{reason: "accessNotConfigured"}]}})
+      assert api_disabled?.(%{error: %{code: 403, status: "PERMISSION_DENIED", message: sentence}})
+
+      # Merely "disabled" somewhere in the text is not enough: a disabled service account or app is a permission
+      # problem, and so is a 403 whose reason says so even if the text looks like the sentence.
+      refute api_disabled?.(%{error: %{code: 403, status: "PERMISSION_DENIED", message: "The account is disabled."}})
+      refute api_disabled?.(%{error: %{code: 403, message: "Access for this app is disabled by the developer."}})
+      refute api_disabled?.(error_body("IAM_PERMISSION_DENIED", sentence))
+      refute api_disabled?.(%{error: %{code: 403, message: "has not been used in project"}})
+
+      assert {:error, %UserError{en: en}} = GooglePlay.list_apps(tenant.id, gp.id)
+      assert en =~ "Users and permissions"
+    end
+
+    test "401 is a failed sign-in, not a permission problem, and drops the cached Reporting token", %{
+      tenant: tenant,
+      gp: gp
+    } do
+      stub_google_discovery(fn _ -> {200, %{apps: [play_app("com.example.one", "One")]}} end)
+      assert {:ok, [_]} = GooglePlay.list_apps(tenant.id, gp.id)
+      assert_received {:google_token_scope, @reporting}
+      assert_received {:apps_search, _, ["Bearer " <> first_token]}
+
+      # Cached: no new token for the second call.
+      assert {:ok, [_]} = GooglePlay.list_apps(tenant.id, gp.id)
+      refute_received {:google_token_scope, _}
+      assert_received {:apps_search, _, ["Bearer " <> ^first_token]}
+
+      stub_google_discovery(fn _ ->
+        {401, %{error: %{code: 401, status: "UNAUTHENTICATED", message: "Request had invalid credentials SECRET"}}}
+      end)
+
+      # The stub hands out new tokens, but the cached (now rejected) one is used once more.
+      assert {:error, %UserError{de: de, en: en}} = GooglePlay.list_apps(tenant.id, gp.id)
+      refute_received {:google_token_scope, _}
+      assert_received {:apps_search, _, ["Bearer " <> ^first_token]}
+      assert de =~ "Anmeldung bei Google ist fehlgeschlagen" and de =~ "erneut versuchen"
+      assert en =~ "Signing in to Google failed" and en =~ "check the service account"
+      refute en =~ "Users and permissions" or en =~ "SECRET"
+
+      # The rejected token is gone from the cache: the next call signs in again.
+      stub_google_discovery(fn _ -> {200, %{apps: []}} end)
+      assert {:ok, []} = GooglePlay.list_apps(tenant.id, gp.id)
+      assert_received {:google_token_scope, @reporting}
+      assert_received {:apps_search, _, ["Bearer " <> second_token]}
+      refute second_token == first_token
+    end
+
     test "429 and 5xx get their own hints", %{tenant: tenant, gp: gp} do
       stub_google_discovery(fn _ -> {429, %{error: %{code: 429, message: "quota"}}} end)
       assert {:error, %UserError{en: en}} = GooglePlay.list_apps(tenant.id, gp.id)
