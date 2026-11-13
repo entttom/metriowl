@@ -2,6 +2,8 @@ defmodule ReviewRelay.Notifications.TelegramDelivery do
   @moduledoc """
   Personal Telegram notifications (port of src/lib/telegram-notifications.ts): direct messages to
   `users.telegram_user_id`. Bot choice: the bot of the app's target → the default target's bot → any enabled bot.
+  Hourly budget per user like Web Push (`Notifications.Throttle`): hints and reports beyond it are skipped and
+  replaced by one summary message.
   """
 
   require Ash.Query
@@ -14,7 +16,9 @@ defmodule ReviewRelay.Notifications.TelegramDelivery do
     Preferences,
     SalesLink,
     TelegramBot,
-    TelegramTarget
+    TelegramTarget,
+    Throttle,
+    UserLocale
   }
 
   alias ReviewRelay.Telegram.API
@@ -26,8 +30,27 @@ defmodule ReviewRelay.Notifications.TelegramDelivery do
     |> Ash.Query.sort(created_at: :asc)
     |> Ash.Query.limit(limit * 10)
     |> Ash.read!(Data.opts(tenant_id))
-    |> Enum.reduce_while(%{sent: 0, failed: 0, skipped: 0, deferred: 0}, fn row, acc ->
+    |> Enum.reduce_while(%{sent: 0, failed: 0, skipped: 0, deferred: 0, throttled: %{}}, fn row, acc ->
       if acc.sent + acc.failed >= limit, do: {:halt, acc}, else: {:cont, deliver(tenant_id, row, acc)}
+    end)
+    |> then(fn result ->
+      send_summaries(tenant_id, result.throttled)
+      Map.delete(result, :throttled)
+    end)
+  end
+
+  # One summary message per user whose first budget skips of the hour happened in this pass.
+  defp send_summaries(tenant_id, throttled) do
+    now = DateTime.utc_now()
+
+    Enum.each(throttled, fn {user_id, ids} ->
+      with true <- Throttle.first_skips?(tenant_id, user_id, "telegram", ids, now),
+           %{telegram_user_id: chat} when chat not in [nil, ""] <- Data.user(tenant_id, user_id),
+           %{} = bot <- bot_for(tenant_id, nil) do
+        {title, body} = Throttle.summary(length(ids), UserLocale.get(tenant_id, user_id))
+        text = "<b>#{API.escape(title)}</b>\n\n#{API.escape(body)}"
+        _ = API.send_message(tenant_id, bot, to_string(chat), text)
+      end
     end)
   end
 
@@ -43,6 +66,11 @@ defmodule ReviewRelay.Notifications.TelegramDelivery do
 
       Preferences.quiet_hours_block?(ctx.prefs, row.type) ->
         %{acc | deferred: acc.deferred + 1}
+
+      Throttle.over_budget?(tenant_id, user.id, "telegram", row.type) ->
+        Throttle.skip(tenant_id, row, "telegram")
+        throttled = Map.update(acc.throttled, user.id, [row.id], &[row.id | &1])
+        %{acc | skipped: acc.skipped + 1, throttled: throttled}
 
       true ->
         case bot_for(tenant_id, row.app_id) do

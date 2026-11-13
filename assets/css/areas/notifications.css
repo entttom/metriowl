@@ -1,1 +1,13 @@
 /* Styles of the notifications area (owned by that area). Prefer the shared classes from the design system. */
+
+/* Urgency classes in the event × channel matrix */
+.ixMatrix .ixMatrixGroup th{position:static;text-align:left;background:var(--panel2);padding-top:12px}
+.ixMatrix .ixMatrixGroup th > span{display:block;font-size:12px;font-weight:750;color:var(--text)}
+.ixMatrix .ixMatrixGroup th > small{display:block;margin-top:2px;font-size:12px;font-weight:500;color:var(--muted-strong)}
+.ixMatrix tbody tr.ixMatrixGroup:hover th{background:var(--panel2)}
+.ixMatrix tbody:not(:last-child) tr:last-child th,.ixMatrix tbody:not(:last-child) tr:last-child td{border-bottom:1px solid var(--line)}
+
+/* Preset choice and muted apps on the personal notification settings */
+.nfPresetHints{display:grid;gap:var(--space-2);margin:var(--space-3) 0 0;padding:0;list-style:none;font-size:var(--text-sm);color:var(--muted-strong)}
+.nfPresetHints strong{color:var(--text);font-weight:var(--weight-semibold)}
+.nfAppGrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:var(--space-2) var(--space-4)}

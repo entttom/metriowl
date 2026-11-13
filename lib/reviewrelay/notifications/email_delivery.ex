@@ -161,7 +161,7 @@ defmodule ReviewRelay.Notifications.EmailDelivery do
       html_items =
         Enum.map_join(shown, "", fn row ->
           {body, url} = content(tenant_id, row)
-          label = if row.type == "sales_alert", do: "In ReviewRelay öffnen", else: "Review öffnen"
+          label = if row.type in SalesLink.types(), do: "In ReviewRelay öffnen", else: "Review öffnen"
 
           ~s(<li style="margin-bottom:14px"><strong>#{escape(row.title)}</strong><br>) <>
             String.replace(escape(body), "\n", "<br>") <>

@@ -50,7 +50,7 @@ defmodule ReviewRelay.Sales.ReportDeliveryTest do
 
     assert :ok = deliver(ctx)
 
-    assert [%Notification{type: "sales_alert", title: title, body: body, app_id: app_id}] =
+    assert [%Notification{type: "report", title: title, body: body, app_id: app_id}] =
              alerts_of(ctx.tenant, editor)
 
     assert title == "Wochenbericht: #{ctx.app.name}"
@@ -179,10 +179,46 @@ defmodule ReviewRelay.Sales.ReportDeliveryTest do
     report(ctx, %{kind: "monthly"})
     deliver(ctx)
 
-    assert [first, second] = alerts_of(ctx.tenant, viewer)
-    assert first.title =~ "bericht"
-    assert second.title =~ "bericht"
-    refute first.body <> second.body =~ ~r/EUR|USD|Erlös/
+    assert [bundle] = alerts_of(ctx.tenant, viewer)
+    assert bundle.title == "2 neue Verkaufsberichte"
+    assert bundle.body =~ "Wochenbericht: #{ctx.app.name}"
+    assert bundle.body =~ "Monatsbericht: #{ctx.app.name}"
+    refute bundle.body =~ ~r/EUR|USD|Erlös/
     assert SalesReport |> Ash.read!(Tenancy.system_opts(ctx.tenant.id)) |> Enum.all?(& &1.delivered_at)
+  end
+
+  test "several reports of one pass become one notification per user, even for financial users", ctx do
+    for _ <- 1..3, do: report(ctx, %{app_id: app_fixture(ctx.tenant).id})
+    report(ctx)
+    deliver(ctx)
+
+    assert [%Notification{type: "report", app_id: nil, title: title, body: body, group_key: "report:sales:" <> _}] =
+             alerts_of(ctx.tenant, ctx.admin)
+
+    assert title == "4 neue Verkaufsberichte"
+    assert body |> String.split("\n") |> List.last() == "/sales/reports"
+    refute body =~ ~r/EUR|USD|Erlös/
+
+    assert [_, _, _, _] = audits = audit(ctx.tenant, "sales.report_delivered")
+    assert Enum.all?(audits, &(Jason.decode!(&1.detail)["recipients"] >= 1))
+  end
+
+  test "reports of a muted app are left out, the report toggle turns announcements off", ctx do
+    muted = user(ctx.tenant, "viewer", apps: [ctx.app])
+    off = user(ctx.tenant, "viewer", apps: [ctx.app])
+    save_prefs(ctx.tenant, muted, %{muted_app_ids_json: Jason.encode!([ctx.app.id])})
+    save_prefs(ctx.tenant, off, %{report_sales_enabled: false})
+    report(ctx)
+    deliver(ctx)
+
+    assert alerts_of(ctx.tenant, muted) == []
+    assert alerts_of(ctx.tenant, off) == []
+    assert [_] = alerts_of(ctx.tenant, ctx.admin)
+  end
+
+  defp save_prefs(tenant, user, attrs) do
+    ReviewRelay.Notifications.NotificationPreference
+    |> Ash.Changeset.for_create(:create, Map.put(attrs, :user_id, user.id))
+    |> Ash.create!(Tenancy.system_opts(tenant.id))
   end
 end

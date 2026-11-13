@@ -56,10 +56,11 @@ defmodule ReviewRelayWeb.NotificationsComponents do
 
   @doc """
   Event × channel matrix with checkboxes `matrix_<event>_<channel>=1` and one "disable all" button per channel
-  column (JS hook `NotificationMatrix`).
+  column (JS hook `NotificationMatrix`). With `groups` the rows are shown in titled groups (urgency classes).
   """
   attr :id, :string, default: "notification-matrix"
   attr :events, :list, required: true, doc: "[{value, label}]"
+  attr :groups, :list, default: nil, doc: "[{title, description, [{value, label}]}]; default: one untitled group"
   attr :channels, :list, required: true, doc: "[{value, label}]"
   attr :values, :map, required: true, doc: "%{\"event:channel\" => boolean}"
   attr :event_column_label, :string, required: true
@@ -88,8 +89,14 @@ defmodule ReviewRelayWeb.NotificationsComponents do
             </th>
           </tr>
         </thead>
-        <tbody>
-          <tr :for={{event, event_label} <- @events}>
+        <tbody :for={{title, description, events} <- @groups || [{nil, nil, @events}]}>
+          <tr :if={title} class="ixMatrixGroup">
+            <th scope="rowgroup" colspan={length(@channels) + 1}>
+              <span>{title}</span>
+              <small :if={description}>{description}</small>
+            </th>
+          </tr>
+          <tr :for={{event, event_label} <- events}>
             <th scope="row">{event_label}</th>
             <td :for={{channel, channel_label} <- @channels}>
               <input

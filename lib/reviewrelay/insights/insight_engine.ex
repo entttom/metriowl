@@ -275,7 +275,7 @@ defmodule ReviewRelay.Insights.InsightEngine do
     end)
   end
 
-  @doc "Weekly Voice-of-Customer report per enabled app for the previous ISO week (notifies the app's users)."
+  @doc "Weekly Voice-of-Customer report per enabled app for the previous ISO week (announced by `announce_weekly_reports/2`)."
   def generate_weekly_voc_reports(tenant_id) do
     SQL.run(tenant_id, fn ->
       stop = start_of_week()
@@ -289,7 +289,7 @@ defmodule ReviewRelay.Insights.InsightEngine do
           if report_exists?("weekly_voc", key, app["id"]) do
             false
           else
-            weekly_report(tenant_id, app, key, start, stop)
+            weekly_report(app, key, start, stop)
           end
         end)
 
@@ -297,7 +297,7 @@ defmodule ReviewRelay.Insights.InsightEngine do
     end)
   end
 
-  defp weekly_report(tenant_id, app, key, start, stop) do
+  defp weekly_report(app, key, start, stop) do
     stats = rating_stats(app["id"], start, stop)
 
     features =
@@ -335,31 +335,109 @@ defmodule ReviewRelay.Insights.InsightEngine do
         )
     }
 
-    created =
-      insert_report(%{
-        app_id: app["id"],
-        type: "weekly_voc",
-        key: key,
-        start: SQL.js_iso(start),
-        end: SQL.js_iso(stop),
-        title: "#{app["name"]} · Voice of Customer",
-        body: body
-      })
-
-    if created do
-      average = :erlang.float_to_binary(stats.average / 1, decimals: 2)
-
-      Recipients.notify_app_users(
-        tenant_id,
-        app["id"],
-        "trend_alert",
-        "Wochenbericht: #{app["name"]}",
-        "#{stats.count} Reviews · Ø #{average}★ · #{length(features)} priorisierte Feature-Wünsche"
-      )
-    end
-
-    created
+    insert_report(%{
+      app_id: app["id"],
+      type: "weekly_voc",
+      key: key,
+      start: SQL.js_iso(start),
+      end: SQL.js_iso(stop),
+      title: "#{app["name"]} · Voice of Customer",
+      body: body
+    })
   end
+
+  @doc """
+  Announces last week's Voice-of-Customer reports: one `report` notification per user (`Notifications.Bundle`) from
+  the user's digest hour on, listing only apps with activity (reviews, rating changes or incidents), most notable
+  first. A user whose apps had no activity gets nothing. Once per user and week (`report:weekly:<monday>`).
+  Returns `%{notified: n}`.
+  """
+  def announce_weekly_reports(tenant_id, now \\ DateTime.utc_now()) do
+    SQL.run(tenant_id, fn ->
+      start_day = start_of_week() |> NaiveDateTime.add(-7, :day) |> SQL.day_key()
+
+      items =
+        Repo.query!(
+          "SELECT r.app_id,r.body_json,a.name app_name FROM insight_reports r JOIN apps a ON a.id=r.app_id WHERE r.type='weekly_voc' AND r.report_key=r.app_id || ':' || $1 AND a.enabled",
+          [start_day]
+        )
+        |> rows()
+        |> Enum.map(&weekly_item/1)
+        |> Enum.filter(&weekly_activity?/1)
+        |> Enum.sort_by(&{-&1.incidents, -&1.low, -&1.count, &1.app_name})
+
+      notified =
+        ReviewRelay.Notifications.Bundle.notify(tenant_id, items,
+          type: "report",
+          report_kind: "weekly",
+          group_key: "report:weekly:#{start_day}",
+          recipients: &Recipients.users_for_app(tenant_id, &1),
+          title: &weekly_title(&1, &2, start_day),
+          line: &weekly_line/2,
+          link: "/analytics?tab=reports",
+          due?: true,
+          now: now
+        )
+
+      %{notified: notified}
+    end)
+  end
+
+  defp weekly_item(row) do
+    body = SQL.decode(row["body_json"], %{})
+    ratings = body["ratings"] || %{}
+    changes = body["ratingChanges"] || %{}
+
+    %{
+      app_id: row["app_id"],
+      app_name: row["app_name"],
+      count: num(ratings["count"]),
+      average: num(ratings["average"]),
+      low: num(ratings["low"]),
+      incidents: length(List.wrap(body["incidents"])),
+      changed: num(changes["changed"])
+    }
+  end
+
+  defp weekly_activity?(item), do: item.count > 0 or item.incidents > 0 or item.changed > 0
+
+  defp weekly_title(items, locale, start_day) do
+    week = start_day |> Date.from_iso8601!() |> Date.to_erl() |> :calendar.iso_week_number() |> elem(1)
+
+    case {locale, length(items)} do
+      {"en", 1} -> "Weekly report CW #{week} · 1 app with activity"
+      {"en", n} -> "Weekly report CW #{week} · #{n} apps with activity"
+      {_, 1} -> "Wochenbericht KW #{week} · 1 App mit Aktivität"
+      {_, n} -> "Wochenbericht KW #{week} · #{n} Apps mit Aktivität"
+    end
+  end
+
+  defp weekly_line(item, locale) do
+    average = :erlang.float_to_binary(item.average / 1, decimals: 2)
+    average = if locale == "en", do: average, else: String.replace(average, ".", ",")
+
+    parts =
+      [
+        count_text(item.count, locale, {"Review", "Reviews"}, {"review", "reviews"}),
+        item.count > 0 && "Ø #{average}★",
+        item.incidents > 0 && count_text(item.incidents, locale, {"Incident", "Incidents"}, {"incident", "incidents"}),
+        item.changed > 0 &&
+          count_text(
+            item.changed,
+            locale,
+            {"Bewertungsänderung", "Bewertungsänderungen"},
+            {"rating change", "rating changes"}
+          )
+      ]
+      |> Enum.filter(& &1)
+
+    "#{item.app_name}: #{Enum.join(parts, " · ")}"
+  end
+
+  defp count_text(1, "en", _de, {one, _many}), do: "1 #{one}"
+  defp count_text(n, "en", _de, {_one, many}), do: "#{n} #{many}"
+  defp count_text(1, _locale, {one, _many}, _en), do: "1 #{one}"
+  defp count_text(n, _locale, {_one, many}, _en), do: "#{n} #{many}"
 
   @doc "Workspace-wide team quality report for the previous week (process metrics, not a ranking)."
   def generate_team_quality_reports(tenant_id) do
@@ -507,6 +585,7 @@ defmodule ReviewRelay.Insights.InsightEngine do
       fixes: verify_known_issue_fixes(tenant_id),
       management: generate_management_summaries(tenant_id),
       weekly: generate_weekly_voc_reports(tenant_id),
+      weekly_announcement: announce_weekly_reports(tenant_id),
       team: generate_team_quality_reports(tenant_id),
       postmortems: generate_release_postmortems(tenant_id),
       graph: KnowledgeGraph.sync(tenant_id),

@@ -72,12 +72,12 @@ defmodule ReviewRelay.Notifications.CoreTest do
     assert_receive :notifications_changed
   end
 
-  test "matrix save writes all 44 cells; missing cells are disabled", %{tenant: tenant} do
+  test "matrix save writes all 52 cells; missing cells are disabled", %{tenant: tenant} do
     user = user_fixture(tenant)
     actor = actor(tenant, user)
     assert :ok = Preferences.save_matrix(tenant.id, actor, user.id, %{"assigned:web" => true})
     matrix = Preferences.matrix(tenant.id, user.id)
-    assert map_size(matrix) == 44
+    assert map_size(matrix) == 52
     assert matrix["assigned:web"]
     refute matrix["mention:web"]
   end
@@ -90,6 +90,9 @@ defmodule ReviewRelay.Notifications.CoreTest do
     assert Preferences.quiet_time?(prefs, ~U[2026-01-10 05:00:00Z])
     critical = %{prefs | critical_bypass_quiet_hours: true}
     refute Preferences.quiet_hours_block?(critical, "sla_breach", ~U[2026-01-10 22:30:00Z])
-    assert Preferences.quiet_hours_block?(critical, "mention", ~U[2026-01-10 22:30:00Z])
+    # Everything of the class "action" is critical (also mentions); updates and reports wait.
+    refute Preferences.quiet_hours_block?(critical, "mention", ~U[2026-01-10 22:30:00Z])
+    assert Preferences.quiet_hours_block?(critical, "new_review", ~U[2026-01-10 22:30:00Z])
+    assert Preferences.quiet_hours_block?(critical, "report", ~U[2026-01-10 22:30:00Z])
   end
 end

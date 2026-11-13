@@ -12,12 +12,12 @@ defmodule ReviewRelayWeb.NotificationsLive.SettingsTest do
     %{conn: log_in_user(conn, tenant, user), tenant: tenant, user: user}
   end
 
-  test "renders channels, the 10×4 matrix and the push controls for every role", %{conn: conn} do
+  test "renders channels, the 13×4 matrix and the push controls for every role", %{conn: conn} do
     {:ok, _view, html} = live(conn, "/notification-settings")
     assert html =~ "Meine Benachrichtigungen"
     assert html =~ ~s(name="matrix_new_review_web")
     assert html =~ ~s(name="matrix_escalation_telegram")
-    assert length(Regex.scan(~r/name="matrix_/, html)) == 44
+    assert length(Regex.scan(~r/name="matrix_/, html)) == 52
     assert html =~ "Alle deaktivieren"
     assert html =~ ~s(phx-hook="PushControls")
     assert html =~ "Hinweis: Der E-Mail-Versand (SMTP)"

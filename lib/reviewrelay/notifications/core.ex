@@ -7,6 +7,11 @@ defmodule ReviewRelay.Notifications.Core do
   wants it: web (master + matrix), email (address + master + matrix; `digest_pending` when the daily digest is
   on), push (≥ 1 browser subscription + master + matrix), Telegram (linked Telegram id + master + matrix).
   The web channel is not a column: inbox and badge filter by the web matrix on read.
+
+  Noise guards (docs/NOTIFICATIONS_CONCEPT.md): hints and reports of a muted app are not created
+  (`Preferences.app_muted?/3`), reports honour the user's report toggles (`:report_kind`), a `:group_key` exists at
+  most once per user, and with `dedupe: true` (producers without their own dedupe state) a notification without
+  review whose type, app, title and body equal one of the last 24 hours is not created again.
   """
 
   require Ash.Query
@@ -14,7 +19,9 @@ defmodule ReviewRelay.Notifications.Core do
 
   @doc """
   Notify one user (`type` e.g. \"assigned\", \"mention\", \"approval_required\", \"escalation\"; \"assignment\" is
-  accepted as an alias of \"assigned\"). Options: `:review_id`, `:app_id`, `:title`, `:body`, `:rating`.
+  accepted as an alias of \"assigned\"). Options: `:review_id`, `:app_id`, `:title`, `:body`, `:rating`,
+  `:group_key` (at most once per user), `:report_kind` (`weekly`, `brief`, `sales`; report toggles), `:dedupe`
+  (skip an identical notification of the last 24 hours).
   Returns `:ok` (also when nothing was created).
   """
   def notify_user(tenant_id, user_id, type, opts \\ []) do
@@ -28,7 +35,10 @@ defmodule ReviewRelay.Notifications.Core do
 
     with %{enabled: true} = user <- Data.user(tenant_id, user_id),
          ctx = Preferences.load(tenant_id, user.id),
-         true <- Preferences.event_enabled?(ctx.prefs, type, opts[:rating]) do
+         true <- Preferences.event_enabled?(ctx.prefs, type, opts[:rating]),
+         true <- Preferences.report_enabled?(ctx.prefs, opts[:report_kind]),
+         false <- Preferences.app_muted?(ctx.prefs, type, opts[:app_id]),
+         false <- duplicate?(tenant_id, user.id, type, opts) do
       rating = opts[:rating]
       web = Preferences.channel_enabled?(ctx, type, "web", rating)
       email = present?(user.email) and Preferences.channel_enabled?(ctx, type, "email", rating)
@@ -44,6 +54,7 @@ defmodule ReviewRelay.Notifications.Core do
             body: to_string(opts[:body] || ""),
             review_id: opts[:review_id],
             app_id: opts[:app_id],
+            group_key: opts[:group_key],
             email_status: email_status(email, ctx.prefs),
             push_status: if(push, do: "pending", else: "skipped"),
             telegram_status: if(telegram, do: "pending", else: "skipped")
@@ -58,6 +69,46 @@ defmodule ReviewRelay.Notifications.Core do
       _ -> :skipped
     end
   end
+
+  @duplicate_window_hours 24
+
+  # A group key exists once per user; other notifications without review are not repeated within 24 hours.
+  defp duplicate?(tenant_id, user_id, type, opts) do
+    case opts[:group_key] do
+      key when is_binary(key) and key != "" ->
+        Notification
+        |> Ash.Query.filter(user_id == ^user_id and group_key == ^key)
+        |> exists?(tenant_id)
+
+      _ ->
+        recent_duplicate?(tenant_id, user_id, type, opts)
+    end
+  end
+
+  defp recent_duplicate?(tenant_id, user_id, type, opts) do
+    if opts[:dedupe] == true and is_nil(opts[:review_id]) do
+      since = DateTime.add(DateTime.utc_now(), -@duplicate_window_hours, :hour)
+      title = to_string(opts[:title] || "")
+      body = to_string(opts[:body] || "")
+      app_id = opts[:app_id]
+
+      Notification
+      |> Ash.Query.filter(
+        user_id == ^user_id and type == ^type and title == ^title and body == ^body and created_at >= ^since and
+          is_nil(review_id)
+      )
+      |> then(fn query ->
+        if is_nil(app_id),
+          do: Ash.Query.filter(query, is_nil(app_id)),
+          else: Ash.Query.filter(query, app_id == ^app_id)
+      end)
+      |> exists?(tenant_id)
+    else
+      false
+    end
+  end
+
+  defp exists?(query, tenant_id), do: query |> Ash.Query.limit(1) |> Ash.read!(Data.opts(tenant_id)) |> Kernel.!=([])
 
   defp email_status(false, _prefs), do: "skipped"
   defp email_status(true, %{email_digest_enabled: true}), do: "digest_pending"

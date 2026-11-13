@@ -1,13 +1,14 @@
 defmodule ReviewRelayWeb.NotificationsLive.Index do
   @moduledoc """
   Personal notification inbox (port of src/app/notifications/page.tsx and the read/retry routes). Shows the newest
-  250 notifications of the signed-in user whose web channel is enabled, `?filter=unread` for unread ones, the
-  delivery state per channel and retry buttons for failed email/push/Telegram deliveries.
+  250 notifications of the signed-in user whose web channel is enabled, `?filter=unread` for unread ones,
+  `?class=action|info|report` for one urgency class (`Notifications.Preferences.class/1`), the delivery state per
+  channel and retry buttons for failed email/push/Telegram deliveries.
   """
   use ReviewRelayWeb, :live_view
 
   import ReviewRelayWeb.NotificationsComponents
-  alias ReviewRelay.Notifications.{Inbox, SalesLink}
+  alias ReviewRelay.Notifications.{Inbox, Preferences, SalesLink}
   alias ReviewRelayWeb.{Format, I18n}
 
   @impl true
@@ -25,21 +26,58 @@ defmodule ReviewRelayWeb.NotificationsLive.Index do
 
   @impl true
   def handle_params(params, _url, socket) do
-    {:noreply, socket |> assign(:only_unread, params["filter"] == "unread") |> load()}
+    {:noreply,
+     socket
+     |> assign(only_unread: params["filter"] == "unread", class: class_param(params["class"]))
+     |> load()}
   end
 
+  defp class_param("action"), do: :action
+  defp class_param("info"), do: :info
+  defp class_param("report"), do: :report
+  defp class_param(_), do: nil
+
   defp load(socket) do
-    page = Inbox.page(socket.assigns.current_actor, socket.assigns.only_unread)
+    page = Inbox.page(socket.assigns.current_actor, socket.assigns.only_unread, socket.assigns.class)
     assign(socket, page: page, now: DateTime.utc_now())
   end
+
+  # Inbox URL keeping the other filter.
+  defp inbox_path(only_unread, class) do
+    query =
+      [only_unread && {"filter", "unread"}, class && {"class", Atom.to_string(class)}]
+      |> Enum.filter(& &1)
+
+    if query == [], do: "/notifications", else: "/notifications?" <> URI.encode_query(query)
+  end
+
+  defp class_items(assigns) do
+    unread = assigns.page.class_unread
+
+    [{nil, t(assigns, "Alle Arten", "All kinds"), nil}] ++
+      for class <- [:action, :info, :report] do
+        {class, class_label(class, assigns.locale), Map.get(unread, class, 0)}
+      end
+  end
+
+  defp unread_in_view(page, nil), do: page.unread
+  defp unread_in_view(page, class), do: Map.get(page.class_unread, class, 0)
+
+  defp class_label(:action, locale), do: I18n.tr(locale, "Handeln", "Action needed")
+  defp class_label(:info, locale), do: I18n.tr(locale, "Hinweise", "Updates")
+  defp class_label(:report, locale), do: I18n.tr(locale, "Berichte", "Reports")
 
   @impl true
   def handle_event("mark_read", %{"id" => id}, socket) when is_binary(id) and id != "" do
     socket.assigns.current_actor |> Inbox.mark_read(id) |> feedback(socket)
   end
 
-  def handle_event("mark_read", _params, socket) do
+  def handle_event("mark_read", _params, %{assigns: %{class: nil}} = socket) do
     socket.assigns.current_actor |> Inbox.mark_read(nil) |> feedback(socket)
+  end
+
+  def handle_event("mark_read", _params, socket) do
+    socket.assigns.current_actor |> Inbox.mark_class_read(socket.assigns.class) |> feedback(socket)
   end
 
   def handle_event("retry", %{"id" => id, "channel" => channel}, socket) do
@@ -65,7 +103,9 @@ defmodule ReviewRelayWeb.NotificationsLive.Index do
     "sla_breach" => {"SLA überschritten", "SLA breached"},
     "trend_alert" => {"Trendwarnung", "Trend alert"},
     "escalation" => {"Eskalation", "Escalation"},
-    "sales_alert" => {"Umsatz-Hinweis", "Sales alert"}
+    "sales_alert" => {"Umsatz-Hinweis", "Sales alert"},
+    "source_error" => {"Datenabruf gestört", "Data import failing"},
+    "report" => {"Bericht", "Report"}
   }
 
   # Bodies of these types quote customers or teammates; only system-written text is localised.
@@ -84,12 +124,16 @@ defmodule ReviewRelayWeb.NotificationsLive.Index do
     end
   end
 
-  defp type_tone(type) when type in ["publish_error", "sla_breach"], do: "bad"
+  # Tone from the urgency class: failures red, other action items amber, updates and reports neutral.
+  defp type_tone(type) when type in ["publish_error", "sla_breach", "source_error"], do: "bad"
 
-  defp type_tone(type) when type in ["sla_warning", "approval_required", "trend_alert", "escalation", "sales_alert"],
-    do: "warn"
+  defp type_tone(type) do
+    if Preferences.class(type) == :action, do: "warn", else: "neutral"
+  end
 
-  defp type_tone(_), do: "neutral"
+  defp link_label("/sales" <> _, locale), do: I18n.tr(locale, "Verkäufe öffnen", "Open sales")
+  defp link_label("/analytics" <> _, locale), do: I18n.tr(locale, "Bericht öffnen", "Open report")
+  defp link_label(_path, locale), do: I18n.tr(locale, "Store-Konten öffnen", "Open store accounts")
 
   defp status_label(status, locale) do
     case status do
@@ -139,8 +183,15 @@ defmodule ReviewRelayWeb.NotificationsLive.Index do
         >
           <:actions>
             <.link class="button ghost" navigate="/notification-settings">{t(assigns, "Einstellungen", "Settings")}</.link>
-            <button :if={@page.unread > 0} type="button" class="button secondary" phx-click="mark_read">
-              {t(assigns, "Alle als gelesen markieren", "Mark all as read")}
+            <button
+              :if={if @class, do: Map.get(@page.class_unread, @class, 0) > 0, else: @page.unread > 0}
+              type="button"
+              class="button secondary"
+              phx-click="mark_read"
+            >
+              {if @class,
+                do: t(assigns, "Diese als gelesen markieren", "Mark these as read"),
+                else: t(assigns, "Alle als gelesen markieren", "Mark all as read")}
             </button>
           </:actions>
         </.page_header>
@@ -162,18 +213,39 @@ defmodule ReviewRelayWeb.NotificationsLive.Index do
           </div>
         </div>
 
+        <nav class="segmented" aria-label={t(assigns, "Art", "Kind")}>
+          <.link
+            :for={{class, label, count} <- class_items(assigns)}
+            patch={inbox_path(@only_unread, class)}
+            aria-current={if @class == class, do: "page"}
+          >
+            {label}
+            <span :if={count && count > 0} class="badge ixPill">{count}</span>
+          </.link>
+        </nav>
+
         <.tabs
           :if={@page.visible_count > 0}
           label={t(assigns, "Filter", "Filter")}
           current={if @only_unread, do: "unread", else: "all"}
           items={[
-            %{key: "all", href: "/notifications", label: t(assigns, "Alle", "All"), count: @page.visible_count},
+            %{
+              key: "all",
+              href: inbox_path(false, @class),
+              label: t(assigns, "Alle", "All"),
+              count: @page.visible_count
+            },
             %{
               key: "unread",
-              href: "/notifications?filter=unread",
+              href: inbox_path(true, @class),
               label: t(assigns, "Ungelesen", "Unread"),
-              count: @page.unread,
-              count_label: t(assigns, "#{@page.unread} ungelesen", "#{@page.unread} unread")
+              count: unread_in_view(@page, @class),
+              count_label:
+                t(
+                  assigns,
+                  "#{unread_in_view(@page, @class)} ungelesen",
+                  "#{unread_in_view(@page, @class)} unread"
+                )
             }
           ]}
         />
@@ -211,7 +283,7 @@ defmodule ReviewRelayWeb.NotificationsLive.Index do
                   {t(assigns, "Review öffnen", "Open review")}
                 </.link>
                 <.link :if={!row.review_id && sales_path} class="button secondary sm" navigate={sales_path}>
-                  {t(assigns, "Verkäufe öffnen", "Open sales")}
+                  {link_label(sales_path, @locale)}
                 </.link>
                 <button
                   :if={is_nil(row.read_at)}

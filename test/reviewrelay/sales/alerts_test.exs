@@ -758,10 +758,10 @@ defmodule ReviewRelay.Sales.AlertsTest do
       assert audit(ctx.tenant, "sales.alert_notified") |> length() == 1
     end
 
-    test "the notification is a plain row of type sales_alert", ctx do
+    test "the notification is a plain row of type source_error (needs an admin to act)", ctx do
       source_fixture(ctx.tenant, %{status: "error", last_error: "kaputt"})
       run(ctx.tenant)
-      assert [%Notification{type: "sales_alert"}] = alerts_of(ctx.tenant, ctx.admin)
+      assert [%Notification{type: "source_error"}] = alerts_of(ctx.tenant, ctx.admin)
       assert SalesInsight |> Ash.read!(Tenancy.system_opts(ctx.tenant.id)) == []
     end
   end

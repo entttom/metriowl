@@ -1,5 +1,5 @@
 defmodule ReviewRelay.Notifications.Notification do
-  @moduledoc "Table `notifications` (ported 1:1 from the SQLite schema of the Node.js version)."
+  @moduledoc "Table `notifications` (ported from the SQLite schema of the Node.js version; `group_key` added in ReviewRelay)."
   use Ash.Resource,
     otp_app: :reviewrelay,
     domain: ReviewRelay.Notifications,
@@ -29,6 +29,7 @@ defmodule ReviewRelay.Notifications.Notification do
       index ["push_status", "created_at"], name: "notifications_push_idx"
       index ["email_status", "created_at"], name: "notifications_email_idx"
       index ["user_id", "read_at", "created_at"], name: "notifications_user_idx"
+      index ["user_id", "group_key"], name: "notifications_user_group_idx", where: "group_key IS NOT NULL"
     end
   end
 
@@ -108,6 +109,9 @@ defmodule ReviewRelay.Notifications.Notification do
     attribute :review_id, :string, allow_nil?: true, constraints: [allow_empty?: true, trim?: false], public?: true
     attribute :app_id, :string, allow_nil?: true, constraints: [allow_empty?: true, trim?: false], public?: true
     attribute :read_at, :utc_datetime_usec, allow_nil?: true, public?: true
+
+    # Set for notifications that must exist at most once per user (e.g. `report:weekly:2026-11-02`).
+    attribute :group_key, :string, allow_nil?: true, constraints: [allow_empty?: true, trim?: false], public?: true
 
     attribute :email_status, :string,
       allow_nil?: false,

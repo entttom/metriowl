@@ -5,6 +5,7 @@ defmodule ReviewRelay.Sales.Security.FinancialLeaksTest do
   """
   use ReviewRelay.DataCase
 
+  alias ReviewRelay.Notifications.{Core, Notification}
   alias ReviewRelay.Sales.{AISummary, Reports}
   alias ReviewRelay.SalesFixtures
   alias ReviewRelay.TestTenants
@@ -75,21 +76,38 @@ defmodule ReviewRelay.Sales.Security.FinancialLeaksTest do
     {:ok, _} = ReviewRelay.Sales.Access.grant(admin, viewer.user_id)
 
     {:ok, _} =
-      ReviewRelay.Notifications.Core.create(tenant.id, viewer.user_id, "sales_alert",
+      Core.create(tenant.id, viewer.user_id, "sales_alert",
         title: "Umsatz gesunken",
         body: "Erlös 4711.00 EUR statt 9000.00 EUR"
       )
 
-    {:ok, _} = ReviewRelay.Notifications.Core.create(tenant.id, viewer.user_id, "trend_alert", title: "T", body: "B")
+    {:ok, _} =
+      Core.create(tenant.id, viewer.user_id, "report",
+        title: "Wochenbericht: Alle Apps",
+        body: "Erlöse: 4711.00 EUR",
+        group_key: "report:sales:r1",
+        report_kind: "sales"
+      )
+
+    {:ok, _} = Core.create(tenant.id, viewer.user_id, "trend_alert", title: "T", body: "B")
+
+    {:ok, _} =
+      Core.create(tenant.id, viewer.user_id, "report",
+        title: "Daily Executive Brief",
+        body: "App: ok",
+        group_key: "report:brief:2026-11-13"
+      )
 
     :ok = ReviewRelay.Sales.Access.revoke(admin, viewer.user_id)
 
     types =
-      ReviewRelay.Notifications.Notification
+      Notification
       |> Ash.read!(SalesFixtures.sys(tenant))
       |> Enum.filter(&(&1.user_id == viewer.user_id))
-      |> Enum.map(& &1.type)
+      |> Enum.map(&{&1.type, &1.title})
+      |> Enum.sort()
 
-    assert types == ["trend_alert"]
+    # sales alerts and sales report announcements go, other reports and hints stay
+    assert types == [{"report", "Daily Executive Brief"}, {"trend_alert", "T"}]
   end
 end

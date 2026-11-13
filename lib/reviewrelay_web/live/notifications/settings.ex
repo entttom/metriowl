@@ -26,10 +26,16 @@ defmodule ReviewRelayWeb.NotificationsLive.Settings do
     user = Data.user(tenant_id, user_id)
     email = (user && user.email) || ""
 
+    prefs = Preferences.for_user(tenant_id, user_id)
+    matrix = Preferences.matrix(tenant_id, user_id)
+
     assign(socket,
       user: user,
-      prefs: Preferences.for_user(tenant_id, user_id),
-      matrix: Preferences.matrix(tenant_id, user_id),
+      prefs: prefs,
+      matrix: matrix,
+      preset: Preferences.matching_preset(matrix),
+      apps: Data.apps_for(socket.assigns.current_actor),
+      muted: MapSet.new(Preferences.muted_app_ids(prefs)),
       smtp_enabled: Mailer.enabled?(tenant_id),
       initial_email: email,
       email: email
@@ -43,6 +49,19 @@ defmodule ReviewRelayWeb.NotificationsLive.Settings do
 
   def handle_event("save", params, socket) do
     case PersonalSettings.save(socket.assigns.current_actor, params, socket.assigns.client_ip) do
+      {:ok, message, detail} ->
+        {:noreply,
+         socket
+         |> put_flash(:info, flash(message, detail, socket.assigns.locale))
+         |> push_navigate(to: "/notification-settings")}
+
+      {:error, message, detail} ->
+        {:noreply, put_flash(socket, :error, flash(message, detail, socket.assigns.locale))}
+    end
+  end
+
+  def handle_event("preset", %{"preset" => preset}, socket) do
+    case PersonalSettings.apply_preset(socket.assigns.current_actor, preset) do
       {:ok, message, detail} ->
         {:noreply,
          socket
@@ -80,10 +99,50 @@ defmodule ReviewRelayWeb.NotificationsLive.Settings do
     {"sla_breach", "SLA überschritten", "SLA breached"},
     {"trend_alert", "Trendwarnung", "Trend alert"},
     {"escalation", "Eskalation", "Escalation"},
-    {"sales_alert", "Umsatz-Hinweis", "Sales alert"}
+    {"sales_alert", "Umsatz-Hinweis", "Sales alert"},
+    {"source_error", "Datenabruf gestört", "Data import failing"},
+    {"report", "Bericht", "Report"}
   ]
 
+  @classes %{
+    action:
+      {"Handeln", "Jemand muss etwas tun. Standard: alle Kanäle.", "Action needed",
+       "Someone has to act. Default: every channel."},
+    info:
+      {"Hinweise", "Gut zu wissen. Standard: Posteingang und E-Mail, Push nur für schlechte Reviews.", "Updates",
+       "Good to know. Default: inbox and email, push only for poor reviews."},
+    report:
+      {"Berichte", "Geplante Zusammenfassungen. Standard: Posteingang und E-Mail, kein Push.", "Reports",
+       "Scheduled summaries. Default: inbox and email, no push."}
+  }
+
   defp events(locale), do: Enum.map(@types, fn {value, de, en} -> {value, I18n.tr(locale, de, en)} end)
+
+  defp event_groups(locale) do
+    labels = Map.new(events(locale))
+
+    for {class, types} <- Preferences.types_by_class() do
+      {title_de, text_de, title_en, text_en} = @classes[class]
+      {I18n.tr(locale, title_de, title_en), I18n.tr(locale, text_de, text_en), Enum.map(types, &{&1, labels[&1]})}
+    end
+  end
+
+  @presets [
+    {"essential", "Nur Wichtiges", "Essentials only",
+     "Nur was Handeln erfordert, kommt über deine aktiven Kanäle. Alles andere nur im Posteingang.",
+     "Only what needs action reaches your active channels. Everything else stays in the inbox."},
+    {"balanced", "Ausgewogen", "Balanced",
+     "Empfohlen: Handeln überall, Hinweise und Berichte im Posteingang und per E-Mail, Push nur für schlechte Reviews.",
+     "Recommended: action everywhere, updates and reports in the inbox and by email, push only for poor reviews."},
+    {"all", "Alles", "Everything", "Jedes Ereignis über jeden aktiven Kanal.",
+     "Every event through every active channel."}
+  ]
+
+  defp presets(locale) do
+    Enum.map(@presets, fn {key, de, en, text_de, text_en} ->
+      {key, I18n.tr(locale, de, en), I18n.tr(locale, text_de, text_en)}
+    end)
+  end
 
   defp channels(locale),
     do: [{"web", "Web"}, {"email", I18n.tr(locale, "E-Mail", "Email")}, {"push", "Push"}, {"telegram", "Telegram"}]
@@ -201,6 +260,36 @@ defmodule ReviewRelayWeb.NotificationsLive.Settings do
           </.adm_section>
 
           <.adm_section
+            id="preset"
+            title={t(assigns, "Voreinstellung", "Preset")}
+            description={
+              t(
+                assigns,
+                "Wie viel dich erreichen soll. Die Auswahl wird sofort gespeichert und ersetzt die Tabelle „Ereignisse & Kanäle“; nicht gespeicherte Änderungen weiter unten gehen dabei verloren.",
+                "How much should reach you. The choice is saved right away and replaces the “Events & channels” table; unsaved changes further down are lost."
+              )
+            }
+          >
+            <:status>
+              <.status_pill :if={is_nil(@preset)}>{t(assigns, "Eigene Auswahl", "Custom")}</.status_pill>
+            </:status>
+            <div class="segmented" role="group" aria-label={t(assigns, "Voreinstellung", "Preset")}>
+              <button
+                :for={{key, label, _text} <- presets(@locale)}
+                type="button"
+                phx-click="preset"
+                phx-value-preset={key}
+                aria-pressed={to_string(@preset == key)}
+              >
+                {label}
+              </button>
+            </div>
+            <ul class="nfPresetHints">
+              <li :for={{_key, label, text} <- presets(@locale)}><strong>{label}:</strong> {text}</li>
+            </ul>
+          </.adm_section>
+
+          <.adm_section
             id="channels"
             title={t(assigns, "Kanäle", "Channels")}
             description={
@@ -277,6 +366,7 @@ defmodule ReviewRelayWeb.NotificationsLive.Settings do
           >
             <.notification_matrix
               events={events(@locale)}
+              groups={event_groups(@locale)}
               channels={channels(@locale)}
               values={@matrix}
               event_column_label={t(assigns, "Ereignis", "Event")}
@@ -298,6 +388,110 @@ defmodule ReviewRelayWeb.NotificationsLive.Settings do
                 </option>
               </select>
             </.field>
+            <.field
+              label={t(assigns, "Push für „Neues Review“ nur bis", "Push for “New review” only up to")}
+              hint={
+                t(
+                  assigns,
+                  "Push nur für Reviews mit höchstens dieser Sternezahl; bessere Reviews landen nur im Posteingang.",
+                  "Push only for reviews with at most this many stars; better reviews only go to the inbox."
+                )
+              }
+            >
+              <select name="newReviewPushMaxRating">
+                <option :for={rating <- 1..5} value={rating} selected={rating == @prefs.new_review_push_max_rating}>
+                  {rating} ★
+                </option>
+              </select>
+            </.field>
+            <p class="fieldHint admHint">
+              {t(
+                assigns,
+                "Push und Telegram sind auf höchstens 6 Hinweise und Berichte pro Stunde begrenzt. Was darüber hinausgeht, steht im Posteingang; du bekommst dann eine Sammelmeldung. Meldungen, bei denen du handeln musst, kommen immer.",
+                "Push and Telegram are limited to 6 updates and reports per hour. Anything beyond that stays in the inbox and you get one summary instead. Notifications that need your action always come through."
+              )}
+            </p>
+          </.adm_section>
+
+          <.adm_section
+            id="reports"
+            title={t(assigns, "Berichte", "Reports")}
+            description={
+              t(
+                assigns,
+                "Welche geplanten Berichte dich benachrichtigen. Apps ohne Aktivität werden weggelassen; der Wochenbericht kommt ab der Uhrzeit der E-Mail-Zusammenfassung.",
+                "Which scheduled reports notify you. Apps without activity are left out; the weekly report arrives from the email digest time on."
+              )
+            }
+          >
+            <input type="hidden" name="reportsPresent" value="1" />
+            <div class="admCheckGroup">
+              <.check_field
+                name="reportWeeklyEnabled"
+                label={t(assigns, "Wochenbericht (Reviews)", "Weekly report (reviews)")}
+                description={
+                  t(
+                    assigns,
+                    "Montags eine Meldung für alle Apps mit Reviews, Bewertungsänderungen oder Incidents.",
+                    "On Mondays, one notification for all apps with reviews, rating changes or incidents."
+                  )
+                }
+                checked={@prefs.report_weekly_enabled}
+              />
+              <.check_field
+                name="reportBriefEnabled"
+                label={t(assigns, "Daily Executive Brief", "Daily Executive Brief")}
+                description={
+                  t(
+                    assigns,
+                    "Täglich eine Meldung mit den auffälligen Apps.",
+                    "One daily notification with the notable apps."
+                  )
+                }
+                checked={@prefs.report_brief_enabled}
+              />
+              <.check_field
+                name="reportSalesEnabled"
+                label={t(assigns, "Verkaufsberichte", "Sales reports")}
+                description={
+                  t(
+                    assigns,
+                    "Neue Wochen- und Monatsberichte unter Verkäufe, zusammengefasst in einer Meldung.",
+                    "New weekly and monthly reports under Sales, combined in one notification."
+                  )
+                }
+                checked={@prefs.report_sales_enabled}
+              />
+            </div>
+          </.adm_section>
+
+          <.adm_section
+            :if={@apps != []}
+            id="muted-apps"
+            title={t(assigns, "Apps stummschalten", "Mute apps")}
+            description={
+              t(
+                assigns,
+                "Für markierte Apps bekommst du keine Hinweise und Berichte mehr. Zuweisungen, Erwähnungen, Freigaben und Fehler kommen weiterhin.",
+                "For checked apps you no longer get updates and reports. Assignments, mentions, approvals and errors still come through."
+              )
+            }
+          >
+            <:status>
+              <.status_pill :if={MapSet.size(@muted) > 0} tone="warn">
+                {t(assigns, "#{MapSet.size(@muted)} stumm", "#{MapSet.size(@muted)} muted")}
+              </.status_pill>
+            </:status>
+            <input type="hidden" name="mutedAppsPresent" value="1" />
+            <div class="nfAppGrid">
+              <.check_field
+                :for={app <- @apps}
+                name="mutedApps[]"
+                value={app.id}
+                label={app.name}
+                checked={MapSet.member?(@muted, app.id)}
+              />
+            </div>
           </.adm_section>
 
           <.adm_section
@@ -381,8 +575,8 @@ defmodule ReviewRelayWeb.NotificationsLive.Settings do
               description={
                 t(
                   assigns,
-                  "Kritisch: Veröffentlichungsfehler, SLA-Überschreitungen und Eskalationen.",
-                  "Critical: publishing errors, SLA breaches and escalations."
+                  "Kritisch: alles, bei dem du handeln musst (Zuweisungen, Erwähnungen, Freigaben, Veröffentlichungsfehler, SLA-Überschreitungen, Eskalationen, gestörte Datenabrufe).",
+                  "Critical: everything that needs your action (assignments, mentions, approvals, publishing errors, SLA breaches, escalations, failing data imports)."
                 )
               }
               checked={@prefs.critical_bypass_quiet_hours}

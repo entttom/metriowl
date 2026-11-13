@@ -531,7 +531,9 @@ defmodule ReviewRelay.DemoSeed.Derived do
     # Older notifications read (open approvals stay unread), recent ones unread, so the bell shows a realistic count.
     Repo.update_all(
       from(n in "notifications",
-        where: (n.created_at < ^cutoff and n.type != "approval_required") or n.type in ["sla_warning", "trend_alert"],
+        where:
+          (n.created_at < ^cutoff and n.type != "approval_required") or
+            n.type in ["sla_warning", "trend_alert", "report"],
         update: [set: [read_at: fragment("? + interval '2 hours'", n.created_at)]]
       ),
       [],

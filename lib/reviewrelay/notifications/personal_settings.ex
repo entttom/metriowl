@@ -29,7 +29,9 @@ defmodule ReviewRelay.Notifications.PersonalSettings do
     timezone = params |> text("timezone") |> blank_default("Europe/Vienna")
     quiet_start = params |> text("quietStart") |> blank_default("22:00")
     quiet_end = params |> text("quietEnd") |> blank_default("07:00")
+    current = Preferences.for_user(tenant_id, user_id)
     max_rating = int(params["newReviewMaxRating"], 5)
+    push_max_rating = int(params["newReviewPushMaxRating"], current.new_review_push_max_rating)
     digest_hour = int(params["digestHour"], 8)
 
     push_enabled =
@@ -49,6 +51,9 @@ defmodule ReviewRelay.Notifications.PersonalSettings do
 
       not (is_integer(max_rating) and max_rating in 1..5) ->
         err("Die Sterne-Grenze ist ungültig.", "The star threshold is invalid.")
+
+      not (is_integer(push_max_rating) and push_max_rating in 1..5) ->
+        err("Die Sterne-Grenze für Push ist ungültig.", "The star threshold for push is invalid.")
 
       not (is_integer(digest_hour) and digest_hour in 0..23) ->
         err("Die Digest-Uhrzeit ist ungültig.", "The digest time is invalid.")
@@ -101,8 +106,11 @@ defmodule ReviewRelay.Notifications.PersonalSettings do
           mention_enabled: true,
           publish_error_enabled: true,
           approval_required_enabled: true,
-          sla_enabled: true
+          sla_enabled: true,
+          new_review_push_max_rating: push_max_rating
         }
+
+        values = values |> Map.merge(report_values(params, current)) |> Map.merge(muted_values(actor, params, current))
 
         matrix =
           for type <- Preferences.types(), channel <- Preferences.channels(), into: %{} do
@@ -112,6 +120,55 @@ defmodule ReviewRelay.Notifications.PersonalSettings do
         with :ok <- change_email(actor, user, email, params, client_ip) do
           persist(actor, user, email, values, matrix)
         end
+    end
+  end
+
+  # Report toggles and muted apps are only read when their form section was sent (`…Present`), so older or
+  # partial forms keep the stored values.
+  defp report_values(%{"reportsPresent" => "1"} = params, _current) do
+    %{
+      report_weekly_enabled: params["reportWeeklyEnabled"] == "1",
+      report_brief_enabled: params["reportBriefEnabled"] == "1",
+      report_sales_enabled: params["reportSalesEnabled"] == "1"
+    }
+  end
+
+  defp report_values(_params, current),
+    do: Map.take(current, [:report_weekly_enabled, :report_brief_enabled, :report_sales_enabled])
+
+  # Only apps the user may access can be muted; unknown ids are dropped.
+  defp muted_values(actor, %{"mutedAppsPresent" => "1"} = params, _current) do
+    wanted = params |> Map.get("mutedApps", []) |> List.wrap() |> Enum.map(&to_string/1) |> MapSet.new()
+    ids = actor |> Data.apps_for() |> Enum.map(& &1.id) |> Enum.filter(&MapSet.member?(wanted, &1))
+    %{muted_app_ids_json: Jason.encode!(ids)}
+  end
+
+  defp muted_values(_actor, _params, current), do: %{muted_app_ids_json: current.muted_app_ids_json}
+
+  @doc """
+  Applies a matrix preset (`essential`, `balanced`, `all`, see `Preferences.preset_matrix/1`) to the actor's own
+  matrix. Channel master toggles and other settings stay as they are.
+  """
+  def apply_preset(%Actor{tenant_id: tenant_id, user_id: user_id} = actor, preset) do
+    if preset in Preferences.presets() do
+      matrix = Preferences.preset_matrix(preset)
+      :ok = Preferences.save_matrix(tenant_id, actor, user_id, matrix)
+
+      with %{} = user <- Data.user(tenant_id, user_id) do
+        prefs = Preferences.for_user(tenant_id, user_id)
+        restatus(tenant_id, user, user.email, prefs, matrix)
+      end
+
+      ReviewRelay.Audit.log(tenant_id, "notifications.preset_applied",
+        entity_type: "user",
+        entity_id: user_id,
+        actor: actor,
+        detail: %{preset: preset}
+      )
+
+      {:ok, UserError.new("Die Voreinstellung wurde übernommen.", "The preset was applied."), nil}
+    else
+      err("Unbekannte Voreinstellung.", "Unknown preset.")
     end
   end
 

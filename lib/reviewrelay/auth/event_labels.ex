@@ -116,6 +116,7 @@ defmodule ReviewRelay.Auth.EventLabels do
     "ai.privacy_settings_updated" => {"KI-Datenschutzeinstellungen geändert", "AI privacy settings updated"},
     "notifications.preferences_updated" =>
       {"Benachrichtigungseinstellungen geändert", "Notification preferences updated"},
+    "notifications.preset_applied" => {"Benachrichtigungs-Voreinstellung übernommen", "Notification preset applied"},
     "notifications.smtp_updated" => {"SMTP-Einstellungen geändert", "SMTP settings updated"},
     "notifications.smtp_test_sent" => {"SMTP-Testmail gesendet", "SMTP test email sent"},
     "notifications.digest_sent" => {"Tages-Digest gesendet", "Daily digest sent"},

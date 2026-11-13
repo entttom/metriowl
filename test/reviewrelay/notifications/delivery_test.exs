@@ -83,7 +83,7 @@ defmodule ReviewRelay.Notifications.DeliveryTest do
 
       always_quiet = %{quiet_hours_enabled: true, quiet_start: "00:00", quiet_end: "23:59", timezone: "Etc/UTC"}
       user = mail_user(tenant, Map.put(always_quiet, :critical_bypass_quiet_hours, true))
-      held = notification_fixture(tenant, user, %{type: "mention", email_status: "pending"})
+      held = notification_fixture(tenant, user, %{type: "draft_ready", email_status: "pending"})
       critical = notification_fixture(tenant, user, %{type: "sla_breach", email_status: "pending"})
 
       result = EmailDelivery.process_pending(tenant.id)

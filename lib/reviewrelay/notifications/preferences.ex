@@ -1,7 +1,17 @@
 defmodule ReviewRelay.Notifications.Preferences do
   @moduledoc """
-  Personal notification preferences (port of the preference part of src/lib/notifications.ts): channel master
-  toggles, the 11 × 4 event/channel matrix (a missing row means enabled), digest settings and quiet hours.
+  Personal notification preferences: channel master toggles, the 13 × 4 event/channel matrix, digest settings,
+  quiet hours, report toggles and muted apps.
+
+  Every type belongs to one urgency class (`class/1`):
+
+  * `:action` – someone has to act (assignment, mention, approval, publishing error, SLA breach, escalation, failing
+    data source). Delivered on every enabled channel and counted as critical for quiet hours.
+  * `:info` – good to know, can wait (new review, AI draft, SLA warning, trend, sales alert).
+  * `:report` – scheduled summaries (weekly report, executive brief, sales reports). Never pushed by default.
+
+  A matrix cell without a stored row takes the default of its class (`default_cell/2`), so new types and users who
+  never saved the matrix get the quiet defaults; stored cells always win.
 
   Background code loads a user's settings once with `load/2` (`%{prefs, matrix}`) and asks `channel_enabled?/4`.
   """
@@ -10,9 +20,12 @@ defmodule ReviewRelay.Notifications.Preferences do
   alias ReviewRelay.Notifications.{LocalTime, NotificationChannelPreference, NotificationPreference}
   alias ReviewRelay.Tenancy
 
-  @types ~w(new_review assigned mention draft_ready publish_error approval_required sla_warning sla_breach trend_alert escalation sales_alert)
+  @types ~w(new_review assigned mention draft_ready publish_error approval_required sla_warning sla_breach trend_alert escalation sales_alert report source_error)
   @channels ~w(web email push telegram)
-  @critical ~w(publish_error sla_breach escalation)
+  @action ~w(assigned mention approval_required publish_error sla_breach escalation source_error)
+  @report ~w(report)
+  @report_kinds ~w(weekly brief sales)
+  @presets ~w(essential balanced all)
 
   @defaults %{
     web_enabled: true,
@@ -33,13 +46,94 @@ defmodule ReviewRelay.Notifications.Preferences do
     mention_enabled: true,
     publish_error_enabled: true,
     approval_required_enabled: true,
-    sla_enabled: true
+    sla_enabled: true,
+    new_review_push_max_rating: 2,
+    muted_app_ids_json: "[]",
+    report_weekly_enabled: true,
+    report_brief_enabled: true,
+    report_sales_enabled: true
   }
 
   def types, do: @types
   def channels, do: @channels
   def defaults, do: @defaults
-  def critical?(type), do: to_string(type) in @critical
+  def report_kinds, do: @report_kinds
+  def presets, do: @presets
+
+  @doc "Urgency class of a type: `:action`, `:info` or `:report`."
+  def class(type) do
+    type = to_string(type)
+
+    cond do
+      type in @action -> :action
+      type in @report -> :report
+      true -> :info
+    end
+  end
+
+  @doc "Types grouped by class in display order: `[{:action, types}, {:info, types}, {:report, types}]`."
+  def types_by_class do
+    for class <- [:action, :info, :report], do: {class, Enum.filter(@types, &(class(&1) == class))}
+  end
+
+  @doc "Critical types bypass quiet hours when the user allows it: every type of the class `:action`."
+  def critical?(type), do: class(type) == :action
+
+  @doc """
+  Default of a matrix cell without a stored row: `:action` on every channel; `:info` and `:report` in the inbox and
+  by email, push only for new reviews (limited by `new_review_push_max_rating`), Telegram off.
+  """
+  def default_cell(type, channel) do
+    case {class(type), to_string(channel)} do
+      {:action, _} -> true
+      {_, "web"} -> true
+      {_, "email"} -> true
+      {:info, "push"} -> to_string(type) == "new_review"
+      _ -> false
+    end
+  end
+
+  @doc "The complete matrix of a preset (`essential`, `balanced`, `all`)."
+  def preset_matrix(preset) when preset in @presets do
+    for type <- @types, channel <- @channels, into: %{} do
+      value =
+        case preset do
+          "essential" -> class(type) == :action or channel == "web"
+          "balanced" -> default_cell(type, channel)
+          "all" -> true
+        end
+
+      {"#{type}:#{channel}", value}
+    end
+  end
+
+  @doc "The preset whose matrix equals `matrix` (full matrix from `matrix/2`), or nil."
+  def matching_preset(matrix), do: Enum.find(@presets, &(preset_matrix(&1) == matrix))
+
+  @doc "App ids the user muted (hints and reports of these apps are not created)."
+  def muted_app_ids(prefs) do
+    case Jason.decode(to_string(Map.get(prefs, :muted_app_ids_json) || "[]")) do
+      {:ok, ids} when is_list(ids) -> Enum.filter(ids, &is_binary/1)
+      _ -> []
+    end
+  end
+
+  @doc "True when `app_id` is muted for a type; `:action` types are never muted."
+  def app_muted?(prefs, type, app_id) do
+    is_binary(app_id) and class(type) != :action and app_id in muted_app_ids(prefs)
+  end
+
+  @doc "Report toggle (`weekly`, `brief`, `sales`); nil (no report) is always enabled."
+  def report_enabled?(_prefs, nil), do: true
+  def report_enabled?(prefs, "weekly"), do: Map.get(prefs, :report_weekly_enabled, true)
+  def report_enabled?(prefs, "brief"), do: Map.get(prefs, :report_brief_enabled, true)
+  def report_enabled?(prefs, "sales"), do: Map.get(prefs, :report_sales_enabled, true)
+  def report_enabled?(_prefs, _kind), do: true
+
+  @doc "Reports are announced from the user's digest hour on (local time of the user's zone)."
+  def report_due?(prefs, now \\ DateTime.utc_now()) do
+    LocalTime.parts(prefs.timezone, now).hour >= prefs.digest_hour
+  end
 
   @doc "Preference map of a user (defaults when no row exists)."
   def for_user(tenant_id, user_id) do
@@ -71,7 +165,7 @@ defmodule ReviewRelay.Notifications.Preferences do
     for type <- @types,
         channel <- @channels,
         into: %{},
-        do: {"#{type}:#{channel}", Map.get(stored, "#{type}:#{channel}", true)}
+        do: {"#{type}:#{channel}", Map.get(stored, "#{type}:#{channel}", default_cell(type, channel))}
   end
 
   @doc "Preferences and stored matrix of a user, for repeated checks in one pass."
@@ -96,19 +190,29 @@ defmodule ReviewRelay.Notifications.Preferences do
   def channel_master?(prefs, "push"), do: prefs.push_enabled
   def channel_master?(prefs, _), do: prefs.telegram_enabled
 
-  @doc "Event enabled AND channel master AND matrix cell (`ctx` from `load/2`)."
+  @doc """
+  Event enabled AND channel master AND matrix cell (stored or class default) AND, for pushed new reviews, the
+  push star threshold (`ctx` from `load/2`).
+  """
   def channel_enabled?(%{prefs: prefs, matrix: matrix}, type, channel, rating \\ nil) do
     type = to_string(type)
+    channel = to_string(channel)
 
     event_enabled?(prefs, type, rating) and channel_master?(prefs, channel) and
-      Map.get(matrix, "#{type}:#{channel}", true)
+      Map.get(matrix, "#{type}:#{channel}", default_cell(type, channel)) and
+      push_rating_ok?(prefs, type, channel, rating)
   end
+
+  defp push_rating_ok?(prefs, "new_review", "push", rating) when is_integer(rating),
+    do: rating <= Map.get(prefs, :new_review_push_max_rating, 2)
+
+  defp push_rating_ok?(_prefs, _type, _channel, _rating), do: true
 
   @doc "`notificationChannelEnabled` for a single check."
   def channel_enabled_for?(tenant_id, user_id, type, channel, rating \\ nil),
     do: channel_enabled?(load(tenant_id, user_id), type, channel, rating)
 
-  @doc "Writes all 44 matrix cells of the user (`matrix` maps \"type:channel\" to boolean; missing = false)."
+  @doc "Writes all matrix cells of the user (`matrix` maps \"type:channel\" to boolean; missing = false)."
   def save_matrix(tenant_id, actor_or_system, user_id, matrix) do
     opts = ash_opts(tenant_id, actor_or_system)
 

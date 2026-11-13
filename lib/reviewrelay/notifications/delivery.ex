@@ -7,12 +7,15 @@ defmodule ReviewRelay.Notifications.Delivery do
   (`ReviewRelay.DemoMode`) only the in-app steps run.
   """
 
+  require Ash.Query
   require Logger
 
   alias ReviewRelay.Notifications.{
     Collaboration,
+    Data,
     DraftReady,
     EmailDelivery,
+    Notification,
     ReviewAlerts,
     TelegramDelivery,
     TrendAlerts,
@@ -75,5 +78,19 @@ defmodule ReviewRelay.Notifications.Delivery do
     if ReviewRelay.Tenants.enabled(tenant_id),
       do: {:ok, %{generated: TrendAlerts.process(tenant_id)}},
       else: {:ok, %{skipped: :tenant_disabled}}
+  end
+
+  @report_retention_days 30
+
+  @doc "Removes reports read more than #{@report_retention_days} days ago (processing pass). Returns `{:ok, %{status}}`."
+  def prune(tenant_id, now \\ DateTime.utc_now()) do
+    cutoff = DateTime.add(now, -@report_retention_days, :day)
+
+    result =
+      Notification
+      |> Ash.Query.filter(type == "report" and not is_nil(read_at) and read_at < ^cutoff)
+      |> Ash.bulk_destroy(:destroy, %{}, Keyword.merge(Data.opts(tenant_id), strategy: [:atomic, :stream]))
+
+    {:ok, %{status: result.status}}
   end
 end

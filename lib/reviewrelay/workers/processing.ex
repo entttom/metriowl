@@ -3,7 +3,7 @@ defmodule ReviewRelay.Workers.Processing do
   Processing pass of one tenant (every 60 s and right after each store poll), in the order of `src/worker.ts`:
   AI (enrichment, classification, backtranslation, draft explanations, style learning), product intelligence
   (triage, incidents, feature requests, GitHub syncs, follow-ups, severity SLA, abuse, external feedback polls),
-  trend alerts, settings automation (support tickets, issue links, release gates, service status, external backup,
+  trend alerts, cleanup of old read reports, settings automation (support tickets, issue links, release gates, service status, external backup,
   restore check), advanced/predictive intelligence and collaboration notifications.
 
   Shares the uniqueness lane of `ReviewRelay.Workers.StorePoll` (unique on `[:tenant_id, :lane]` across both
@@ -19,6 +19,7 @@ defmodule ReviewRelay.Workers.Processing do
       period: :infinity
     ]
 
+  alias ReviewRelay.Notifications.Delivery
   alias ReviewRelay.Workers.TenantJob
 
   @doc "Job changeset for a processing pass with the due `clocks` (in the shared processing lane)."
@@ -39,7 +40,8 @@ defmodule ReviewRelay.Workers.Processing do
     # alerts, …, advanced intelligence → severity SLA, scheduled insights → competitor/feedback polls, collaboration.
     TenantJob.step(tenant, "ai processing", fn -> ReviewRelay.AI.Processing.run_tenant(id, clocks) end)
     TenantJob.step(tenant, "intelligence processing", fn -> ReviewRelay.Intelligence.Processing.run_base(id) end)
-    TenantJob.step(tenant, "trend alerts", fn -> ReviewRelay.Notifications.Delivery.run_trend_alerts(id) end)
+    TenantJob.step(tenant, "trend alerts", fn -> Delivery.run_trend_alerts(id) end)
+    TenantJob.step(tenant, "notification cleanup", fn -> Delivery.prune(id) end)
 
     TenantJob.step(tenant, "settings automation", fn ->
       ReviewRelay.Settings.Processing.run_tenant(id, Map.put(clocks, :scheduler, true))
@@ -57,7 +59,7 @@ defmodule ReviewRelay.Workers.Processing do
     if clocks[:collaboration],
       do:
         TenantJob.step(tenant, "collaboration notifications", fn ->
-          ReviewRelay.Notifications.Delivery.run_collaboration(id)
+          Delivery.run_collaboration(id)
         end)
 
     :ok

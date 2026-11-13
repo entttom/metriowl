@@ -55,7 +55,8 @@ defmodule ReviewRelay.Sales.Alerts do
      (`Actor.financial?/1`: admins and users with a grant); everyone else gets nothing for them** (the insight is
      invisible to them in the UI as well). Non-financial insights contain counts and percentages only, never money.
   6. **Channels.** `Notifications.Core.create/4` applies the per-user toggles and the event x channel matrix; quiet
-     hours hold e-mail back in the delivery pass. Type `sales_alert`.
+     hours hold e-mail back in the delivery pass. Type `sales_alert`; failing imports (`sync_failure`) are
+     `source_error` (class "action", see `Notifications.Preferences`).
 
   The notification text is rendered per recipient in their language (`Notifications.UserLocale`: the last UI language
   the user signed in with; German when unknown). Every notification
@@ -884,13 +885,21 @@ defmodule ReviewRelay.Sales.Alerts do
 
         match?(
           {:ok, _},
-          Core.create(ctx.tenant_id, user.id, "sales_alert", title: title, body: body, app_id: candidate.app_id)
+          Core.create(ctx.tenant_id, user.id, notification_type(candidate),
+            title: title,
+            body: body,
+            app_id: candidate.app_id
+          )
         )
       end)
 
     mark(candidate, ctx, "sales.alert_notified", sent)
     emit_webhook(candidate, ctx)
   end
+
+  # A failing data source needs an admin to act (`source_error`); everything else is a hint (`sales_alert`).
+  defp notification_type(%{kind: "sync_failure"}), do: "source_error"
+  defp notification_type(_candidate), do: "sales_alert"
 
   defp locale_for(ctx, english, user), do: ctx.cfg[:locale] || UserLocale.for_user(english, user.id)
 

@@ -46,10 +46,11 @@ defmodule ReviewRelay.Notifications.Inbox do
   end
 
   @doc """
-  The page data: `%{rows, visible_count, unread, web_enabled}`. `rows` are the newest 250 rows filtered by the web
-  channel (and by unread when `only_unread`).
+  The page data: `%{rows, visible_count, unread, web_enabled, class_unread}`. `rows` are the newest 250 rows filtered
+  by the web channel, by urgency class when `class` is `:action`, `:info` or `:report` (`Preferences.class/1`) and by
+  unread when `only_unread`. `visible_count` counts the rows of the class; `class_unread` the unread rows per class.
   """
-  def page(%Actor{tenant_id: tenant_id, user_id: user_id} = actor, only_unread \\ false) do
+  def page(%Actor{tenant_id: tenant_id, user_id: user_id} = actor, only_unread \\ false, class \\ nil) do
     ctx = Preferences.load(tenant_id, user_id)
 
     rows =
@@ -60,12 +61,36 @@ defmodule ReviewRelay.Notifications.Inbox do
       |> Ash.read!(Tenancy.opts(actor))
       |> Enum.filter(&Preferences.channel_enabled?(ctx, &1.type, "web"))
 
+    class_unread =
+      rows |> Enum.filter(&is_nil(&1.read_at)) |> Enum.frequencies_by(&Preferences.class(&1.type))
+
+    rows = if class, do: Enum.filter(rows, &(Preferences.class(&1.type) == class)), else: rows
+
     %{
       rows: if(only_unread, do: Enum.filter(rows, &is_nil(&1.read_at)), else: rows),
       visible_count: length(rows),
       unread: unread_count(actor),
+      class_unread: class_unread,
       web_enabled: ctx.prefs.web_enabled
     }
+  end
+
+  @doc "Marks all own unread notifications of an urgency class as read. Returns `{:ok, message}`."
+  def mark_class_read(%Actor{} = actor, class) when class in [:action, :info, :report] do
+    types = Enum.filter(Preferences.types(), &(Preferences.class(&1) == class))
+
+    Notification
+    |> Ash.Query.filter(user_id == ^actor.user_id and is_nil(read_at) and type in ^types)
+    |> Ash.read!(Tenancy.opts(actor))
+    |> Enum.each(&(&1 |> Ash.Changeset.for_update(:mark_read, %{}) |> Ash.update!(Tenancy.opts(actor))))
+
+    broadcast_changed(actor.tenant_id, actor.user_id)
+
+    {:ok,
+     UserError.new(
+       "Die Benachrichtigungen dieses Filters wurden als gelesen markiert.",
+       "The notifications of this filter were marked as read."
+     )}
   end
 
   @doc "Marks one own notification (or all when `id` is nil/blank) as read. Returns `{:ok, message}`."

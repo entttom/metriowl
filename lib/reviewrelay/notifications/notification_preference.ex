@@ -1,5 +1,10 @@
 defmodule ReviewRelay.Notifications.NotificationPreference do
-  @moduledoc "Table `notification_preferences` (ported 1:1 from the SQLite schema of the Node.js version)."
+  @moduledoc """
+  Table `notification_preferences` (ported from the SQLite schema of the Node.js version). Added in ReviewRelay:
+  `new_review_push_max_rating` (push only for new reviews up to this rating), `muted_app_ids_json` (JSON list of
+  app ids whose hints and reports are not created) and the report toggles `report_weekly_enabled`,
+  `report_brief_enabled`, `report_sales_enabled`.
+  """
   use Ash.Resource,
     otp_app: :reviewrelay,
     domain: ReviewRelay.Notifications,
@@ -21,6 +26,10 @@ defmodule ReviewRelay.Notifications.NotificationPreference do
 
       check_constraint :new_review_max_rating, "notification_preferences_new_review_max_rating_check_3",
         check: "new_review_max_rating BETWEEN 1 AND 5",
+        message: "is invalid"
+
+      check_constraint :new_review_push_max_rating, "notification_preferences_new_review_push_max_rating_check",
+        check: "new_review_push_max_rating BETWEEN 1 AND 5",
         message: "is invalid"
     end
 
@@ -52,7 +61,12 @@ defmodule ReviewRelay.Notifications.NotificationPreference do
         :mention_enabled,
         :publish_error_enabled,
         :approval_required_enabled,
-        :sla_enabled
+        :sla_enabled,
+        :new_review_push_max_rating,
+        :muted_app_ids_json,
+        :report_weekly_enabled,
+        :report_brief_enabled,
+        :report_sales_enabled
       ]
 
       upsert? true
@@ -77,6 +91,11 @@ defmodule ReviewRelay.Notifications.NotificationPreference do
         :publish_error_enabled,
         :approval_required_enabled,
         :sla_enabled,
+        :new_review_push_max_rating,
+        :muted_app_ids_json,
+        :report_weekly_enabled,
+        :report_brief_enabled,
+        :report_sales_enabled,
         :updated_at
       ]
     end
@@ -146,6 +165,17 @@ defmodule ReviewRelay.Notifications.NotificationPreference do
     attribute :publish_error_enabled, :boolean, allow_nil?: false, default: true, public?: true
     attribute :approval_required_enabled, :boolean, allow_nil?: false, default: true, public?: true
     attribute :sla_enabled, :boolean, allow_nil?: false, default: true, public?: true
+    attribute :new_review_push_max_rating, :integer, allow_nil?: false, default: 2, public?: true
+
+    attribute :muted_app_ids_json, :string,
+      allow_nil?: false,
+      default: "[]",
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
+    attribute :report_weekly_enabled, :boolean, allow_nil?: false, default: true, public?: true
+    attribute :report_brief_enabled, :boolean, allow_nil?: false, default: true, public?: true
+    attribute :report_sales_enabled, :boolean, allow_nil?: false, default: true, public?: true
     create_timestamp :created_at, writable?: true, public?: true
     update_timestamp :updated_at, writable?: true, public?: true
   end

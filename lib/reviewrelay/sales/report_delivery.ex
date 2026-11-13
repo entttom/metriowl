@@ -3,8 +3,11 @@ defmodule ReviewRelay.Sales.ReportDelivery do
   Announces generated sales reports. **Owner: notifications agent (6).** Called after `Sales.Reports.generate_due/2`
   (worker pass).
 
-  `deliver_due/1` finds `SalesReport`s without `delivered_at` and creates `sales_alert` notifications (title "Wochenbericht:
-  <App>", link `/sales/reports/<id>`) for the recipients of the report:
+  `deliver_due/1` finds `SalesReport`s without `delivered_at` and creates `report` notifications (report toggle
+  `sales`) for the recipients of the reports. A recipient gets **one notification per pass**: a single report is
+  announced in full (title "Wochenbericht: <App>", link `/sales/reports/<id>`), several reports as one list without
+  figures (link `/sales/reports`). Reports of muted apps are left out (`Notifications.Preferences.app_muted?/3`).
+  Recipients:
 
   * app report → enabled users with access to the app; workspace-wide report (`app_id` nil) → users with access to all
     apps;
@@ -14,7 +17,7 @@ defmodule ReviewRelay.Sales.ReportDelivery do
     financial actor.
 
   Delivery is claimed atomically (`UPDATE … SET delivered_at WHERE delivered_at IS NULL`), so concurrent or repeated
-  passes announce a report once; if sending raises, the claim is released and the next pass retries. Reports older than
+  passes announce a report once; if sending raises, the claims of the pass are released and the next pass retries. Reports older than
   `max_age_days` (default 31, e.g. after a long outage or a first import) are marked delivered without a notification.
   Every announced report is audited as `sales.report_delivered` (counts only). Channels, quiet hours and the daily
   e-mail digest are the existing ones (`Notifications.Core`, `EmailDelivery`); demo mode sends no e-mail. Always `:ok`;
@@ -28,7 +31,7 @@ defmodule ReviewRelay.Sales.ReportDelivery do
   alias ReviewRelay.Accounts.User
   alias ReviewRelay.{Actor, Audit, Repo, Tenancy}
   alias ReviewRelay.Auth.Access
-  alias ReviewRelay.Notifications.{Core, SalesLink, UserLocale}
+  alias ReviewRelay.Notifications.{Core, Preferences, SalesLink, UserLocale}
   alias ReviewRelay.Reviews.App
   alias ReviewRelay.Sales.{AlertText, SalesReport}
 
@@ -66,26 +69,22 @@ defmodule ReviewRelay.Sales.ReportDelivery do
         App |> Ash.Query.select([:id, :name]) |> Ash.read!(Tenancy.system_opts(tenant_id)) |> Map.new(&{&1.id, &1.name})
 
       cutoff = Date.add(DateTime.to_date(now), -Keyword.get(opts, :max_age_days, @max_age_days))
-
-      Enum.each(reports, &deliver_report(&1, ctx, recipients, apps, cutoff))
+      claimed = Enum.filter(reports, &claim(ctx, &1))
+      {stale, fresh} = Enum.split_with(claimed, &(Date.compare(&1.period_end, cutoff) == :lt))
+      Enum.each(stale, &audit(&1, ctx, 0))
+      deliver_fresh(fresh, ctx, recipients, apps)
     end
   end
 
-  defp deliver_report(report, ctx, recipients, apps, cutoff) do
-    if claim(ctx, report) do
-      try do
-        count =
-          if Date.compare(report.period_end, cutoff) == :lt,
-            do: 0,
-            else: announce(report, ctx, recipients, apps)
+  defp deliver_fresh([], _ctx, _recipients, _apps), do: :ok
 
-        audit(report, ctx, count)
-      rescue
-        error ->
-          Logger.warning("[sales:reports:#{ctx.tenant_id}] announcing failed: #{inspect(error.__struct__)}")
-          release(ctx, report)
-      end
-    end
+  defp deliver_fresh(reports, ctx, recipients, apps) do
+    counts = announce(reports, ctx, recipients, apps)
+    Enum.each(reports, &audit(&1, ctx, Map.get(counts, &1.id, 0)))
+  rescue
+    error ->
+      Logger.warning("[sales:reports:#{ctx.tenant_id}] announcing failed: #{inspect(error.__struct__)}")
+      Enum.each(reports, &release(ctx, &1))
   end
 
   # Sets `delivered_at` only if nobody did before; true when this pass owns the delivery.
@@ -110,34 +109,58 @@ defmodule ReviewRelay.Sales.ReportDelivery do
     |> Enum.map(&%{user: &1, actor: Access.actor_for_user(tenant, &1)})
   end
 
-  defp announce(report, ctx, recipients, apps) do
-    plain = decode(report.body_json)
-    finance = decode(report.finance_json)
-    app_name = apps[report.app_id]
-    link = "/sales/reports/#{report.id}"
+  # One notification per recipient and pass: the full announcement for a single report, a list (no figures) for
+  # several. Returns `%{report_id => recipients}`.
+  defp announce(reports, ctx, recipients, apps) do
     english = UserLocale.english_users(ctx.tenant_id)
 
     recipients
-    |> Enum.filter(&app_access?(report.app_id, &1.actor))
-    |> Enum.count(fn %{user: user, actor: actor} ->
-      {title, body} =
-        AlertText.report(
-          report,
-          app_name,
-          plain,
-          finance_for(actor, finance),
-          ctx.locale || UserLocale.for_user(english, user.id)
+    |> Enum.reduce(%{}, fn %{user: user, actor: actor}, counts ->
+      prefs = Preferences.for_user(ctx.tenant_id, user.id)
+
+      visible =
+        Enum.filter(
+          reports,
+          &(app_access?(&1.app_id, actor) and not Preferences.app_muted?(prefs, "report", &1.app_id))
         )
 
-      match?(
-        {:ok, _},
-        Core.create(ctx.tenant_id, user.id, "sales_alert",
-          title: title,
-          body: SalesLink.append(body, link),
-          app_id: report.app_id
-        )
-      )
+      locale = ctx.locale || UserLocale.for_user(english, user.id)
+
+      case visible != [] and notify(visible, ctx, user, actor, apps, locale) do
+        {:ok, _} -> Enum.reduce(visible, counts, &Map.update(&2, &1.id, 1, fn n -> n + 1 end))
+        _ -> counts
+      end
     end)
+  end
+
+  defp notify([report], ctx, user, actor, apps, locale) do
+    {title, body} =
+      AlertText.report(
+        report,
+        apps[report.app_id],
+        decode(report.body_json),
+        finance_for(actor, decode(report.finance_json)),
+        locale
+      )
+
+    Core.create(ctx.tenant_id, user.id, "report",
+      title: title,
+      body: SalesLink.append(body, "/sales/reports/#{report.id}"),
+      app_id: report.app_id,
+      group_key: "report:sales:#{report.id}",
+      report_kind: "sales"
+    )
+  end
+
+  defp notify(reports, ctx, user, _actor, apps, locale) do
+    {title, body} = reports |> Enum.map(&{&1, apps[&1.app_id]}) |> AlertText.report_bundle(locale)
+
+    Core.create(ctx.tenant_id, user.id, "report",
+      title: title,
+      body: SalesLink.append(body, "/sales/reports"),
+      group_key: "report:sales:#{reports |> Enum.map(& &1.id) |> Enum.min()}",
+      report_kind: "sales"
+    )
   end
 
   defp finance_for(actor, %{} = finance) when map_size(finance) > 0, do: if(Actor.financial?(actor), do: finance)

@@ -15,13 +15,21 @@ defmodule ReviewRelay.Insights.Recipients do
     |> Enum.filter(&ReviewRelay.Auth.Access.user_can_access_app?(tenant_id, &1, app_id))
   end
 
-  @doc "Notifies every user of the app (`notifyUser` per user)."
+  @doc """
+  Notifies every user of the app (`notifyUser` per user). The intelligence jobs keep no notification state, so an
+  identical notification of the last 24 hours is not repeated (`dedupe: true`).
+  """
   def notify_app_users(tenant_id, app_id, type, title, body, filter \\ fn _ -> true end) do
     tenant_id
     |> users_for_app(app_id)
     |> Enum.filter(filter)
     |> Enum.each(fn user ->
-      ReviewRelay.Notifications.Core.notify_user(tenant_id, user.id, type, title: title, body: body, app_id: app_id)
+      ReviewRelay.Notifications.Core.notify_user(tenant_id, user.id, type,
+        title: title,
+        body: body,
+        app_id: app_id,
+        dedupe: true
+      )
     end)
   end
 end

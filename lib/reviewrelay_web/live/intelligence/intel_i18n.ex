@@ -102,6 +102,13 @@ defmodule ReviewRelayWeb.IntelI18n do
       # insight-engine.ts: report titles + notifications
       {~r" · 7-Tage Release Review$"u, " · 7-day release review"},
       {~r"^Wochenbericht: "u, "Weekly report: "},
+      # bundled weekly announcement (Notifications.Bundle): title, rating changes, "and N more"
+      {~r"^Wochenbericht KW (\d+) · 1 App mit Aktivität$"u, "Weekly report CW \\1 · 1 app with activity"},
+      {~r"^Wochenbericht KW (\d+) · (\d+) Apps mit Aktivität$"u, "Weekly report CW \\1 · \\2 apps with activity"},
+      {~r"(\d+) Bewertungsänderungen"u, "\\1 rating changes"},
+      {~r"1 Bewertungsänderung"u, "1 rating change"},
+      {~r"… und 1 weitere App$"u, "… and 1 more app"},
+      {~r"… und (\d+) weitere Apps$"u, "… and \\1 more apps"},
       {~r"^(\d+) Reviews · Ø ([\d.]+)★ · (\d+) priorisierte Feature-Wünsche$"u,
        "\\1 reviews · avg \\2★ · \\3 prioritized feature requests"},
       {~r"^Fix möglicherweise unvollständig: "u, "Fix possibly incomplete: "},

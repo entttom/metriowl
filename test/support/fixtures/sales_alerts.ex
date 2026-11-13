@@ -75,12 +75,15 @@ defmodule ReviewRelay.SalesAlertFixtures do
     )
   end
 
-  @doc "All `sales_alert` notifications of a user, oldest first."
+  @doc """
+  All notifications of a user produced by the sales area, oldest first: `sales_alert`, `source_error` (failing
+  imports) and `report` (sales report announcements).
+  """
   def alerts_of(tenant, user) do
     user_id = user.id
 
     Notification
-    |> Ash.Query.filter(user_id == ^user_id and type == "sales_alert")
+    |> Ash.Query.filter(user_id == ^user_id and type in ["sales_alert", "source_error", "report"])
     |> Ash.Query.sort(created_at: :asc)
     |> Ash.read!(Tenancy.system_opts(tenant.id))
   end

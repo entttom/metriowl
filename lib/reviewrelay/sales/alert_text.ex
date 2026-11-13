@@ -160,7 +160,34 @@ defmodule ReviewRelay.Sales.AlertText do
   financial recipients.
   """
   @spec insight(map(), String.t() | nil, locale()) :: {String.t(), String.t()}
-  def insight(insight, app_name, locale \\ "de") do
+  def insight(insight, app_name, locale \\ "de")
+
+  # A failing import is no correlation: no confidence or causality lines, but what it means for the figures.
+  def insight(%{kind: "sync_failure"} = insight, app_name, locale) do
+    subject = app_name || t(locale, "Alle Apps", "All apps")
+    title = t(locale, "Verkaufsdaten-Abruf gestört: ", "Sales data import failing: ") <> subject
+
+    body =
+      [
+        t(locale, "Betroffener Zeitraum: ", "Affected period: ") <>
+          period(insight.period_start, insight.period_end, locale),
+        t(
+          locale,
+          "Bis zur Behebung können Verkaufszahlen veraltet sein; fehlende Tage werden nicht als 0 gezählt.",
+          "Until this is fixed, sales figures may be out of date; missing days are not counted as 0."
+        ),
+        t(
+          locale,
+          "Ursache und Status stehen bei den Store-Konten.",
+          "Cause and status are shown under Store accounts."
+        )
+      ]
+      |> Enum.join("\n")
+
+    {title, body}
+  end
+
+  def insight(insight, app_name, locale) do
     subject = app_name || t(locale, "Alle Apps", "All apps")
     {label_de, label_en} = insight_label(insight.kind, insight.financial, Map.get(insight, :metric))
     store = insight_store(insight)
@@ -366,14 +393,7 @@ defmodule ReviewRelay.Sales.AlertText do
   """
   @spec report(map(), String.t() | nil, map(), map() | nil, locale()) :: {String.t(), String.t()}
   def report(report, app_name, body_data, finance, locale \\ "de") do
-    subject = app_name || t(locale, "Alle Apps", "All apps")
-
-    kind =
-      if report.kind == "monthly",
-        do: t(locale, "Monatsbericht", "Monthly report"),
-        else: t(locale, "Wochenbericht", "Weekly report")
-
-    title = "#{kind}: #{subject}"
+    title = report_label(report, app_name, locale)
 
     lines =
       Enum.reject(
@@ -391,6 +411,46 @@ defmodule ReviewRelay.Sales.AlertText do
         ],
         &(is_nil(&1) or &1 == false)
       )
+
+    {title, Enum.join(lines, "\n")}
+  end
+
+  @doc "Short label of a report: \"Wochenbericht: <App>\" (also the title of a single announcement)."
+  @spec report_label(map(), String.t() | nil, locale()) :: String.t()
+  def report_label(report, app_name, locale \\ "de") do
+    subject = app_name || t(locale, "Alle Apps", "All apps")
+
+    kind =
+      if report.kind == "monthly",
+        do: t(locale, "Monatsbericht", "Monthly report"),
+        else: t(locale, "Wochenbericht", "Weekly report")
+
+    "#{kind}: #{subject}"
+  end
+
+  @doc """
+  Title and body announcing several reports of one pass in one notification: one line per report (no figures, so
+  no amounts), at most `limit` lines plus a count of the rest.
+  """
+  @spec report_bundle([{map(), String.t() | nil}], locale(), pos_integer()) :: {String.t(), String.t()}
+  def report_bundle(reports, locale \\ "de", limit \\ 8) do
+    count = length(reports)
+    title = t(locale, "#{count} neue Verkaufsberichte", "#{count} new sales reports")
+    {shown, rest} = Enum.split(reports, limit)
+
+    lines =
+      Enum.map(shown, fn {report, app_name} -> report_label(report, app_name, locale) end) ++
+        case length(rest) do
+          0 -> []
+          n -> [t(locale, "… und #{n} weitere", "… and #{n} more")]
+        end ++
+        [
+          t(
+            locale,
+            "Die Berichte sind unter Verkäufe → Berichte verfügbar.",
+            "The reports are available under Sales → Reports."
+          )
+        ]
 
     {title, Enum.join(lines, "\n")}
   end

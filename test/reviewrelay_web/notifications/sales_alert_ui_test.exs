@@ -20,15 +20,20 @@ defmodule ReviewRelayWeb.NotificationsLive.SalesAlertUITest do
   end
 
   describe "preference matrix" do
-    test "has the Umsatz-Hinweis row with four cells that are on by default", %{conn: conn, tenant: tenant, user: user} do
+    test "has the Umsatz-Hinweis row with four cells; inbox and email on by default, push and Telegram off",
+         %{conn: conn, tenant: tenant, user: user} do
       assert Preferences.matrix(tenant.id, user.id)["sales_alert:web"]
 
       {:ok, view, html} = live(conn, "/notification-settings")
       assert html =~ "Umsatz-Hinweis"
       assert length(Regex.scan(~r/name="matrix_sales_alert_/, html)) == 4
 
-      for channel <- Preferences.channels() do
+      for channel <- ["web", "email"] do
         assert has_element?(view, ~s(input[name="matrix_sales_alert_#{channel}"][checked]))
+      end
+
+      for channel <- ["push", "telegram"] do
+        refute has_element?(view, ~s(input[name="matrix_sales_alert_#{channel}"][checked]))
       end
     end
 

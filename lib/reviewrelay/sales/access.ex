@@ -183,11 +183,15 @@ defmodule ReviewRelay.Sales.Access do
     |> Ash.read_one!(Tenancy.opts(actor))
   end
 
-  # Sales alerts of a financial user can carry amounts (title/body, also queued e-mails). Their inbox must not keep
-  # money after the grant is gone; alerts are transient, so they are removed (QA finding).
+  # Sales alerts and sales report announcements of a financial user can carry amounts (title/body, also queued
+  # e-mails). Their inbox must not keep money after the grant is gone; alerts are transient, so they are removed
+  # (QA finding).
   defp drop_alert_notifications(tenant_id, user_id) do
     ReviewRelay.Notifications.Notification
-    |> Ash.Query.filter(user_id == ^user_id and type == "sales_alert")
+    |> Ash.Query.filter(
+      user_id == ^user_id and
+        (type == "sales_alert" or (type == "report" and contains(group_key, "report:sales:")))
+    )
     |> Ash.bulk_destroy(:destroy, %{}, Tenancy.system_opts(tenant_id, strategy: :stream, return_errors?: false))
 
     :ok

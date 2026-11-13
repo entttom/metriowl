@@ -209,16 +209,14 @@ defmodule ReviewRelay.Insights.PipelinesTest do
     assert %{created: 0} = Predictive.generate_board_packs(tenant.id)
     assert value!(tenant, "SELECT title FROM board_packs WHERE app_id='pl-app'") =~ "Pipeline App · Board Pack "
 
-    # brief/board delivery happens once per brief/pack (audit marker)
+    # brief delivery happens once per brief (audit marker); board packs are not announced (no page shows them)
     assert %{delivered: 1, recipients: _} = Governance.deliver_executive_briefs(tenant.id)
     assert %{delivered: 0, recipients: 0} = Governance.deliver_executive_briefs(tenant.id)
-    assert %{delivered: 1} = Governance.deliver_board_pack_notifications(tenant.id)
-    assert %{delivered: 0} = Governance.deliver_board_pack_notifications(tenant.id)
+    refute Map.has_key?(Governance.run(tenant.id), :board_delivery)
+    assert sql!(tenant, "SELECT 1 FROM notifications WHERE title LIKE '%Board Pack%'", []) == []
 
-    assert value!(
-             tenant,
-             "SELECT COUNT(*) FROM audit_logs WHERE event IN ('executive_brief.delivered','board_pack.delivered')"
-           ) == 2
+    assert value!(tenant, "SELECT COUNT(*) FROM audit_logs WHERE event='executive_brief.delivered'") == 1
+    assert value!(tenant, "SELECT COUNT(*) FROM audit_logs WHERE event='board_pack.delivered'") == 0
   end
 
   test "executive briefs: one combined notification per user, quiet apps left out", %{tenant: tenant} do
@@ -252,7 +250,7 @@ defmodule ReviewRelay.Insights.PipelinesTest do
     rows =
       sql!(
         tenant,
-        "SELECT user_id,app_id,body FROM notifications WHERE title='Daily Executive Brief' AND user_id=ANY($1)",
+        "SELECT user_id,app_id,body FROM notifications WHERE title='Daily Executive Brief' AND type='report' AND user_id=ANY($1)",
         [[admin.id, limited.id, nobody.id]]
       )
 

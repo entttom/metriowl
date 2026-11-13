@@ -23,6 +23,11 @@ defmodule ReviewRelay.Notifications.Data do
 
   def user(tenant_id, id), do: get(User, tenant_id, id)
   def app(tenant_id, id), do: get(App, tenant_id, id)
+
+  @doc "Apps the actor may access (App policies), by name."
+  def apps_for(%ReviewRelay.Actor{} = actor),
+    do: App |> Ash.Query.sort(name: :asc) |> Ash.read!(Tenancy.opts(actor))
+
   def review(tenant_id, id), do: get(Review, tenant_id, id)
   def draft(tenant_id, id), do: get(ReviewDraft, tenant_id, id)
 

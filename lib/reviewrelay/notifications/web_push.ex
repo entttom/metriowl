@@ -8,6 +8,9 @@ defmodule ReviewRelay.Notifications.WebPush do
   * Sending goes through `ReviewRelay.ExternalHTTP.request/3` with `mode: :public` (HTTPS only, public addresses, pinned
     connection, no overrides), TTL 3600, 30 s deadline, response capped at 64 KB.
   * 404/410 or an invalid endpoint/keys remove the subscription; one successful browser marks the row sent.
+  * Hourly budget per user (`Notifications.Throttle`): hints and reports beyond it are skipped and replaced by one
+    summary push. The push tag groups by type (`reviewrelay-<type>`), so a newer hint replaces an older one of the
+    same type on the device; `:action` notifications keep their own tag.
   """
 
   require Ash.Query
@@ -20,6 +23,8 @@ defmodule ReviewRelay.Notifications.WebPush do
     Preferences,
     PushSubscription,
     SalesLink,
+    Throttle,
+    UserLocale,
     WebPushSetting
   }
 
@@ -230,17 +235,41 @@ defmodule ReviewRelay.Notifications.WebPush do
       vapid ->
         budget = limit |> max(1) |> min(100)
 
-        Notification
-        |> Ash.Query.filter(push_status == "pending")
-        |> Ash.Query.sort(created_at: :asc)
-        |> Ash.Query.limit(budget * 10)
-        |> Ash.read!(Data.opts(tenant_id))
-        |> Enum.reduce_while(%{sent: 0, failed: 0, skipped: 0, deferred: 0}, fn row, acc ->
-          if acc.sent + acc.failed >= budget,
-            do: {:halt, acc},
-            else: {:cont, deliver_row(tenant_id, vapid, row, acc)}
-        end)
+        result =
+          Notification
+          |> Ash.Query.filter(push_status == "pending")
+          |> Ash.Query.sort(created_at: :asc)
+          |> Ash.Query.limit(budget * 10)
+          |> Ash.read!(Data.opts(tenant_id))
+          |> Enum.reduce_while(%{sent: 0, failed: 0, skipped: 0, deferred: 0, throttled: %{}}, fn row, acc ->
+            if acc.sent + acc.failed >= budget,
+              do: {:halt, acc},
+              else: {:cont, deliver_row(tenant_id, vapid, row, acc)}
+          end)
+
+        send_summaries(tenant_id, vapid, result.throttled)
+        Map.delete(result, :throttled)
     end
+  end
+
+  # One summary push per user whose first budget skips of the hour happened in this pass.
+  defp send_summaries(tenant_id, vapid, throttled) do
+    now = DateTime.utc_now()
+
+    Enum.each(throttled, fn {user_id, ids} ->
+      if Throttle.first_skips?(tenant_id, user_id, "push", ids, now) do
+        {title, body} = Throttle.summary(length(ids), UserLocale.get(tenant_id, user_id))
+        payload = Jason.encode!(%{title: title, body: body, url: "/notifications", tag: "reviewrelay-summary"})
+
+        PushSubscription
+        |> Ash.Query.filter(user_id == ^user_id)
+        |> Ash.read!(Data.opts(tenant_id))
+        |> Enum.each(fn subscription ->
+          with {:gone, _reason} <- push(subscription, payload, vapid),
+               do: Ash.destroy!(subscription, Data.opts(tenant_id))
+        end)
+      end
+    end)
   end
 
   defp vapid(tenant_id) do
@@ -264,12 +293,22 @@ defmodule ReviewRelay.Notifications.WebPush do
       Preferences.quiet_hours_block?(ctx.prefs, row.type) ->
         %{acc | deferred: acc.deferred + 1}
 
+      Throttle.over_budget?(tenant_id, user.id, "push", row.type) ->
+        Throttle.skip(tenant_id, row, "push")
+        throttled = Map.update(acc.throttled, user.id, [row.id], &[row.id | &1])
+        %{acc | skipped: acc.skipped + 1, throttled: throttled}
+
       true ->
         subscriptions =
           PushSubscription |> Ash.Query.filter(user_id == ^user.id) |> Ash.read!(Data.opts(tenant_id))
 
         deliver_to_subscriptions(tenant_id, vapid, row, subscriptions, acc)
     end
+  end
+
+  @doc "Push tag of a row: one per type for hints and reports (newer replaces older), one per row for `:action`."
+  def push_tag(row) do
+    if Preferences.class(row.type) == :action, do: "reviewrelay-#{row.id}", else: "reviewrelay-#{row.type}"
   end
 
   defp push_url(%{review_id: id}, _sales_path) when is_binary(id), do: "/reviews/#{URI.encode_www_form(id)}"
@@ -288,7 +327,7 @@ defmodule ReviewRelay.Notifications.WebPush do
         title: row.title,
         body: body,
         url: push_url(row, sales_path),
-        tag: "reviewrelay-#{row.id}"
+        tag: push_tag(row)
       })
 
     {delivered, errors, gone} =
