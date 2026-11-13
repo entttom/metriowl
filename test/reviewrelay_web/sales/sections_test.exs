@@ -395,13 +395,13 @@ defmodule ReviewRelayWeb.Sales.SectionsTest do
     assert html =~ "Teilweise vollständig"
     assert html =~ "Analytics-Berichte: nicht verfügbar"
     refute html =~ "Finanzberichte"
-    assert html =~ ~s(href="/settings/sales")
+    assert html =~ ~s(href="/stores")
 
     financial =
       render_component(&Sections.status_card/1, availability: a, locale: "de", financial: true, can_admin: false)
 
     assert financial =~ "Finanzberichte: verfügbar"
-    refute financial =~ ~s(href="/settings/sales")
+    refute financial =~ ~s(href="/stores")
   end
 
   test "export menu links the filters and says what the file contains" do

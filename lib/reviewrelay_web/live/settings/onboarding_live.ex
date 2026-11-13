@@ -255,7 +255,7 @@ defmodule ReviewRelayWeb.OnboardingLive do
 
   defp done_fact(_, _), do: nil
 
-  defp manage_href("store", assigns), do: if(assigns.asc_ok != [], do: "/connections", else: "/settings/google-play")
+  defp manage_href("store", _assigns), do: "/stores"
   defp manage_href("apps", _), do: "/apps"
   defp manage_href("reviews", _), do: "/reviews"
   defp manage_href("ai", _), do: "/openai/access"
@@ -627,7 +627,7 @@ defmodule ReviewRelayWeb.OnboardingLive do
     <div :if={@asc_failed != []} class="notice bad" role="alert">
       <strong>{dgettext("settings", "The connection %{names} could not be tested.", names: names(@asc_failed, @locale))}</strong>
       <p>{hd(@asc_failed).last_error}</p>
-      <p><.link navigate="/connections">{dgettext("settings", "Fix the connection in settings")}</.link></p>
+      <p><.link navigate="/stores">{dgettext("settings", "Fix the connection in settings")}</.link></p>
     </div>
     <p class="onbLead">{dgettext("settings", "Choose your app’s store. You can add more connections at any time.")}</p>
     <div class="onbChoices">
@@ -819,7 +819,7 @@ defmodule ReviewRelayWeb.OnboardingLive do
       <p>
         <.link navigate="/apps">{dgettext("settings", "Check app settings")}</.link>
         <span :if={@gp != []}>
-          · <.link navigate="/settings/google-play">{dgettext("settings", "Check the Google Play connection")}</.link>
+          · <.link navigate="/stores?store=google">{dgettext("settings", "Check the Google Play connection")}</.link>
         </span>
       </p>
     </div>

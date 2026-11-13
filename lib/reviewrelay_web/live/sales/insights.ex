@@ -218,7 +218,7 @@ defmodule ReviewRelayWeb.SalesLive.Insights do
 
     cond do
       insight.kind == "sync_failure" ->
-        [%{href: "/settings/sales", label: dgettext("sales", "Check sync status"), admin: true}]
+        [%{href: "/stores", label: dgettext("sales", "Check sync status"), admin: true}]
 
       app ->
         [

@@ -735,7 +735,7 @@ defmodule ReviewRelay.Sales.Alerts do
       severity: insight.severity,
       financial: insight.financial == true,
       audience: if(insight.kind == "sync_failure", do: :admins, else: :members),
-      link: if(insight.kind == "sync_failure", do: "/settings/sales", else: "/sales/insights"),
+      link: if(insight.kind == "sync_failure", do: "/stores", else: "/sales/insights"),
       weight: weight(insight, ctx)
     }
   end
@@ -811,7 +811,7 @@ defmodule ReviewRelay.Sales.Alerts do
       severity: source_severity(source),
       financial: false,
       audience: :admins,
-      link: "/settings/sales",
+      link: "/stores",
       weight: {-rank(source_severity(source)), 0, 0.0}
     }
   end

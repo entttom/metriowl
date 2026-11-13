@@ -9,7 +9,7 @@ defmodule ReviewRelayWeb.Parity.SalesAccessChecksTest do
   import ReviewRelay.SalesFixtures
 
   @tenant_pages ~w(/sales /sales/insights /sales/reports /sales/payouts /aso)
-  @admin_pages ~w(/settings/sales /settings/sales/alerts)
+  @admin_pages ~w(/stores /settings/sales/access /settings/sales/alerts)
 
   setup %{conn: conn} do
     a = TestTenants.a()
@@ -22,6 +22,9 @@ defmodule ReviewRelayWeb.Parity.SalesAccessChecksTest do
     for path <- @tenant_pages ++ @admin_pages ++ ["/sales/apps/#{app.id}", "/aso/apps/#{app.id}", "/sales/reports/x"] do
       assert conn |> get(path) |> redirected_to() =~ "/login", path
     end
+
+    # The former sales data settings only forward to the store overview, which is itself behind the login.
+    assert conn |> get("/settings/sales") |> redirected_to(308) == "/stores"
   end
 
   test "the CSV export needs a session", %{conn: conn} do
@@ -78,6 +81,12 @@ defmodule ReviewRelayWeb.Parity.SalesAccessChecksTest do
 
     for path <- @admin_pages do
       assert build_conn() |> log_in_user(a, admin) |> get(path) |> html_response(200), path
+    end
+
+    # The old address forwards everybody to /stores, where the check above applies.
+    for role <- ["viewer", "editor"] do
+      conn = build_conn() |> log_in_user(a, user_with_role(a, role)) |> get("/settings/sales")
+      assert redirected_to(conn, 308) == "/stores"
     end
   end
 

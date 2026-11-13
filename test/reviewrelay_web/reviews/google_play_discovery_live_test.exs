@@ -1,5 +1,5 @@
 defmodule ReviewRelayWeb.GooglePlayDiscoveryLiveTest do
-  @moduledoc "Google Play settings: load the apps of a service account, pick some and add them; the error case."
+  @moduledoc "Store account page (apps tab): load the apps of a Google Play service account, pick some and add them; the error case."
   use ReviewRelayWeb.ConnCase, async: false
 
   import ReviewRelay.ReviewsFixtures
@@ -39,7 +39,7 @@ defmodule ReviewRelayWeb.GooglePlayDiscoveryLiveTest do
        }}
     end)
 
-    {:ok, view, html} = live(conn, ~p"/settings/google-play/connections/#{gp.id}")
+    {:ok, view, html} = live(conn, ~p"/stores/google/#{gp.id}?tab=apps")
     assert html =~ "Apps von Google Play laden"
     refute has_element?(view, "#gp-discover-form")
 
@@ -100,7 +100,7 @@ defmodule ReviewRelayWeb.GooglePlayDiscoveryLiveTest do
     listed = {200, %{apps: [play_app("com.example.bg", "Background App")]}}
     gated_search(listed, listed)
 
-    {:ok, view, _html} = live(conn, ~p"/settings/google-play/connections/#{gp.id}")
+    {:ok, view, _html} = live(conn, ~p"/stores/google/#{gp.id}?tab=apps")
     view |> element("#gp-discover-button") |> render_click()
     render_async(view)
 
@@ -129,7 +129,7 @@ defmodule ReviewRelayWeb.GooglePlayDiscoveryLiveTest do
     assert Enum.count(Ash.read!(App, sys(tenant)), &(&1.google_package_name == "com.example.bg")) == 1
   end
 
-  test "a result that arrives after switching to another connection is ignored", %{
+  test "an import keeps running while another tab is open; another account never shows its result", %{
     conn: conn,
     tenant: tenant,
     gp: gp
@@ -138,28 +138,46 @@ defmodule ReviewRelayWeb.GooglePlayDiscoveryLiveTest do
     listed = {200, %{apps: [play_app("com.example.late", "Late App")]}}
     gated_search(listed, listed)
 
-    {:ok, view, _html} = live(conn, ~p"/settings/google-play/connections/#{gp.id}")
+    {:ok, view, _html} = live(conn, ~p"/stores/google/#{gp.id}?tab=apps")
     view |> element("#gp-discover-button") |> render_click()
     render_async(view)
     view |> form("#gp-discover-form") |> render_submit(%{"packages" => ["com.example.late"]})
     assert_receive {:search_waiting, search}
 
-    html = render_patch(view, ~p"/settings/google-play/connections/#{other.id}")
-    assert html =~ "Anderes Konto"
+    # Switching to the access tab hides the list; the result is applied when it arrives.
+    html = render_patch(view, ~p"/stores/google/#{gp.id}?tab=access")
+    assert html =~ ~s(id="gp-form-#{gp.id}")
+    refute has_element?(view, "#gp-discover-form")
 
     send(search, :go)
-    html = render_async(view)
-
-    # No message and no list on the other connection's page; the import itself did happen.
-    refute html =~ "1 angelegt"
-    refute html =~ "Late App"
-    refute has_element?(view, "#gp-discover-form")
-    refute has_element?(view, "#gp-discover-button[disabled]")
+    render_async(view)
     assert Enum.any?(Ash.read!(App, sys(tenant)), &(&1.google_package_name == "com.example.late"))
 
-    # Back on the first connection nothing stale is shown either.
-    html = render_patch(view, ~p"/settings/google-play/connections/#{gp.id}")
+    # Back on the apps tab the list shows the new state, nothing is still busy.
+    render_patch(view, ~p"/stores/google/#{gp.id}?tab=apps")
+    assert render(view) =~ "Bereits angelegt: „Late App“."
+    refute has_element?(view, "#gp-discover-button[disabled]")
+    refute has_element?(view, "#gp-discover-apps[disabled]")
+
+    # The other account's page (its own LiveView) shows neither the list nor the message.
+    {:ok, other_view, html} = live(conn, ~p"/stores/google/#{other.id}?tab=apps")
+    assert html =~ "Anderes Konto"
     refute html =~ "1 angelegt"
+    refute html =~ "Late App"
+    refute has_element?(other_view, "#gp-discover-form")
+    refute has_element?(other_view, "#gp-discover-button[disabled]")
+  end
+
+  test "right after connecting, the apps tab loads the list by itself", %{conn: conn, gp: gp} do
+    stub_google_discovery(fn _ -> {200, %{apps: [play_app("com.example.auto", "Auto App")]}} end)
+
+    {:ok, view, _html} = live(conn, ~p"/stores/google/#{gp.id}?tab=apps&discover=1&welcome=1")
+    assert render_async(view) =~ "Auto App · com.example.auto"
+    assert has_element?(view, ~s(#gp-discover-form input[value="com.example.auto"][checked]))
+
+    # Without the parameter nothing is loaded until the button is used.
+    {:ok, view, _html} = live(conn, ~p"/stores/google/#{gp.id}?tab=apps")
+    refute render_async(view) =~ "Auto App"
     refute has_element?(view, "#gp-discover-form")
   end
 
@@ -170,7 +188,7 @@ defmodule ReviewRelayWeb.GooglePlayDiscoveryLiveTest do
   } do
     gated_search({200, %{apps: [play_app("com.example.fail", "Fail App")]}}, {503, %{error: %{code: 503}}})
 
-    {:ok, view, _html} = live(conn, ~p"/settings/google-play/connections/#{gp.id}")
+    {:ok, view, _html} = live(conn, ~p"/stores/google/#{gp.id}?tab=apps")
     view |> element("#gp-discover-button") |> render_click()
     render_async(view)
     view |> form("#gp-discover-form") |> render_submit(%{"packages" => ["com.example.fail"]})
@@ -198,7 +216,7 @@ defmodule ReviewRelayWeb.GooglePlayDiscoveryLiveTest do
        }}
     end)
 
-    {:ok, view, _html} = live(conn, ~p"/settings/google-play/connections/#{gp.id}")
+    {:ok, view, _html} = live(conn, ~p"/stores/google/#{gp.id}?tab=apps")
     view |> element("#gp-discover-button") |> render_click()
     html = render_async(view)
 
@@ -210,29 +228,33 @@ defmodule ReviewRelayWeb.GooglePlayDiscoveryLiveTest do
     refute has_element?(view, "#gp-discover-form")
   end
 
-  test "an empty account says so; the list page points to the new function", %{conn: conn, tenant: tenant, gp: gp} do
+  test "an empty account says so; the overview points to the accounts", %{conn: conn, tenant: tenant, gp: gp} do
     stub_google_discovery(fn _ -> {200, %{}} end)
 
-    {:ok, view, _html} = live(conn, ~p"/settings/google-play/connections/#{gp.id}")
+    {:ok, view, _html} = live(conn, ~p"/stores/google/#{gp.id}?tab=apps")
     view |> element("#gp-discover-button") |> render_click()
     assert render_async(view) =~ "Keine Apps gefunden"
 
     for app <- Ash.read!(App, sys(tenant)), do: Ash.destroy!(app, sys(tenant))
     second = google_connection_fixture(tenant, %{name: "Zweites"})
-    {:ok, view, _html} = live(conn, ~p"/settings/google-play")
-    assert has_element?(view, ~s(#gp-map-discover-hint a[href="/settings/google-play/connections/#{gp.id}"]))
-    assert has_element?(view, ~s(#gp-map-discover-hint a[href="/settings/google-play/connections/#{second.id}"]))
 
-    # The links are separated, not run together ("KontoZweites").
-    hint = view |> element("#gp-map-discover-hint") |> render() |> LazyHTML.from_fragment() |> LazyHTML.text()
-    assert hint =~ ~r/(Konto, Zweites|Zweites, Konto)/
+    # Without apps the account's apps tab says how to get them.
+    {:ok, view, html} = live(conn, ~p"/stores/google/#{second.id}?tab=apps")
+    assert html =~ "Noch keine Apps"
+    assert html =~ "Lade die Apps unten von Google Play"
+    assert has_element?(view, "#gp-discover-button")
+
+    {:ok, view, html} = live(conn, ~p"/stores")
+    assert html =~ "Öffne ein Konto und rufe dort seine Apps ab."
+    assert has_element?(view, ~s(a#store-account-google-#{gp.id}[href="/stores/google/#{gp.id}"]))
+    assert has_element?(view, ~s(a#store-account-google-#{second.id}[href="/stores/google/#{second.id}"]))
   end
 
   test "English texts", %{conn: conn, gp: gp} do
     stub_google_discovery(fn _ -> {200, %{apps: [play_app("com.example.en", "English App")]}} end)
     conn = put_req_cookie(conn, "reviewrelay_locale", "en")
 
-    {:ok, view, _html} = live(conn, ~p"/settings/google-play/connections/#{gp.id}")
+    {:ok, view, _html} = live(conn, ~p"/stores/google/#{gp.id}?tab=apps")
     view |> element("#gp-discover-button") |> render_click()
     html = render_async(view)
     assert html =~ "Load apps from Google Play"

@@ -422,7 +422,7 @@ defmodule ReviewRelayWeb.InsightsLive.Analyst do
           body={dgettext("insights", "Once you have access to an app with reviews, you can ask questions here.")}
         >
           <:action :if={@is_admin}>
-            <.link class="button" navigate="/connections">{dgettext("insights", "Manage review sources")}</.link>
+            <.link class="button" navigate="/stores">{dgettext("insights", "Manage review sources")}</.link>
           </:action>
         </.ix_empty>
 

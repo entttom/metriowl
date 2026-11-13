@@ -345,7 +345,7 @@ defmodule ReviewRelayWeb.SalesComponents do
       }
     >
       <:action>
-        <.link :if={@can_admin} navigate="/settings/sales" class="button">
+        <.link :if={@can_admin} navigate="/stores" class="button">
           {dgettext("sales", "Connect sales data")}
         </.link>
         <span :if={!@can_admin} class="muted">
@@ -429,7 +429,7 @@ defmodule ReviewRelayWeb.SalesComponents do
           "The newest imported Apple report day is %{date} (PT). Newer reports have not been imported yet.",
           date: Format.date(@availability[:data_through], @locale)
         )}
-        <.link :if={@can_admin} navigate="/settings/sales">{dgettext("sales", "Check sync status")}</.link>
+        <.link :if={@can_admin} navigate="/stores">{dgettext("sales", "Check sync status")}</.link>
       </p>
     </div>
     <div :if={@status == :stale and @only_google?} class="notice warn sxBanner" role="status">
@@ -440,7 +440,7 @@ defmodule ReviewRelayWeb.SalesComponents do
           "The newest imported Google Play day is %{date}. Google updates its monthly report files once a day.",
           date: Format.date(@availability[:data_through], @locale)
         )}
-        <.link :if={@can_admin} navigate="/settings/sales">{dgettext("sales", "Check sync status")}</.link>
+        <.link :if={@can_admin} navigate="/stores">{dgettext("sales", "Check sync status")}</.link>
       </p>
     </div>
     <div

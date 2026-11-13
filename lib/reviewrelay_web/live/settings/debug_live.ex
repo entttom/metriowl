@@ -422,7 +422,7 @@ defmodule ReviewRelayWeb.SettingsLive.Debug do
           <.not_configured
             :if={@connections == []}
             text={dgettext("settings", "No connection configured yet.")}
-            href="/connections"
+            href="/stores"
             label={dgettext("settings", "Set up App Store Connect")}
           />
           <:footer>

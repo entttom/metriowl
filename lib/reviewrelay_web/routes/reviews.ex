@@ -34,20 +34,29 @@ defmodule ReviewRelayWeb.Routes.Reviews do
     quote do
       live "/apps", ReviewRelayWeb.AppsLive.Index, :index
       live "/apps/:id", ReviewRelayWeb.AppsLive.Index, :edit
-      live "/connections", ReviewRelayWeb.ConnectionsLive.Index, :index
-      live "/connections/:id", ReviewRelayWeb.ConnectionsLive.Index, :edit
+      live "/stores", ReviewRelayWeb.StoresLive.Index, :index
+      live "/stores/new", ReviewRelayWeb.StoresLive.Connect, :new
+      # Before /stores/:store/:id: sales data that belongs to no account any more.
+      live "/stores/sources/:id", ReviewRelayWeb.StoresLive.DetachedSource, :show
+      live "/stores/:store/:id", ReviewRelayWeb.StoresLive.Account, :show
       live "/templates", ReviewRelayWeb.TemplatesLive.Index, :index
       # Before /templates/:id (same LiveView; labels have their own subpage).
       live "/templates/labels/:id", ReviewRelayWeb.TemplatesLive.Index, :edit_label
       live "/templates/:id", ReviewRelayWeb.TemplatesLive.Index, :edit_template
-      live "/settings/google-play", ReviewRelayWeb.SettingsLive.GooglePlay, :index
-      live "/settings/google-play/connections/:id", ReviewRelayWeb.SettingsLive.GooglePlay, :connection
-      live "/settings/google-play/apps/:id", ReviewRelayWeb.SettingsLive.GooglePlay, :app
     end
   end
 
   defmacro server_live, do: quote(do: nil)
-  defmacro browser, do: quote(do: nil)
+  # Former store settings pages, merged into /stores (see `ReviewRelayWeb.StoresRedirectController`).
+  defmacro browser do
+    quote do
+      get "/connections", ReviewRelayWeb.StoresRedirectController, :apple
+      get "/connections/:id", ReviewRelayWeb.StoresRedirectController, :apple
+      get "/settings/google-play", ReviewRelayWeb.StoresRedirectController, :google
+      get "/settings/google-play/connections/:id", ReviewRelayWeb.StoresRedirectController, :google
+      get "/settings/google-play/apps/:id", ReviewRelayWeb.StoresRedirectController, :google_app
+    end
+  end
 
   defmacro session_api do
     quote do

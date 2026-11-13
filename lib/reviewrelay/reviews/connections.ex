@@ -29,6 +29,19 @@ defmodule ReviewRelay.Reviews.Connections do
 
   @doc "`upload` is `nil` or `%{name: filename, content: binary, size: bytes}`."
   def create(%Actor{} = actor, params, upload \\ nil) do
+    case create_connection(actor, params, upload) do
+      {:ok, text, _id} -> {:ok, text}
+      {:error, text, detail, _id} -> {:error, text, detail}
+      error -> error
+    end
+  end
+
+  @doc """
+  Like `create/3`, but also returns the id of the stored connection: `{:ok, text, id}`; `{:error, text, detail, id}`
+  when the connection was kept although the test failed (Apple unreachable); `{:error, text, detail}` when nothing
+  was stored.
+  """
+  def create_connection(%Actor{} = actor, params, upload \\ nil) do
     name = str(params, "name")
     key_type = str(params, "keyType") |> then(&if(&1 == "", do: "team", else: &1))
     issuer_id = str(params, "issuerId")
@@ -91,7 +104,7 @@ defmodule ReviewRelay.Reviews.Connections do
 
           {:ok,
            {"App-Store-Connect-Verbindung wurde gespeichert und erfolgreich getestet.",
-            "App Store Connect connection saved and tested successfully."}}
+            "App Store Connect connection saved and tested successfully."}, connection.id}
 
         {:error, reason} ->
           {{de, en}, detail} = FriendlyError.explain(reason, :appstore)
@@ -110,9 +123,36 @@ defmodule ReviewRelay.Reviews.Connections do
 
             {:error,
              {"Die Verbindung wurde gespeichert, aber der Verbindungstest ist fehlgeschlagen.",
-              "The connection was saved, but the connection test failed."}, detail || {de, en}}
+              "The connection was saved, but the connection test failed."}, detail || {de, en}, connection.id}
           end
       end
+    end
+  end
+
+  @doc """
+  Tests a stored connection again (the "Test again" button): success clears `last_error`, a failure stores the
+  friendly error line. `{:ok, text}` or `{:error, text, detail}`.
+  """
+  def test(%Actor{} = actor, connection_id) do
+    case get(actor, connection_id) do
+      nil ->
+        {:error, {"Die App-Store-Verbindung wurde nicht gefunden.", "The App Store connection was not found."}, nil}
+
+      %{enabled: false} = connection ->
+        {:error, {"„#{connection.name}“ ist deaktiviert.", "“#{connection.name}” is disabled."},
+         {"Aktiviere das Konto, um es zu testen.", "Enable the account to test it."}}
+
+      connection ->
+        case AppStore.test_connection(actor.tenant_id, connection.id) do
+          {:ok, _} ->
+            Records.update!(actor.tenant_id, connection, %{last_error: nil})
+            {:ok, {"Der Zugang zu „#{connection.name}“ funktioniert.", "Access to “#{connection.name}” works."}}
+
+          {:error, reason} ->
+            {message, detail} = FriendlyError.explain(reason, :appstore)
+            Records.update!(actor.tenant_id, connection, %{last_error: FriendlyError.line(reason, :appstore)})
+            {:error, message, detail}
+        end
     end
   end
 

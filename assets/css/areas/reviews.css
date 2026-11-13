@@ -6,3 +6,91 @@
 .rdCrumbs a.rdBack:hover{color:var(--text);text-decoration:none}
 .rdBackDetail{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-weight:var(--weight-regular,400)}
 .rdBackDetail::before{content:"·";margin-right:6px}
+
+/* ---------------------------------------------------------------------------------------------- store accounts */
+/* /stores, /stores/:store/:id, /stores/new and the "Stores" section of an app (ReviewRelayWeb.StoresLive.*). */
+
+.stMark{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:var(--radius-pill);font-size:12px;font-weight:var(--weight-bold);line-height:1;background:var(--neutral-bg);color:var(--muted)}
+.stMark-ok{background:var(--good-bg);color:var(--good)}
+.stMark-pending{background:var(--info-bg);color:var(--info)}
+.stMark-todo{background:var(--warn-bg);color:var(--warning-text)}
+.stMark-error{background:var(--bad-bg);color:var(--bad)}
+.stMark-off,.stMark-optional,.stMark-none{background:var(--neutral-bg);color:var(--muted)}
+
+.stChecklist{list-style:none;margin:0;padding:0;display:grid;gap:0}
+.stCheck{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:var(--space-3);padding:var(--space-3) 0;border-top:1px solid var(--line-subtle)}
+.stCheck:first-child{border-top:0;padding-top:0}
+.stCheck:last-child{padding-bottom:0}
+.stCheckText{display:grid;gap:2px;min-width:0}
+.stCheckText strong{font-weight:var(--weight-semibold)}
+.stCheckText span{color:var(--muted-strong);font-size:var(--text-sm)}
+.stCheck-off .stCheckText,.stCheck-optional .stCheckText{opacity:.85}
+.stCheckFix{white-space:nowrap}
+
+.stStoreTag{display:inline-flex;align-items:center;gap:6px;font-size:var(--text-xs);font-weight:var(--weight-semibold);color:var(--muted-strong);text-transform:uppercase;letter-spacing:var(--tracking-overline)}
+.stStoreTag::before{content:"";width:8px;height:8px;border-radius:var(--radius-pill);background:var(--chart-1)}
+.stStoreTag-google::before{background:var(--chart-3)}
+
+.stFilters{margin-bottom:var(--space-4)}
+.stSearch{flex:1 1 260px;min-width:0}
+.stSearch input{width:100%}
+
+.stAccountGrid{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:var(--space-3)}
+.stAccountCard{display:grid;gap:var(--space-2);height:100%;padding:var(--space-4);border:1px solid var(--line);border-radius:var(--radius-lg);background:var(--panel);color:var(--text);text-decoration:none;transition:border-color var(--dur-fast) var(--ease-out),box-shadow var(--dur-fast) var(--ease-out)}
+.stAccountCard:hover{border-color:var(--line-strong);box-shadow:var(--shadow-sm)}
+.stAccountCard:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+.stAccountHead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);flex-wrap:wrap}
+.stAccountName{font-weight:var(--weight-semibold);font-size:var(--text-md);overflow-wrap:anywhere}
+.stAccountMeta{color:var(--muted);font-size:var(--text-sm)}
+.stAccountMarks{display:flex;gap:4px;flex-wrap:wrap}
+
+.stMatrixWrap{border:0;border-radius:0}
+.stMatrix th,.stMatrix td{vertical-align:middle}
+.stMatrix thead th{white-space:nowrap}
+.stAppCell{display:grid;gap:2px;min-width:160px;text-align:left;font-weight:var(--weight-regular)}
+.stAppName{font-weight:var(--weight-semibold);color:var(--text);text-decoration:none}
+.stAppName:hover{text-decoration:underline}
+.stAppMeta{color:var(--muted);font-size:var(--text-xs);overflow-wrap:anywhere}
+.stCellLink{display:inline-flex;align-items:center;gap:var(--space-2);color:var(--text);text-decoration:none;white-space:nowrap;font-size:var(--text-sm)}
+a.stCellLink:hover span:last-child{text-decoration:underline}
+.stCell-none .stCellLink,.stCell-optional .stCellLink,.stCell-off .stCellLink{color:var(--muted)}
+.stGroupRow th{background:var(--panel2);text-align:left;font-weight:var(--weight-semibold)}
+.stGroupRow th > *{margin-right:var(--space-2)}
+
+.stSteps{list-style:none;margin:0 0 var(--space-4);padding:0;display:flex;flex-wrap:wrap;gap:var(--space-2);counter-reset:st-step}
+.stSteps li{counter-increment:st-step;display:inline-flex;align-items:center;gap:var(--space-2);padding:4px 10px 4px 4px;border:1px solid var(--line);border-radius:var(--radius-pill);color:var(--muted);font-size:var(--text-sm)}
+.stSteps li::before{content:counter(st-step);display:inline-grid;place-items:center;width:20px;height:20px;border-radius:var(--radius-pill);background:var(--neutral-bg);font-size:var(--text-xs);font-weight:var(--weight-semibold)}
+.stSteps li.current{border-color:var(--accent-line);color:var(--text)}
+.stSteps li.current::before{background:var(--accent);color:var(--on-accent)}
+.stSteps li.done::before{content:"✓";background:var(--good-bg);color:var(--good)}
+
+.stChoice{display:grid;grid-template-columns:repeat(auto-fit,minmax(260px,1fr));gap:var(--space-4)}
+.stChoiceCard{display:grid;gap:var(--space-2);padding:var(--space-5);border:1px solid var(--line);border-radius:var(--radius-xl);background:var(--panel);color:var(--text);text-decoration:none;box-shadow:var(--shadow-xs)}
+.stChoiceCard:hover{border-color:var(--accent-line);box-shadow:var(--shadow-sm)}
+.stChoiceCard:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+.stChoiceCard strong{font-size:var(--text-lg)}
+.stChoiceCard span:last-child{color:var(--muted-strong);font-size:var(--text-sm)}
+
+.stWelcome{margin-bottom:var(--space-4)}
+.stRoleNote ul{margin:var(--space-2) 0;padding-left:1.2em}
+.stRoleNote{margin-bottom:var(--space-4)}
+
+.stReportToggles{display:grid;gap:var(--space-3)}
+.stReportToggle{display:grid;grid-template-columns:1fr auto;gap:var(--space-2) var(--space-3);align-items:start}
+.stReportAccess{padding-top:2px}
+.stReportFix{grid-column:1 / -1;margin:0}
+.stAnalytics{display:grid;gap:var(--space-3);margin-top:var(--space-5);padding-top:var(--space-4);border-top:1px solid var(--line-subtle)}
+.stAnalytics h4{margin:0}
+.stAdvanced{margin-top:var(--space-5)}
+
+.stAppStores{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:var(--space-4);align-items:start}
+.stAppStore{display:grid;gap:var(--space-3);align-content:start;padding:var(--space-4);border:1px solid var(--line);border-radius:var(--radius-lg)}
+.stAppStoreHead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
+.stAppStore p{margin:0}
+
+@media (max-width: 640px){
+  .stCheck{grid-template-columns:auto 1fr}
+  .stCheckFix{grid-column:2;justify-self:start}
+  .stReportToggle{grid-template-columns:1fr}
+}
+.stMatrix tbody th{text-transform:none;letter-spacing:normal;font-size:var(--text-sm);color:var(--text)}

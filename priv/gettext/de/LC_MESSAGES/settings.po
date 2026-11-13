@@ -520,10 +520,10 @@ msgid "Immediately runs the same poll as the background worker. New real reviews
 msgstr "Startet sofort dieselbe Abfrage wie der Hintergrund-Worker. Neue echte Reviews werden dabei wie im Normalbetrieb zugestellt."
 
 msgid "Import apps"
-msgstr "Apps übernehmen"
+msgstr "Apps abrufen"
 
 msgid "Import apps from “%{name}”"
-msgstr "Apps aus „%{name}“ übernehmen"
+msgstr "Apps aus „%{name}“ abrufen"
 
 msgid "Import your apps"
 msgstr "Apps übernehmen"
@@ -1537,8 +1537,8 @@ msgstr "Team Key erstellen"
 msgid "On the “Team Keys” tab click “+” (or “Generate API Key”). Enter a name such as ReviewRelay, choose the access “Customer Support” and click “Generate”."
 msgstr "Klicke im Tab „Team Keys“ auf „+“ (oder „Generate API Key“). Gib einen Namen wie ReviewRelay ein, wähle als Zugriff (Access) „Customer Support“ und klicke auf „Generate“."
 
-msgid "“Customer Support” is enough: with it ReviewRelay can read reviews and publish responses – the key needs no further rights. Creating the key itself still requires the Account Holder or Admin role."
-msgstr "„Customer Support“ reicht: Damit kann ReviewRelay Rezensionen lesen und Antworten veröffentlichen – mehr Rechte braucht der Schlüssel nicht. Zum Erstellen des Schlüssels selbst brauchst du weiterhin die Rolle Account Holder oder Admin."
+msgid "For reviews “Customer Support” is enough: with it ReviewRelay can read reviews and publish responses. If you also want sales figures and statistics, choose “Sales” instead (payouts need “Finance”). Creating the key itself still requires the Account Holder or Admin role."
+msgstr "Für Reviews reicht „Customer Support“: Damit kann ReviewRelay Rezensionen lesen und Antworten veröffentlichen. Willst du auch Verkaufszahlen und Statistik, wähle stattdessen „Sales“ (Auszahlungen brauchen „Finance“). Zum Erstellen des Schlüssels selbst brauchst du weiterhin die Rolle Account Holder oder Admin."
 
 msgid "Dialog “Generate API Key” with the name ReviewRelay and the access “Customer Support” highlighted."
 msgstr "Dialog „Generate API Key“ mit dem Namen ReviewRelay und dem hervorgehobenen Zugriff „Customer Support“."
@@ -1648,8 +1648,8 @@ msgstr "Öffne die heruntergeladene .json-Datei in einem Texteditor, kopiere den
 msgid "In the next step you add your Android app by its package name."
 msgstr "Im nächsten Schritt fügst du deine Android-App über ihren Paketnamen hinzu."
 
-msgid "Then map your apps to their package names under “Map apps”."
-msgstr "Ordne danach unter „Apps zuordnen“ deine Apps ihren Package-Namen zu."
+msgid "After connecting, ReviewRelay loads the apps this service account can access, and you choose which ones to take over."
+msgstr "Nach dem Verbinden lädt ReviewRelay die Apps, auf die dieser Service-Account Zugriff hat, und du wählst aus, welche übernommen werden."
 
 msgid "Contents of the JSON file with type, client_email and private_key – the whole file is copied."
 msgstr "Inhalt der JSON-Datei mit type, client_email und private_key – kopiert wird die ganze Datei."

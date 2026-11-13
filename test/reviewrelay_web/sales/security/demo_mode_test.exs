@@ -122,13 +122,6 @@ defmodule ReviewRelayWeb.Sales.Security.DemoModeTest do
     {conn, tenant_id} = start()
     admin = as_role(conn, "admin")
 
-    for path <- ["/settings/sales", "/settings/sales/alerts"] do
-      assert is_binary(open(admin, path))
-    end
-
-    editor = as_role(conn, "editor")
-    assert {:redirected, _} = open(editor, "/settings/sales")
-
     user =
       Ash.get!(
         ReviewRelay.Accounts.User,
@@ -137,6 +130,25 @@ defmodule ReviewRelayWeb.Sales.Security.DemoModeTest do
       )
 
     actor = ReviewRelay.Auth.Access.actor_for_user(%{id: tenant_id, slug: "demo"}, user)
+
+    # the sales data of a demo source is set up on the sales tab of its store account
+    account_pages =
+      Enum.flat_map(Sources.list(actor), fn
+        %{store: "google_play", google_play_connection_id: id} when is_binary(id) -> ["/stores/google/#{id}?tab=sales"]
+        %{connection_id: id} when is_binary(id) -> ["/stores/apple/#{id}?tab=sales"]
+        _ -> []
+      end)
+
+    for path <- ["/stores", "/settings/sales/access", "/settings/sales/alerts"] ++ account_pages do
+      assert is_binary(open(admin, path)), path
+    end
+
+    editor = as_role(conn, "editor")
+
+    for path <- ["/stores", "/settings/sales/access"] ++ account_pages do
+      assert {:redirected, _} = open(editor, path)
+    end
+
     assert {:error, _} = Sources.connect(actor, %{connection_id: "x", vendor_number: "12345678"})
 
     for source <- Sources.list(actor) do

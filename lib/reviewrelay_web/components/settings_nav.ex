@@ -24,6 +24,12 @@ defmodule ReviewRelayWeb.SettingsNav do
           description: {"Benutzer, Rollen und App-Zugriffe verwalten.", "Manage users, roles and app access."}
         },
         %{
+          href: "/settings/sales/access",
+          label: {"Finanzzugriff", "Financial access"},
+          icon: "revenue",
+          description: {"Wer Erlöse, Umsatz und Auszahlungen sehen darf.", "Who may see proceeds, revenue and payouts."}
+        },
+        %{
           href: "/templates",
           label: {"Vorlagen & Labels", "Templates & labels"},
           icon: "templates",
@@ -37,27 +43,13 @@ defmodule ReviewRelayWeb.SettingsNav do
       label: {"Stores", "Stores"},
       links: [
         %{
-          href: "/connections",
-          label: {"App Store Connect", "App Store Connect"},
+          href: "/stores",
+          label: {"Store-Konten", "Store accounts"},
           icon: "store",
-          description: {"Accounts verbinden und Apps synchronisieren.", "Connect accounts and sync apps."}
-        },
-        %{
-          href: "/settings/google-play",
-          label: {"Google Play", "Google Play"},
-          icon: "play",
-          matches: ["/platform"],
+          matches: ["/stores/"],
           description:
-            {"Service-Account hinterlegen und Android-Apps abrufen.", "Add a service account and fetch Android apps."}
-        },
-        %{
-          href: "/settings/sales",
-          label: {"Verkaufsdaten", "Sales data"},
-          icon: "revenue",
-          matches: ["/settings/sales/alerts"],
-          description:
-            {"Berichtszugang, Synchronisation, Finanzzugriff und Umsatz-Warnungen.",
-             "Report access, sync status, financial access and revenue alerts."}
+            {"App Store und Google Play verbinden: Apps, Reviews, Verkaufszahlen und Statistik.",
+             "Connect the App Store and Google Play: apps, reviews, sales and statistics."}
         }
       ]
     },
@@ -86,6 +78,14 @@ defmodule ReviewRelayWeb.SettingsNav do
           description:
             {"SMTP, Testmail und Browser-Push für den Arbeitsbereich.",
              "SMTP, test email and browser push for the workspace."}
+        },
+        %{
+          href: "/settings/sales/alerts",
+          label: {"Umsatz-Warnungen", "Revenue alerts"},
+          icon: "notifications",
+          description:
+            {"Wann ReviewRelay bei Änderungen von Umsatz und Downloads warnt.",
+             "When ReviewRelay warns about changes in revenue and downloads."}
         },
         %{
           href: "/telegram",

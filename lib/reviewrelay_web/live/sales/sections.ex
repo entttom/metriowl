@@ -1716,7 +1716,7 @@ defmodule ReviewRelayWeb.SalesLive.Sections do
           </li>
         </ul>
         <p :if={@can_admin}>
-          <.link navigate="/settings/sales">{dgettext("sales", "Manage sources and sync")}</.link>
+          <.link navigate="/stores">{dgettext("sales", "Manage sources and sync")}</.link>
         </p>
       </div>
     </section>

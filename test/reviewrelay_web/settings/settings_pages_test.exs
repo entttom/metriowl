@@ -567,17 +567,17 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
     assert guide =~ ~s(rel="noopener noreferrer")
   end
 
-  test "the App Store Connect and Google Play settings pages carry the same guides as the onboarding", %{conn: conn} do
-    {:ok, view, html} = live(conn, "/connections")
-    guide = view |> element("#connection-create-form #connections-guide") |> render()
+  test "the App Store Connect and Google Play connect pages carry the same guides as the onboarding", %{conn: conn} do
+    {:ok, view, html} = live(conn, "/stores/new?store=apple")
+    guide = view |> element("#store-connect-form #connect-guide") |> render()
     assert guide =~ "Issuer ID kopieren"
-    assert guide =~ "„Speichern und testen“"
+    # The guide names this form's own submit button.
+    assert guide =~ "„Verbinden und testen“"
     refute html =~ "Wo finde ich die API-Zugangsdaten?"
 
-    {:ok, view, _html} = live(conn, "/settings/google-play")
-    guide = view |> element("#gp-create-form #gp-guide") |> render()
+    {:ok, view, _html} = live(conn, "/stores/new?store=google")
+    guide = view |> element("#store-connect-form #connect-guide") |> render()
     assert guide =~ "JSON-Schlüssel erstellen"
-    assert guide =~ "unter „Apps zuordnen“"
     refute guide =~ "Im nächsten Schritt"
   end
 

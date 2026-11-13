@@ -18,7 +18,12 @@ defmodule ReviewRelayWeb.Sales.Security.XssTest do
   setup %{conn: conn} do
     tenant = TestTenants.a()
     app = app_fixture(tenant, %{name: @evil_img})
-    source = source_fixture(tenant, %{status: "ok", name: @evil_script})
+    # The source belongs to a store account, so the account's sales tab renders it (and the account name).
+    connection = ReviewRelay.ReviewsFixtures.asc_connection_fixture(tenant, %{name: @evil_svg})
+
+    source =
+      source_fixture(tenant, %{status: "ok", name: @evil_script, connection_id: connection.id, last_error: @evil_img})
+
     day = Date.add(Filters.pacific_today(), -2)
 
     insert_daily(tenant, source, app, [
@@ -39,7 +44,7 @@ defmodule ReviewRelayWeb.Sales.Security.XssTest do
     suggestion_fixture(tenant, app, %{suggested_text: @evil_script, rationale: @evil_img})
     keyword_idea_fixture(tenant, app, %{term: @evil_script})
 
-    %{conn: conn, tenant: tenant, app: app, admin: TestTenants.admin(tenant)}
+    %{conn: conn, tenant: tenant, app: app, connection: connection, source: source, admin: TestTenants.admin(tenant)}
   end
 
   defp dangerous?(html) do
@@ -55,7 +60,8 @@ defmodule ReviewRelayWeb.Sales.Security.XssTest do
     conn = log_in_user(ctx.conn, ctx.tenant, ctx.admin)
 
     paths =
-      ["/sales", "/sales/apps/#{ctx.app.id}", "/sales/insights", "/sales/reports", "/settings/sales", "/aso"] ++
+      ["/sales", "/sales/apps/#{ctx.app.id}", "/sales/insights", "/sales/reports", "/aso"] ++
+        ["/stores", "/stores/apple/#{ctx.connection.id}?tab=sales", "/settings/sales/access"] ++
         for tab <- ~w(listing analysis suggestions keywords localizations conversion),
             do: "/aso/apps/#{ctx.app.id}?tab=#{tab}"
 
@@ -65,6 +71,10 @@ defmodule ReviewRelayWeb.Sales.Security.XssTest do
       bad = dangerous?(html)
       refute bad, "#{path} (#{locale}) renders hostile markup unescaped"
     end
+
+    # the account page really shows the hostile source (and its raw error under the technical details)
+    {:ok, view, _html} = live(conn, "/stores/apple/#{ctx.connection.id}?tab=sales")
+    assert has_element?(view, "#source-#{ctx.source.id} .admTech pre")
 
     [report] = Ash.read!(ReviewRelay.Sales.SalesReport, sys(ctx.tenant))
     {:ok, view, html} = live(conn, "/sales/reports/#{report.id}")

@@ -1,7 +1,9 @@
 defmodule ReviewRelayWeb.AppsLive.Index do
   @moduledoc """
   Admin app settings (`src/app/apps/page.tsx`): `/apps` lists the apps (and adds Android-only apps), `/apps/:id` is
-  the settings page of one app.
+  the settings page of one app. Its section “Stores” (`#stores`) shows which store accounts serve the app and holds
+  the Google Play mapping (account, package name, review polling, test) and, for Android-only apps, the merge into
+  the iOS app of the same product (`AppMerge.merge/3`).
   """
   use ReviewRelayWeb, :live_view
 
@@ -9,8 +11,9 @@ defmodule ReviewRelayWeb.AppsLive.Index do
   import ReviewRelayWeb.ReviewsLive.Helpers
 
   alias Phoenix.LiveView.JS
-  alias ReviewRelay.Reviews.AppSettings
+  alias ReviewRelay.Reviews.{AppMerge, AppSettings, Connections}
   alias ReviewRelayWeb.Format
+  alias ReviewRelayWeb.StoresLive.Data
 
   @impl true
   def mount(_params, _session, socket), do: {:ok, socket |> assign(app_id: nil, github_repos: nil) |> load()}
@@ -69,6 +72,7 @@ defmodule ReviewRelayWeb.AppsLive.Index do
       apps: AppSettings.apps(actor),
       targets: AppSettings.telegram_targets(actor.tenant_id),
       google_connections: AppSettings.google_connections(actor),
+      apple_connections: Connections.list(actor),
       github_app: github_app,
       models: ReviewRelay.AI.Models.suggestions()
     )
@@ -81,6 +85,31 @@ defmodule ReviewRelayWeb.AppsLive.Index do
   end
 
   def handle_event("github_repos_reload", _params, socket), do: {:noreply, load_github_repos(socket)}
+
+  def handle_event("save_google_app", %{"intent" => "test"} = params, socket) do
+    params = Map.put(params, "appId", socket.assigns.app_id)
+
+    {:noreply,
+     socket |> result(AppSettings.test_google(actor(socket), params)) |> load() |> assign_app() |> leave_if_gone()}
+  end
+
+  def handle_event("save_google_app", params, socket) do
+    params = Map.put(params, "appId", socket.assigns.app_id)
+
+    {:noreply,
+     socket |> result(AppSettings.save_google_app(actor(socket), params)) |> load() |> assign_app() |> leave_if_gone()}
+  end
+
+  # The Android-only app is gone after the merge: the merged (target) app's page follows.
+  def handle_event("merge_app", %{"targetId" => target_id}, %{assigns: %{app_id: source_id}} = socket)
+      when is_binary(source_id) do
+    case AppMerge.merge(actor(socket), source_id, target_id) do
+      {:ok, _} = ok -> {:noreply, socket |> result(ok) |> push_navigate(to: "/apps/#{target_id}#stores")}
+      error -> {:noreply, socket |> result(error) |> load() |> assign_app() |> leave_if_gone()}
+    end
+  end
+
+  def handle_event("merge_app", _params, socket), do: {:noreply, socket}
 
   def handle_event("create_android", params, socket) do
     {:noreply, socket |> result(AppSettings.create_android(actor(socket), params)) |> load()}
@@ -137,6 +166,14 @@ defmodule ReviewRelayWeb.AppsLive.Index do
       </:actions>
       <datalist id="openai-model-suggestions"><option :for={model <- @models} value={model.id}>{model.label}</option></datalist>
 
+      <.stores_section
+        app={@app}
+        apps={@apps}
+        apple_connections={@apple_connections}
+        google_connections={@google_connections}
+        locale={@locale}
+      />
+
       <form class="admForm admStack" phx-submit="save_app" id={"app-form-#{@app.id}"}>
         <input type="hidden" name="appId" value={@app.id} />
 
@@ -147,15 +184,9 @@ defmodule ReviewRelayWeb.AppsLive.Index do
             class="admTech"
             phx-mounted={JS.ignore_attributes("open")}
           >
-            <summary>{tx("Technische Fehlerdetails", "Technical error details")}</summary>
+            <summary>{tx("Technische Details", "Technical details")}</summary>
             <pre>{last_error(@app)}</pre>
           </details>
-          <p :if={is_nil(@app.connection_id)} class="admHint">
-            {tx(
-              "Nur Google Play. Verbindung und Package-Name verwaltest du unter ",
-              "Google Play only. Manage its connection and package name under "
-            )}<.link navigate="/settings/google-play" style="color: var(--accent); font-weight: 650">{tx("Einstellungen › Google Play", "Settings › Google Play")}</.link>.
-          </p>
           <.check_field
             name="enabled"
             label={tx("Reviews dieser App abfragen", "Poll reviews for this app")}
@@ -418,8 +449,8 @@ defmodule ReviewRelayWeb.AppsLive.Index do
       title="Apps"
       description={
         tx(
-          "Review-Verarbeitung, KI-Kontext, Freigaben und Eskalationen pro App. App-Store-Apps werden über App Store Connect synchronisiert, reine Android-Apps legst du unten an.",
-          "Review handling, AI context, approvals and escalations per app. App Store apps are synced from App Store Connect; add Android-only apps below."
+          "Review-Verarbeitung, KI-Kontext, Freigaben und Eskalationen pro App. Apps kommen aus deinen Store-Konten; reine Android-Apps legst du unten an.",
+          "Review handling, AI context, approvals and escalations per app. Apps come from your store accounts; add Android-only apps below."
         )
       }
     >
@@ -448,12 +479,12 @@ defmodule ReviewRelayWeb.AppsLive.Index do
         <% else %>
           <.empty_state title={tx("Noch keine Apps", "No apps yet")}>
             {tx(
-              "Synchronisiere deine Apps über eine App-Store-Connect-Verbindung oder lege unten eine reine Android-App an.",
-              "Sync your apps through an App Store Connect connection, or add an Android-only app below."
+              "Verbinde ein Store-Konto und rufe dort die Apps ab, oder lege unten eine reine Android-App an.",
+              "Connect a store account and fetch its apps there, or add an Android-only app below."
             )}
-            <.link navigate="/connections" style="color: var(--accent); font-weight: 650">{tx(
-              "Zu App Store Connect",
-              "Go to App Store Connect"
+            <.link navigate="/stores" style="color: var(--accent); font-weight: 650">{tx(
+              "Zu den Store-Konten",
+              "Go to the store accounts"
             )}</.link>
           </.empty_state>
         <% end %>
@@ -464,8 +495,8 @@ defmodule ReviewRelayWeb.AppsLive.Index do
         title={tx("Android-App hinzufügen", "Add Android app")}
         description={
           tx(
-            "Für Apps, die nur bei Google Play gelistet sind. Apps mit App-Store-Eintrag ordnest du stattdessen unter Einstellungen › Google Play zu.",
-            "For apps listed only on Google Play. For apps that are also on the App Store, map the package name under Settings › Google Play instead."
+            "Für Apps, die nur bei Google Play gelistet sind. Gibt es die App auch im App Store, trägst du den Package-Namen stattdessen auf der Seite der App unter „Stores“ ein.",
+            "For apps listed only on Google Play. If the app is also on the App Store, enter the package name on the app's page under “Stores” instead."
           )
         }
       >
@@ -517,15 +548,227 @@ defmodule ReviewRelayWeb.AppsLive.Index do
           </form>
         <% else %>
           <.empty_state title={tx("Noch keine Google-Play-Verbindung", "No Google Play connection yet")}>
-            {tx("Lege zuerst einen Google-Play-Service-Account an.", "Add a Google Play service account first.")}
-            <.link navigate="/settings/google-play" style="color: var(--accent); font-weight: 650">{tx(
-              "Zu Google Play",
-              "Go to Google Play"
+            {tx("Verbinde zuerst ein Google-Play-Konto.", "Connect a Google Play account first.")}
+            <.link navigate="/stores/new?store=google" style="color: var(--accent); font-weight: 650">{tx(
+              "Google-Play-Konto verbinden",
+              "Connect a Google Play account"
             )}</.link>
           </.empty_state>
         <% end %>
       </.adm_section>
     </Layouts.settings>
+    """
+  end
+
+  defp app_tone(:ok), do: "good"
+  defp app_tone(:error), do: "bad"
+  defp app_tone(:pending), do: "info"
+  defp app_tone(_), do: "neutral"
+
+  defp app_state_text(:ok), do: {"Aktiv", "Active"}
+  defp app_state_text(:pending), do: {"Erster Abruf läuft", "First fetch pending"}
+  defp app_state_text(:error), do: {"Abruf fehlgeschlagen", "Fetching failed"}
+  defp app_state_text(:off), do: {"Pausiert", "Paused"}
+  defp app_state_text(:none), do: {"Nicht verknüpft", "Not linked"}
+
+  # State of the app in one store, `:off` while the account serving it is disabled.
+  defp store_state(store, connections, connection_id, app) do
+    case Enum.find(connections, &(&1.id == connection_id)) do
+      nil -> if store == :apple, do: Data.apple_app_state(app), else: Data.google_app_state(app)
+      connection -> Data.account_app_state(%{store: store, enabled: connection.enabled}, app)
+    end
+  end
+
+  attr :app, :map, required: true
+  attr :apps, :list, required: true
+  attr :apple_connections, :list, required: true
+  attr :google_connections, :list, required: true
+  attr :locale, :string, required: true
+
+  # Which store accounts serve the app; the Google Play mapping and the merge of an Android-only app live here.
+  defp stores_section(assigns) do
+    app = assigns.app
+
+    assigns =
+      assign(assigns,
+        apple: app.connection_id && Enum.find(assigns.apple_connections, &(&1.id == app.connection_id)),
+        apple_state: store_state(:apple, assigns.apple_connections, app.connection_id, app),
+        google_state: store_state(:google, assigns.google_connections, app.google_play_connection_id, app),
+        android_only: AppMerge.android_only?(app)
+      )
+
+    ~H"""
+    <.adm_section
+      id="stores"
+      title="Stores"
+      description={
+        tx(
+          "In welchen Stores die App verknüpft ist und über welches Konto ihre Reviews kommen.",
+          "Which stores the app is linked in and through which account its reviews come."
+        )
+      }
+    >
+      <div class="stAppStores">
+        <div class="stAppStore" id="app-store-apple">
+          <div class="stAppStoreHead">
+            <strong>App Store</strong>
+            <.status_pill tone={app_tone(@apple_state)}>{pair(app_state_text(@apple_state), @locale)}</.status_pill>
+          </div>
+          <%= if @apple do %>
+            <p class="fieldHint">
+              {tx("Konto", "Account")}
+              <.link navigate={"/stores/apple/#{@apple.id}"} class="link">{@apple.name}</.link>
+              <%= if @app.bundle_id do %>
+                · <span class="admMono">{@app.bundle_id}</span>
+              <% end %>
+            </p>
+            <p class="fieldHint">
+              {tx(
+                "App-Store-Apps kommen automatisch aus dem verbundenen Konto; hier gibt es nichts einzustellen.",
+                "App Store apps come from the connected account automatically; there is nothing to set here."
+              )}
+            </p>
+          <% else %>
+            <p class="fieldHint">
+              {if @android_only,
+                do:
+                  tx(
+                    "Diese App gibt es bisher nur bei Google Play. Gibt es sie auch für iOS, führe sie unten mit der iOS-App zusammen.",
+                    "So far this app exists only on Google Play. If it is also available for iOS, merge it into the iOS app below."
+                  ),
+                else: tx("Nicht mit einem App-Store-Konto verknüpft.", "Not linked with an App Store account.")}
+            </p>
+          <% end %>
+        </div>
+
+        <form class="stAppStore admForm" phx-submit="save_google_app" id={"gp-app-form-#{@app.id}"}>
+          <div class="stAppStoreHead">
+            <strong>Google Play</strong>
+            <.status_pill tone={app_tone(@google_state)}>{pair(app_state_text(@google_state), @locale)}</.status_pill>
+          </div>
+          <%= if @google_connections == [] do %>
+            <p class="fieldHint">
+              {tx("Noch kein Google-Play-Konto verbunden.", "No Google Play account connected yet.")}
+              <.link navigate="/stores/new?store=google" class="link">{tx("Konto verbinden", "Connect account")}</.link>
+            </p>
+          <% else %>
+            <div :if={@app.google_last_error} class="notice warn" role="status">
+              <p>
+                {tx(
+                  "Der letzte Abruf ist fehlgeschlagen. Prüfe den Package-Namen und ob der Service-Account in der Play Console Zugriff auf diese App hat.",
+                  "The last fetch failed. Check the package name and whether the service account can access this app in the Play Console."
+                )}
+              </p>
+              <details class="admTech" id={"gp-app-#{@app.id}-error"} phx-mounted={JS.ignore_attributes("open")}>
+                <summary>{tx("Technische Details", "Technical details")}</summary><pre>{@app.google_last_error}</pre>
+              </details>
+            </div>
+            <div class="admGrid2">
+              <.field label={tx("Google-Play-Konto", "Google Play account")}>
+                <select name="googleConnectionId">
+                  <option value="">{tx("Keins", "None")}</option>
+                  <option :for={c <- @google_connections} value={c.id} selected={c.id == @app.google_play_connection_id}>
+                    {c.name}{if !c.enabled, do: " (#{tx("deaktiviert", "disabled")})"}
+                  </option>
+                </select>
+              </.field>
+              <.field
+                label={tx("Package-Name", "Package name")}
+                hint={
+                  tx(
+                    "Die Kennung der App bei Google Play, z. B. com.example.app.",
+                    "The app's identifier on Google Play, e.g. com.example.app."
+                  )
+                }
+                error={tx("Format: com.example.app", "Format: com.example.app")}
+              >
+                <input
+                  name="packageName"
+                  value={@app.google_package_name}
+                  pattern="[A-Za-z][A-Za-z0-9_]*(\.[A-Za-z][A-Za-z0-9_]*)+"
+                  placeholder="com.example.app"
+                  autocapitalize="none"
+                  autocomplete="off"
+                  spellcheck="false"
+                  class="admMono"
+                />
+              </.field>
+            </div>
+            <.check_field
+              name="enabled"
+              label={tx("Google-Play-Reviews abfragen", "Fetch Google Play reviews")}
+              description={tx("Braucht ein Konto und den Package-Namen.", "Needs an account and the package name.")}
+              checked={@app.google_play_enabled}
+            />
+            <div class="admRowActions">
+              <button
+                :if={@app.google_play_connection_id && @app.google_package_name}
+                class="button secondary"
+                name="intent"
+                value="test"
+                type="submit"
+              >{tx("Verbindung testen", "Test connection")}</button>
+              <button class="button" type="submit" name="intent" value="save">{tx(
+                "Google Play speichern",
+                "Save Google Play"
+              )}</button>
+            </div>
+          <% end %>
+        </form>
+      </div>
+    </.adm_section>
+
+    <.merge_section :if={@android_only} app={@app} apps={@apps} />
+    """
+  end
+
+  attr :app, :map, required: true
+  attr :apps, :list, required: true
+
+  # Page of an Android-only app: merge it into any app without a Google Play package name.
+  defp merge_section(assigns) do
+    assigns =
+      assign(assigns,
+        candidates: AppMerge.candidates(assigns.apps, assigns.app),
+        suggested: AppMerge.suggested_target(assigns.apps, assigns.app)
+      )
+
+    ~H"""
+    <.adm_section
+      :if={@candidates != []}
+      id="gp-app-merge"
+      title={tx("Mit einer anderen App zusammenführen", "Merge with another app")}
+      description={
+        tx(
+          "Gibt es diese App auch für iOS? Dann führe sie mit der iOS-App zusammen: Reviews, Verkaufs- und Analysedaten gehen auf die gewählte App über, die Google-Play-Zuordnung auch. Bei Überschneidungen (z. B. Health-Score) bleiben die Werte der gewählten App, ebenso deren Zugriffsrechte.",
+          "Does this app exist for iOS as well? Then merge it into the iOS app: reviews, sales and analytics data move to the selected app, as does the Google Play mapping. Where both have a value (e.g. health score) the selected app's value stays, as do its access rights."
+        )
+      }
+    >
+      <form class="admForm admStack" id={"gp-app-merge-form-#{@app.id}"} phx-submit="merge_app">
+        <.field label={tx("Zusammenführen mit", "Merge into")}>
+          <select name="targetId" required>
+            <option :if={is_nil(@suggested)} value="">{tx("App auswählen …", "Select an app …")}</option>
+            <option :for={c <- @candidates} value={c.id} selected={@suggested && c.id == @suggested.id}>
+              {c.name}{if c.bundle_id, do: " · #{c.bundle_id}"}
+            </option>
+          </select>
+        </.field>
+        <div class="admRowActions">
+          <button
+            class="button"
+            type="submit"
+            data-confirm={
+              tx(
+                "„%{source}“ mit der gewählten App zusammenführen? Die Android-App wird dabei entfernt. Das lässt sich nicht rückgängig machen.",
+                "Merge “%{source}” into the selected app? The Android app is removed. This cannot be undone.",
+                source: @app.name
+              )
+            }
+          >{tx("Zusammenführen", "Merge")}</button>
+        </div>
+      </form>
+    </.adm_section>
     """
   end
 end

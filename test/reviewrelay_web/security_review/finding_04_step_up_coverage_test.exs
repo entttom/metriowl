@@ -32,11 +32,28 @@ defmodule ReviewRelayWeb.SecurityReview.Finding04StepUpCoverageTest do
     {:ok, view, _} = live(conn, "/telegram")
     assert render_submit(view, "create_bot", %{"name" => "Bot", "token" => "123:abc"}) =~ @required
 
-    {:ok, view, _} = live(conn, "/connections")
+    admin_actor = actor(tenant, TestTenants.admin(tenant))
+
+    {:ok, view, _} = live(conn, "/stores/new?store=apple")
     assert render_submit(view, "create", %{"name" => "ASC", "issuerId" => "x", "keyId" => "y"}) =~ @required
 
-    {:ok, view, _} = live(conn, "/settings/google-play")
-    assert render_submit(view, "save_connection", %{"name" => "GP", "serviceAccountJson" => "{}"}) =~ @required
+    {:ok, view, _} = live(conn, "/stores/new?store=google")
+    assert render_submit(view, "create", %{"name" => "GP", "serviceAccountJson" => "{}"}) =~ @required
+
+    assert ReviewRelay.Reviews.Connections.list(admin_actor) == []
+    assert ReviewRelay.Reviews.AppSettings.google_connections(admin_actor) == []
+
+    # Changing the credentials of an existing account needs the step-up as well.
+    asc = ReviewRelay.ReviewsFixtures.asc_connection_fixture(tenant, %{name: "ASC alt"})
+    {:ok, view, _} = live(conn, "/stores/apple/#{asc.id}?tab=access")
+    assert render_submit(view, "update", %{"name" => "ASC neu", "keyId" => "z"}) =~ @required
+
+    gp = ReviewRelay.ReviewsFixtures.google_connection_fixture(tenant, %{name: "GP alt"})
+    {:ok, view, _} = live(conn, "/stores/google/#{gp.id}?tab=access")
+    assert render_submit(view, "save_connection", %{"name" => "GP neu", "serviceAccountJson" => "{}"}) =~ @required
+
+    assert [%{name: "ASC alt"}] = ReviewRelay.Reviews.Connections.list(admin_actor)
+    assert [%{name: "GP alt"}] = ReviewRelay.Reviews.AppSettings.google_connections(admin_actor)
 
     {:ok, view, _} = live(conn, "/openai/access")
     assert render_submit(view, "save_openai", %{"apiKey" => "sk-test", "model" => "gpt-4o-mini"}) =~ @required

@@ -211,23 +211,30 @@ defmodule ReviewRelayWeb.Sales.Security.ForgedInputTest do
   end
 
   describe "settings pages are admin only" do
-    test "non-admins are redirected from /settings/sales and /settings/sales/alerts", ctx do
+    test "non-admins are redirected from the store account page, financial access and alert rules", ctx do
       editor = user_with_role(ctx.tenant, "editor")
+      connection = ReviewRelay.ReviewsFixtures.asc_connection_fixture(ctx.tenant)
 
-      for user <- [ctx.viewer, editor], path <- ["/settings/sales", "/settings/sales/alerts"] do
+      for user <- [ctx.viewer, editor],
+          path <- ["/stores/apple/#{connection.id}?tab=sales", "/settings/sales/access", "/settings/sales/alerts"] do
         conn = log_in_user(ctx.conn, ctx.tenant, user)
         assert {:error, {kind, _}} = live(conn, path)
         assert kind in [:redirect, :live_redirect]
       end
+
+      # the former address only forwards to /stores, which is admin-only itself
+      conn = log_in_user(ctx.conn, ctx.tenant, ctx.viewer)
+      assert conn |> get("/settings/sales") |> redirected_to(308) == "/stores"
     end
 
     test "forged settings events from an admin with garbage ids neither crash nor change anything", ctx do
-      conn = log_in_user(ctx.conn, ctx.tenant, ctx.admin)
-      {:ok, view, _} = live(conn, "/settings/sales")
-      src = source_fixture(ctx.tenant)
+      connection = ReviewRelay.ReviewsFixtures.asc_connection_fixture(ctx.tenant)
+      src = source_fixture(ctx.tenant, %{connection_id: connection.id})
       foreign_src = source_fixture(ctx.other)
+      conn = log_in_user(ctx.conn, ctx.tenant, ctx.admin)
+      {:ok, view, _} = live(conn, "/stores/apple/#{connection.id}?tab=sales")
 
-      for event <- ["update_source", "resync", "disconnect", "purge"],
+      for event <- ["update_source", "resync", "disconnect", "purge", "request_analytics_one_off"],
           id <- ["nonsense", foreign_src.id] do
         render_hook(view, event, %{"source_id" => id, "from" => "x", "to" => "y"})
       end
@@ -237,23 +244,38 @@ defmodule ReviewRelayWeb.Sales.Security.ForgedInputTest do
         render_hook(view, event, %{"id" => id})
       end
 
-      render_hook(view, "grant", %{"user_id" => "nonsense"})
-      render_hook(view, "revoke", %{"user_id" => "nonsense"})
       render_hook(view, "connect", %{"vendor_number" => "12ab", "connection_id" => "nope", "history_from" => "garbage"})
+      render_hook(view, "connect_google", %{"google_play_connection_id" => "nope", "gcs_bucket" => "<script>"})
+      # the account of another tenant cannot be named in the hidden field either
+      foreign_connection = ReviewRelay.ReviewsFixtures.asc_connection_fixture(ctx.other)
+      render_hook(view, "connect", %{"vendor_number" => "12345678", "connection_id" => foreign_connection.id})
 
       assert Process.alive?(view.pid)
+      assert has_element?(view, "#source-#{src.id}")
+
+      {:ok, access, _} = live(conn, "/settings/sales/access")
+      render_hook(access, "grant", %{"user_id" => "nonsense"})
+      render_hook(access, "revoke", %{"user_id" => "nonsense"})
+      assert Process.alive?(access.pid)
+
       assert Ash.get!(ReviewRelay.Sales.SalesSource, foreign_src.id, sys(ctx.other)).status == foreign_src.status
       assert Ash.get!(ReviewRelay.Sales.SalesSource, src.id, sys(ctx.tenant))
+      assert length(Ash.read!(ReviewRelay.Sales.SalesSource, sys(ctx.tenant))) == 2
+      assert [_] = Ash.read!(ReviewRelay.Sales.SalesSource, sys(ctx.other))
     end
 
     test "purge and disconnect require step-up: without it the data survives", ctx do
+      connection = ReviewRelay.ReviewsFixtures.asc_connection_fixture(ctx.tenant)
+      src = source_fixture(ctx.tenant, %{status: "ok", connection_id: connection.id})
       conn = log_in_user(ctx.conn, ctx.tenant, ctx.admin)
-      {:ok, view, _} = live(conn, "/settings/sales")
-      src = source_fixture(ctx.tenant, %{status: "ok"})
+      {:ok, view, _} = live(conn, "/stores/apple/#{connection.id}?tab=sales")
 
       render_hook(view, "purge", %{"source_id" => src.id})
       render_hook(view, "disconnect", %{"source_id" => src.id})
-      render_hook(view, "grant", %{"user_id" => ctx.viewer.id})
+
+      {:ok, access, _} = live(conn, "/settings/sales/access")
+      render_hook(access, "grant", %{"user_id" => ctx.viewer.id})
+
       assert Ash.get!(ReviewRelay.Sales.SalesSource, src.id, sys(ctx.tenant)).status == "ok"
       assert ReviewRelay.Sales.Access.list_grants(ReviewRelay.Fixtures.actor(ctx.tenant, ctx.admin)) == {:ok, []}
     end

@@ -172,7 +172,6 @@ defmodule ReviewRelayWeb.SettingsLive.SalesAlerts do
           "When ReviewRelay notifies about sales and download changes. Rules look at stored insights, never at raw data."
         )
       }
-      back={%{href: "/settings/sales", label: dgettext("sales", "Sales data")}}
     >
       <div class="notice info" role="note">
         <strong>{dgettext("sales", "How alerts work")}</strong>

@@ -1751,3 +1751,108 @@ msgstr "Anfragen anlegen"
 
 msgid "Analytics requests created with the admin key (%{count} apps). The key was not stored; Apple delivers the first data after one or two days."
 msgstr "Analytics-Anfragen mit dem Admin-Schlüssel angelegt (%{count} Apps). Der Schlüssel wurde nicht gespeichert; Apple liefert die ersten Daten nach ein bis zwei Tagen."
+
+msgid "Purchases and revenue (estimated)"
+msgstr "Käufe und Umsatz (geschätzt)"
+
+msgid "Payouts after Google's fee and taxes"
+msgstr "Auszahlungen nach Googles Gebühr und Steuern"
+
+msgid "Installs and uninstalls"
+msgstr "Installationen und Deinstallationen"
+
+msgid "Downloads, purchases and revenue"
+msgstr "Downloads, Käufe und Umsatz"
+
+msgid "Page views and impressions"
+msgstr "Seitenaufrufe und Impressionen"
+
+msgid "From Google's estimated sales reports. Free installs come from the install statistics."
+msgstr "Aus Googles geschätzten Verkaufsberichten. Kostenlose Installationen kommen aus der Installationsstatistik."
+
+msgid "Units, downloads and proceeds per day, country and device."
+msgstr "Einheiten, Downloads und Erlöse je Tag, Land und Gerät."
+
+msgid "New subscriptions, renewals, cancellations and active subscribers."
+msgstr "Neue Abos, Verlängerungen, Kündigungen und aktive Abonnenten."
+
+msgid "Impressions, page views and downloads by source. Apple has to prepare these reports once per app (see below)."
+msgstr "Impressionen, Seitenaufrufe und Downloads nach Quelle. Apple muss diese Berichte einmalig je App vorbereiten (siehe unten)."
+
+msgid "The API key lacks the role Sales (or Finance, Admin). Change the key's role in App Store Connect under Users and Access, Integrations, then check access again."
+msgstr "Dem API-Schlüssel fehlt die Rolle „Sales“ (oder Finance, Admin). Ändere die Rolle des Schlüssels in App Store Connect unter „Benutzer und Zugriff“ › „Integrationen“ und prüfe den Zugriff dann erneut."
+
+msgid "The API key lacks the role Finance (or Admin). Change the key's role in App Store Connect under Users and Access, Integrations, then check access again."
+msgstr "Dem API-Schlüssel fehlt die Rolle „Finance“ (oder Admin). Ändere die Rolle des Schlüssels in App Store Connect unter „Benutzer und Zugriff“ › „Integrationen“ und prüfe den Zugriff dann erneut."
+
+msgid "Access OK"
+msgstr "Zugriff in Ordnung"
+
+msgid "Permission missing"
+msgstr "Berechtigung fehlt"
+
+msgid "No data from the store yet"
+msgstr "Noch keine Daten vom Store"
+
+msgid "Not checked yet"
+msgstr "Noch nicht geprüft"
+
+msgid "First import pending"
+msgstr "Erster Import steht aus"
+
+msgid "In the Play Console under Users and permissions, give the service account of this account the permissions View financial data and Download bulk reports, at account level (not only for single apps)."
+msgstr "Gib dem Service-Account dieses Kontos in der Play Console unter „Nutzer und Berechtigungen“ die Berechtigungen „Finanzdaten ansehen“ und „Berichte herunterladen“ – auf Kontoebene, nicht nur für einzelne Apps."
+
+msgid "Paste the bucket ID below and connect. ReviewRelay then checks which reports it can read."
+msgstr "Füge unten die Bucket-ID ein und verbinde. ReviewRelay prüft dann, welche Berichte lesbar sind."
+
+msgid "What should be imported?"
+msgstr "Was soll importiert werden?"
+
+msgid "The last import failed. ReviewRelay tries again with the next sync pass."
+msgstr "Der letzte Import ist fehlgeschlagen. ReviewRelay versucht es beim nächsten Durchlauf erneut."
+
+msgid "Advanced"
+msgstr "Erweitert"
+
+msgid "Technical details"
+msgstr "Technische Details"
+
+msgid "Switched off, nothing new is imported; existing data stays."
+msgstr "Ausgeschaltet wird nichts Neues importiert; vorhandene Daten bleiben."
+
+msgid "Apple delivers the reports for: %{apps}"
+msgstr "Apple liefert die Berichte für: %{apps}"
+
+msgid "Apple is preparing the reports for: %{apps}. The first data usually arrives after one or two days."
+msgstr "Apple bereitet die Berichte vor für: %{apps}. Die ersten Daten kommen meist nach ein bis zwei Tagen."
+
+msgid "Apple has to be asked once per app before it prepares these reports, and only a key with the Admin role may ask. The stored key does not have it. Still missing: %{apps}."
+msgstr "Apple muss je App einmal gebeten werden, diese Berichte vorzubereiten – und das darf nur ein Schlüssel mit der Rolle „Admin“. Der gespeicherte Schlüssel hat sie nicht. Noch offen: %{apps}."
+
+msgid "Either give the stored key the Admin role and press “Ask Apple now”, or use an admin key once below. Afterwards the stored key keeps downloading the reports."
+msgstr "Gib dem gespeicherten Schlüssel entweder die Rolle „Admin“ und klicke auf „Apple jetzt bitten“, oder nutze unten einmalig einen Admin-Schlüssel. Danach lädt der gespeicherte Schlüssel die Berichte weiter herunter."
+
+msgid "Ask Apple now"
+msgstr "Apple jetzt bitten"
+
+msgid "Use an admin key once"
+msgstr "Einmalig einen Admin-Schlüssel verwenden"
+
+msgid "Done: Apple has received the requests."
+msgstr "Erledigt: Apple hat die Anfragen erhalten."
+
+msgid "%{created} new, %{existing} already present. The admin key was used once and not stored; Apple delivers the first data after one or two days."
+msgstr "%{created} neu, %{existing} bereits vorhanden. Der Admin-Schlüssel wurde einmal verwendet und nicht gespeichert; Apple liefert die ersten Daten nach ein bis zwei Tagen."
+
+msgid "Still without a request: %{count} apps. Check that the key has the Admin role."
+msgstr "Noch ohne Anfrage: %{count} Apps. Prüfe, ob der Schlüssel die Rolle „Admin“ hat."
+
+msgid "Upload .p8 file"
+msgstr ".p8-Datei hochladen"
+
+msgid "The file is read in your browser only; the Key ID is taken from its name."
+msgstr "Die Datei wird nur in deinem Browser gelesen; die Key ID wird aus dem Dateinamen übernommen."
+
+msgid "… or paste the contents of the .p8 file"
+msgstr "… oder den Inhalt der .p8-Datei einfügen"

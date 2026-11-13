@@ -90,8 +90,7 @@ defmodule ReviewRelayWeb.SettingsLive.Index do
         if(f.templates > 0,
           do: %{tone: "info", label: dngettext("settings", "1 template", "%{count} templates", f.templates)}
         ),
-      "/connections" => if(f.connections > 0, do: connected, else: off),
-      "/settings/google-play" => if(f.google > 0, do: connected, else: off),
+      "/stores" => if(f.connections + f.google > 0, do: connected, else: off),
       "/openai" => if(f.openai, do: connected, else: off),
       "/settings/delivery" => delivery_status(f, off),
       "/telegram" => if(f.bots > 0, do: connected, else: off),

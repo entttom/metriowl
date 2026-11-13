@@ -696,7 +696,7 @@ defmodule ReviewRelay.Sales.AlertsTest do
       assert body =~ "Der letzte Abruf ist fehlgeschlagen."
       assert body =~ "Meldung: Apple lehnt den Zugriff ab (403). Secret-ish spaces"
       assert body =~ "fehlende Tage werden nicht als 0 gezählt"
-      assert String.ends_with?(body, "\n/settings/sales")
+      assert String.ends_with?(body, "\n/stores")
       assert [_] = alerts_of(ctx.tenant, admin2)
       assert alerts_of(ctx.tenant, editor) == []
 

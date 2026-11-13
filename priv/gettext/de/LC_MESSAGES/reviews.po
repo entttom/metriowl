@@ -1798,3 +1798,384 @@ msgstr "„%{source}“ mit der gewählten App zusammenführen? Die Android-App 
 
 msgid "Android only"
 msgstr "Nur Android"
+
+msgid "Account sections"
+msgstr "Bereiche des Kontos"
+
+msgid "Account connected."
+msgstr "Konto verbunden."
+
+msgid "Below you see what already works. Sales and statistics are optional – set them up now or later."
+msgstr "Unten siehst du, was schon funktioniert. Verkaufszahlen und Statistik sind optional – du kannst sie jetzt oder später einrichten."
+
+msgid "What works"
+msgstr "Was funktioniert"
+
+msgid "Each item shows what ReviewRelay can do with this account and what is still missing."
+msgstr "Jeder Punkt zeigt, was ReviewRelay mit diesem Konto kann und was dafür noch fehlt."
+
+msgid "App Store Connect API key"
+msgstr "App-Store-Connect-API-Schlüssel"
+
+msgid "Testing …"
+msgstr "Wird getestet …"
+
+msgid "Test again"
+msgstr "Erneut testen"
+
+msgid "The last test failed. Check the Key ID, Issuer ID and key – or test again if Apple was only briefly unreachable."
+msgstr "Der letzte Test ist fehlgeschlagen. Prüfe Key ID, Issuer ID und Schlüssel – oder teste erneut, falls Apple nur kurz nicht erreichbar war."
+
+msgid "Account active"
+msgstr "Konto aktiv"
+
+msgid "Switched off, no new reviews are fetched and no replies are published. Existing reviews and data are kept."
+msgstr "Ausgeschaltet werden keine neuen Reviews abgefragt und keine Antworten veröffentlicht. Vorhandene Reviews und Daten bleiben erhalten."
+
+msgid "Google Play service account"
+msgstr "Google-Play-Service-Account"
+
+msgid "The credentials are stored encrypted and never shown again."
+msgstr "Die Zugangsdaten werden verschlüsselt gespeichert und nie wieder angezeigt."
+
+msgid "Google last refused access. Check that the service account is invited in the Play Console and has the required permissions."
+msgstr "Google hat den Zugang zuletzt abgelehnt. Prüfe, ob der Service-Account in der Play Console eingeladen ist und die nötigen Berechtigungen hat."
+
+msgid "Remove account"
+msgstr "Konto entfernen"
+
+msgid "Still linked with these apps: %{apps}. While apps use the account it cannot be removed – disable it instead; apps, reviews and replies are kept."
+msgstr "Noch mit diesen Apps verknüpft: %{apps}. Solange Apps das Konto nutzen, kann es nicht entfernt werden – deaktiviere es stattdessen; Apps, Reviews und Antworten bleiben erhalten."
+
+msgid "Permanently removes the account and its stored credentials."
+msgstr "Entfernt das Konto und die gespeicherten Zugangsdaten endgültig."
+
+msgid "Permanently remove the account “%{name}”?"
+msgstr "Konto „%{name}“ endgültig entfernen?"
+
+msgid "Apps of this account"
+msgstr "Apps dieses Kontos"
+
+msgid "ReviewRelay takes over every app of the App Store Connect account. New app in App Store Connect? Just fetch again."
+msgstr "ReviewRelay übernimmt alle Apps des App-Store-Connect-Kontos. Neue App in App Store Connect? Einfach erneut abrufen."
+
+msgid "Apps whose Google Play reviews are fetched through this account. Per-app settings are on the app's page."
+msgstr "Apps, deren Google-Play-Reviews über dieses Konto abgefragt werden. Einstellungen pro App findest du auf der Seite der App."
+
+msgid "Fetching apps …"
+msgstr "Apps werden abgerufen …"
+
+msgid "Fetch apps"
+msgstr "Apps abrufen"
+
+msgid "Last fetched"
+msgstr "Zuletzt abgefragt"
+
+msgid "Fetch the account's apps with “Fetch apps”."
+msgstr "Rufe die Apps des Kontos mit „Apps abrufen“ ab."
+
+msgid "Load the apps from Google Play below or add an app manually by package name."
+msgstr "Lade die Apps unten von Google Play oder lege eine App manuell per Package-Name an."
+
+msgid "Same app in both stores?"
+msgstr "Gleiche App in beiden Stores?"
+
+msgid "These Android apps probably belong to an existing iOS app. Merged, one app shows the reviews and data from the App Store and Google Play."
+msgstr "Diese Android-Apps gehören vermutlich zu einer vorhandenen iOS-App. Zusammengeführt zeigt eine App die Reviews und Daten aus App Store und Google Play."
+
+msgid "Shows every app this service account can access in the Play Console. You choose which ones ReviewRelay takes over."
+msgstr "Zeigt alle Apps, auf die dieser Service-Account in der Play Console Zugriff hat. Du wählst aus, welche ReviewRelay übernimmt."
+
+msgid "The account is disabled. Enable it under “Access”."
+msgstr "Das Konto ist deaktiviert. Aktiviere es unter „Zugang“."
+
+msgid "This needs the “Google Play Developer Reporting API” enabled in the Google Cloud project of the service account. Without it, add apps manually by package name."
+msgstr "Dafür muss im Google-Cloud-Projekt des Service-Accounts die „Google Play Developer Reporting API“ aktiviert sein. Ohne sie legst du Apps manuell per Package-Name an."
+
+msgid "Sales & statistics"
+msgstr "Verkaufszahlen & Statistik"
+
+msgid "ReviewRelay only reads the reports; nothing is changed in the store."
+msgstr "ReviewRelay liest die Berichte nur; im Store wird nichts verändert."
+
+msgid "The account is disabled. Enable it to set up sales data."
+msgstr "Das Konto ist deaktiviert. Aktiviere es, um Verkaufszahlen einzurichten."
+
+msgid "Go to access"
+msgstr "Zum Zugang"
+
+msgid "Set up sales & statistics"
+msgstr "Verkaufszahlen & Statistik einrichten"
+
+msgid "Optional. For downloads, revenue, subscriptions and page views of your apps. You only need the vendor number – the API key is already stored."
+msgstr "Optional. Für Downloads, Umsatz, Abos und Seitenaufrufe deiner Apps. Du brauchst nur noch die Vendor-Nummer – der API-Schlüssel ist schon gespeichert."
+
+msgid "Optional. For purchases, payouts and installs of your apps. Google offers no API for this but writes reports into a Cloud Storage bucket that ReviewRelay reads."
+msgstr "Optional. Für Käufe, Auszahlungen und Installationen deiner Apps. Google bietet dafür keine Schnittstelle, sondern legt Berichte in einem Cloud-Storage-Bucket ab, den ReviewRelay liest."
+
+msgid "Which role does the API key need?"
+msgstr "Welche Rolle braucht der API-Schlüssel?"
+
+msgid "Reviews: “Customer Support” is enough."
+msgstr "Reviews: „Customer Support“ reicht."
+
+msgid "Downloads, revenue, subscriptions, page views: “Sales” (or Finance, Admin)."
+msgstr "Downloads, Umsatz, Abos, Seitenaufrufe: „Sales“ (oder Finance, Admin)."
+
+msgid "Payouts: “Finance” (or Admin)."
+msgstr "Auszahlungen: „Finance“ (oder Admin)."
+
+msgid "Change the role in App Store Connect under “Users and Access” › “Integrations”. After connecting, ReviewRelay checks which reports are readable."
+msgstr "Die Rolle änderst du in App Store Connect unter „Benutzer und Zugriff“ › „Integrationen“. Nach dem Verbinden prüft ReviewRelay, welche Berichte lesbar sind."
+
+msgid "What the account is called in ReviewRelay, e.g. the company or client name."
+msgstr "Wie das Konto in ReviewRelay heißt, z. B. der Firmen- oder Kundenname."
+
+msgid "Shown in App Store Connect above the list of keys."
+msgstr "Steht in App Store Connect über der Schlüsselliste."
+
+msgid "10 characters – also part of the file name AuthKey_<Key ID>.p8."
+msgstr "10 Zeichen – steht auch im Dateinamen AuthKey_<Key ID>.p8."
+
+msgid "A key is stored. Only choose a new file or paste the contents to replace it."
+msgstr "Ein Schlüssel ist gespeichert. Nur zum Ersetzen eine neue Datei wählen oder den Inhalt einfügen."
+
+msgid "A key is stored. Only paste new JSON contents to replace it."
+msgstr "Ein Schlüssel ist gespeichert. Nur zum Ersetzen den neuen JSON-Inhalt einfügen."
+
+msgid "The contents of the JSON key file from the Google Cloud Console (contains client_email and private_key)."
+msgstr "Der Inhalt der JSON-Schlüsseldatei aus der Google Cloud Console (enthält client_email und private_key)."
+
+msgid "Connect account"
+msgstr "Konto verbinden"
+
+msgid "Connect an App Store Connect or Google Play Console account. ReviewRelay then fetches its apps and their reviews."
+msgstr "Verbinde ein Konto bei App Store Connect oder der Google Play Console. Danach holt ReviewRelay die Apps und ihre Reviews."
+
+msgid "Steps"
+msgstr "Schritte"
+
+msgid "Choose store"
+msgstr "Store wählen"
+
+msgid "Enter access"
+msgstr "Zugang eintragen"
+
+msgid "Take over apps"
+msgstr "Apps übernehmen"
+
+msgid "Optional: sales data"
+msgstr "Optional: Verkaufszahlen"
+
+msgid "App Store Connect"
+msgstr "App Store Connect"
+
+msgid "You need an API key (Key ID, Issuer ID and .p8 file). Takes about 3 minutes."
+msgstr "Du brauchst einen API-Schlüssel (Key ID, Issuer ID und .p8-Datei). Dauert etwa 3 Minuten."
+
+msgid "Google Play Console"
+msgstr "Google Play Console"
+
+msgid "You need a service account from the Google Cloud Console (JSON key). Takes about 10 minutes."
+msgstr "Du brauchst einen Service-Account aus der Google Cloud Console (JSON-Schlüssel). Dauert etwa 10 Minuten."
+
+msgid "Connect and test"
+msgstr "Verbinden und testen"
+
+msgid "Back"
+msgstr "Zurück"
+
+msgid "The key is tested when connecting; afterwards the apps are fetched."
+msgstr "Der Schlüssel wird beim Verbinden getestet, danach werden die Apps abgerufen."
+
+msgid "Connecting …"
+msgstr "Wird verbunden …"
+
+msgid "Afterwards you load the apps the service account can access."
+msgstr "Danach lädst du die Apps, auf die der Service-Account Zugriff hat."
+
+msgid "Connect"
+msgstr "Verbinden"
+
+msgid "Your App Store and Google Play accounts and what already works with them: reviews, sales and statistics."
+msgstr "Deine Konten bei App Store und Google Play und was mit ihnen schon funktioniert: Reviews, Verkaufszahlen und Statistik."
+
+msgid "No store account yet"
+msgstr "Noch kein Store-Konto"
+
+msgid "Connect your first account"
+msgstr "Verbinde dein erstes Konto"
+
+msgid "With an App Store Connect or Google Play account ReviewRelay fetches the reviews of your apps, publishes replies and – if you like – sales and statistics."
+msgstr "Mit einem App-Store-Connect- oder Google-Play-Konto holt ReviewRelay die Reviews deiner Apps, veröffentlicht Antworten und – wenn du willst – Verkaufszahlen und Statistik."
+
+msgid "Search"
+msgstr "Suchen"
+
+msgid "Search app, bundle ID, package name or account"
+msgstr "App, Bundle-ID, Package-Name oder Konto suchen"
+
+msgid "Store"
+msgstr "Store"
+
+msgid "All stores"
+msgstr "Alle Stores"
+
+msgid "Show"
+msgstr "Anzeigen"
+
+msgid "Show everything"
+msgstr "Alles anzeigen"
+
+msgid "Only what needs action"
+msgstr "Nur mit Handlungsbedarf"
+
+msgid "Grouping"
+msgstr "Gruppierung"
+
+msgid "Apps as a list"
+msgstr "Apps als Liste"
+
+msgid "Apps by account"
+msgstr "Apps nach Konto"
+
+msgid "Accounts"
+msgstr "Konten"
+
+msgid "An account is access to App Store Connect or the Google Play Console. Open an account to edit it."
+msgstr "Ein Konto ist ein Zugang zu App Store Connect oder zur Google Play Console. Öffne ein Konto, um es zu bearbeiten."
+
+msgid "1 open item"
+msgstr "1 Punkt offen"
+
+msgid "%{count} open items"
+msgstr "%{count} Punkte offen"
+
+msgid "All good"
+msgstr "Alles in Ordnung"
+
+msgid "No account matches the filter."
+msgstr "Kein Konto passt zum Filter."
+
+msgid "What is set up per app. Click an entry to go straight to where you change it."
+msgstr "Was pro App eingerichtet ist. Ein Klick auf einen Eintrag führt direkt dorthin, wo du ihn änderst."
+
+msgid "%{shown} of %{total}"
+msgstr "%{shown} von %{total}"
+
+msgid "No app matches the filter"
+msgstr "Keine App passt zum Filter"
+
+msgid "Open an account and fetch its apps there."
+msgstr "Öffne ein Konto und rufe dort seine Apps ab."
+
+msgid "App Store reviews"
+msgstr "App-Store-Reviews"
+
+msgid "Google Play reviews"
+msgstr "Google-Play-Reviews"
+
+msgid "Sales"
+msgstr "Verkaufszahlen"
+
+msgid "Statistics"
+msgstr "Statistik"
+
+msgid "Without account"
+msgstr "Ohne Konto"
+
+msgid "Review handling, AI context, approvals and escalations per app. Apps come from your store accounts; add Android-only apps below."
+msgstr "Review-Verarbeitung, KI-Kontext, Freigaben und Eskalationen pro App. Apps kommen aus deinen Store-Konten; reine Android-Apps legst du unten an."
+
+msgid "Connect a store account and fetch its apps there, or add an Android-only app below."
+msgstr "Verbinde ein Store-Konto und rufe dort die Apps ab, oder lege unten eine reine Android-App an."
+
+msgid "Go to the store accounts"
+msgstr "Zu den Store-Konten"
+
+msgid "For apps listed only on Google Play. If the app is also on the App Store, enter the package name on the app's page under “Stores” instead."
+msgstr "Für Apps, die nur bei Google Play gelistet sind. Gibt es die App auch im App Store, trägst du den Package-Namen stattdessen auf der Seite der App unter „Stores“ ein."
+
+msgid "Connect a Google Play account first."
+msgstr "Verbinde zuerst ein Google-Play-Konto."
+
+msgid "Connect a Google Play account"
+msgstr "Google-Play-Konto verbinden"
+
+msgid "Which stores the app is linked in and through which account its reviews come."
+msgstr "In welchen Stores die App verknüpft ist und über welches Konto ihre Reviews kommen."
+
+msgid "Account"
+msgstr "Konto"
+
+msgid "App Store apps come from the connected account automatically; there is nothing to set here."
+msgstr "App-Store-Apps kommen automatisch aus dem verbundenen Konto; hier gibt es nichts einzustellen."
+
+msgid "So far this app exists only on Google Play. If it is also available for iOS, merge it into the iOS app below."
+msgstr "Diese App gibt es bisher nur bei Google Play. Gibt es sie auch für iOS, führe sie unten mit der iOS-App zusammen."
+
+msgid "Not linked with an App Store account."
+msgstr "Nicht mit einem App-Store-Konto verknüpft."
+
+msgid "No Google Play account connected yet."
+msgstr "Noch kein Google-Play-Konto verbunden."
+
+msgid "The last fetch failed. Check the package name and whether the service account can access this app in the Play Console."
+msgstr "Der letzte Abruf ist fehlgeschlagen. Prüfe den Package-Namen und ob der Service-Account in der Play Console Zugriff auf diese App hat."
+
+msgid "Google Play account"
+msgstr "Google-Play-Konto"
+
+msgid "The app's identifier on Google Play, e.g. com.example.app."
+msgstr "Die Kennung der App bei Google Play, z. B. com.example.app."
+
+msgid "Fetch Google Play reviews"
+msgstr "Google-Play-Reviews abfragen"
+
+msgid "Needs an account and the package name."
+msgstr "Braucht ein Konto und den Package-Namen."
+
+msgid "Save Google Play"
+msgstr "Google Play speichern"
+
+msgid "Store accounts"
+msgstr "Store-Konten"
+
+msgid "There is detached sales data of this store. If it belongs to this account, attach it again instead of connecting anew – the history is kept:"
+msgstr "Es gibt getrennte Verkaufsdaten dieses Stores. Gehören sie zu diesem Konto, verbinde sie wieder, statt neu zu verbinden – so bleibt die Historie erhalten:"
+
+msgid "Detached sales data: it belongs to no store account any more. The imported data stays readable."
+msgstr "Getrennte Verkaufsdaten: Sie gehören zu keinem Store-Konto mehr. Die importierten Daten bleiben lesbar."
+
+msgid "Attach to an account again"
+msgstr "Wieder mit einem Konto verbinden"
+
+msgid "The import then continues with this account's access; the existing data is kept."
+msgstr "Der Import läuft dann mit dem Zugang dieses Kontos weiter; die bisherigen Daten bleiben erhalten."
+
+msgid "There is no active account of this store."
+msgstr "Es gibt kein aktives Konto dieses Stores."
+
+msgid "Choose an account …"
+msgstr "Konto wählen …"
+
+msgid "Attach"
+msgstr "Verbinden"
+
+msgid "Sales data"
+msgstr "Verkaufsdaten"
+
+msgid "Detached sales data"
+msgstr "Getrennte Verkaufsdaten"
+
+msgid "Sales data that no longer belongs to an account. The data stays readable; you can attach it to an account again or delete it."
+msgstr "Verkaufsdaten, die zu keinem Konto mehr gehören. Die Daten bleiben lesbar; du kannst sie wieder mit einem Konto verbinden oder löschen."
+
+msgid "App Store · vendor number"
+msgstr "App Store · Vendor-Nummer"
+
+msgid "Sample data"
+msgstr "Beispieldaten"
+
+msgid "Detached"
+msgstr "Getrennt"

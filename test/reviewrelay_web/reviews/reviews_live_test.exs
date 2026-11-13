@@ -303,7 +303,7 @@ defmodule ReviewRelayWeb.ReviewsLiveTest do
   end
 
   describe "admin pages" do
-    test "dashboard, apps, connections, templates and Google Play render for admins", %{
+    test "dashboard, apps, store accounts, templates render for admins", %{
       conn: conn,
       tenant: tenant,
       app: app
@@ -311,8 +311,30 @@ defmodule ReviewRelayWeb.ReviewsLiveTest do
       review_fixture(tenant, app)
       assert {:error, {:live_redirect, %{to: "/onboarding"}}} = live(conn, "/")
 
-      for path <- ["/", "/apps", "/connections", "/templates", "/settings/google-play"] do
+      for path <- [
+            "/",
+            "/apps",
+            "/stores",
+            "/stores/new",
+            "/stores/new?store=apple",
+            "/stores/new?store=google",
+            "/templates"
+          ] do
         assert {:ok, _view, _html} = live(conn, path)
+      end
+    end
+
+    test "the former store settings pages redirect permanently to the store accounts", %{conn: conn, app: app} do
+      redirects = [
+        {"/connections", "/stores?store=apple"},
+        {"/connections/abc", "/stores/apple/abc?tab=access"},
+        {"/settings/google-play", "/stores?store=google"},
+        {"/settings/google-play/connections/abc", "/stores/google/abc?tab=access"},
+        {"/settings/google-play/apps/#{app.id}", "/apps/#{app.id}#stores"}
+      ]
+
+      for {from, to} <- redirects do
+        assert redirected_to(get(conn, from), 308) == to, from
       end
     end
 
@@ -505,18 +527,19 @@ defmodule ReviewRelayWeb.ReviewsLiveTest do
       assert reload(tenant, label).description == "Abgleich"
     end
 
-    test "App Store Connect: each connection opens on its own page; save and delete there", %{
+    test "App Store Connect: each account opens on its own page; save, test and remove there", %{
       conn: conn,
       tenant: tenant
     } do
       connection = asc_connection_fixture(tenant, %{name: "Firma"})
 
-      {:ok, _view, html} = live(conn, ~p"/connections")
-      assert forward_link?(html, "/connections/#{connection.id}")
+      {:ok, _view, html} = live(conn, ~p"/stores")
+      assert forward_link?(html, "/stores/apple/#{connection.id}")
+      assert html =~ ~s(id="store-account-apple-#{connection.id}")
       refute html =~ "connection-form-#{connection.id}"
 
-      {:ok, view, html} = live(conn, ~p"/connections/#{connection.id}")
-      assert back_link?(html, "/connections")
+      {:ok, view, html} = live(conn, ~p"/stores/apple/#{connection.id}?tab=access")
+      assert back_link?(html, "/stores")
 
       html =
         view
@@ -528,31 +551,31 @@ defmodule ReviewRelayWeb.ReviewsLiveTest do
 
       {:ok, _list, html} =
         view
-        |> element("#connection-delete button", "Löschen")
+        |> element("#connection-delete button", "Entfernen")
         |> render_click()
-        |> follow_redirect(conn, ~p"/connections")
+        |> follow_redirect(conn, ~p"/stores")
 
       assert html =~ "App-Store-Verbindung „Firma 2“ wurde gelöscht."
-      refute html =~ ~s(href="/connections/#{connection.id}")
+      refute html =~ ~s(href="/stores/apple/#{connection.id}")
     end
 
-    test "Google Play: service accounts and app mappings open on their own pages", %{
+    test "Google Play: accounts open on their own page, the app mapping is on the app page", %{
       conn: conn,
       tenant: tenant,
       app: app
     } do
       gp = google_connection_fixture(tenant, %{name: "Konto"})
 
-      {:ok, _view, html} = live(conn, ~p"/settings/google-play")
-      assert forward_link?(html, "/settings/google-play/connections/#{gp.id}")
-      assert forward_link?(html, "/settings/google-play/apps/#{app.id}")
+      {:ok, _view, html} = live(conn, ~p"/stores")
+      assert forward_link?(html, "/stores/google/#{gp.id}")
       refute html =~ "gp-form-#{gp.id}"
       refute html =~ "gp-app-form-#{app.id}"
-      # The add form stays a disclosure on the list.
-      assert html =~ ~s(id="gp-create-form")
+      # Every app links to its own page, whose section #stores holds the mapping.
+      assert html =~ ~s(href="/apps/#{app.id}#stores")
 
-      {:ok, view, html} = live(conn, ~p"/settings/google-play/apps/#{app.id}")
-      assert back_link?(html, "/settings/google-play")
+      {:ok, view, html} = live(conn, ~p"/apps/#{app.id}")
+      assert back_link?(html, "/apps")
+      assert has_element?(view, "#stores")
 
       html =
         view
@@ -567,10 +590,10 @@ defmodule ReviewRelayWeb.ReviewsLiveTest do
       assert html =~ ~s(id="gp-app-form-#{app.id}")
       assert reload(tenant, app).google_package_name == "com.example.testapp"
 
-      {:ok, view, html} = live(conn, ~p"/settings/google-play/connections/#{gp.id}")
-      assert back_link?(html, "/settings/google-play")
+      {:ok, view, html} = live(conn, ~p"/stores/google/#{gp.id}?tab=access")
+      assert back_link?(html, "/stores")
       # Still assigned to the app: no delete button.
-      refute has_element?(view, "#gp-connection-delete button")
+      refute has_element?(view, "#connection-delete button")
 
       html =
         view
@@ -581,34 +604,41 @@ defmodule ReviewRelayWeb.ReviewsLiveTest do
       assert html =~ ~s(id="gp-form-#{gp.id}")
 
       unused = google_connection_fixture(tenant, %{name: "Alt"})
-      {:ok, view, _html} = live(conn, ~p"/settings/google-play/connections/#{unused.id}")
+      {:ok, view, _html} = live(conn, ~p"/stores/google/#{unused.id}?tab=access")
 
       {:ok, _list, html} =
         view
-        |> element("#gp-connection-delete button", "Löschen")
+        |> element("#connection-delete button", "Entfernen")
         |> render_click()
-        |> follow_redirect(conn, ~p"/settings/google-play")
+        |> follow_redirect(conn, ~p"/stores")
 
       assert html =~ "Google-Play-Verbindung „Alt“ gelöscht."
+      refute html =~ ~s(href="/stores/google/#{unused.id}")
     end
 
     test "subpages of another tenant or with an unknown id are not found", %{conn: conn, tenant: tenant} do
       b = TestTenants.b()
       own_label = label_fixture(tenant)
+      own_asc = asc_connection_fixture(tenant)
+      own_gp = google_connection_fixture(tenant)
 
       paths = [
         ~p"/templates/#{template_fixture(b).id}",
         ~p"/templates/labels/#{label_fixture(b).id}",
-        ~p"/connections/#{asc_connection_fixture(b).id}",
-        ~p"/settings/google-play/connections/#{google_connection_fixture(b).id}",
-        ~p"/settings/google-play/apps/#{app_fixture(b).id}",
+        ~p"/stores/apple/#{asc_connection_fixture(b).id}",
+        ~p"/stores/google/#{google_connection_fixture(b).id}",
+        ~p"/apps/#{app_fixture(b).id}",
         # A label is not a template.
         ~p"/templates/#{own_label.id}",
+        # An account is only found under its own store.
+        ~p"/stores/google/#{own_asc.id}",
+        ~p"/stores/apple/#{own_gp.id}",
+        "/stores/other/#{own_asc.id}",
         "/templates/unknown",
         "/templates/labels/unknown",
-        "/connections/unknown",
-        "/settings/google-play/connections/unknown",
-        "/settings/google-play/apps/unknown"
+        "/stores/apple/unknown",
+        "/stores/google/unknown",
+        "/apps/unknown"
       ]
 
       for path <- paths do
@@ -618,8 +648,17 @@ defmodule ReviewRelayWeb.ReviewsLiveTest do
 
     test "editors are redirected away from the subpages", %{tenant: tenant, app: app} do
       editor_conn = log_in_user(build_conn(), tenant, user_fixture(tenant))
+      asc = asc_connection_fixture(tenant)
+      gp = google_connection_fixture(tenant)
 
-      for path <- [~p"/templates/#{template_fixture(tenant).id}", ~p"/settings/google-play/apps/#{app.id}"] do
+      for path <- [
+            ~p"/templates/#{template_fixture(tenant).id}",
+            ~p"/apps/#{app.id}",
+            ~p"/stores",
+            ~p"/stores/new",
+            ~p"/stores/apple/#{asc.id}",
+            ~p"/stores/google/#{gp.id}"
+          ] do
         assert {:error, {:redirect, %{to: "/"}}} = live(editor_conn, path)
       end
     end

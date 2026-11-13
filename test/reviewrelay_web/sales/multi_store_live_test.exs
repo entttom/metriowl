@@ -235,28 +235,41 @@ defmodule ReviewRelayWeb.Sales.MultiStoreLiveTest do
     end
   end
 
-  describe "/settings/sales with a Google Play source" do
-    defp settings(conn, tenant, admin, opts \\ []) do
+  describe "store account page with a Google Play source" do
+    defp settings(conn, tenant, admin, path, opts \\ []) do
       conn = log_in_user(conn, tenant, admin)
       conn = if opts[:step_up], do: with_step_up(conn), else: conn
-      {:ok, view, html} = live(conn, "/settings/sales")
+      {:ok, view, html} = live(conn, path)
       {view, html}
     end
 
-    test "step-by-step help with the careful wording, the Google source panel and its bucket", ctx do
-      {view, html} = settings(ctx.conn, ctx.tenant, ctx.admin)
+    defp google_path(%{google_play_connection_id: id}), do: "/stores/google/#{id}?tab=sales"
+    defp google_path(id) when is_binary(id), do: "/stores/google/#{id}?tab=sales"
 
-      assert html =~ "Google Play: Bucket und Berechtigungen"
+    test "the Google source panel with its bucket, without Apple-only controls; the help for a new account", ctx do
+      {view, html} = settings(ctx.conn, ctx.tenant, ctx.admin, google_path(ctx.google))
+
       assert html =~ "pubsite_prod_rev_01234567890987654321"
-      assert html =~ "laut Google-Dokumentation, bitte prüfen" or html =~ "Laut Google-Dokumentation"
-      assert html =~ "Berichte herunterladen"
-      assert has_element?(view, "#google-setup-steps li", "Cloud-Storage-URI")
-      assert has_element?(view, "#source-#{ctx.google.id} .sxStoreBadge[data-store=google_play]")
-      assert has_element?(view, "#connect-google-source")
+      assert has_element?(view, "#source-#{ctx.google.id}")
       # no Apple-only controls on the Google panel
       refute has_element?(view, "#source-#{ctx.google.id} button[phx-click=request_analytics]")
       refute has_element?(view, "#update-#{ctx.google.id} input[name=subscriptions_enabled]")
-      assert has_element?(view, "#update-#{ctx.apple.id} input[name=subscriptions_enabled]")
+      assert has_element?(view, "#update-#{ctx.google.id} [data-report-type=finance] input[name=finance_enabled]")
+
+      # an Apple account of the same tenant has the subscriptions switch
+      asc = ReviewRelay.ReviewsFixtures.asc_connection_fixture(ctx.tenant)
+      apple = source_fixture(ctx.tenant, %{connection_id: asc.id, status: "ok"})
+      {view, _} = settings(build_conn(), ctx.tenant, ctx.admin, "/stores/apple/#{asc.id}?tab=sales")
+      assert has_element?(view, "#update-#{apple.id} input[name=subscriptions_enabled]")
+
+      # a Google account without sales data gets the step-by-step help and the bucket form
+      fresh = google_connection_fixture(ctx.tenant)
+      {view, html} = settings(build_conn(), ctx.tenant, ctx.admin, google_path(fresh.id))
+      assert html =~ "Berichte herunterladen"
+      assert has_element?(view, "#google-setup-steps li", "Cloud-Storage-URI")
+      assert has_element?(view, "#google-setup-steps li", "Finanzdaten ansehen")
+      assert has_element?(view, "#connect-google-source input[type=hidden][name=google_play_connection_id]")
+      refute has_element?(view, "#source-#{ctx.google.id}")
     end
 
     test "the capability result shows the hint for the missing Play Console permission", ctx do
@@ -271,72 +284,78 @@ defmodule ReviewRelayWeb.Sales.MultiStoreLiveTest do
       )
       |> Ash.update!(sys)
 
-      {view, html} = settings(ctx.conn, ctx.tenant, ctx.admin)
+      {view, _html} = settings(ctx.conn, ctx.tenant, ctx.admin, google_path(ctx.google))
 
-      assert has_element?(view, "[data-capability-hint=finance]", "Finanzdaten ansehen")
-      assert has_element?(view, "[data-capability-hint=analytics]", "noch keine Dateien")
-      refute has_element?(view, "[data-capability-hint=sales]")
-      assert html =~ "Nicht erlaubt"
-      assert has_element?(view, "[data-google-error]", "Berechtigung")
+      assert has_element?(view, "[data-report-type=finance] .stReportFix", "Finanzdaten ansehen")
+      assert has_element?(view, "[data-report-type=finance] .stReportAccess", "Berechtigung fehlt")
+      assert has_element?(view, "[data-report-type=analytics] .stReportAccess", "Noch keine Daten vom Store")
+      assert has_element?(view, "[data-report-type=sales] .stReportAccess", "Zugriff in Ordnung")
+      refute has_element?(view, "[data-report-type=sales] .stReportFix")
+      assert has_element?(view, "[data-source-error]", "Berechtigung")
     end
 
     test "the connect form validates before anything is created", ctx do
-      {view, _} = settings(ctx.conn, ctx.tenant, ctx.admin)
+      fresh = google_connection_fixture(ctx.tenant)
+      {view, _} = settings(ctx.conn, ctx.tenant, ctx.admin, google_path(fresh.id))
       before = length(Sources.list(admin_actor(ctx)))
 
+      html = view |> form("#connect-google-source", %{"gcs_bucket" => "ab"}) |> render_submit()
+      assert html =~ "Gib die Bucket-ID aus der Play Console ein"
+
+      # a forged submission without the account is refused as well
       html =
-        view
-        |> form("#connect-google-source", %{"gcs_bucket" => "ab", "google_play_connection_id" => ""})
-        |> render_submit()
+        render_hook(view, "connect_google", %{
+          "google_play_connection_id" => "",
+          "gcs_bucket" => "pubsite_prod_rev_99999999999999999999"
+        })
 
       assert html =~ "Wähle eine Google-Play-Verbindung."
-      assert html =~ "Gib die Bucket-ID aus der Play Console ein"
-      assert html =~ "Bitte prüfe die markierten Felder."
       assert length(Sources.list(admin_actor(ctx))) == before
     end
 
     test "a valid form connects the source; a pasted gs:// address is reduced to the bucket id", ctx do
       connection = google_connection_fixture(ctx.tenant)
-      {view, _} = settings(ctx.conn, ctx.tenant, ctx.admin)
+      {view, _} = settings(ctx.conn, ctx.tenant, ctx.admin, google_path(connection.id))
 
       html =
         view
-        |> form("#connect-google-source", %{
-          "google_play_connection_id" => connection.id,
-          "gcs_bucket" => "gs://pubsite_prod_rev_99999999999999999999/"
-        })
+        |> form("#connect-google-source", %{"gcs_bucket" => "gs://pubsite_prod_rev_99999999999999999999/"})
         |> render_submit()
 
       assert html =~ "Quelle verbunden"
       sources = Sources.list(admin_actor(ctx))
 
-      assert Enum.any?(
-               sources,
-               &(&1.store == "google_play" and &1.gcs_bucket == "pubsite_prod_rev_99999999999999999999")
-             )
+      assert source =
+               Enum.find(
+                 sources,
+                 &(&1.store == "google_play" and &1.gcs_bucket == "pubsite_prod_rev_99999999999999999999")
+               )
+
+      assert source.google_play_connection_id == connection.id
+      assert has_element?(view, "#source-#{source.id}")
     end
 
     test "deleting a Google source's data needs the step-up", ctx do
-      {view, _} = settings(ctx.conn, ctx.tenant, ctx.admin)
-      render_hook(view, "purge", %{"source_id" => ctx.google.id})
+      {view, _} = settings(ctx.conn, ctx.tenant, ctx.admin, google_path(ctx.google))
+      view |> form("#purge-#{ctx.google.id}") |> render_submit()
       assert Enum.any?(Sources.list(admin_actor(ctx)), &(&1.id == ctx.google.id))
 
-      {stepped, _} = settings(build_conn(), ctx.tenant, ctx.admin, step_up: true)
-      html = render_hook(stepped, "purge", %{"source_id" => ctx.google.id})
+      {stepped, _} = settings(build_conn(), ctx.tenant, ctx.admin, google_path(ctx.google), step_up: true)
+      html = stepped |> form("#purge-#{ctx.google.id}") |> render_submit()
       assert html =~ "Die Quelle und alle importierten Daten wurden gelöscht."
       refute Enum.any?(Sources.list(admin_actor(ctx)), &(&1.id == ctx.google.id))
     end
 
     test "a Google re-import accepts any month, not Apple's one-year limit", ctx do
-      {view, _} = settings(ctx.conn, ctx.tenant, ctx.admin)
+      {view, _} = settings(ctx.conn, ctx.tenant, ctx.admin, google_path(ctx.google))
 
       html =
-        render_hook(view, "resync", %{
-          "source_id" => ctx.google.id,
-          "store" => "google_play",
+        view
+        |> form("#resync-#{ctx.google.id}", %{
           "from" => Date.to_iso8601(Date.add(Filters.pacific_today(), -500)),
           "to" => Date.to_iso8601(Date.add(Filters.pacific_today(), -480))
         })
+        |> render_submit()
 
       assert html =~ "Neuimport angefordert"
     end
@@ -344,13 +363,28 @@ defmodule ReviewRelayWeb.Sales.MultiStoreLiveTest do
     test "viewers and other tenants do not reach the Google settings", ctx do
       assert match?(
                {:error, {kind, _}} when kind in [:redirect, :live_redirect],
-               ctx.conn |> log_in_user(ctx.tenant, ctx.viewer) |> live("/settings/sales")
+               ctx.conn |> log_in_user(ctx.tenant, ctx.viewer) |> live(google_path(ctx.google))
              )
 
       other = TestTenants.b()
-      {_view, html} = settings(build_conn(), other, TestTenants.admin(other))
+      other_admin = TestTenants.admin(other)
+      {_view, html} = settings(build_conn(), other, other_admin, "/stores")
       refute html =~ ctx.google.id
-      refute html =~ ctx.google.name
+      refute html =~ ctx.google.gcs_bucket
+
+      # the account of tenant A does not exist for B ...
+      assert_error_sent 404, fn -> build_conn() |> log_in_user(other, other_admin) |> get(google_path(ctx.google)) end
+
+      # ... and forged events from B's own account page do not touch A's source
+      own = google_connection_fixture(other)
+      {view, _} = settings(build_conn(), other, other_admin, google_path(own.id), step_up: true)
+
+      for event <- ["purge", "disconnect", "update_source", "resync"] do
+        render_hook(view, event, %{"source_id" => ctx.google.id, "from" => "2026-01-01", "to" => "2026-01-02"})
+      end
+
+      render_hook(view, "check_access", %{"id" => ctx.google.id})
+      assert %{status: "ok", enabled: true} = Ash.get!(SalesSource, ctx.google.id, sys(ctx.tenant))
     end
 
     defp admin_actor(ctx), do: ReviewRelay.Auth.Access.actor_for_user(ctx.tenant, ctx.admin)

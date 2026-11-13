@@ -40,7 +40,7 @@ defmodule ReviewRelayWeb.Sales.OverviewLiveTest do
       assert html =~ "Verkäufe &amp; Umsatz"
       assert html =~ "Noch keine Verkaufsdaten"
       assert html =~ "der API-Schlüssel braucht die Rolle Vertrieb, Finanzen oder Admin"
-      assert has_element?(view, ~s(a[href="/settings/sales"]), "Verkaufsdaten verbinden")
+      assert has_element?(view, ~s(a[href="/stores"]), "Verkaufsdaten verbinden")
       assert has_element?(view, "#sales-filters")
       assert html =~ "CSV-Export"
     end
@@ -50,7 +50,7 @@ defmodule ReviewRelayWeb.Sales.OverviewLiveTest do
       {view, html} = open(conn, tenant, viewer)
 
       assert html =~ "Bitte einen Workspace-Administrator"
-      refute has_element?(view, ~s(main a[href="/settings/sales"]))
+      refute has_element?(view, ~s(main a[href="/stores"]))
     end
 
     test "English users get English texts", %{conn: conn, tenant: tenant, admin: admin} do

@@ -818,7 +818,7 @@ defmodule ReviewRelayWeb.InsightsComponents do
       body={dgettext("insights", "Reports appear once apps are connected and reviews imported.")}
     >
       <:action :if={@rp.is_admin}>
-        <.link class="button" navigate="/connections">{dgettext("insights", "Manage review sources")}</.link>
+        <.link class="button" navigate="/stores">{dgettext("insights", "Manage review sources")}</.link>
       </:action>
     </.ix_empty>
     """

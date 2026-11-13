@@ -169,13 +169,19 @@ defmodule ReviewRelay.Sales.Google.SecurityTest do
       end
     end
 
-    test "the settings page lists a Google source without secrets or crashes", %{conn: conn} = ctx do
+    test "the store account page lists a Google source without secrets or crashes", %{conn: conn} = ctx do
       user = TestTenants.admin(ctx.tenant)
       conn = log_in_user(conn, ctx.tenant, user)
-      {:ok, _view, html} = live(conn, "/settings/sales")
-      refute html =~ "PRIVATE KEY"
-      refute html =~ "service_account"
-      assert html =~ ctx.source.name
+
+      for path <- ["/stores", "/stores/google/#{ctx.connection.id}?tab=sales"] do
+        {:ok, _view, html} = live(conn, path)
+        refute html =~ "PRIVATE KEY"
+        refute html =~ "service_account"
+      end
+
+      {:ok, view, html} = live(conn, "/stores/google/#{ctx.connection.id}?tab=sales")
+      assert has_element?(view, "#source-#{ctx.source.id}")
+      assert html =~ ctx.source.gcs_bucket
     end
   end
 

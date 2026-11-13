@@ -115,7 +115,7 @@ defmodule ReviewRelayWeb.SetupGuide do
             <p class="kgNote">
               {dgettext(
                 "settings",
-                "“Customer Support” is enough: with it ReviewRelay can read reviews and publish responses – the key needs no further rights. Creating the key itself still requires the Account Holder or Admin role."
+                "For reviews “Customer Support” is enough: with it ReviewRelay can read reviews and publish responses. If you also want sales figures and statistics, choose “Sales” instead (payouts need “Finance”). Creating the key itself still requires the Account Holder or Admin role."
               )}
             </p>
             <.links>
@@ -249,7 +249,10 @@ defmodule ReviewRelayWeb.SetupGuide do
   end
 
   attr :id, :string, required: true
-  attr :onboarding, :boolean, default: true, doc: "false on the Google Play settings page (apps are mapped there)"
+
+  attr :onboarding, :boolean,
+    default: true,
+    doc: "false when connecting a store account (the apps are loaded afterwards)"
 
   def google_play(assigns) do
     assigns =
@@ -429,7 +432,11 @@ defmodule ReviewRelayWeb.SetupGuide do
               )}
               {if @onboarding,
                 do: dgettext("settings", "In the next step you add your Android app by its package name."),
-                else: dgettext("settings", "Then map your apps to their package names under “Map apps”.")}
+                else:
+                  dgettext(
+                    "settings",
+                    "After connecting, ReviewRelay loads the apps this service account can access, and you choose which ones to take over."
+                  )}
             </p>
             <:shot label={
               dgettext(

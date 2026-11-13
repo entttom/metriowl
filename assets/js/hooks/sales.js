@@ -4,6 +4,8 @@
 //   The chart markup carries the data as JSON in `data-chart`; the tooltip is filled with textContent only.
 // AsoCounter – live character/byte counter of a listing field (the server renders the same numbers; this only
 //   keeps them current while typing).
+// AdminKeyFile – reads a chosen .p8 file in the browser into the form's private_key field (the file input has no name,
+//   so the file itself is never sent or stored) and takes the Key ID from a file name like AuthKey_ABCDE12345.p8.
 
 const SalesChart = {
   mounted() {
@@ -175,4 +177,37 @@ const AsoCounter = {
   }
 }
 
-export default {SalesChart, AsoCounter}
+const AdminKeyFile = {
+  mounted() {
+    const de = this.el.dataset.locale !== "en"
+    this.el.addEventListener("change", async () => {
+      const file = this.el.files?.[0]
+      const form = this.el.form
+      if (!file || !form) return
+      const fail = (message) => {
+        this.el.value = ""
+        this.el.setCustomValidity(message)
+        this.el.reportValidity()
+        form.addEventListener("pointerdown", () => this.el.setCustomValidity(""), {once: true, capture: true})
+      }
+      this.el.setCustomValidity("")
+      if (file.size > 64 * 1024) return fail(de ? "Die Datei ist zu groß für einen .p8-Schlüssel." : "The file is too large for a .p8 key.")
+      if (file.name && !file.name.toLowerCase().endsWith(".p8")) return fail(de ? "Bitte eine Apple-.p8-Schlüsseldatei auswählen." : "Please select an Apple .p8 key file.")
+      const text = (await file.text()).trim()
+      if (!text.includes("PRIVATE KEY")) return fail(de ? "Die Datei enthält keinen privaten Schlüssel." : "The file does not contain a private key.")
+      const key = form.querySelector('textarea[name="private_key"]')
+      if (key) {
+        key.value = text
+        key.dispatchEvent(new Event("input", {bubbles: true}))
+      }
+      const match = /AuthKey_([A-Z0-9]{10})\.p8$/i.exec(file.name || "")
+      const keyId = form.querySelector('input[name="key_id"]')
+      if (match && keyId && !keyId.value) {
+        keyId.value = match[1].toUpperCase()
+        keyId.dispatchEvent(new Event("input", {bubbles: true}))
+      }
+    })
+  },
+}
+
+export default {SalesChart, AsoCounter, AdminKeyFile}

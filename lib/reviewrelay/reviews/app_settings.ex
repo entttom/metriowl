@@ -228,6 +228,17 @@ defmodule ReviewRelay.Reviews.AppSettings do
 
   @doc "Creates or updates a Google Play connection (blank JSON keeps the stored service account)."
   def save_google_connection(%Actor{} = actor, params) do
+    case store_google_connection(actor, params) do
+      {:ok, text, _id} -> {:ok, text}
+      error -> error
+    end
+  end
+
+  @doc "Creates a Google Play connection like `save_google_connection/2` and returns its id: `{:ok, text, id}`."
+  def create_google_connection(%Actor{} = actor, params),
+    do: store_google_connection(actor, Map.delete(params, "connectionId"))
+
+  defp store_google_connection(%Actor{} = actor, params) do
     tenant_id = actor.tenant_id
     id = str(params, "connectionId")
     name = params |> str("name") |> String.slice(0, 100)
@@ -265,7 +276,7 @@ defmodule ReviewRelay.Reviews.AppSettings do
           credentialsReplaced: encrypted != nil
         })
 
-        {:ok, {"Google-Play-Verbindung „#{name}“ gespeichert.", "Google Play connection “#{name}” saved."}}
+        {:ok, {"Google-Play-Verbindung „#{name}“ gespeichert.", "Google Play connection “#{name}” saved."}, existing.id}
       else
         connection =
           GooglePlayConnection
@@ -278,7 +289,7 @@ defmodule ReviewRelay.Reviews.AppSettings do
           credentialsReplaced: false
         })
 
-        {:ok, {"Google-Play-Verbindung angelegt.", "Google Play connection created."}}
+        {:ok, {"Google-Play-Verbindung angelegt.", "Google Play connection created."}, connection.id}
       end
     end
   end
