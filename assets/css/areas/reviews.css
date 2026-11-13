@@ -44,15 +44,24 @@
 .stAccountMeta{color:var(--muted);font-size:var(--text-sm)}
 .stAccountMarks{display:flex;gap:4px;flex-wrap:wrap}
 
-.stMatrixWrap{border:0;border-radius:0}
+.stMatrixWrap{border:0;border-radius:0;container-type:inline-size;overflow-x:hidden}
 .stMatrix th,.stMatrix td{vertical-align:middle}
-.stMatrix thead th{white-space:nowrap}
-.stAppCell{display:grid;gap:2px;min-width:160px;text-align:left;font-weight:var(--weight-regular)}
-.stAppName{font-weight:var(--weight-semibold);color:var(--text);text-decoration:none}
+.stMatrix{table-layout:fixed;width:100%}
+.stMatrix thead th{white-space:normal;overflow-wrap:normal;hyphens:auto;vertical-align:bottom}
+.stHeadShort{display:none}
+.stMatrix thead th:first-child{width:34%}
+.stAppCell{display:grid;gap:2px;min-width:0;text-align:left;font-weight:var(--weight-regular)}
+.stAppName{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:var(--weight-semibold);color:var(--text);text-decoration:none}
 .stAppName:hover{text-decoration:underline}
-.stAppMeta{color:var(--muted);font-size:var(--text-xs);overflow-wrap:anywhere}
-.stCellLink{display:inline-flex;align-items:center;gap:var(--space-2);color:var(--text);text-decoration:none;white-space:nowrap;font-size:var(--text-sm)}
-a.stCellLink:hover span:last-child{text-decoration:underline}
+.stAppMeta{display:block;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--muted);font-size:var(--text-xs)}
+.stCellLink{display:inline-flex;align-items:center;gap:var(--space-2);max-width:100%;color:var(--text);text-decoration:none;white-space:nowrap;font-size:var(--text-sm)}
+.stCellText{min-width:0;overflow:hidden;text-overflow:ellipsis}
+a.stCellLink:hover .stCellText{text-decoration:underline}
+/* Too little room for the words: only the symbols stay (their meaning is in the tooltip and for screen readers). */
+@container (max-width: 960px){
+  .stMatrix .stCellText,.stMatrix .stHeadLong{display:none}
+  .stMatrix .stHeadShort{display:inline}
+}
 .stCell-none .stCellLink,.stCell-optional .stCellLink,.stCell-off .stCellLink{color:var(--muted)}
 .stGroupRow th{background:var(--panel2);text-align:left;font-weight:var(--weight-semibold)}
 .stGroupRow th > *{margin-right:var(--space-2)}

@@ -56,15 +56,19 @@ defmodule ReviewRelayWeb.StoresLive.Index do
     ~H"""
     <td class={"stCell stCell-#{@cell.state}"} data-cell={@key} data-state={@cell.state}>
       <%= if @cell.href do %>
-        <.link navigate={@cell.href} class="stCellLink">
-          <.state_mark state={@cell.state} locale={@locale} /><span>{t(@locale, @cell.text)}</span>
+        <.link navigate={@cell.href} class="stCellLink" title={t(@locale, @cell.text)}>
+          <.state_mark state={@cell.state} locale={@locale} /><span class="stCellText">{t(@locale, @cell.text)}</span>
         </.link>
       <% else %>
-        <span class="stCellLink"><.state_mark state={@cell.state} locale={@locale} /><span>{t(@locale, @cell.text)}</span></span>
+        <span class="stCellLink" title={t(@locale, @cell.text)}>
+          <.state_mark state={@cell.state} locale={@locale} /><span class="stCellText">{t(@locale, @cell.text)}</span>
+        </span>
       <% end %>
     </td>
     """
   end
+
+  defp app_identifier(app), do: app.bundle_id || app.google_package_name || app.apple_id
 
   attr :row, :map, required: true
   attr :locale, :string, required: true
@@ -73,8 +77,8 @@ defmodule ReviewRelayWeb.StoresLive.Index do
     ~H"""
     <tr id={"store-app-#{@row.app.id}"} data-problems={@row.problems}>
       <th scope="row" class="stAppCell">
-        <.link navigate={"/apps/#{@row.app.id}#stores"} class="stAppName">{@row.app.name}</.link>
-        <span class="stAppMeta admMono">{@row.app.bundle_id || @row.app.google_package_name || @row.app.apple_id}</span>
+        <.link navigate={"/apps/#{@row.app.id}#stores"} class="stAppName" title={@row.app.name}>{@row.app.name}</.link>
+        <span class="stAppMeta admMono" title={app_identifier(@row.app)}>{app_identifier(@row.app)}</span>
       </th>
       <.cell row={@row} key={:app_store} locale={@locale} />
       <.cell row={@row} key={:google_play} locale={@locale} />
@@ -305,9 +309,18 @@ defmodule ReviewRelayWeb.StoresLive.Index do
                 <thead>
                   <tr>
                     <th scope="col">App</th>
-                    <th scope="col">{tx("App-Store-Reviews", "App Store reviews")}</th>
-                    <th scope="col">{tx("Google-Play-Reviews", "Google Play reviews")}</th>
-                    <th scope="col">{tx("Verkaufszahlen", "Sales")}</th>
+                    <th scope="col" title={tx("App-Store-Reviews", "App Store reviews")}>
+                      <span class="stHeadLong">{tx("App-Store-Reviews", "App Store reviews")}</span>
+                      <span class="stHeadShort">App Store</span>
+                    </th>
+                    <th scope="col" title={tx("Google-Play-Reviews", "Google Play reviews")}>
+                      <span class="stHeadLong">{tx("Google-Play-Reviews", "Google Play reviews")}</span>
+                      <span class="stHeadShort">Google Play</span>
+                    </th>
+                    <th scope="col" title={tx("Verkaufszahlen", "Sales")}>
+                      <span class="stHeadLong">{tx("Verkaufszahlen", "Sales")}</span>
+                      <span class="stHeadShort">{txc("short", "Verkauf", "Sales")}</span>
+                    </th>
                     <th scope="col">{tx("Statistik", "Statistics")}</th>
                   </tr>
                 </thead>
