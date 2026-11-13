@@ -315,8 +315,8 @@ msgstr "Lege den API-Schlüssel in App Store Connect unter Benutzer und Zugriff,
 msgid "Create the Analytics report requests at Apple for all apps of this account? This needs the Admin role of the API key."
 msgstr "Die Analytics-Berichtsanfragen bei Apple für alle Apps dieses Accounts anlegen? Dafür braucht der API-Schlüssel die Admin-Rolle."
 
-msgid "Creates the ongoing Analytics report requests at Apple (Admin role needed). Apple delivers the first data after 24 to 48 hours; nothing else is changed at Apple."
-msgstr "Legt die fortlaufenden Analytics-Berichtsanfragen bei Apple an (Admin-Rolle nötig). Apple liefert die ersten Daten nach 24 bis 48 Stunden; sonst wird bei Apple nichts verändert."
+msgid "Creates the ongoing Analytics report requests at Apple (Admin role needed). Apps added later are requested automatically with the next import if the stored key has the Admin role; downloading needs Sales or Finance only. Apple delivers the first data after 24 to 48 hours; nothing else is changed at Apple."
+msgstr "Legt die fortlaufenden Analytics-Berichtsanfragen bei Apple an (Admin-Rolle nötig). Später hinzugekommene Apps werden beim nächsten Import automatisch angefragt, wenn der gespeicherte Schlüssel die Admin-Rolle hat; zum Herunterladen reicht Sales oder Finance. Apple liefert die ersten Daten nach 24 bis 48 Stunden; sonst wird bei Apple nichts verändert."
 
 msgid "Creating the one-time Analytics report request at Apple needs the Admin role of the API key."
 msgstr "Die einmalige Analytics-Berichtsanfrage bei Apple anzulegen braucht die Admin-Rolle des API-Schlüssels."
@@ -1721,3 +1721,33 @@ msgstr "%{count} Zeilen"
 
 msgid "No net amount is calculated: the sign of fee and tax lines in the Google report is not verified. Months are calendar months (UTC), not Apple fiscal months, and the two sections are never added up."
 msgstr "Es wird kein Nettobetrag berechnet: Das Vorzeichen der Gebühren- und Steuerzeilen im Google-Bericht ist nicht geprüft. Die Monate sind Kalendermonate (UTC), keine Apple-Geschäftsmonate, und die beiden Abschnitte werden nie addiert."
+
+msgid "Requested automatically with the next import: %{apps}"
+msgstr "Wird beim nächsten Import automatisch angefragt: %{apps}"
+
+msgid "No Analytics request yet, because the stored key may not create one (Admin role needed): %{apps}. Create them once with an admin key below, afterwards the stored key keeps downloading the reports."
+msgstr "Noch keine Analytics-Anfrage, weil der gespeicherte Schlüssel sie nicht anlegen darf (Admin-Rolle nötig): %{apps}. Lege sie unten einmalig mit einem Admin-Schlüssel an, danach lädt der gespeicherte Schlüssel die Berichte weiter herunter."
+
+msgid "Create requests with a one-off admin key"
+msgstr "Anfragen mit einmaligem Admin-Schlüssel anlegen"
+
+msgid "Use a team API key with the Admin role. It is used for this one request only and is not stored."
+msgstr "Verwende einen Team-API-Schlüssel mit der Admin-Rolle. Er wird nur für diese eine Anfrage verwendet und nicht gespeichert."
+
+msgid "Issuer ID"
+msgstr "Issuer-ID"
+
+msgid "Key ID"
+msgstr "Schlüssel-ID"
+
+msgid "Private key (.p8 file content)"
+msgstr "Privater Schlüssel (Inhalt der .p8-Datei)"
+
+msgid "Requesting …"
+msgstr "Wird angefragt …"
+
+msgid "Create requests"
+msgstr "Anfragen anlegen"
+
+msgid "Analytics requests created with the admin key (%{count} apps). The key was not stored; Apple delivers the first data after one or two days."
+msgstr "Analytics-Anfragen mit dem Admin-Schlüssel angelegt (%{count} Apps). Der Schlüssel wurde nicht gespeichert; Apple liefert die ersten Daten nach ein bis zwei Tagen."

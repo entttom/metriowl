@@ -2,6 +2,8 @@ defmodule ReviewRelay.Sales.SourcesTest do
   use ReviewRelay.DataCase, async: false
   use Oban.Testing, repo: ReviewRelay.Repo
 
+  require Ash.Query
+
   import ReviewRelay.ReviewsFixtures, only: [asc_connection_fixture: 1, asc_connection_fixture: 2, audit_exists?: 3]
   import ReviewRelay.SalesAppleFixtures
 
@@ -556,7 +558,8 @@ defmodule ReviewRelay.Sales.SourcesTest do
       refute Map.has_key?(analytics, "1500000002")
     end
 
-    test "a key without the Admin role gets a clear message and nothing is enabled", %{admin: admin, source: source} do
+    test "a key without the Admin role gets a clear message, the apps are marked needs_admin and analytics stays on",
+         %{admin: admin, source: source} do
       stub_apple(fn
         %{method: "GET"} -> {:json, 200, %{data: []}}
         %{method: "POST"} -> {:json, 403, %{errors: [%{detail: "FORBIDDEN_ERROR"}]}}
@@ -565,10 +568,135 @@ defmodule ReviewRelay.Sales.SourcesTest do
       assert {:error, %UserError{de: de, en: en}} = Sources.request_analytics(admin, source.id)
       assert de =~ "Rolle Admin" and en =~ "Admin role"
 
+      # listing works with the key, so analytics is switched on: the sync takes the apps on once a request exists
+      assert {:ok, %{analytics_enabled: true, capabilities: %{"analytics" => "ok"}, analytics: analytics}} =
+               Sources.get(admin, source.id)
+
+      assert %{"1500000001" => %{"state" => "needs_admin"}, "1500000002" => %{"state" => "needs_admin"}} = analytics
+      refute Enum.any?(Map.values(analytics), &Map.has_key?(&1, "request_id"))
+      assert Enum.count(requests(), &(&1.method == "POST")) == 2
+    end
+
+    test "a key that may not even list requests stops at once and enables nothing", %{admin: admin, source: source} do
+      stub_apple(fn _ -> {:json, 403, %{errors: [%{detail: "FORBIDDEN_ERROR"}]}} end)
+
+      assert {:error, %UserError{en: en}} = Sources.request_analytics(admin, source.id)
+      assert en =~ "Admin role"
+
       assert {:ok, %{analytics_enabled: false, capabilities: %{"analytics" => "forbidden"}, analytics: %{}}} =
                Sources.get(admin, source.id)
 
-      assert Enum.count(requests(), &(&1.method == "POST")) == 1
+      assert Enum.count(requests()) == 1
+    end
+
+    test "a one-off admin key creates the requests, is never stored and leaves the stored key's state alone", %{
+      tenant: tenant,
+      admin: admin,
+      source: source
+    } do
+      pem = ReviewRelay.ReviewsFixtures.ec_private_key_pem()
+      caps_before = Sources.get(admin, source.id) |> elem(1) |> Map.fetch!(:capabilities)
+
+      stub_apple(fn
+        %{method: "GET", path: "/v1/apps/" <> _} ->
+          {:json, 200, %{data: []}}
+
+        %{method: "POST", body: %{"data" => %{"relationships" => %{"app" => %{"data" => %{"id" => id}}}}}} ->
+          {:json, 201, %{data: %{id: "req-#{id}", attributes: %{accessType: "ONGOING"}}}}
+      end)
+
+      key = %{"issuer_id" => "69a6de70-03db-47e3-e053-5b8c7c11a4d1", "key_id" => "ADMIN12345", "private_key" => pem}
+      assert {:ok, %{created: 2, apps: 2}} = Sources.request_analytics(admin, source.id, admin_key: key)
+
+      seen = requests()
+      assert length(seen) == 4
+
+      for %{auth: "Bearer " <> token} <- seen do
+        assert %{"kid" => "ADMIN12345"} = token |> JOSE.JWT.peek_protected() |> JOSE.JWS.to_map() |> elem(1)
+        assert %{"iss" => "69a6de70-03db-47e3-e053-5b8c7c11a4d1"} = token |> JOSE.JWT.peek_payload() |> Map.get(:fields)
+      end
+
+      assert {:ok, %{analytics_enabled: true, capabilities: caps, analytics: analytics}} = Sources.get(admin, source.id)
+      assert caps == caps_before
+      assert %{"1500000001" => %{"request_id" => "req-1500000001"}} = analytics
+
+      body = pem |> String.split("\n") |> Enum.at(1)
+      record = Ash.get!(ReviewRelay.Sales.SalesSource, source.id, ReviewRelay.Tenancy.system_opts(tenant.id))
+      refute inspect(record) =~ body
+      refute inspect(record) =~ "ADMIN12345"
+
+      [audit] =
+        ReviewRelay.Accounts.AuditLog
+        |> Ash.Query.filter(event == "sales.analytics_requested" and entity_id == ^source.id)
+        |> Ash.read!(ReviewRelay.Tenancy.system_opts(tenant.id))
+
+      assert audit.detail =~ "one_off_key"
+      refute audit.detail =~ "ADMIN12345" or audit.detail =~ body
+
+      refute Enum.any?(:persistent_term.get(), fn
+               {{ReviewRelay.Sales.Apple.Client, :token, _, "one-off-" <> _}, _} -> true
+               _ -> false
+             end)
+    end
+
+    test "a one-off admin key is validated before anything is sent", %{admin: admin, source: source} do
+      stub_apple(fn _ -> {:status, 500} end)
+      pem = ReviewRelay.ReviewsFixtures.ec_private_key_pem()
+      good = %{"issuer_id" => "69a6de70-03db-47e3-e053-5b8c7c11a4d1", "key_id" => "ADMIN12345", "private_key" => pem}
+
+      for {field, value, message} <- [
+            {"issuer_id", "nope", "issuer ID"},
+            {"key_id", "short", "key ID"},
+            {"private_key", "-----BEGIN PRIVATE KEY-----\nxyz\n-----END PRIVATE KEY-----", "private key"},
+            {"private_key", String.duplicate("a", 5000), "private key"}
+          ] do
+        assert {:error, %UserError{en: en}} =
+                 Sources.request_analytics(admin, source.id, admin_key: Map.put(good, field, value))
+
+        assert en =~ message
+        refute en =~ value
+      end
+
+      assert requests() == []
+    end
+
+    test "Apple rejecting a one-off admin key says so and changes nothing", %{admin: admin, source: source} do
+      stub_apple(fn _ -> {:json, 401, %{errors: [%{detail: "NOT_AUTHORIZED"}]}} end)
+      pem = ReviewRelay.ReviewsFixtures.ec_private_key_pem()
+      key = %{"issuer_id" => "69a6de70-03db-47e3-e053-5b8c7c11a4d1", "key_id" => "ADMIN12345", "private_key" => pem}
+
+      assert {:error, %UserError{de: de, en: en}} = Sources.request_analytics(admin, source.id, admin_key: key)
+      assert en =~ "rejected the admin key" and de =~ "abgelehnt"
+
+      assert {:ok, %{analytics_enabled: false, analytics: %{}, rate_limited_until: nil}} = Sources.get(admin, source.id)
+    end
+
+    test "status lists the apps of the connection with the state of their request", %{
+      tenant: tenant,
+      admin: admin,
+      source: source,
+      app: app,
+      second: second
+    } do
+      state = %{
+        app.apple_id => %{"request_id" => "req-1", "app_id" => app.id, "state" => "active"},
+        second.apple_id => %{"app_id" => second.id, "state" => "needs_admin"}
+      }
+
+      source
+      |> Ash.Changeset.for_update(:update, %{analytics_enabled: true, analytics_json: Jason.encode!(state)})
+      |> Ash.update!(ReviewRelay.Tenancy.system_opts(tenant.id))
+
+      third =
+        ReviewRelay.Fixtures.app_fixture(tenant, %{
+          connection_id: source.connection_id,
+          apple_id: "1500000003",
+          name: "Neu"
+        })
+
+      assert [%{analytics_apps: apps}] = Sources.status(admin)
+      states = Map.new(apps, &{&1.id, &1.state})
+      assert states == %{app.id => "active", second.id => "needs_admin", third.id => "pending"}
     end
 
     test "needs apps with an Apple ID", %{tenant: tenant, admin: admin} do

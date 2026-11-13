@@ -35,8 +35,11 @@ defmodule ReviewRelay.Sales.Sync do
      showed a subscription product and the key may read them.
   3. **Finance** (`FINANCIAL`, Apple fiscal months, regions from `config :reviewrelay, :sales_finance_regions`, default
      `["ZZ"]`) when `finance_enabled` and the permission probe did not say `forbidden`.
-  4. **Analytics** (requests created by `Sources.request_analytics/2`) when `analytics_enabled`: new instances are
-     downloaded, MD5-verified and imported; a newer `processingDate` replaces older data for the same days.
+  4. **Analytics** when `analytics_enabled`: apps of the source's connection that have no request yet are taken on
+     automatically (an existing live `ONGOING` request is adopted, otherwise one is created, which needs the Admin
+     role; without it the app is marked `needs_admin` and checked again after a day, the settings offer a one-off
+     admin key). Requests that Apple stopped are only reported. New instances are downloaded, MD5-verified and
+     imported; a newer `processingDate` replaces older data for the same days.
 
   Then `sales_synced_through` advances over the **contiguous** run of `complete` / final `not_available` days that
   starts at the first day of the history window (so it stays behind while an older day is still missing), the source
@@ -277,6 +280,7 @@ defmodule ReviewRelay.Sales.Sync do
       disabled: MapSet.new(),
       caps: decode_map(source.capabilities_json),
       analytics: decode_map(source.analytics_json),
+      analytics_created: 0,
       versions: %{},
       upstream_errors: 0,
       invalid: %{},
@@ -678,15 +682,13 @@ defmodule ReviewRelay.Sales.Sync do
     cond do
       halted?(pass) or not pass.source.analytics_enabled -> pass
       "analytics" in pass.disabled or Map.get(pass.caps, "analytics") == "forbidden" -> problem(pass, :forbidden)
-      map_size(pass.analytics) == 0 -> pass
       true -> run_analytics(pass)
     end
   end
 
   defp run_analytics(pass) do
+    pass = pass |> start_phase(1.0) |> adopt_new_apps()
     apps = Importer.app_ids_by_apple_id(pass.tenant_id, pass.source)
-
-    pass = start_phase(pass, 1.0)
 
     pass.analytics
     |> Enum.sort_by(fn {apple_id, _state} -> apple_id end)
@@ -697,6 +699,79 @@ defmodule ReviewRelay.Sales.Sync do
         do: pass,
         else: analytics_app(pass, %{id: app_id, apple_id: apple_id}, state)
     end)
+  end
+
+  # Apps of the connection without a request: adopt the live request or create one. One request budget unit per app.
+  defp adopt_new_apps(pass) do
+    pending =
+      pass
+      |> connection_apps()
+      |> Enum.filter(&adoption_due?(Map.get(pass.analytics, &1.apple_id), pass.now))
+
+    pass = Enum.reduce(pending, pass, &adopt_app/2)
+    audit_created(pass)
+    pass
+  end
+
+  defp connection_apps(%{source: %{connection_id: nil}}), do: []
+
+  defp connection_apps(pass) do
+    connection_id = pass.source.connection_id
+
+    ReviewRelay.Reviews.App
+    |> Ash.Query.filter(connection_id == ^connection_id and not is_nil(apple_id) and apple_id != "")
+    |> Ash.Query.sort(apple_id: :asc)
+    |> Ash.read!(Tenancy.system_opts(pass.tenant_id))
+    |> Enum.map(&%{id: &1.id, apple_id: &1.apple_id})
+  end
+
+  defp adoption_due?(%{"request_id" => id}, _now) when is_binary(id), do: false
+
+  defp adoption_due?(%{"state" => "needs_admin", "checked_at" => at}, now) when is_binary(at),
+    do: older_than?(at, now, @analytics_recheck_seconds)
+
+  defp adoption_due?(_state, _now), do: true
+
+  defp adopt_app(app, pass) do
+    if halted?(pass) or not can_continue?(pass) do
+      pass
+    else
+      {pass, result} = request(pass, fn -> AnalyticsReports.ensure_request(pass.ctx, app.apple_id) end)
+      previous = Map.get(pass.analytics, app.apple_id, %{})
+      checked = %{"app_id" => app.id, "checked_at" => DateTime.to_iso8601(pass.now)}
+
+      case result do
+        {:ok, kind, request_id} ->
+          entry =
+            previous
+            |> Map.drop(["reports", "reports_checked_at"])
+            |> Map.merge(checked)
+            |> Map.merge(%{"request_id" => request_id, "state" => "waiting"})
+
+          entry = if kind == :created, do: Map.put(entry, "requested_at", checked["checked_at"]), else: entry
+          pass = store_analytics(pass, app, entry)
+          if kind == :created, do: %{pass | analytics_created: pass.analytics_created + 1}, else: pass
+
+        {:error, :admin_required} ->
+          store_analytics(pass, app, previous |> Map.merge(checked) |> Map.put("state", "needs_admin"))
+
+        {:error, reason} ->
+          analytics_error(pass, reason)
+      end
+    end
+  end
+
+  defp audit_created(%{analytics_created: 0}), do: :ok
+
+  defp audit_created(pass) do
+    ReviewRelay.Audit.log(pass.tenant_id, "sales.analytics_requested",
+      entity_type: "sales_source",
+      entity_id: pass.source.id,
+      detail: %{automatic: true, created: pass.analytics_created},
+      actor: ReviewRelay.Actor.system("sales sync")
+    )
+
+    :ok
   end
 
   defp analytics_app(pass, app, state) do

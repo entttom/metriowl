@@ -53,10 +53,18 @@ Sales data uses the same App Store Connect API as the review sync, with its own 
 | Analytics Reports: listing and **downloading** | `analyticsReportRequests`, `analyticsReportInstances` | Sales, Finance or Admin |
 | Store listing texts for ASO | `appInfos`, `appStoreVersionLocalizations` (read only) | App Manager, Admin or Developer |
 
-The creation of analytics report requests needs a different (higher) permission than downloading them later, so it is an
-explicit action in the settings (*Request analytics reports*). It is never done silently. If the key may not create
-requests you will see a clear message; create the requests with an Admin key once, afterwards a Sales/Finance key is
-enough to download.
+The creation of analytics report requests needs a different (higher) permission than downloading them later. A request
+belongs to the app at Apple, not to the key, so it only has to be created once per app:
+
+* With *Analytics reports* switched on, every import takes on apps of the connection that have no request yet: an
+  existing live request is adopted (Sales/Finance is enough), otherwise one is created, which only works with an Admin
+  key. Each automatic creation is audited (`sales.analytics_requested`, `automatic: true`).
+* If the stored key may not create the request, the app is shown as *no Analytics request yet* and checked again a day
+  later. *Create requests with a one-off admin key* in the source card takes an Admin team key (issuer ID, key ID,
+  `.p8` content) for this single action: it is not stored, logged or audited, only `one_off_key: true` is recorded.
+  Afterwards the stored Sales/Finance key keeps downloading.
+* *Request analytics reports* does the same for all apps with the stored key.
+* Requests that Apple stopped for inactivity are reported and not recreated automatically; the button creates them anew.
 
 ## How the import works
 

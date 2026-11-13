@@ -1,8 +1,9 @@
 defmodule ReviewRelay.Sales.Security.NoWriteRequestsTest do
   @moduledoc """
   QA: recorded over complete flows, the sales and ASO code never writes at Apple or Google. The only mutating request
-  is the explicit admin action "request analytics reports" (`POST /v1/analyticsReportRequests`), and Google's
-  insert/delete of an edit that is never committed.
+  is the creation of an analytics report request (`POST /v1/analyticsReportRequests`: the admin action, and the sync
+  for apps without a request while *Analytics reports* is on), and Google's insert/delete of an edit that is never
+  committed.
   """
   use ReviewRelay.DataCase, async: false
 
@@ -57,6 +58,22 @@ defmodule ReviewRelay.Sales.Security.NoWriteRequestsTest do
     writes = write_requests(requests())
     assert writes != []
     assert Enum.all?(writes, &(&1.method == "POST" and &1.path == "/v1/analyticsReportRequests"))
+  end
+
+  test "the sync's only write is the analytics request of an app that has none" do
+    tenant = TestTenants.a()
+    setup_source(tenant, %{history_from: ~D[2026-11-03], analytics_enabled: true, finance_enabled: true})
+
+    stub_apple(fn
+      %{method: "POST"} -> {:json, 201, %{data: %{id: "req-1", attributes: %{accessType: "ONGOING"}}}}
+      %{method: "GET", path: "/v1/apps/" <> _} -> {:json, 200, %{data: []}}
+      _ -> {:status, 404}
+    end)
+
+    Sync.pass(tenant.id, today: @today, force: true, skip_analysis: true)
+    Sync.pass(tenant.id, today: @today, force: true, skip_analysis: true)
+
+    assert [%{method: "POST", path: "/v1/analyticsReportRequests"}] = write_requests(requests())
   end
 
   test "ASO metadata sync of an Apple app only reads" do

@@ -113,7 +113,8 @@ defmodule ReviewRelay.Sales.Sources do
 
   @typedoc """
   `gaps` – report days inside the history window that are neither imported nor known to be empty. Extra keys:
-  `rate_limit` (`%{limited?: boolean, until: DateTime | nil}`), `import_counts` (imports per status) and `analytics`.
+  `rate_limit` (`%{limited?: boolean, until: DateTime | nil}`), `import_counts` (imports per status), `analytics` and
+  `analytics_apps` (apps of the connection with the state of their analytics request, empty while analytics is off).
   """
   @type status_entry :: %{
           source: source(),
@@ -212,6 +213,7 @@ defmodule ReviewRelay.Sales.Sources do
       rate_limit: rate_limit(source),
       import_counts: Enum.frequencies_by(imports, & &1.status),
       analytics: %{},
+      analytics_apps: [],
       google: %{
         months: %{sales: sales_months, earnings: complete.("google_earnings"), installs: complete.("google_installs")},
         missing_months: missing
@@ -251,8 +253,28 @@ defmodule ReviewRelay.Sales.Sources do
       last_error: source.last_error,
       rate_limit: rate_limit(source),
       import_counts: Enum.frequencies_by(imports, & &1.status),
-      analytics: map.analytics
+      analytics: map.analytics,
+      analytics_apps: analytics_app_states(tenant_id, source, map.analytics)
     }
+  end
+
+  # Apps of the connection and where their analytics request stands: "pending" (the next import takes the app on),
+  # "needs_admin" (the stored key may not create the request), "waiting", "active", "stopped" or "missing".
+  defp analytics_app_states(_tenant_id, %{analytics_enabled: false}, _analytics), do: []
+  defp analytics_app_states(_tenant_id, %{connection_id: nil}, _analytics), do: []
+
+  defp analytics_app_states(tenant_id, source, analytics) do
+    connection_id = source.connection_id
+
+    ReviewRelay.Reviews.App
+    |> Ash.Query.filter(connection_id == ^connection_id and not is_nil(apple_id) and apple_id != "")
+    |> Ash.Query.sort(name: :asc)
+    |> Ash.read!(Tenancy.system_opts(tenant_id))
+    |> Enum.map(fn app ->
+      entry = Map.get(analytics, app.apple_id, %{})
+      state = if is_binary(entry["request_id"]) or entry["state"] == "needs_admin", do: entry["state"], else: "pending"
+      %{id: app.id, name: app.name, apple_id: app.apple_id, state: state || "waiting"}
+    end)
   end
 
   defp freshness(%{status: "paused"} = source, through, today), do: freshness_map(:paused, source, through, today)
@@ -1127,24 +1149,42 @@ defmodule ReviewRelay.Sales.Sources do
   # ------------------------------------------------------------------------------------------------ analytics
 
   @doc """
-  Explicit admin action "Analytics-Berichte anfordern": creates an `ONGOING` analytics report request for every app of
-  the source's connection that has an Apple ID (apps that already have a live request are left alone; a request that
-  Apple stopped for inactivity is created anew), switches `analytics_enabled` on and audits `sales.analytics_requested`.
-  Creating a request needs the **Admin** role in App Store Connect: `403` becomes an `analytics_forbidden`
-  `UserError`; `409` (exists / wrong state) is treated as "already requested". First data arrives 24 to 48 hours later.
+  Admin action "Analytics-Berichte anfordern": takes the live `ONGOING` analytics report request of every app of the
+  source's connection that has an Apple ID or creates one (a request that Apple stopped for inactivity is created
+  anew), switches `analytics_enabled` on and audits `sales.analytics_requested`. The sync then takes on apps added
+  later by itself (`Sales.Sync`), this action is for the first setup and for apps whose request the stored key may
+  not create.
 
-  Returns `{:ok, %{apps: n, created: n, existing: n, failed: n}}`.
+  Creating a request needs the **Admin** role in App Store Connect, downloading only Sales or Finance. An app whose
+  request the key may not create is stored as `needs_admin`; when no app could be set up at all the result is an
+  `analytics_forbidden` `UserError`. `409` (exists / wrong state) is treated as "already requested". First data
+  arrives 24 to 48 hours later.
+
+  ## Options
+
+  * `admin_key: %{"issuer_id" => _, "key_id" => _, "private_key" => pem}` – a one-off **team** API key with the Admin
+    role, used for this call only: it is validated, kept encrypted in memory, never stored, logged or audited (the
+    audit detail only says `one_off_key: true`), and its cached token is dropped afterwards. The source's capabilities
+    and rate limit, which describe the stored key, are left alone.
+
+  Returns `{:ok, %{apps: n, created: n, existing: n, needs_admin: n, failed: n}}`.
   """
-  @spec request_analytics(Actor.t(), String.t()) :: {:ok, map()} | {:error, UserError.t()}
-  def request_analytics(actor, id) do
+  @spec request_analytics(Actor.t(), String.t(), keyword()) :: {:ok, map()} | {:error, UserError.t()}
+  def request_analytics(actor, id, opts \\ []) do
     with :ok <- require_admin(actor),
          {:ok, source} <- fetch(actor, id),
          :ok <- apple_only(source),
          :ok <- syncable(source),
          {:ok, connection} <- connection_of(actor, source),
+         {:ok, connection, one_off?} <- request_connection(actor, connection, opts[:admin_key]),
          [_ | _] = apps <- analytics_apps(actor, source) do
       ctx = Client.ctx(actor.tenant_id, connection)
-      run_analytics_requests(actor, source, ctx, apps)
+
+      try do
+        run_analytics_requests(actor, source, ctx, apps, one_off?)
+      after
+        if one_off?, do: Client.invalidate_token(ctx)
+      end
     else
       [] ->
         {:error,
@@ -1169,12 +1209,67 @@ defmodule ReviewRelay.Sales.Sources do
 
   defp apple_only(_source), do: :ok
 
-  defp run_analytics_requests(actor, source, ctx, apps) do
+  @max_private_key_bytes 4096
+
+  defp request_connection(_actor, connection, nil), do: {:ok, connection, false}
+
+  # The one-off key replaces the key material of an in-memory copy; its own id keeps the token cache of the stored key.
+  defp request_connection(actor, connection, %{} = key) do
+    issuer_id = key |> Map.get("issuer_id", "") |> to_string() |> String.trim()
+    key_id = key |> Map.get("key_id", "") |> to_string() |> String.trim()
+    pem = key |> Map.get("private_key", "") |> to_string() |> String.trim()
+
+    cond do
+      not Regex.match?(~r/\A[0-9a-fA-F-]{36}\z/, issuer_id) ->
+        {:error,
+         generic(
+           "Bitte die Issuer-ID des Admin-Schlüssels angeben (aus App Store Connect → Benutzer und Zugriff → Integrationen).",
+           "Enter the issuer ID of the admin key (App Store Connect → Users and Access → Integrations)."
+         )}
+
+      not Regex.match?(~r/\A[A-Z0-9]{10}\z/, key_id) ->
+        {:error,
+         generic(
+           "Die Schlüssel-ID besteht aus 10 Großbuchstaben und Ziffern.",
+           "The key ID consists of 10 capital letters and digits."
+         )}
+
+      byte_size(pem) > @max_private_key_bytes or not valid_private_key?(pem) ->
+        {:error,
+         generic(
+           "Der private Schlüssel ist ungültig. Bitte den vollständigen Inhalt der .p8-Datei einfügen.",
+           "The private key is invalid. Paste the complete content of the .p8 file."
+         )}
+
+      true ->
+        {:ok,
+         %{
+           connection
+           | id: "one-off-" <> Base.url_encode64(:crypto.strong_rand_bytes(12), padding: false),
+             key_type: "team",
+             issuer_id: issuer_id,
+             key_id: key_id,
+             private_key_encrypted: ReviewRelay.Crypto.encrypt_secret(actor.tenant_id, pem)
+         }, true}
+    end
+  end
+
+  defp request_connection(_actor, _connection, _key),
+    do: {:error, generic("Der Admin-Schlüssel ist unvollständig.", "The admin key is incomplete.")}
+
+  defp valid_private_key?(pem) do
+    String.contains?(pem, "-----BEGIN PRIVATE KEY-----") and match?(%JOSE.JWK{}, JOSE.JWK.from_pem(pem))
+  rescue
+    _ -> false
+  end
+
+  defp run_analytics_requests(actor, source, ctx, apps, one_off?) do
     state = decode_map(source.analytics_json)
+    tally = %{created: 0, existing: 0, needs_admin: 0, failed: 0}
 
     {state, tally, halt} =
-      Enum.reduce_while(apps, {state, %{created: 0, existing: 0, failed: 0}, nil}, fn app, {state, tally, _} ->
-        case ensure_request(ctx, app) do
+      Enum.reduce_while(apps, {state, tally, nil}, fn app, {state, tally, _} ->
+        case AnalyticsReports.ensure_request(ctx, app.apple_id) do
           {:ok, kind, request_id} ->
             entry =
               Map.merge(Map.get(state, app.apple_id, %{}), %{
@@ -1191,6 +1286,9 @@ defmodule ReviewRelay.Sales.Sources do
             {:cont,
              {Map.put(state, app.apple_id, reset_reports(entry, state, app)), Map.update!(tally, kind, &(&1 + 1)), nil}}
 
+          {:error, :admin_required} ->
+            {:cont, {mark_needs_admin(state, app), Map.update!(tally, :needs_admin, &(&1 + 1)), nil}}
+
           {:error, reason} when reason in [:forbidden, :unauthorized, :bad_credentials] ->
             {:halt, {state, tally, reason}}
 
@@ -1202,7 +1300,26 @@ defmodule ReviewRelay.Sales.Sources do
         end
       end)
 
-    finish_analytics(actor, source, state, tally, halt, length(apps))
+    finish_analytics(actor, source, state, tally, halt, length(apps), one_off?)
+  end
+
+  # Without a request of its own an app keeps no state but the marker; an app that has a request keeps it untouched.
+  defp mark_needs_admin(state, app) do
+    entry = Map.get(state, app.apple_id, %{})
+
+    if is_binary(entry["request_id"]) and entry["state"] not in ["stopped", "missing"] do
+      state
+    else
+      Map.put(
+        state,
+        app.apple_id,
+        Map.merge(entry, %{
+          "app_id" => app.id,
+          "state" => "needs_admin",
+          "checked_at" => DateTime.to_iso8601(DateTime.utc_now())
+        })
+      )
+    end
   end
 
   # A new request id starts without cached report ids.
@@ -1211,14 +1328,14 @@ defmodule ReviewRelay.Sales.Sources do
     if previous == entry["request_id"], do: entry, else: Map.delete(entry, "reports")
   end
 
-  defp finish_analytics(actor, source, state, tally, halt, app_count) do
+  defp finish_analytics(actor, source, state, tally, halt, app_count, one_off?) do
     ok? = tally.created + tally.existing > 0
-    caps = source |> existing_caps() |> Map.put("analytics", analytics_capability(ok?, halt)) |> stamp()
+    readable? = ok? or tally.needs_admin > 0
 
     changes =
-      %{analytics_json: Jason.encode!(state), capabilities_json: Jason.encode!(caps)}
-      |> Map.merge(if ok?, do: %{analytics_enabled: true}, else: %{})
-      |> Map.merge(rate_limit_change(halt))
+      %{analytics_json: Jason.encode!(state)}
+      |> Map.merge(if readable?, do: %{analytics_enabled: true}, else: %{})
+      |> Map.merge(key_changes(source, readable?, halt, one_off?))
 
     {:ok, _} = save(actor, source, changes)
 
@@ -1226,7 +1343,9 @@ defmodule ReviewRelay.Sales.Sources do
       actor,
       "sales.analytics_requested",
       source,
-      Map.merge(tally, %{apps: app_count, error: halt && Errors.classify(analytics_halt(halt))})
+      tally
+      |> Map.merge(%{apps: app_count, error: halt && Errors.classify(analytics_halt(halt))})
+      |> Map.merge(if one_off?, do: %{one_off_key: true}, else: %{})
     )
 
     cond do
@@ -1234,7 +1353,14 @@ defmodule ReviewRelay.Sales.Sources do
         enqueue(actor.tenant_id)
         {:ok, Map.put(tally, :apps, app_count)}
 
-      halt == :forbidden ->
+      one_off? and halt in [:unauthorized, :bad_credentials] ->
+        {:error,
+         generic(
+           "Apple hat den eingegebenen Admin-Schlüssel abgelehnt. Issuer-ID, Schlüssel-ID und privaten Schlüssel prüfen.",
+           "Apple rejected the admin key you entered. Check the issuer ID, key ID and private key."
+         )}
+
+      halt == :forbidden or (halt == nil and tally.needs_admin > 0) ->
         {:error, Errors.user_error(:analytics_forbidden)}
 
       halt != nil ->
@@ -1243,6 +1369,14 @@ defmodule ReviewRelay.Sales.Sources do
       true ->
         {:error, Errors.user_error(:upstream)}
     end
+  end
+
+  # Capabilities and the rate limit describe the stored key; a one-off key changes neither.
+  defp key_changes(_source, _readable?, _halt, true), do: %{}
+
+  defp key_changes(source, readable?, halt, false) do
+    caps = source |> existing_caps() |> Map.put("analytics", analytics_capability(readable?, halt)) |> stamp()
+    Map.merge(%{capabilities_json: Jason.encode!(caps)}, rate_limit_change(halt))
   end
 
   defp rate_limit_change({:rate_limited, until}), do: %{rate_limited_until: until}
@@ -1254,34 +1388,6 @@ defmodule ReviewRelay.Sales.Sources do
   defp analytics_capability(true, _), do: "ok"
   defp analytics_capability(false, :forbidden), do: "forbidden"
   defp analytics_capability(false, _), do: "unknown"
-
-  # Existing live ONGOING request, else create one; 409 means it exists: look it up again.
-  defp ensure_request(ctx, app) do
-    with {:ok, requests} <- AnalyticsReports.list_requests(ctx, app.apple_id) do
-      case Enum.find(requests, &(&1.access_type == "ONGOING" and not &1.stopped?)) do
-        %{id: request_id} -> {:ok, :existing, request_id}
-        nil -> create_request(ctx, app)
-      end
-    end
-  end
-
-  defp create_request(ctx, app) do
-    case AnalyticsReports.create_request(ctx, app.apple_id) do
-      {:ok, %{id: request_id}} -> {:ok, :created, request_id}
-      {:error, {:conflict, _}} -> lookup_existing(ctx, app)
-      {:error, _} = error -> error
-    end
-  end
-
-  defp lookup_existing(ctx, app) do
-    with {:ok, requests} <- AnalyticsReports.list_requests(ctx, app.apple_id),
-         %{id: request_id} <- Enum.find(requests, &(&1.access_type == "ONGOING" and not &1.stopped?)) do
-      {:ok, :existing, request_id}
-    else
-      {:error, _} = error -> error
-      _ -> {:error, {:conflict, ""}}
-    end
-  end
 
   defp analytics_apps(actor, source) do
     if is_nil(source.connection_id) do

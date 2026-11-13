@@ -262,3 +262,8 @@
 @media (max-width:720px){
   .sxStoreChips legend{float:none;flex-basis:100%}
 }
+
+/* Analytics requests: apps without a request and the one-off admin key */
+.sxAnalyticsRequests{display:grid;gap:var(--space-3);margin-top:var(--space-3)}
+.sxAnalyticsRequests > .notice{margin:0}
+.sxAdminKey > form{padding:var(--space-3) var(--space-4) var(--space-4);border-top:1px solid var(--line);background:var(--panel)}

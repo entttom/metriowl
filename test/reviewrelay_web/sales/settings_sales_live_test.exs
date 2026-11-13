@@ -230,6 +230,79 @@ defmodule ReviewRelayWeb.Sales.SettingsSalesLiveTest do
     end
   end
 
+  describe "analytics requests" do
+    test "the panel names apps without a request and offers the one-off admin key", %{tenant: tenant, admin: admin} do
+      assigns = panel_assigns(tenant, admin)
+
+      apps = [
+        %{id: "a1", name: "Pulse", apple_id: "1", state: "active"},
+        %{id: "a2", name: "Zeta", apple_id: "2", state: "needs_admin"},
+        %{id: "a3", name: "Neu", apple_id: "3", state: "pending"}
+      ]
+
+      html =
+        render_component(
+          &SettingsSales.source_panel/1,
+          Keyword.update!(assigns, :status, &Map.put(&1, :analytics_apps, apps))
+        )
+
+      assert html =~ "Wird beim nächsten Import automatisch angefragt: Neu"
+      assert html =~ "Noch keine Analytics-Anfrage, weil der gespeicherte Schlüssel sie nicht anlegen darf"
+      assert html =~ "(Admin-Rolle nötig): Zeta."
+      refute html =~ "Pulse."
+      assert html =~ "Anfragen mit einmaligem Admin-Schlüssel anlegen"
+      assert html =~ ~s(id="admin-key-s1" open)
+      assert html =~ ~s(name="private_key")
+
+      quiet = render_component(&SettingsSales.source_panel/1, assigns)
+      refute quiet =~ "data-analytics-needs-admin"
+      refute quiet =~ ~s(id="admin-key-s1" open)
+    end
+
+    test "submitting a one-off admin key creates the requests and never shows the key again", %{
+      conn: conn,
+      tenant: tenant,
+      admin: admin
+    } do
+      %{source: source} = ReviewRelay.SalesAppleFixtures.setup_source(tenant, %{analytics_enabled: true})
+      pem = ReviewRelay.ReviewsFixtures.ec_private_key_pem()
+
+      ReviewRelay.SalesAppleFixtures.stub_apple(fn
+        %{method: "GET", path: "/v1/apps/" <> _} -> {:json, 200, %{data: []}}
+        %{method: "POST"} -> {:json, 201, %{data: %{id: "req-1", attributes: %{accessType: "ONGOING"}}}}
+        _ -> {:status, 404}
+      end)
+
+      {view, _} = open(conn, tenant, admin)
+
+      html =
+        view
+        |> form("#admin-key-form-#{source.id}", %{
+          "issuer_id" => "69a6de70-03db-47e3-e053-5b8c7c11a4d1",
+          "key_id" => "ADMIN12345",
+          "private_key" => pem
+        })
+        |> render_submit()
+
+      assert html =~ "Analytics-Anfragen mit dem Admin-Schlüssel angelegt (1 Apps)."
+      refute html =~ "ADMIN12345"
+      refute html =~ pem |> String.split("\n") |> Enum.at(1)
+      assert [%{method: "POST"}] = Enum.filter(ReviewRelay.SalesAppleFixtures.requests(), &(&1.method == "POST"))
+    end
+
+    test "an invalid one-off key is a friendly error", %{conn: conn, tenant: tenant, admin: admin} do
+      %{source: source} = ReviewRelay.SalesAppleFixtures.setup_source(tenant, %{analytics_enabled: true})
+      {view, _} = open(conn, tenant, admin)
+
+      html =
+        view
+        |> form("#admin-key-form-#{source.id}", %{"issuer_id" => "x", "key_id" => "y", "private_key" => "z"})
+        |> render_submit()
+
+      assert html =~ "Bitte die Issuer-ID des Admin-Schlüssels angeben"
+    end
+  end
+
   describe "financial access" do
     test "granting needs the step-up and is audited; the person then appears and can be withdrawn", %{
       conn: conn,

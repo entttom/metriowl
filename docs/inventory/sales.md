@@ -170,6 +170,7 @@ Sales.Sources.list(actor) / get(actor, id)
 Sales.Sources.connect(actor, attrs)            :: {:ok, source} | {:error, UserError.t()}   # attrs: connection_id, vendor_number, sales_enabled…, history_from
 Sales.Sources.update(actor, id, attrs) / disconnect(actor, id) (keeps data) / purge(actor, id) (deletes all data, step-up in UI)
 Sales.Sources.check_access(actor, id)          :: {:ok, capabilities_map} | {:error, UserError.t()}   # probes sales/finance/analytics permissions, stores capabilities_json
+Sales.Sources.request_analytics(actor, id, opts \\ []) :: {:ok, tally} | {:error, UserError.t()}   # adopts/creates analytics requests of all apps; admin_key: one-off Admin key, never stored (new apps: Sales.Sync does it automatically)
 Sales.Sources.request_resync(actor, id, from_date, to_date) :: :ok | {:error, UserError.t()}
 Sales.Sources.status(actor)                    :: [%{source: …, freshness: …, gaps: [Date.t()], pending_imports: n, last_error: …}]
 Sales.Sync.run_tenant(tenant_id, opts \\ [])   :: :ok         # called by Workers.SalesSync; imports then calls Insights.run_tenant/1 and Alerts.run_tenant/1

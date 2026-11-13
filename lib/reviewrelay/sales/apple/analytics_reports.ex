@@ -7,6 +7,7 @@ defmodule ReviewRelay.Sales.Apple.AnalyticsReports do
 
   1. `list_requests/2`, `create_request/2` (`POST /v1/analyticsReportRequests`, `accessType: ONGOING`; creating needs
      the **Admin** role: 403 is returned as `:forbidden`; 409 `{:conflict, _}` means "exists / wrong state").
+     `ensure_request/2` combines both: take the live request or create one (`{:error, :admin_required}` on a 403).
   2. `find_reports/2` – the report ids of a request, matched by name: *App Store Discovery and Engagement Standard*
      (family `"discovery"`, category `APP_STORE_ENGAGEMENT`) and *App Store Downloads Standard* (family
      `"downloads"`, category `COMMERCE`).
@@ -99,6 +100,43 @@ defmodule ReviewRelay.Sales.Apple.AnalyticsReports do
         error
     end
   end
+
+  @doc """
+  The live `ONGOING` request of the app, created when there is none: `{:ok, :existing | :created, request_id}`.
+  Listing needs Sales, Finance or Admin, creating needs Admin: a `403` on the create becomes
+  `{:error, :admin_required}` (a `403` on the list stays `:forbidden`). A `409` on the create means "exists" and the
+  list is read again.
+  """
+  @spec ensure_request(Client.ctx(), String.t()) ::
+          {:ok, :existing | :created, String.t()} | {:error, term()}
+  def ensure_request(ctx, apple_app_id) do
+    with {:ok, requests} <- list_requests(ctx, apple_app_id) do
+      case live_request(requests) do
+        %{id: id} -> {:ok, :existing, id}
+        nil -> create_missing(ctx, apple_app_id)
+      end
+    end
+  end
+
+  defp create_missing(ctx, apple_app_id) do
+    case create_request(ctx, apple_app_id) do
+      {:ok, %{id: id}} -> {:ok, :created, id}
+      {:error, :forbidden} -> {:error, :admin_required}
+      {:error, {:conflict, _} = conflict} -> lookup_after_conflict(ctx, apple_app_id, conflict)
+      {:error, _} = error -> error
+    end
+  end
+
+  defp lookup_after_conflict(ctx, apple_app_id, conflict) do
+    with {:ok, requests} <- list_requests(ctx, apple_app_id) do
+      case live_request(requests) do
+        %{id: id} -> {:ok, :existing, id}
+        nil -> {:error, conflict}
+      end
+    end
+  end
+
+  defp live_request(requests), do: Enum.find(requests, &(&1.access_type == "ONGOING" and not &1.stopped?))
 
   @doc "Report ids of a request, a map from family to id or `nil` (nothing exists until Apple generated the reports)."
   @spec find_reports(Client.ctx(), String.t()) :: {:ok, %{family() => String.t() | nil}} | {:error, term()}

@@ -2,6 +2,8 @@ defmodule ReviewRelay.Sales.SyncTest do
   use ReviewRelay.DataCase, async: false
   use Oban.Testing, repo: ReviewRelay.Repo
 
+  require Ash.Query
+
   import ExUnit.CaptureLog
   import ReviewRelay.SalesAppleFixtures
 
@@ -535,6 +537,105 @@ defmodule ReviewRelay.Sales.SyncTest do
       assert %{sources: [%{status: "ok"}]} = run(tenant)
       assert rows(tenant, SalesEngagement) == []
       assert is_nil(reload(tenant, source).last_error)
+    end
+  end
+
+  describe "analytics for new apps" do
+    setup %{tenant: tenant, source: source} do
+      update!(tenant, source, %{history_from: ~D[2026-11-03], analytics_enabled: true, analytics_json: "{}"})
+      :ok
+    end
+
+    defp app_entry(tenant, source), do: reload(tenant, source).analytics_json |> Jason.decode!() |> Map.get(apple_id())
+    defp posts(requests), do: Enum.filter(requests, &(&1.method == "POST"))
+
+    defp no_request_handler(post_response) do
+      fallback = analytics_handler([], %{})
+
+      fn
+        %{method: "GET", path: "/v1/apps/" <> _} -> {:json, 200, %{data: []}}
+        %{method: "POST", path: "/v1/analyticsReportRequests"} -> post_response
+        request -> fallback.(request)
+      end
+    end
+
+    test "an app with a live request at Apple is adopted without creating one", %{
+      tenant: tenant,
+      source: source,
+      app: app
+    } do
+      stub_apple(analytics_handler([], %{}))
+
+      assert %{sources: [%{status: "ok"}]} = run(tenant)
+      assert %{"request_id" => "req-1", "app_id" => app_id} = app_entry(tenant, source)
+      assert app_id == app.id
+      assert posts(requests()) == []
+      refute ReviewRelay.ReviewsFixtures.audit_exists?(tenant, "sales.analytics_requested", source.id)
+    end
+
+    test "an app without a request gets one created and audited as automatic, once", %{
+      tenant: tenant,
+      source: source
+    } do
+      stub_apple(no_request_handler({:json, 201, %{data: %{id: "req-1", attributes: %{accessType: "ONGOING"}}}}))
+
+      assert %{sources: [%{status: "ok"}]} = run(tenant)
+      assert %{"request_id" => "req-1", "requested_at" => _} = app_entry(tenant, source)
+
+      assert [%{path: "/v1/analyticsReportRequests", body: %{"data" => data}}] = posts(requests())
+      assert data["attributes"] == %{"accessType" => "ONGOING"}
+      assert data["relationships"]["app"]["data"]["id"] == apple_id()
+
+      [audit] =
+        ReviewRelay.Accounts.AuditLog
+        |> Ash.Query.filter(event == "sales.analytics_requested" and entity_id == ^source.id)
+        |> Ash.read!(sys(tenant))
+
+      assert audit.detail =~ "automatic" and audit.actor =~ "sales sync"
+
+      run(tenant)
+      assert posts(requests()) == []
+    end
+
+    test "without the Admin role the app is marked needs_admin, the source stays healthy, a day later it is retried", %{
+      tenant: tenant,
+      source: source
+    } do
+      stub_apple(no_request_handler({:json, 403, %{errors: [%{detail: "FORBIDDEN_ERROR"}]}}))
+
+      assert %{sources: [%{status: "ok"}]} = run(tenant)
+      assert %{"state" => "needs_admin"} = entry = app_entry(tenant, source)
+      refute Map.has_key?(entry, "request_id")
+      assert length(posts(requests())) == 1
+      assert is_nil(reload(tenant, source).last_error)
+
+      run(tenant)
+      assert posts(requests()) == []
+
+      old = Map.put(entry, "checked_at", "2026-01-01T00:00:00Z")
+      update!(tenant, source, %{analytics_json: Jason.encode!(%{apple_id() => old})})
+      run(tenant)
+      assert length(posts(requests())) == 1
+    end
+
+    test "only apps of the source's connection are taken on", %{tenant: tenant, source: source} do
+      other = ReviewRelay.ReviewsFixtures.asc_connection_fixture(tenant)
+      ReviewRelay.Fixtures.app_fixture(tenant, %{connection_id: other.id, apple_id: "1500000099", name: "Other"})
+      stub_apple(analytics_handler([], %{}))
+
+      run(tenant)
+      paths = Enum.map(requests(), & &1.path)
+      assert "/v1/apps/#{apple_id()}/analyticsReportRequests" in paths
+      refute "/v1/apps/1500000099/analyticsReportRequests" in paths
+      refute Map.has_key?(Jason.decode!(reload(tenant, source).analytics_json), "1500000099")
+    end
+
+    test "with analytics switched off no request is listed or created", %{tenant: tenant, source: source} do
+      update!(tenant, source, %{analytics_enabled: false})
+      stub_apple(no_request_handler({:json, 201, %{data: %{id: "req-1", attributes: %{accessType: "ONGOING"}}}}))
+
+      run(tenant)
+      refute Enum.any?(requests(), &String.contains?(&1.path, "analyticsReport"))
     end
   end
 

@@ -172,6 +172,30 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
     {:noreply, load(socket)}
   end
 
+  # One-off admin key: passed through to Sources and dropped, never assigned or stored.
+  def handle_event("request_analytics_one_off", %{"source_id" => id} = params, socket) do
+    key = Map.take(params, ["issuer_id", "key_id", "private_key"])
+
+    socket =
+      case Sources.request_analytics(actor(socket), id, admin_key: key) do
+        {:ok, tally} ->
+          put_flash(
+            socket,
+            :info,
+            dgettext(
+              "sales",
+              "Analytics requests created with the admin key (%{count} apps). The key was not stored; Apple delivers the first data after one or two days.",
+              count: tally.created + tally.existing
+            )
+          )
+
+        error ->
+          result(socket, error)
+      end
+
+    {:noreply, load(socket)}
+  end
+
   def handle_event("disconnect", %{"source_id" => id} = params, socket) do
     StepUpGuard.run(socket, params, fn socket ->
       socket =
@@ -813,6 +837,71 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
   end
 
   attr :source, :map, required: true
+  attr :apps, :list, required: true
+  attr :locale, :string, required: true
+
+  # Apps without an analytics request and the one-off admin key that creates them; the key is never stored.
+  defp analytics_requests(assigns) do
+    assigns =
+      assign(assigns,
+        pending: Enum.filter(assigns.apps, &(&1.state == "pending")),
+        needs_admin: Enum.filter(assigns.apps, &(&1.state == "needs_admin"))
+      )
+
+    ~H"""
+    <div class="sxAnalyticsRequests" data-analytics-requests>
+      <p :if={@pending != []} class="fieldHint" data-analytics-pending>
+        {dgettext("sales", "Requested automatically with the next import: %{apps}", apps: app_names(@pending))}
+      </p>
+      <p :if={@needs_admin != []} class="notice warn" role="status" data-analytics-needs-admin>
+        {dgettext(
+          "sales",
+          "No Analytics request yet, because the stored key may not create one (Admin role needed): %{apps}. Create them once with an admin key below, afterwards the stored key keeps downloading the reports.",
+          apps: app_names(@needs_admin)
+        )}
+      </p>
+      <details class="disclosure sxAdminKey" id={"admin-key-#{@source.id}"} open={@needs_admin != []}>
+        <summary>{dgettext("sales", "Create requests with a one-off admin key")}</summary>
+        <form
+          id={"admin-key-form-#{@source.id}"}
+          phx-submit="request_analytics_one_off"
+          class="stack"
+          autocomplete="off"
+        >
+          <input type="hidden" name="source_id" value={@source.id} />
+          <p class="fieldHint">
+            {dgettext(
+              "sales",
+              "Use a team API key with the Admin role. It is used for this one request only and is not stored."
+            )}
+          </p>
+          <.field label={dgettext("sales", "Issuer ID")}>
+            <input name="issuer_id" required autocomplete="off" spellcheck="false" />
+          </.field>
+          <.field label={dgettext("sales", "Key ID")}>
+            <input name="key_id" required autocomplete="off" spellcheck="false" maxlength="10" />
+          </.field>
+          <.secret_field
+            name="private_key"
+            label={dgettext("sales", "Private key (.p8 file content)")}
+            multiline
+            required
+            locale={@locale}
+          />
+          <div class="formActions">
+            <button class="button secondary" type="submit" phx-disable-with={dgettext("sales", "Requesting …")}>
+              {dgettext("sales", "Create requests")}
+            </button>
+          </div>
+        </form>
+      </details>
+    </div>
+    """
+  end
+
+  defp app_names(apps), do: Enum.map_join(apps, ", ", & &1.name)
+
+  attr :source, :map, required: true
   attr :status, :map, default: nil
   attr :connection_name, :string, default: nil
   attr :report_types, :list, required: true
@@ -959,9 +1048,15 @@ defmodule ReviewRelayWeb.SettingsLive.Sales do
       <p :if={@source.analytics_enabled && !@google?} class="fieldHint">
         {dgettext(
           "sales",
-          "Creates the ongoing Analytics report requests at Apple (Admin role needed). Apple delivers the first data after 24 to 48 hours; nothing else is changed at Apple."
+          "Creates the ongoing Analytics report requests at Apple (Admin role needed). Apps added later are requested automatically with the next import if the stored key has the Admin role; downloading needs Sales or Finance only. Apple delivers the first data after 24 to 48 hours; nothing else is changed at Apple."
         )}
       </p>
+      <.analytics_requests
+        :if={@source.analytics_enabled && !@google?}
+        source={@source}
+        apps={(@status && Map.get(@status, :analytics_apps)) || []}
+        locale={@locale}
+      />
       <p :if={@google?} class="fieldHint">
         {dgettext(
           "sales",
