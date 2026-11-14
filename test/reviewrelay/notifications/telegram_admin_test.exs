@@ -3,6 +3,7 @@ defmodule ReviewRelay.Notifications.TelegramAdminTest do
   use ReviewRelay.DataCase, async: false
 
   import ReviewRelay.Fixtures.NotificationsTelegram
+  require Ash.Query
 
   alias ReviewRelay.Notifications.{Data, TelegramBot, TelegramTarget}
   alias ReviewRelay.Telegram.Admin
@@ -135,6 +136,68 @@ defmodule ReviewRelay.Notifications.TelegramAdminTest do
     assert Admin.bots(actor_b) == []
     assert error_de(Admin.delete_bot(actor_b, %{"botId" => bot.id})) == "Der Telegram-Bot wurde nicht gefunden."
     assert Data.get(TelegramBot, tenant.id, bot.id)
+  end
+
+  describe "send_test_message/3" do
+    test "sends a localized test message to the target chat and audits it", %{tenant: tenant, actor: actor} do
+      stub_telegram()
+      bot = bot_fixture(tenant)
+      target = target_fixture(tenant, bot, %{name: "Support <DE>", chat_id: "-1001"})
+
+      assert {:ok, %{de: "Testnachricht an „Support <DE>“ wurde gesendet."}, %{de: "Prüfe den Chat" <> _}} =
+               Admin.send_test_message(actor, %{"targetId" => target.id}, "de")
+
+      assert_received {:telegram, "sendMessage", %{"chat_id" => "-1001", "text" => text, "parse_mode" => "HTML"}}
+      assert text =~ "ReviewRelay-Testnachricht"
+      assert text =~ "Support &lt;DE&gt;"
+      assert text =~ "/status"
+
+      assert {:ok, %{en: "Test message to “Support <DE>” was sent."}, _} =
+               Admin.send_test_message(actor, %{"targetId" => target.id}, "en")
+
+      assert_received {:telegram, "sendMessage", %{"text" => "<b>✅ ReviewRelay test message</b>" <> _}}
+
+      assert [_, _] =
+               ReviewRelay.Accounts.AuditLog
+               |> Ash.Query.filter(event == "telegram.target_test_sent" and entity_id == ^target.id)
+               |> Ash.read!(ReviewRelay.Tenancy.system_opts(tenant.id))
+    end
+
+    test "disabled targets and bots are refused without calling Telegram", %{tenant: tenant, actor: actor} do
+      stub_telegram()
+      bot = bot_fixture(tenant)
+      disabled_target = target_fixture(tenant, bot, %{name: "Aus", enabled: false})
+
+      assert error_de(Admin.send_test_message(actor, %{"targetId" => disabled_target.id})) ==
+               "„Aus“ ist deaktiviert und erhält keine Nachrichten."
+
+      disabled_bot = bot_fixture(tenant, %{name: "Stiller Bot", enabled: false})
+      target = target_fixture(tenant, disabled_bot)
+
+      assert error_de(Admin.send_test_message(actor, %{"targetId" => target.id})) ==
+               "Der Telegram-Bot „Stiller Bot“ ist deaktiviert."
+
+      assert error_de(Admin.send_test_message(actor, %{"targetId" => ""})) == "Das Telegram-Ziel wurde nicht gefunden."
+      refute_received {:telegram, "sendMessage", _}
+    end
+
+    test "a Telegram error is shown as a friendly message", %{tenant: tenant, actor: actor} do
+      stub_telegram(self(), fn _, _ -> {400, %{"ok" => false, "description" => "Bad Request: chat not found"}} end)
+      target = target_fixture(tenant, bot_fixture(tenant))
+
+      assert {:error, %ReviewRelay.UserError{}, _} = Admin.send_test_message(actor, %{"targetId" => target.id})
+    end
+
+    test "an admin of tenant B cannot send to tenant A's target", %{tenant: tenant} do
+      stub_telegram()
+      target = target_fixture(tenant, bot_fixture(tenant))
+      other = TestTenants.b()
+
+      assert error_de(Admin.send_test_message(actor(other, TestTenants.admin(other)), %{"targetId" => target.id})) ==
+               "Das Telegram-Ziel wurde nicht gefunden."
+
+      refute_received {:telegram, "sendMessage", _}
+    end
   end
 
   test "editors cannot manage bots (admin policy)", %{tenant: tenant} do

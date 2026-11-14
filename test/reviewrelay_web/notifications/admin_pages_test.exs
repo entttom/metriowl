@@ -246,6 +246,27 @@ defmodule ReviewRelayWeb.NotificationsAdminPagesTest do
       assert html =~ "Noch kein Bot"
     end
 
+    test "the target page sends a test message and stays there", %{conn: conn, tenant: tenant} do
+      stub_telegram()
+      bot = bot_fixture(tenant)
+      target = target_fixture(tenant, bot, %{name: "Support", chat_id: "-1001"})
+
+      {:ok, view, _html} = live(conn, "/telegram/targets/#{target.id}")
+      assert has_element?(view, "#target-test-#{target.id} button:not([disabled])", "Testnachricht senden")
+
+      html = view |> element("#target-test-#{target.id}") |> render_submit()
+      assert html =~ "Testnachricht an „Support“ wurde gesendet."
+      assert html =~ ~s(id="target-form-#{target.id}")
+
+      assert_received {:telegram, "sendMessage",
+                       %{"chat_id" => "-1001", "text" => "<b>✅ ReviewRelay-Testnachricht</b>" <> _}}
+
+      disabled = target_fixture(tenant, bot, %{name: "Aus", enabled: false})
+      {:ok, view, html} = live(conn, "/telegram/targets/#{disabled.id}")
+      assert has_element?(view, "#target-test-#{disabled.id} button[disabled]")
+      assert html =~ "Das Ziel ist deaktiviert."
+    end
+
     test "bot and target pages of another tenant or with unknown ids are not found", %{conn: conn} do
       other = TestTenants.b()
       foreign_bot = bot_fixture(other)

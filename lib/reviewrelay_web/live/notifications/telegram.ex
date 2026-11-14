@@ -94,6 +94,19 @@ defmodule ReviewRelayWeb.SettingsLive.Telegram do
   def handle_event(event, params, socket) when event in ~w(delete_bot delete_target),
     do: run_event(event, params, socket)
 
+  # The test message stays on the target page; its result comes as a flash.
+  def handle_event("send_test", params, socket) do
+    locale = socket.assigns.locale
+
+    {kind, message, detail} =
+      case Admin.send_test_message(socket.assigns.current_actor, params, locale) do
+        {:ok, message, detail} -> {:info, message, detail}
+        {:error, message, detail} -> {:error, message, detail}
+      end
+
+    {:noreply, socket |> put_flash(kind, Settings.flash(message, detail, locale)) |> load() |> pick()}
+  end
+
   defp run_event(event, params, socket) do
     actor = socket.assigns.current_actor
 
@@ -194,6 +207,40 @@ defmodule ReviewRelayWeb.SettingsLive.Telegram do
   end
 
   defp back(_assigns), do: %{href: ~p"/telegram", label: "Telegram"}
+
+  defp target_bot(target, bots), do: Enum.find(bots, &(&1.id == target.bot_id))
+
+  defp testable?(target, bots) do
+    bot = target_bot(target, bots)
+    target.enabled and not is_nil(bot) and bot.enabled
+  end
+
+  defp test_description(target, bots, assigns) do
+    bot = target_bot(target, bots)
+
+    cond do
+      !target.enabled ->
+        t(
+          assigns,
+          "Das Ziel ist deaktiviert. Aktiviere und speichere es, um eine Testnachricht zu senden.",
+          "The target is disabled. Enable and save it to send a test message."
+        )
+
+      is_nil(bot) or !bot.enabled ->
+        t(
+          assigns,
+          "Der Bot dieses Ziels ist deaktiviert. Aktiviere ihn, um eine Testnachricht zu senden.",
+          "This target's bot is disabled. Enable it to send a test message."
+        )
+
+      true ->
+        t(
+          assigns,
+          "Sendet eine kurze Nachricht in diesen Chat. So prüfst du Bot, Chat-ID und Berechtigungen, ohne auf eine neue Bewertung zu warten.",
+          "Sends a short message to this chat. This checks bot, chat ID and permissions without waiting for a new review."
+        )
+    end
+  end
 
   @impl true
   def render(%{bot: %{}} = assigns) do
@@ -410,6 +457,26 @@ defmodule ReviewRelayWeb.SettingsLive.Telegram do
           <button class="button" type="submit">{t(assigns, "Speichern", "Save")}</button>
         </div>
       </form>
+
+      <.adm_section
+        id="target-test"
+        title={t(assigns, "Testnachricht", "Test message")}
+        description={test_description(@target, @bots, assigns)}
+      >
+        <:footer>
+          <form id={"target-test-#{@target.id}"} phx-submit="send_test">
+            <input type="hidden" name="targetId" value={@target.id} />
+            <button
+              type="submit"
+              class="button secondary"
+              disabled={!testable?(@target, @bots)}
+              phx-disable-with={t(assigns, "Wird gesendet …", "Sending …")}
+            >
+              {t(assigns, "Testnachricht senden", "Send test message")}
+            </button>
+          </form>
+        </:footer>
+      </.adm_section>
 
       <.adm_section
         id="target-delete-section"

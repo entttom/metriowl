@@ -110,6 +110,7 @@ defmodule ReviewRelay.Auth.EventLabels do
     "user.step_up_blocked" => {"Erneute Bestätigung gesperrt", "Re-confirmation locked"},
     "telegram.bot_created" => {"Telegram-Bot angelegt", "Telegram bot created"},
     "telegram.target_created" => {"Telegram-Ziel angelegt", "Telegram target created"},
+    "telegram.target_test_sent" => {"Telegram-Testnachricht gesendet", "Telegram test message sent"},
     "telegram.authorization_denied" =>
       {"Telegram-Aktion wegen Berechtigung abgelehnt", "Telegram action denied by permissions"},
     "openai.settings_updated" => {"OpenAI-Einstellungen geändert", "OpenAI settings updated"},

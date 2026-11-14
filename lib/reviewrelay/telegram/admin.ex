@@ -473,6 +473,90 @@ defmodule ReviewRelay.Telegram.Admin do
     end
   end
 
+  @doc """
+  Sends a test message to a target chat so admins can check bot, chat id and permissions without waiting for a
+  review. `locale` ("de"/"en") is the language of the message. Disabled targets and bots are refused, because
+  they would not receive reviews either.
+  """
+  def send_test_message(%Actor{tenant_id: tenant_id} = actor, params, locale \\ "de") do
+    target = get(TelegramTarget, actor, param(params, "targetId"))
+    bot = target && get(TelegramBot, actor, target.bot_id)
+
+    cond do
+      is_nil(target) ->
+        err("Das Telegram-Ziel wurde nicht gefunden.", "The Telegram target was not found.")
+
+      not target.enabled ->
+        err(
+          "„#{target.name}“ ist deaktiviert und erhält keine Nachrichten.",
+          "“#{target.name}” is disabled and receives no messages.",
+          UserError.new(
+            "Aktiviere das Ziel und speichere es, dann teste erneut.",
+            "Enable and save the target, then test again."
+          )
+        )
+
+      is_nil(bot) ->
+        err("Der Telegram-Bot dieses Ziels wurde nicht gefunden.", "The Telegram bot of this target was not found.")
+
+      not bot.enabled ->
+        err(
+          "Der Telegram-Bot „#{bot.name}“ ist deaktiviert.",
+          "The Telegram bot “#{bot.name}” is disabled.",
+          UserError.new("Deaktivierte Bots senden keine Nachrichten.", "Disabled bots send no messages.")
+        )
+
+      true ->
+        case API.send_message(tenant_id, bot, target.chat_id, test_message_text(target, locale)) do
+          {:ok, _} ->
+            ReviewRelay.Audit.log(tenant_id, "telegram.target_test_sent",
+              entity_type: "telegram_target",
+              entity_id: target.id,
+              actor: actor,
+              detail: %{name: target.name, chatId: target.chat_id, botId: bot.id}
+            )
+
+            ok(
+              "Testnachricht an „#{target.name}“ wurde gesendet.",
+              "Test message to “#{target.name}” was sent.",
+              UserError.new(
+                "Prüfe den Chat in Telegram. Kommt nichts an, stimmt meist die Chat-ID nicht oder der Bot ist nicht Mitglied.",
+                "Check the chat in Telegram. If nothing arrives, the chat ID is usually wrong or the bot is not a member."
+              )
+            )
+
+          {:error, error} ->
+            failure(error, :telegram)
+        end
+    end
+  end
+
+  defp test_message_text(target, "en") do
+    Enum.join(
+      [
+        "<b>✅ ReviewRelay test message</b>",
+        "",
+        "The target “#{API.escape(target.name)}” is set up correctly. New reviews are sent to this chat.",
+        "",
+        "Send /status to check whether you may act on reviews here."
+      ],
+      "\n"
+    )
+  end
+
+  defp test_message_text(target, _locale) do
+    Enum.join(
+      [
+        "<b>✅ ReviewRelay-Testnachricht</b>",
+        "",
+        "Das Ziel „#{API.escape(target.name)}“ ist richtig eingerichtet. Neue Bewertungen werden in diesen Chat gesendet.",
+        "",
+        "Sende /status, um zu prüfen, ob du hier Bewertungen bearbeiten darfst."
+      ],
+      "\n"
+    )
+  end
+
   # ------------------------------------------------------------------------------------------- helpers
 
   defp get(resource, %Actor{} = actor, id) when is_binary(id) and id != "" do
