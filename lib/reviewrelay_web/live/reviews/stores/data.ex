@@ -30,6 +30,7 @@ defmodule ReviewRelayWeb.StoresLive.Data do
     %{
       accounts: accounts,
       apps: Enum.map(apps, &app_row(&1, accounts)),
+      duplicates: AppMerge.duplicate_groups(apps),
       detached: Enum.filter(sources, &detached?/1) |> Enum.map(&Map.put(&1, :status_entry, statuses[&1.id]))
     }
   end
@@ -47,6 +48,10 @@ defmodule ReviewRelayWeb.StoresLive.Data do
 
   def href(%{store: store, id: id}, tab \\ nil),
     do: "/stores/#{store}/#{id}" <> if(tab, do: "?tab=#{tab}", else: "")
+
+  @doc "Ids of the App Store accounts with a sales source: duplicate apps are merged into their copy."
+  def sales_connection_ids(%{accounts: accounts}),
+    do: for(%{store: :apple, source: %{}, id: id} <- accounts, do: id)
 
   def store_name(:apple), do: "App Store"
   def store_name(:google), do: "Google Play"

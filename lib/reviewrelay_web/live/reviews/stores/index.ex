@@ -12,6 +12,7 @@ defmodule ReviewRelayWeb.StoresLive.Index do
   import ReviewRelayWeb.ReviewComponents
   import ReviewRelayWeb.StoresLive.Components
 
+  alias ReviewRelay.Reviews.AppMerge
   alias ReviewRelayWeb.I18n
   alias ReviewRelayWeb.StoresLive.Data
 
@@ -42,6 +43,19 @@ defmodule ReviewRelayWeb.StoresLive.Index do
     query = params |> Map.take(@filter_keys) |> Map.reject(fn {_k, v} -> v in [nil, "", "all"] end)
     path = if query == %{}, do: "/stores", else: "/stores?" <> URI.encode_query(query)
     {:noreply, push_patch(socket, to: path, replace: true)}
+  end
+
+  def handle_event("merge_duplicates", _params, socket) do
+    actor = socket.assigns.current_actor
+    locale = socket.assigns.locale
+
+    socket =
+      case AppMerge.merge_duplicates(actor, Data.sales_connection_ids(socket.assigns.data)) do
+        {:ok, message} -> put_flash(socket, :info, t(locale, message))
+        {:error, message, _detail} -> put_flash(socket, :error, t(locale, message))
+      end
+
+    {:noreply, assign(socket, data: Data.load(actor))}
   end
 
   defp t(locale, {de, en}), do: I18n.tr(locale, de, en)
@@ -228,6 +242,43 @@ defmodule ReviewRelayWeb.StoresLive.Index do
               </.link>
             </li>
           </ul>
+        </.adm_section>
+
+        <.adm_section
+          :if={@data.duplicates != []}
+          id="store-duplicates"
+          title={tx("Doppelte Apps", "Duplicate apps")}
+          description={
+            tx(
+              "Diese Apps gibt es zweimal, weil mehrere Konten Schlüssel für dasselbe Apple-Team sind. Ihre Reviews sind auf beide Einträge verteilt. Beim Zusammenführen bleibt je ein Eintrag mit allen Reviews, Entwürfen und Einstellungen, bevorzugt der unter dem Konto mit Verkaufszahlen.",
+              "These apps exist twice because several accounts are keys for the same Apple team. Their reviews are split between both entries. Merging keeps one entry each with all reviews, drafts and settings, preferably the one under the account with sales data."
+            )
+          }
+        >
+          <:status>
+            <.status_pill tone="warn">
+              {if length(@data.duplicates) == 1,
+                do: tx("1 App doppelt", "1 duplicate app"),
+                else: tx("%{count} Apps doppelt", "%{count} duplicate apps", count: length(@data.duplicates))}
+            </.status_pill>
+          </:status>
+          <p class="fieldHint" id="store-duplicates-names">
+            {@data.duplicates |> Enum.map(&hd(&1).name) |> Enum.join(", ")}
+          </p>
+          <div class="inline">
+            <.button
+              id="store-duplicates-merge"
+              phx-click="merge_duplicates"
+              data-confirm={
+                tx(
+                  "Doppelte Apps jetzt zusammenführen? Das lässt sich nicht rückgängig machen.",
+                  "Merge the duplicate apps now? This cannot be undone."
+                )
+              }
+            >
+              {tx("Zusammenführen", "Merge")}
+            </.button>
+          </div>
         </.adm_section>
 
         <.adm_section

@@ -2183,3 +2183,18 @@ msgstr "Getrennt"
 msgctxt "short"
 msgid "Sales"
 msgstr "Verkauf"
+
+msgid "Duplicate apps"
+msgstr "Doppelte Apps"
+
+msgid "These apps exist twice because several accounts are keys for the same Apple team. Their reviews are split between both entries. Merging keeps one entry each with all reviews, drafts and settings, preferably the one under the account with sales data."
+msgstr "Diese Apps gibt es zweimal, weil mehrere Konten Schlüssel für dasselbe Apple-Team sind. Ihre Reviews sind auf beide Einträge verteilt. Beim Zusammenführen bleibt je ein Eintrag mit allen Reviews, Entwürfen und Einstellungen, bevorzugt der unter dem Konto mit Verkaufszahlen."
+
+msgid "1 duplicate app"
+msgstr "1 App doppelt"
+
+msgid "%{count} duplicate apps"
+msgstr "%{count} Apps doppelt"
+
+msgid "Merge the duplicate apps now? This cannot be undone."
+msgstr "Doppelte Apps jetzt zusammenführen? Das lässt sich nicht rückgängig machen."

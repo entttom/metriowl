@@ -16,6 +16,9 @@ defmodule ReviewRelay.Reviews.AppMerge do
     3. `cross_app_signals.app_ids_json` (no foreign key) gets the source id replaced.
     4. The source app is deleted; then the target takes over its Google Play mapping (connection, package name,
        polling state) and fills its own empty per-app settings from the source.
+
+  `merge_duplicates/2` uses the same steps for copies of one App Store app (same Apple id) that two keys of one Apple
+  team imported separately; there the access lists are joined, since both copies are the same app.
   """
 
   require Ash.Query
@@ -29,6 +32,14 @@ defmodule ReviewRelay.Reviews.AppMerge do
 
   # Not moved: the target's access list decides who sees the merged app.
   @not_moved ["user_app_access"]
+
+  @google_fields [
+    :google_play_connection_id,
+    :google_package_name,
+    :google_play_enabled,
+    :google_last_polled_at,
+    :google_last_error
+  ]
 
   # Per-app settings the target takes from the source when it has none of its own.
   @fill_blank [
@@ -144,6 +155,171 @@ defmodule ReviewRelay.Reviews.AppMerge do
     end
   end
 
+  # ------------------------------------------------------------------------------------------- same Apple id
+
+  @doc """
+  Groups of App Store apps among `apps` that share an Apple id: the same Apple app imported once per key of one
+  Apple team (before `AppStore.sync_apps/3` looked across connections). Each group is a list of at least two apps.
+  """
+  def duplicate_groups(apps) do
+    apps
+    |> Enum.reject(&blank?(&1.apple_id))
+    |> Enum.group_by(& &1.apple_id)
+    |> Map.values()
+    |> Enum.filter(&match?([_, _ | _], &1))
+    |> Enum.sort_by(fn [app | _] -> String.downcase(app.name || "") end)
+  end
+
+  @doc """
+  Merges every group of `duplicate_groups/1` into one app (tenant admin). The app that stays is the one under a
+  connection in `preferred_connection_ids` (the accounts with sales data, so sales and statistics keep working),
+  else the one fetched most recently. Rows of every area move like in `merge/3`; access lists are joined (both
+  copies are the same app); the kept app takes over a Google Play mapping and fills its empty settings. A group in
+  which two copies carry different Google Play packages is left alone.
+
+  Returns `{:ok, {de, en}}` or `{:error, {de, en}, detail}`.
+  """
+  def merge_duplicates(%Actor{} = actor, preferred_connection_ids \\ []) do
+    if Actor.admin?(actor) do
+      groups = App |> Ash.read!(Tenancy.opts(actor)) |> duplicate_groups()
+
+      results =
+        Enum.map(groups, fn group ->
+          [target | sources] = Enum.sort_by(group, &target_rank(&1, preferred_connection_ids))
+          merge_group(actor, target, sources)
+        end)
+
+      merged = Enum.count(results, &(&1 == :ok))
+      skipped = length(results) - merged
+      duplicates_result(merged, skipped)
+    else
+      error("Nur Admins dürfen Apps zusammenführen.", "Only admins may merge apps.")
+    end
+  end
+
+  defp target_rank(app, preferred),
+    do: {app.connection_id not in preferred, is_nil(app.last_polled_at), app.id}
+
+  defp duplicates_result(0, 0),
+    do: {:ok, {"Es gibt keine doppelten Apps.", "There are no duplicate apps."}}
+
+  defp duplicates_result(0, _skipped),
+    do:
+      error(
+        "Die doppelten Apps konnten nicht zusammengeführt werden. Es wurde nichts geändert.",
+        "The duplicate apps could not be merged. Nothing was changed."
+      )
+
+  defp duplicates_result(merged, 0),
+    do:
+      {:ok,
+       {"#{merged} doppelte App(s) wurden zusammengeführt. Reviews und Einstellungen liegen jetzt bei je einer App.",
+        "#{merged} duplicate app(s) were merged. Reviews and settings now belong to one app each."}}
+
+  defp duplicates_result(merged, skipped),
+    do:
+      {:ok,
+       {"#{merged} doppelte App(s) wurden zusammengeführt, #{skipped} nicht (verschiedene Google-Play-Packages oder ein Fehler).",
+        "#{merged} duplicate app(s) were merged, #{skipped} were not (different Google Play packages or an error)."}}
+
+  defp merge_group(actor, target, sources) do
+    packages =
+      [target | sources]
+      |> Enum.map(& &1.google_package_name)
+      |> Enum.reject(&blank?/1)
+      |> Enum.uniq_by(&String.downcase/1)
+
+    if length(packages) > 1 do
+      :skipped
+    else
+      case locked_duplicates_run(actor, target.id, Enum.map(sources, & &1.id)) do
+        {:ok, {target, sources, moved}} ->
+          Enum.each(sources, &audit_duplicate(actor, &1, target, moved))
+          :ok
+
+        _ ->
+          :failed
+      end
+    end
+  end
+
+  defp locked_duplicates_run(actor, target_id, source_ids) do
+    ReviewRelay.KeyLock.with_lock("android-app:#{actor.tenant_id}", fn ->
+      case run_duplicates(actor, target_id, source_ids) do
+        {:ok, _} = ok -> ok
+        {:error, _text, _detail} = error -> Repo.rollback(error)
+      end
+    end)
+  rescue
+    exception ->
+      Logger.error("duplicate app merge failed: #{inspect(exception.__struct__)}")
+      {:error, :exception}
+  end
+
+  defp run_duplicates(actor, target_id, source_ids) do
+    schema = Tenancy.prefix(actor.tenant_id)
+
+    locked =
+      App
+      |> Ash.Query.filter(id in ^[target_id | source_ids])
+      |> Ash.Query.sort(id: :asc)
+      |> Ash.Query.lock(:for_update)
+      |> Ash.read!(Tenancy.opts(actor))
+
+    target = Enum.find(locked, &(&1.id == target_id))
+    sources = Enum.filter(locked, &(&1.id in source_ids))
+
+    if is_nil(target) or length(sources) != length(source_ids) or
+         Enum.any?(sources, &(&1.apple_id != target.apple_id)) do
+      error("Die App wurde nicht gefunden.", "The app was not found.")
+    else
+      opts = Tenancy.opts(actor, return_notifications?: true)
+
+      {target, moved} =
+        Enum.reduce(sources, {target, %{}}, fn source, {target, moved} ->
+          # Both copies are the same app, so whoever saw one copy keeps seeing it: access rows move too.
+          rows = move_rows(schema, source.id, target.id, [])
+          replace_in_signals(actor.tenant_id, source.id, target.id)
+          _notifications = source |> Ash.Changeset.for_destroy(:destroy) |> Ash.destroy!(opts)
+
+          {target, _notifications} =
+            target |> Ash.Changeset.for_update(:update, duplicate_takeover(source, target)) |> Ash.update!(opts)
+
+          {target, Map.merge(moved, rows, fn _table, a, b -> a + b end)}
+        end)
+
+      {:ok, {target, sources, moved}}
+    end
+  end
+
+  # Settings the kept copy lacks, plus the Google Play mapping when only the other copy has one.
+  defp duplicate_takeover(source, target) do
+    google =
+      if blank?(target.google_package_name) and not blank?(source.google_package_name),
+        do: Map.take(takeover(source, target), @google_fields),
+        else: %{}
+
+    source |> takeover(target) |> Map.drop(@google_fields) |> Map.merge(google)
+  end
+
+  defp audit_duplicate(actor, source, target, moved) do
+    ReviewRelay.Audit.log(actor.tenant_id, "app.merged",
+      entity_type: "app",
+      entity_id: target.id,
+      user_id: actor.user_id,
+      actor: Records.actor_label(actor),
+      detail: %{
+        reason: "same_apple_id",
+        sourceAppId: source.id,
+        sourceName: source.name,
+        sourceConnectionId: source.connection_id,
+        targetName: target.name,
+        appleId: target.apple_id,
+        moved: moved
+      }
+    )
+  end
+
   # A raise inside (a constraint, an unexpected index) rolls the whole transaction back; it is logged without data
   # and reported as "nothing was changed".
   defp locked_run(tenant_id, actor, source_id, target_id) do
@@ -230,9 +406,9 @@ defmodule ReviewRelay.Reviews.AppMerge do
 
   # `rr_merge_app_rows` (migration `AppMergeFunction`) builds the per-table statements in SQL from the catalog, so
   # tables of every area are included and no identifier is spliced in Elixir. Returns `%{"table" => moved_rows}`.
-  defp move_rows(schema, source_id, target_id) do
+  defp move_rows(schema, source_id, target_id, not_moved \\ @not_moved) do
     %{rows: [[moved]]} =
-      Repo.query!("SELECT public.rr_merge_app_rows($1, $2, $3, $4)", [schema, source_id, target_id, @not_moved])
+      Repo.query!("SELECT public.rr_merge_app_rows($1, $2, $3, $4)", [schema, source_id, target_id, not_moved])
 
     moved
   end

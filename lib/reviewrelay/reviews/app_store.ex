@@ -159,21 +159,32 @@ defmodule ReviewRelay.Reviews.AppStore do
   defp sync_pages(tenant_id, connection, url, count, actor_label) do
     with {:ok, response} <- request(tenant_id, connection, url) do
       items = response["data"] || []
-      sys = Tenancy.system_opts(tenant_id)
-      connection_id = connection.id
-      existing_apps = App |> Ash.Query.filter(connection_id == ^connection_id) |> Ash.read!(sys)
-      Enum.each(items, &sync_app(tenant_id, connection, existing_apps, &1, actor_label))
+      # Every App Store app of the tenant, not only this connection's: two keys of the same Apple team (e.g. one
+      # for reviews, one with the Finance role) list the same apps, and an app exists once per Apple id.
+      apple_apps =
+        App
+        |> Ash.Query.filter(not is_nil(apple_id) and apple_id != "")
+        |> Ash.read!(Tenancy.system_opts(tenant_id))
+
+      Enum.each(items, &sync_app(tenant_id, connection, apple_apps, &1, actor_label))
       sync_pages(tenant_id, connection, get_in(response, ["links", "next"]), count + length(items), actor_label)
     end
   end
 
-  defp sync_app(tenant_id, connection, existing_apps, item, actor_label) do
+  defp sync_app(tenant_id, connection, apple_apps, item, actor_label) do
     attrs = item["attributes"] || %{}
     bundle_id = attrs["bundleId"]
-    existing = Enum.find(existing_apps, &(&1.apple_id == item["id"]))
-    android_only = if existing || bundle_id in [nil, ""], do: [], else: android_only_apps(tenant_id, bundle_id)
+    same_apple_id = Enum.filter(apple_apps, &(&1.apple_id == item["id"]))
+    existing = Enum.find(same_apple_id, &(&1.connection_id == connection.id))
+    elsewhere = if existing, do: nil, else: List.first(same_apple_id)
+
+    android_only =
+      if existing || elsewhere || bundle_id in [nil, ""], do: [], else: android_only_apps(tenant_id, bundle_id)
 
     cond do
+      elsewhere ->
+        adopt_if_orphaned(tenant_id, connection, elsewhere, actor_label)
+
       length(android_only) == 1 ->
         [app] = android_only
 
@@ -207,6 +218,25 @@ defmodule ReviewRelay.Reviews.AppStore do
           primary_locale: attrs["primaryLocale"],
           enabled: true
         })
+    end
+  end
+
+  # The app already belongs to another connection of the tenant (same Apple id). It stays there while that
+  # connection is enabled, so its reviews keep coming through one key; a disabled connection hands it over.
+  defp adopt_if_orphaned(tenant_id, connection, app, actor_label) do
+    case get_connection(tenant_id, app.connection_id) do
+      %AppStoreConnection{enabled: true} ->
+        :kept
+
+      _ ->
+        Records.update!(tenant_id, app, %{connection_id: connection.id})
+
+        ReviewRelay.Audit.log(tenant_id, "app.app_store_linked",
+          entity_type: "app",
+          entity_id: app.id,
+          detail: %{connectionId: connection.id, appleId: app.apple_id, previousConnectionId: app.connection_id},
+          actor: actor_label
+        )
     end
   end
 

@@ -57,6 +57,29 @@ defmodule ReviewRelayWeb.StoresLiveTest do
   end
 
   describe "hub /stores" do
+    test "lists apps imported twice through two keys of one team and merges them into the sales account's copy", %{
+      conn: conn,
+      tenant: tenant
+    } do
+      reviews_key = asc_connection_fixture(tenant, %{name: "App Store Connect"})
+      finance_key = asc_connection_fixture(tenant, %{name: "Finanzen Apple", key_id: "KEY456"})
+      source_fixture(tenant, %{connection_id: finance_key.id})
+      a = app_fixture(tenant, %{name: "Hitze-V", connection_id: reviews_key.id, apple_id: "100"})
+      b = app_fixture(tenant, %{name: "Hitze-V", connection_id: finance_key.id, apple_id: "100"})
+      review = review_fixture(tenant, a)
+
+      {:ok, view, html} = live(conn, ~p"/stores")
+      assert html =~ "Doppelte Apps"
+      assert view |> element("#store-duplicates-names") |> render() =~ "Hitze-V"
+
+      html = view |> element("#store-duplicates-merge") |> render_click()
+      assert html =~ "1 doppelte App(s) wurden zusammengeführt"
+      refute has_element?(view, "#store-duplicates")
+      refute has_element?(view, "#store-app-#{a.id}")
+      assert has_element?(view, "#store-app-#{b.id}")
+      assert reload(tenant, review).app_id == b.id
+    end
+
     test "without accounts it invites to connect the first one", %{conn: conn} do
       {:ok, _view, html} = live(conn, ~p"/stores")
       assert html =~ "Verbinde dein erstes Konto"
