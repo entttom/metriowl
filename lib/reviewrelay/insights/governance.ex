@@ -355,7 +355,8 @@ defmodule ReviewRelay.Insights.Governance do
   end
 
   # One `report` notification per user with the briefs of the apps that user may access (in app name order), muted
-  # apps left out (`Notifications.Bundle`).
+  # apps left out (`Notifications.Bundle`). The stored summary is German (canonical form); English users get it
+  # localised like on the pages (`ReviewRelayWeb.IntelI18n`).
   defp notify_brief_recipients(_tenant_id, []), do: 0
 
   defp notify_brief_recipients(tenant_id, briefs) do
@@ -365,7 +366,9 @@ defmodule ReviewRelay.Insights.Governance do
       group_key: "report:brief:#{SQL.day_key(SQL.now())}",
       recipients: &Recipients.users_for_app(tenant_id, &1),
       title: fn _items, _locale -> "Daily Executive Brief" end,
-      line: fn item, _locale -> "#{item.app_name}: #{Enum.join(item.summary, " · ")}" end,
+      line: fn item, locale ->
+        "#{item.app_name}: #{Enum.map_join(item.summary, " · ", &ReviewRelayWeb.IntelI18n.text(&1, locale))}"
+      end,
       limit: @brief_app_limit
     )
   end

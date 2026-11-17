@@ -108,7 +108,9 @@ defmodule ReviewRelay.Crypto do
          {:ok, iv} <- b64(iv_raw),
          {:ok, tag} <- b64(tag_raw),
          {:ok, ciphertext} <- b64(ct_raw),
-         true <- iv_raw != "" and tag_raw != "" and ct_raw != "",
+         # A truncated GCM tag would be accepted by OpenSSL and weaken the authentication: exactly the 12-byte IV and
+         # 16-byte tag that `encrypt_with_key/3` writes.
+         true <- byte_size(iv) == 12 and byte_size(tag) == 16 and ct_raw != "",
          plain when is_binary(plain) <-
            :crypto.crypto_one_time_aead(:aes_256_gcm, key, iv, ciphertext, "", tag, false) do
       {:ok, plain}

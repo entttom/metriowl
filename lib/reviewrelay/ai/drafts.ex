@@ -65,7 +65,7 @@ defmodule ReviewRelay.AI.Drafts do
       settings = OpenAI.settings(tenant_id)
       instructions = (settings && present(settings.system_prompt)) || OpenAI.default_system_prompt()
 
-      with {:ok, %{text: text, model: model}} <-
+      with {:ok, %{text: text, model: model} = result} <-
              OpenAI.respond(
                tenant_id,
                operation,
@@ -74,6 +74,7 @@ defmodule ReviewRelay.AI.Drafts do
                review_id: review.id,
                user_id: actor_user_id(opts[:actor])
              ),
+           :ok <- OpenAI.complete(result),
            :ok <-
              OpenAI.non_empty(text, "OpenAI hat einen leeren Entwurf geliefert.", "OpenAI returned an empty draft."),
            :ok <- check_length(text, app.response_max_chars) do
@@ -132,7 +133,7 @@ defmodule ReviewRelay.AI.Drafts do
       instructions =
         "Translate the app-store review faithfully into #{language}. Preserve the meaning and tone. Do not answer the review and do not add commentary. Return only the translation."
 
-      with {:ok, %{text: text}} <-
+      with {:ok, %{text: text} = result} <-
              OpenAI.respond(
                tenant_id,
                "translation",
@@ -140,6 +141,7 @@ defmodule ReviewRelay.AI.Drafts do
                app_id: app.id,
                review_id: review.id
              ),
+           :ok <- OpenAI.complete(result),
            :ok <-
              OpenAI.non_empty(
                text,

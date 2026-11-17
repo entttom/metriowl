@@ -324,6 +324,61 @@ defmodule ReviewRelay.Sales.MultiStoreTest do
       assert result.totals.installs == 1200 and result.totals.downloads == 300
     end
 
+    test "a store filter also restricts the reviews and release markers to that store", ctx do
+      SalesIntelFixtures.release!(ctx.tenant, ctx.app, "1.0", ~D[2026-10-12], %{source: "app_store", platform: "IOS"})
+
+      SalesIntelFixtures.release!(ctx.tenant, ctx.app, "1.0.1", ~D[2026-10-13], %{
+        source: "google_play",
+        platform: "ANDROID"
+      })
+
+      SalesIntelFixtures.review!(ctx.tenant, ctx.app, ~D[2026-10-12], 5, %{source: "app_store"})
+
+      SalesIntelFixtures.review!(ctx.tenant, ctx.app, ~D[2026-10-13], 1, %{
+        source: "google_play",
+        external_review_id: "g10"
+      })
+
+      google = Combined.series(ctx.admin, filters(%{granularity: :day, store: "google_play"}), @opts)
+      assert Enum.map(google.releases, & &1.version) == ["1.0.1"]
+      assert google.totals.review_count == 1 and google.totals.avg_rating == 1.0
+      assert Enum.find(google.buckets, &(&1.date == ~D[2026-10-12])).review_count == 0
+
+      apple = Combined.series(ctx.admin, filters(%{granularity: :day, store: "apple"}), @opts)
+      assert Enum.map(apple.releases, & &1.version) == ["1.0"]
+      assert apple.totals.review_count == 1 and apple.totals.avg_rating == 5.0
+      assert Enum.all?(apple.buckets, &(not Map.has_key?(&1.reviews_by_store, "google_play")))
+    end
+
+    test "with only App Store reviews the Google Play filter reads as not synced, not as zero", ctx do
+      SalesIntelFixtures.review!(ctx.tenant, ctx.app, ~D[2026-10-12], 5, %{source: "app_store"})
+
+      google = Combined.series(ctx.admin, filters(%{granularity: :day, store: "google_play"}), @opts)
+      assert google.totals.review_count == nil
+      assert Enum.all?(google.buckets, &is_nil(&1.review_count))
+      assert google.review_availability.note.en == "No reviews have been synced yet."
+    end
+
+    test "the android platform filter restricts reviews and release markers to Google Play", ctx do
+      SalesIntelFixtures.release!(ctx.tenant, ctx.app, "1.0", ~D[2026-10-12], %{source: "app_store", platform: "IOS"})
+
+      SalesIntelFixtures.release!(ctx.tenant, ctx.app, "1.0.1", ~D[2026-10-13], %{
+        source: "google_play",
+        platform: "ANDROID"
+      })
+
+      SalesIntelFixtures.review!(ctx.tenant, ctx.app, ~D[2026-10-12], 5, %{source: "app_store"})
+
+      SalesIntelFixtures.review!(ctx.tenant, ctx.app, ~D[2026-10-13], 1, %{
+        source: "google_play",
+        external_review_id: "g11"
+      })
+
+      android = Combined.series(ctx.admin, filters(%{granularity: :day, platform: "android"}), @opts)
+      assert Enum.map(android.releases, & &1.version) == ["1.0.1"]
+      assert android.totals.review_count == 1 and android.totals.avg_rating == 1.0
+    end
+
     test "non-financial combined series has no money", ctx do
       result = Combined.series(ctx.viewer, filters(), @opts)
       refute Enum.any?(result.buckets, &(Map.has_key?(&1, :revenue) or Map.has_key?(&1, :proceeds)))

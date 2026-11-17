@@ -181,6 +181,25 @@ defmodule ReviewRelayWeb.Intelligence.IntelligenceLiveTest do
       refute html =~ "Beta incident"
     end
 
+    test "restricted user: the watchlist count only covers accessible apps", %{tenant: tenant, app: app} do
+      other = app_fixture(tenant, %{name: "Beta"})
+
+      for target <- [other, other] do
+        create!(tenant, ReviewRelay.Intelligence.ReleaseWatchlist, %{
+          app_id: target.id,
+          topic: "Login",
+          keywords_json: ~s(["login"]),
+          severity: "warning",
+          active: true
+        })
+      end
+
+      user = restricted_user(tenant, [app.id])
+      {:ok, _view, html} = live(log_in_user(build_conn(), tenant, user), "/intelligence?tab=signals")
+      refute html =~ "2 aktive Watchlists"
+      assert html =~ "Noch keine Watchlist angelegt."
+    end
+
     test "status tab: anomaly state change and run", %{conn: conn, tenant: tenant, app: app} do
       signal =
         create!(tenant, ReviewRelay.Intelligence.AbuseSignal, %{

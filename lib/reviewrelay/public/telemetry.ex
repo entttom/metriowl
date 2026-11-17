@@ -54,11 +54,11 @@ defmodule ReviewRelay.Public.Telemetry do
          :ok <-
            check(
              is_nil(id) or existing != nil,
-             "Die Telemetry-Quelle wurde nicht gefunden.",
+             "Die Telemetrie-Quelle wurde nicht gefunden.",
              "The telemetry source was not found."
            ),
          provider = if(existing, do: existing.provider, else: to_string(attrs["provider"] || "")),
-         :ok <- check(provider in @providers, "Ungültiger Telemetry-Anbieter.", "Invalid telemetry provider."),
+         :ok <- check(provider in @providers, "Ungültiger Telemetrie-Anbieter.", "Invalid telemetry provider."),
          :ok <- check(app_exists?(actor.tenant_id, app_id), "App nicht gefunden.", "App not found."),
          :ok <- check(name != "", "Bitte einen Namen eingeben.", "Please enter a name."),
          :ok <- validate_base_url(base_url) do
@@ -131,7 +131,7 @@ defmodule ReviewRelay.Public.Telemetry do
         end
 
       _ ->
-        {:error, UserError.new("Die Telemetry-Quelle wurde nicht gefunden.", "The telemetry source was not found.")}
+        {:error, UserError.new("Die Telemetrie-Quelle wurde nicht gefunden.", "The telemetry source was not found.")}
     end
   end
 
@@ -563,7 +563,15 @@ defmodule ReviewRelay.Public.Telemetry do
 
   @doc false
   def text(nil, _max), do: ""
-  def text(value, max) when is_binary(value), do: value |> String.trim() |> String.slice(0, max)
+  # NUL and other control characters (PostgreSQL cannot store NUL) and invalid UTF-8 are dropped.
+  def text(value, max) when is_binary(value) do
+    value
+    |> String.replace_invalid("")
+    |> String.replace(~r/[\x{0000}-\x{0008}\x{000B}\x{000C}\x{000E}-\x{001F}\x{007F}]/u, "")
+    |> String.trim()
+    |> String.slice(0, max)
+  end
+
   def text(value, max) when is_number(value) or is_boolean(value) or is_atom(value), do: text(to_string(value), max)
   def text(value, max), do: text(Jason.encode!(value), max)
 

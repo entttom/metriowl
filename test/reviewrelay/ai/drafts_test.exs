@@ -108,6 +108,24 @@ defmodule ReviewRelay.AI.DraftsTest do
     assert {app_id, review_id} == {app.id, review.id}
   end
 
+  test "response memory examples of other reviews go through the privacy filter",
+       %{tenant: tenant, app: app, review: review} do
+    review_fixture(tenant, app, %{
+      title: nil,
+      body: "Seit dem Update geht nichts, bitte an anna@example.com schreiben",
+      published_response_body: "Hallo Anna, wir haben dir an anna@example.com geschrieben."
+    })
+
+    stub_openai("Danke!")
+    assert {:ok, _} = Drafts.generate(tenant.id, review.id)
+    assert_received {:openai_request, %{"input" => input}}
+
+    assert input =~ "Approved response memory."
+    assert input =~ "Review: Seit dem Update geht nichts, bitte an [EMAIL] schreiben"
+    assert input =~ "Published response: Hallo Anna, wir haben dir an [EMAIL] geschrieben."
+    refute input =~ "anna@example.com"
+  end
+
   test "drafts longer than response_max_chars and empty drafts are rejected", %{tenant: tenant, review: review} do
     stub_openai(String.duplicate("a", 401))
 
@@ -116,6 +134,30 @@ defmodule ReviewRelay.AI.DraftsTest do
 
     stub_openai("  ")
     assert {:error, %UserError{en: "OpenAI returned an empty draft."}} = Drafts.generate(tenant.id, review)
+  end
+
+  test "drafts and translations cut off at max_output_tokens are rejected, the tokens are still billed",
+       %{tenant: tenant, review: review} do
+    truncated =
+      "Danke für dein Feedback, wir"
+      |> response()
+      |> Map.merge(%{"status" => "incomplete", "incomplete_details" => %{"reason" => "max_output_tokens"}})
+
+    stub_openai(fn _ -> {200, truncated} end)
+
+    assert {:error, %UserError{en: "The AI response was cut off at the output limit" <> _}} =
+             Drafts.generate(tenant.id, review)
+
+    assert {:error, %UserError{en: "The AI response was cut off" <> _}} = Drafts.translate_review(tenant.id, review)
+
+    assert {:error, %UserError{en: "The AI response was cut off" <> _}} =
+             Drafts.translate_review_to(tenant.id, review.id, "English")
+
+    # Nothing half-translated is stored (it would be reused forever).
+    assert [] = ReviewRelay.AI.Enrichment.translations_for_review(Tenancy.system_opts(tenant.id), review.id)
+
+    ops = Ash.read!(AIUsage, Tenancy.system_opts(tenant.id)) |> Enum.map(& &1.operation) |> Enum.sort()
+    assert ops == ["draft", "review_translation", "translation"]
   end
 
   test "Google Play store label, no body and default prompt", %{tenant: tenant, app: app} do

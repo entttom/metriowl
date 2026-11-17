@@ -62,7 +62,7 @@ defmodule ReviewRelay.AI.Enrichment do
              app_id: app.id,
              review_id: review.id
            ),
-         {:ok, %{} = parsed} <- parse_object(text) do
+         {:ok, %{} = parsed} <- parse_object(tenant_id, review.id, text) do
       state = if parsed["state"] in @states, do: parsed["state"], else: "clean"
       score = parsed["score"] |> to_number() |> max(0.0) |> min(1.0)
       language = parsed["language"] |> stringify() |> String.slice(0, 30) |> nil_if_empty()
@@ -85,10 +85,22 @@ defmodule ReviewRelay.AI.Enrichment do
     end
   end
 
-  defp parse_object(text) do
+  # The AI was called (and billed) but its answer is unusable: the attempt is audited, so the queue gives up on the
+  # review after `Candidates.max_enrichment_failures/0` attempts instead of paying for it every minute forever.
+  defp parse_object(tenant_id, review_id, text) do
     case Text.lenient_json(text, "{", "}") do
-      {:ok, %{} = map} -> {:ok, map}
-      _ -> {:error, UserError.new("Ungültiges JSON der KI-Anreicherung.", "Invalid AI enrichment JSON.")}
+      {:ok, %{} = map} ->
+        {:ok, map}
+
+      _ ->
+        ReviewRelay.Audit.log(tenant_id, "review.ai_enrichment_failed",
+          entity_type: "review",
+          entity_id: review_id,
+          actor: "worker",
+          detail: Jason.encode!(%{error: "Invalid AI enrichment JSON."})
+        )
+
+        {:error, UserError.new("Ungültiges JSON der KI-Anreicherung.", "Invalid AI enrichment JSON.")}
     end
   end
 
@@ -168,7 +180,7 @@ defmodule ReviewRelay.AI.Enrichment do
         instructions =
           "Translate the supplied app review faithfully into #{target_language}. Preserve tone and meaning. Do not answer it. Return only the translation."
 
-        with {:ok, %{text: body, model: model}} <-
+        with {:ok, %{text: body, model: model} = result} <-
                OpenAI.respond(
                  tenant_id,
                  "review_translation",
@@ -181,6 +193,7 @@ defmodule ReviewRelay.AI.Enrichment do
                  app_id: app.id,
                  review_id: review.id
                ),
+             :ok <- OpenAI.complete(result),
              :ok <- OpenAI.non_empty(body, "Leere Übersetzung.", "Empty translation.") do
           create_translation(opts, %{
             review_id: review.id,
@@ -221,7 +234,7 @@ defmodule ReviewRelay.AI.Enrichment do
           instructions =
             "Translate this proposed public response faithfully into #{target_language} for an internal human reviewer. Do not improve or rewrite it. Return only the translation."
 
-          with {:ok, %{text: body, model: model}} <-
+          with {:ok, %{text: body, model: model} = result} <-
                  OpenAI.respond(
                    tenant_id,
                    "draft_backtranslation",
@@ -234,6 +247,7 @@ defmodule ReviewRelay.AI.Enrichment do
                    app_id: app.id,
                    review_id: draft.review_id
                  ),
+               :ok <- OpenAI.complete(result),
                :ok <- OpenAI.non_empty(body, "Leere Rückübersetzung.", "Empty backtranslation.") do
             create_translation(opts, %{
               review_id: draft.review_id,

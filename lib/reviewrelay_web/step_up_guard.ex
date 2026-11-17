@@ -43,8 +43,11 @@ defmodule ReviewRelayWeb.StepUpGuard do
         locale = socket.assigns[:locale] || "de"
         detail = StepUp.detail(error)
 
+        # Re-read the window: when it expired since mount, the forms must show the password/code fields again.
         {:error,
-         Phoenix.LiveView.put_flash(socket, :error, %{
+         socket
+         |> assign_state()
+         |> Phoenix.LiveView.put_flash(:error, %{
            message: UserError.localized(error, locale),
            detail: detail && UserError.localized(detail, locale)
          })}

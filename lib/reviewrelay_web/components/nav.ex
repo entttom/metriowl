@@ -451,7 +451,7 @@ defmodule ReviewRelayWeb.Nav do
 
   defp themes(locale),
     do: [
-      {"system", "System", "monitor"},
+      {"system", tr(locale, "Automatisch", "Automatic"), "monitor"},
       {"light", tr(locale, "Hell", "Light"), "sun"},
       {"dark", tr(locale, "Dunkel", "Dark"), "moon"}
     ]

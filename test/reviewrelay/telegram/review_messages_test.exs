@@ -58,6 +58,24 @@ defmodule ReviewRelay.Telegram.ReviewMessagesTest do
     assert chat_id == own.chat_id
   end
 
+  test "a target whose bot is disabled gets no review message (disabled bots send nothing)", %{
+    tenant: tenant,
+    app: app
+  } do
+    stub_telegram()
+    bot = bot_fixture(tenant, %{enabled: false})
+    target_fixture(tenant, bot, %{is_default: true})
+    review = review_fixture(tenant, app, %{status: "new"})
+
+    # like a missing target: no failure, the review stays new with a hint (no red "error" status in the list)
+    assert :ok = ReviewMessages.notify_review(tenant.id, review)
+    refute_received {:telegram, "sendMessage", _}
+    stored = Data.review(tenant.id, review.id)
+    assert stored.status == "new"
+    assert stored.error =~ "ist deaktiviert"
+    assert [] = ReviewDelivery |> Ash.Query.filter(review_id == ^review.id) |> Ash.read!(Data.opts(tenant.id))
+  end
+
   test "a Telegram refusal is returned as a friendly error", %{tenant: tenant, app: app} do
     stub_telegram(self(), fn
       "sendMessage", _ -> {403, %{"ok" => false, "description" => "Forbidden: bot was kicked from the group chat"}}

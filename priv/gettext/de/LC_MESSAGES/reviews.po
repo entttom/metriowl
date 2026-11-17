@@ -248,7 +248,7 @@ msgid "Assigned to you"
 msgstr "Dir zugewiesen"
 
 msgid "Assignee"
-msgstr "Bearbeiter"
+msgstr "Zuständig"
 
 msgid "Automatically classify new reviews"
 msgstr "Neue Reviews automatisch klassifizieren"
@@ -655,9 +655,6 @@ msgstr "Sprache & Rückübersetzung"
 msgid "Last backup"
 msgstr "Letzte Sicherung"
 
-msgid "Last polled"
-msgstr "Zuletzt abgefragt"
-
 msgid "Last sync"
 msgstr "Letzte Synchronisierung"
 
@@ -994,7 +991,7 @@ msgstr "Bitte eine Verbindung auswählen."
 msgid "Poll Google Play reviews"
 msgstr "Google-Play-Reviews abfragen"
 
-msgid "Poll reviews for this app"
+msgid "Fetch reviews for this app"
 msgstr "Reviews dieser App abfragen"
 
 msgid "Previous"
@@ -1520,7 +1517,7 @@ msgid "Version"
 msgstr "Version"
 
 msgid "Version, status, assignee, label, priority …"
-msgstr "Version, Status, Bearbeiter, Label, Priorität …"
+msgstr "Version, Status, Zuständig, Label, Priorität …"
 
 msgid "View & export"
 msgstr "Ansicht & Export"

@@ -30,7 +30,8 @@ defmodule ReviewRelay.Intelligence.Processing do
 
   @doc """
   The steps of every pass (triage → incidents → feature requests → GitHub syncs → follow-ups). The worker runs them
-  early in the pass, like `processTenantWork`.
+  early in the pass, like `processTenantWork`. Follow-up drafts wait while the tenant has no AI access: every pending
+  follow-up would otherwise fail for good, and the failed campaign blocks a new one for the known issue.
   """
   def run_base(tenant_id) do
     run_steps(tenant_id,
@@ -39,7 +40,11 @@ defmodule ReviewRelay.Intelligence.Processing do
       feature_requests: fn -> FeatureRequests.detect(tenant_id) end,
       github_sync: fn -> ProductIntelligence.sync_github_states(tenant_id) end,
       feature_github_sync: fn -> FeatureRequests.sync_github_states(tenant_id) end,
-      followups: fn -> Followups.process(tenant_id, 5) end
+      followups: fn ->
+        if ReviewRelay.AI.OpenAI.configured?(tenant_id),
+          do: Followups.process(tenant_id, 5),
+          else: %{drafted: 0, failed: 0}
+      end
     )
   end
 

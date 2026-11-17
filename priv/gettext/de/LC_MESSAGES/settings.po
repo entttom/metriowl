@@ -963,6 +963,9 @@ msgstr "Integration speichern"
 msgid "Save status source"
 msgstr "Statusquelle speichern"
 
+msgid "Save telemetry source"
+msgstr "Telemetrie-Quelle speichern"
+
 msgid "Schema"
 msgstr "Schema"
 

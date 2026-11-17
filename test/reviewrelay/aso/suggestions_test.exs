@@ -309,6 +309,17 @@ defmodule ReviewRelay.ASO.SuggestionsTest do
       assert {:ok, %{status: "dismissed"}} = Suggestions.decide(editor, suggestion.id, :dismissed)
     end
 
+    test "a suggestion that violates the rules can be dismissed but not accepted", %{app: app, editor: editor} do
+      install_ai(answer([item("subtitle", String.duplicate("Rezepte ", 6))]))
+      {:ok, [invalid]} = Suggestions.generate(editor, app.id, "apple", "de-DE", ["subtitle"])
+      assert invalid.checks.valid? == false
+
+      assert {:error, %UserError{en: "A suggestion that violates the rules cannot be accepted."}} =
+               Suggestions.decide(editor, invalid.id, :accepted)
+
+      assert {:ok, %{status: "dismissed"}} = Suggestions.decide(editor, invalid.id, :dismissed)
+    end
+
     test "viewers, restricted users, other tenants and unknown ids are refused", %{
       tenant: tenant,
       suggestion: suggestion,

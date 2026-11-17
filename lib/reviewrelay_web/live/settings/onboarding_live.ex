@@ -23,6 +23,7 @@ defmodule ReviewRelayWeb.OnboardingLive do
      socket
      |> assign(page_title: dgettext("settings", "Setup"))
      |> allow_upload(:private_key_file, accept: :any, max_entries: 1, max_file_size: 64 * 1024)
+     |> ReviewRelayWeb.StepUpGuard.assign_state()
      |> load()}
   end
 
@@ -129,7 +130,43 @@ defmodule ReviewRelayWeb.OnboardingLive do
   def handle_event("cancel_key_file", %{"ref" => ref}, socket),
     do: {:noreply, cancel_upload(socket, :private_key_file, ref)}
 
-  def handle_event("connection_create", params, socket) do
+  # Store credentials and the OpenAI key need the step-up here as well as on their own pages (security review
+  # finding 4); the inline forms of the setup must not be a way around it. The step-up is checked before the key file
+  # is consumed, so a refused attempt keeps the selected file.
+  def handle_event("connection_create", params, socket),
+    do: ReviewRelayWeb.StepUpGuard.run(socket, params, &connection_create(&1, params))
+
+  def handle_event("google_connection_save", params, socket) do
+    ReviewRelayWeb.StepUpGuard.run(socket, params, fn socket ->
+      contract(socket, :google_connection_save, Map.put(params, "enabled", "1"), :generic, "store")
+    end)
+  end
+
+  def handle_event("connection_sync", %{"id" => id}, socket) do
+    actor = socket.assigns.current_actor
+    run_contract(socket, Contracts.call(:connection_sync, [actor.tenant_id, actor, id]), :appstore, "apps")
+  end
+
+  def handle_event("android_app_create", params, socket),
+    do: contract(socket, :android_app_create, params, :generic, "apps")
+
+  def handle_event("openai_save", params, socket) do
+    save = &contract(&1, :openai_save, Map.put(params, "budgetWarningPercent", "80"), :openai, "ai")
+
+    # Like `/openai/access`: only a new key needs the confirmation.
+    if String.trim(to_string(params["apiKey"] || "")) == "",
+      do: save.(socket),
+      else: ReviewRelayWeb.StepUpGuard.run(socket, params, save)
+  end
+
+  def handle_event("reviews_poll", _params, socket) do
+    case Contracts.poll(socket.assigns.current_actor.tenant_id) do
+      {:error, error} -> {:noreply, socket |> Feedback.put_error(error, :appstore) |> load()}
+      _ -> {:noreply, after_action(socket, "reviews")}
+    end
+  end
+
+  defp connection_create(socket, params) do
     # A rejected file (over 64 KB) never finishes uploading; consuming it would raise. Its error is shown at the field.
     case uploaded_entries(socket, :private_key_file) do
       {_done, []} ->
@@ -149,27 +186,6 @@ defmodule ReviewRelayWeb.OnboardingLive do
            {"Die ausgewählte Datei ist keine gültige .p8-Schlüsseldatei.",
             "The selected file is not a valid .p8 key file."}
          )}
-    end
-  end
-
-  def handle_event("google_connection_save", params, socket),
-    do: contract(socket, :google_connection_save, Map.put(params, "enabled", "1"), :generic, "store")
-
-  def handle_event("connection_sync", %{"id" => id}, socket) do
-    actor = socket.assigns.current_actor
-    run_contract(socket, Contracts.call(:connection_sync, [actor.tenant_id, actor, id]), :appstore, "apps")
-  end
-
-  def handle_event("android_app_create", params, socket),
-    do: contract(socket, :android_app_create, params, :generic, "apps")
-
-  def handle_event("openai_save", params, socket),
-    do: contract(socket, :openai_save, Map.put(params, "budgetWarningPercent", "80"), :openai, "ai")
-
-  def handle_event("reviews_poll", _params, socket) do
-    case Contracts.poll(socket.assigns.current_actor.tenant_id) do
-      {:error, error} -> {:noreply, socket |> Feedback.put_error(error, :appstore) |> load()}
-      _ -> {:noreply, after_action(socket, "reviews")}
     end
   end
 
@@ -609,7 +625,9 @@ defmodule ReviewRelayWeb.OnboardingLive do
       gp: assigns.gp,
       interval: assigns.interval,
       locale: assigns.locale,
-      uploads: assigns.uploads
+      uploads: assigns.uploads,
+      actor: assigns.current_actor,
+      step_up_active: assigns.step_up_active
     }
   end
 
@@ -621,6 +639,8 @@ defmodule ReviewRelayWeb.OnboardingLive do
   attr :interval, :string, required: true
   attr :locale, :string, required: true
   attr :uploads, :map, required: true
+  attr :actor, :any, required: true
+  attr :step_up_active, :boolean, required: true
 
   defp step_content(%{step: "store"} = assigns) do
     ~H"""
@@ -692,6 +712,7 @@ defmodule ReviewRelayWeb.OnboardingLive do
               </.field>
             </div>
           </details>
+          <ReviewRelayWeb.SecurityComponents.step_up_fields actor={@actor} locale={@locale} active={@step_up_active} />
           <div class="onbFormFoot">
             <button class="button" type="submit" phx-disable-with="…">{dgettext("settings", "Connect and test")}</button>
             <span class="admHint">{dgettext("settings", "The connection is tested with Apple right away.")}</span>
@@ -730,6 +751,7 @@ defmodule ReviewRelayWeb.OnboardingLive do
               class="admMono"
             ></textarea>
           </.field>
+          <ReviewRelayWeb.SecurityComponents.step_up_fields actor={@actor} locale={@locale} active={@step_up_active} />
           <div class="onbFormFoot">
             <button class="button" type="submit" phx-disable-with="…">{dgettext("settings", "Save connection")}</button>
             <span class="admHint">{dgettext("settings", "In the next step you add your Android app.")}</span>
@@ -899,6 +921,7 @@ defmodule ReviewRelayWeb.OnboardingLive do
           placeholder="20"
         />
       </.field>
+      <ReviewRelayWeb.SecurityComponents.step_up_fields actor={@actor} locale={@locale} active={@step_up_active} />
       <div class="onbFormFoot">
         <button class="button" type="submit" phx-disable-with="…">{dgettext("settings", "Enable AI")}</button>
         <span class="admHint">{dgettext("settings", "Without AI you keep writing responses yourself.")}</span>

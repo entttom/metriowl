@@ -306,8 +306,18 @@ defmodule ReviewRelay.Intelligence.FeatureRequests do
 
       %{acc | checked: acc.checked + 1, changed: acc.changed + if(changed?, do: 1, else: 0)}
     else
-      nil -> acc
-      _ -> %{acc | failed: acc.failed + 1}
+      nil ->
+        mark_github_checked(tenant_id, item)
+        acc
+
+      _ ->
+        mark_github_checked(tenant_id, item)
+        %{acc | failed: acc.failed + 1}
     end
   end
+
+  # `updated_at` is the sync cadence (a successful check touches it too): a failing check waits for the next slot
+  # instead of calling GitHub again on every worker pass.
+  defp mark_github_checked(tenant_id, item),
+    do: Util.update_all(tenant_id, from(f in "feature_requests", where: f.id == ^item.id), updated_at: Util.now())
 end

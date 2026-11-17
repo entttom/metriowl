@@ -91,6 +91,41 @@ defmodule ReviewRelay.Reviews.FriendlyError do
     end
   end
 
+  # Texts of `ReviewRelay.Reviews.GooglePlay` (token, Android Publisher API).
+  defp by_context(value, :google_play) do
+    cond do
+      String.contains?(value, "connection is unavailable or disabled") ->
+        {{"Das Google-Play-Konto ist deaktiviert oder existiert nicht mehr.",
+          "The Google Play account is disabled or no longer exists."},
+         {"Bitte ein aktives Google-Play-Konto auswählen.", "Please select an active Google Play account."}}
+
+      any?(value, ["google oauth", "google play 401"]) or
+          (not String.starts_with?(value, "google play ") and any?(value, ["service-account", "service account"])) ->
+        {{"Google hat die Anmeldung des Service-Accounts abgelehnt.", "Google rejected the service account sign-in."},
+         {"Bitte das Service-Account-JSON des Google-Play-Kontos prüfen (Schlüssel gültig und nicht widerrufen).",
+          "Please check the service account JSON of the Google Play account (key valid and not revoked)."}}
+
+      String.contains?(value, "google play 403") ->
+        {{"Der Service-Account hat keinen Zugriff auf diese App.", "The service account has no access to this app."},
+         {"Prüfe in der Play Console unter „Nutzer und Berechtigungen“, ob der Service-Account Zugriff auf die App hat und auf Reviews antworten darf. Neue Berechtigungen können bis zu 24 Stunden brauchen.",
+          "Check under “Users and permissions” in the Play Console that the service account can access the app and reply to reviews. New permissions can take up to 24 hours."}}
+
+      String.contains?(value, "google play 404") ->
+        {{"Google Play kennt keine App mit diesem Package-Namen.", "Google Play knows no app with this package name."},
+         {"Bitte den Package-Namen prüfen, z. B. com.example.app.",
+          "Please check the package name, e.g. com.example.app."}}
+
+      String.contains?(value, "google play 429") ->
+        {{"Google Play begrenzt derzeit die Anzahl der Anfragen.", "Google Play is currently rate-limiting requests."},
+         {"Bitte einige Minuten warten und erneut versuchen.", "Please wait a few minutes and try again."}}
+
+      true ->
+        {{"Google Play konnte die Anfrage nicht verarbeiten.", "Google Play could not process the request."},
+         {"Bitte Service-Account, Berechtigungen in der Play Console und den Package-Namen prüfen.",
+          "Please check the service account, the permissions in the Play Console and the package name."}}
+    end
+  end
+
   defp by_context(_value, _context) do
     {{"Die Aktion konnte nicht abgeschlossen werden.", "The action could not be completed."},
      {"Bitte die Eingaben prüfen und die Aktion erneut versuchen. Falls der Fehler bestehen bleibt, die ReviewRelay-Logs prüfen.",

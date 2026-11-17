@@ -200,6 +200,30 @@ defmodule ReviewRelay.Intelligence.AutomationTest do
       assert draft.body =~ "Confirmed fixed version: 2.1."
       assert Util.one(tenant.id, from(r in "reviews", where: r.id == ^ok.id, select: r.status)) == "draft_ready"
     end
+
+    test "the worker keeps follow-ups pending while the tenant has no AI access", %{
+      tenant: tenant,
+      issue: issue,
+      opts: opts
+    } do
+      actor = admin_actor(tenant)
+
+      :ok =
+        ReviewRelay.Intelligence.ProductIntelligence.update_known_issue(tenant.id, issue.id, %{status: "fixed"}, actor)
+
+      {:ok, campaign_id} = Followups.create_campaign(tenant.id, issue.id, actor)
+      refute ReviewRelay.AI.OpenAI.configured?(tenant.id)
+
+      assert {:ok, %{followups: %{drafted: 0, failed: 0}}} = Processing.run_base(tenant.id)
+
+      # Nothing failed for good (a failed campaign would block a new one for this known issue).
+      assert %{status: "pending", failed_count: 0} = Ash.get!(FollowupCampaign, campaign_id, opts)
+
+      assert sql_all(tenant, from(x in "followup_campaign_reviews", select: x.status)) == ["pending", "pending"]
+
+      ReviewRelay.Fixtures.AI.configure_openai(tenant)
+      assert {:ok, %{followups: %{drafted: 1, failed: 1}}} = Processing.run_base(tenant.id)
+    end
   end
 
   test "rating uplift counts rating changes after the first publication by source", %{tenant: tenant, app: app} do

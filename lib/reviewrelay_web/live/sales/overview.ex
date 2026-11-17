@@ -118,7 +118,7 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
           <:actions>
             <Sections.export_menu filters={@filters} financial={@financial?} kinds={export_kinds(@stores)} />
             <.link :if={@can_admin?} navigate="/stores" class="button ghost sm">
-              {dgettext("sales", "Sales data settings")}
+              {dgettext("sales", "Store accounts")}
             </.link>
           </:actions>
         </.page_header>

@@ -574,18 +574,57 @@ defmodule ReviewRelayWeb.Sales.SettingsSalesLiveTest do
       # the former back link to /settings/sales is gone (that page only forwards to /stores now)
       refute has_element?(view, ~s(a[href="/settings/sales"]))
 
+      # the limits and messages are the domain's (`Alerts.save_rule/2`), not a second set in the page
       bad = view |> form("#add-rule", %{"threshold_pct" => "abc"}) |> render_submit()
-      assert bad =~ "Der Schwellenwert muss eine Zahl zwischen 1 und 1000 Prozent sein."
+      assert bad =~ "Der Schwellenwert muss größer als 0 und höchstens 100 Prozent sein."
 
       bad = view |> form("#add-rule", %{"cooldown_hours" => "-3"}) |> render_submit()
-      assert bad =~ "Der Cooldown muss eine ganze Zahl von Stunden zwischen 0 und 720 sein."
+      assert bad =~ "Die Wartezeit muss zwischen 0 und 2160 Stunden liegen."
 
       ok = view |> form("#add-rule", %{"kind" => "download_change", "threshold_pct" => "25"}) |> render_submit()
       assert ok =~ "Warnregel gespeichert." or ok =~ "noch nicht verfügbar"
+
+      # values the domain allows are not refused by the page (history up to 730 days, cooldown up to 2160 hours)
+      ok =
+        view
+        |> form("#add-rule", %{"kind" => "post_release", "min_history_days" => "500", "cooldown_hours" => "1000"})
+        |> render_submit()
+
+      assert ok =~ "Warnregel gespeichert."
+      assert %{min_history_days: 500, cooldown_hours: 1000} = rule(tenant, admin, "post_release")
+    end
+
+    test "the rule for import failures can be saved (it has no threshold, sample or history)", %{
+      conn: conn,
+      tenant: tenant,
+      admin: admin
+    } do
+      {view, _html} = open(conn, tenant, admin, "/settings/sales/alerts")
+
+      refute has_element?(view, "#rule-sync_failure-all input[name=threshold_pct]")
+      refute has_element?(view, "#rule-sync_failure-all input[name=min_sample]")
+      assert has_element?(view, "#rule-sync_failure-all input[name=cooldown_hours]")
+
+      html =
+        view
+        |> form("#rule-sync_failure-all", %{"cooldown_hours" => "12", "min_severity" => "critical"})
+        |> render_submit()
+
+      assert html =~ "Warnregel gespeichert."
+
+      assert %{cooldown_hours: 12, min_severity: "critical", enabled: true, threshold_pct: nil} =
+               rule(tenant, admin, "sync_failure")
     end
   end
 
   # ---------------------------------------------------------------------------------------------- helpers
+
+  defp rule(tenant, user, kind) do
+    tenant
+    |> ReviewRelay.Fixtures.actor(user)
+    |> ReviewRelay.Sales.Alerts.list_rules()
+    |> Enum.find(&(&1.kind == kind and is_nil(&1.app_id)))
+  end
 
   defp panel_assigns(_tenant, _admin) do
     source = %{

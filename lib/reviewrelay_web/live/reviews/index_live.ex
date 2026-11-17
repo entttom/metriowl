@@ -273,7 +273,7 @@ defmodule ReviewRelayWeb.ReviewsLive.Index do
       f.status != "" && {"status", "Status: #{UILabels.review_status_label(f.status, l)}"},
       f.assignee_id != "" &&
         {"assignee",
-         "#{t.("Bearbeiter", "Assignee")}: #{if f.assignee_id == "unassigned", do: t.("Nicht zugewiesen", "Unassigned"), else: user_name.(f.assignee_id)}"},
+         "#{t.("Zuständig", "Assignee")}: #{if f.assignee_id == "unassigned", do: t.("Nicht zugewiesen", "Unassigned"), else: user_name.(f.assignee_id)}"},
       f.label_id != "" && {"label", "Label: #{label_name.(f.label_id)}"},
       f.priority != "" && {"priority", "#{t.("Priorität", "Priority")}: #{UILabels.priority_label(f.priority, l)}"},
       f.route != "" && {"route", "Route: #{UILabels.route_label(f.route, l)}"},
@@ -498,7 +498,7 @@ defmodule ReviewRelayWeb.ReviewsLive.Index do
               <span class="badge">{advanced_count(@filters)} {tx("aktiv", "active")}</span>
             <% else %>
               <span class="muted">{tx(
-                "Version, Status, Bearbeiter, Label, Priorität …",
+                "Version, Status, Zuständig, Label, Priorität …",
                 "Version, status, assignee, label, priority …"
               )}</span>
             <% end %>
@@ -523,7 +523,7 @@ defmodule ReviewRelayWeb.ReviewsLive.Index do
               </select>
             </label>
             <label>
-              {tx("Bearbeiter", "Assignee")}
+              {tx("Zuständig", "Assignee")}
               <select name="assignee">
                 <option value="">{tx("Alle", "All")}</option>
                 <option value="unassigned" selected={@filters.assignee_id == "unassigned"}>

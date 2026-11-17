@@ -27,6 +27,7 @@ defmodule ReviewRelay.Auth.EventLabels do
     "review.updated_by_reviewer" => {"Review vom Kunden geändert", "Review edited by customer"},
     "review.rating_changed" => {"Bewertung geändert", "Rating changed"},
     "review.ai_enriched" => {"Review mit KI angereichert", "Review enriched with AI"},
+    "review.ai_enrichment_failed" => {"KI-Anreicherung fehlgeschlagen", "AI enrichment failed"},
     "review.triaged" => {"Review automatisch eingeordnet", "Review triaged automatically"},
     "review.severity_escalated" => {"Dringlichkeit erhöht", "Severity escalated"},
     "review.spam_state_changed" => {"Spam-Status geändert", "Spam status changed"},
@@ -72,6 +73,10 @@ defmodule ReviewRelay.Auth.EventLabels do
     "review.external_issue_created" => {"Entwicklungs-Ticket erstellt", "Development issue created"},
     "review.support_handoff_created" => {"Support-Übergabe erstellt", "Support handoff created"},
     "review.support_ticket_created" => {"Support-Ticket erstellt", "Support ticket created"},
+    "support_integration.created" => {"Support-Integration angelegt", "Support integration created"},
+    "support_integration.updated" => {"Support-Integration geändert", "Support integration updated"},
+    "support_integration.deleted" => {"Support-Integration gelöscht", "Support integration deleted"},
+    "review.issue_created" => {"Issue angelegt", "Issue created"},
     "review.inbox_zero_action" => {"Aktion im Fokusmodus", "Focus mode action"},
     "review.priority_set" => {"Priorität gesetzt", "Priority set"},
     "review.style_learning_processed" => {"Antwortstil gelernt", "Response style learned"},
@@ -88,7 +93,17 @@ defmodule ReviewRelay.Auth.EventLabels do
     "app.android_created" => {"Android-App angelegt", "Android app added"},
     "app.app_store_linked" => {"App-Store-Eintrag verknüpft", "App Store listing linked"},
     "app.metadata_expectations_updated" => {"Store-Erwartungen geändert", "Store expectations updated"},
-    "appstore.connection_created" => {"App-Store-Verbindung angelegt", "App Store connection created"},
+    "app.merged" => {"Apps zusammengeführt", "Apps merged"},
+    "appstore.connection_created" => {"App-Store-Konto angelegt", "App Store account created"},
+    "appstore.connection_updated" => {"App-Store-Konto geändert", "App Store account updated"},
+    "appstore.connection_deleted" => {"App-Store-Konto gelöscht", "App Store account deleted"},
+    "google_play.connection_created" => {"Google-Play-Konto angelegt", "Google Play account created"},
+    "google_play.connection_updated" => {"Google-Play-Konto geändert", "Google Play account updated"},
+    "google_play.connection_deleted" => {"Google-Play-Konto gelöscht", "Google Play account deleted"},
+    "onboarding.step_skipped" => {"Einrichtungsschritt übersprungen", "Setup step skipped"},
+    "onboarding.step_resumed" => {"Einrichtungsschritt wieder aufgenommen", "Setup step resumed"},
+    "onboarding.dismissed" => {"Einrichtung ausgeblendet", "Setup dismissed"},
+    "onboarding.restored" => {"Einrichtung wieder eingeblendet", "Setup restored"},
     "appstore.apps_synced" => {"Apps synchronisiert", "Apps synchronized"},
     "appstore.review_versions_mapped" => {"App-Versionen zu Reviews zugeordnet", "Mapped app versions to reviews"},
     "approval_policy.created" => {"Freigaberegel angelegt", "Approval policy created"},
@@ -98,6 +113,7 @@ defmodule ReviewRelay.Auth.EventLabels do
     "webhook.updated" => {"Webhook geändert", "Webhook updated"},
     "webhook.deleted" => {"Webhook gelöscht", "Webhook deleted"},
     "github_app.disconnected" => {"GitHub App getrennt", "GitHub App disconnected"},
+    "github_app.connected" => {"GitHub App verbunden", "GitHub App connected"},
     "collaboration.channel_saved" => {"Slack-/Teams-Kanal gespeichert", "Slack/Teams channel saved"},
     # Security review finding 8 (not in the TS app).
     "collaboration.channel_deleted" => {"Slack-/Teams-Kanal gelöscht", "Slack/Teams channel deleted"},
@@ -109,12 +125,17 @@ defmodule ReviewRelay.Auth.EventLabels do
     "user.step_up_failed" => {"Erneute Bestätigung fehlgeschlagen", "Re-confirmation failed"},
     "user.step_up_blocked" => {"Erneute Bestätigung gesperrt", "Re-confirmation locked"},
     "telegram.bot_created" => {"Telegram-Bot angelegt", "Telegram bot created"},
+    "telegram.bot_updated" => {"Telegram-Bot geändert", "Telegram bot updated"},
+    "telegram.bot_deleted" => {"Telegram-Bot gelöscht", "Telegram bot deleted"},
     "telegram.target_created" => {"Telegram-Ziel angelegt", "Telegram target created"},
+    "telegram.target_updated" => {"Telegram-Ziel geändert", "Telegram target updated"},
+    "telegram.target_deleted" => {"Telegram-Ziel gelöscht", "Telegram target deleted"},
     "telegram.target_test_sent" => {"Telegram-Testnachricht gesendet", "Telegram test message sent"},
     "telegram.authorization_denied" =>
       {"Telegram-Aktion wegen Berechtigung abgelehnt", "Telegram action denied by permissions"},
     "openai.settings_updated" => {"OpenAI-Einstellungen geändert", "OpenAI settings updated"},
     "ai.privacy_settings_updated" => {"KI-Datenschutzeinstellungen geändert", "AI privacy settings updated"},
+    "ai.model_price_saved" => {"KI-Modellpreis gespeichert", "AI model price saved"},
     "notifications.preferences_updated" =>
       {"Benachrichtigungseinstellungen geändert", "Notification preferences updated"},
     "notifications.preset_applied" => {"Benachrichtigungs-Voreinstellung übernommen", "Notification preset applied"},
@@ -128,6 +149,7 @@ defmodule ReviewRelay.Auth.EventLabels do
     "backup.database_downloaded" => {"Sicherung heruntergeladen", "Backup downloaded"},
     "backup.restore_drill_passed" => {"Wiederherstellungstest erfolgreich", "Restore test passed"},
     "backup.restore_drill_failed" => {"Wiederherstellungstest fehlgeschlagen", "Restore test failed"},
+    "backup.external_settings_saved" => {"Externe Sicherung eingerichtet", "External backup settings saved"},
     "debug.push_test" => {"Browser-Push getestet", "Browser push tested"},
     "debug.appstore_test_completed" => {"App-Store-Verbindung getestet", "App Store connection tested"},
     "debug.openai_test_completed" => {"OpenAI-Verbindung getestet", "OpenAI connection tested"},
@@ -174,6 +196,7 @@ defmodule ReviewRelay.Auth.EventLabels do
     "release_watchlist.created" => {"Release-Watchlist angelegt", "Release watchlist created"},
     "release_watchlist.updated" => {"Release-Watchlist geändert", "Release watchlist updated"},
     "release_watchlist.deleted" => {"Release-Watchlist gelöscht", "Release watchlist deleted"},
+    "release_gate.acknowledged" => {"Release-Gate bestätigt", "Release gate acknowledged"},
     "outage_mode.started" => {"Störungsmodus aktiviert", "Outage mode enabled"},
     "outage_mode.ended" => {"Störungsmodus beendet", "Outage mode ended"},
     "policy_guardrails.updated" => {"Inhaltliche Schutzregeln geändert", "Content guardrails updated"},
@@ -191,6 +214,7 @@ defmodule ReviewRelay.Auth.EventLabels do
     "feedback_item.status_changed" => {"Feedback-Status geändert", "Feedback status changed"},
     "feedback_item.linked" => {"Feedback verknüpft", "Feedback linked"},
     "operations.brand_rule_saved" => {"Markenregel gespeichert", "Brand rule saved"},
+    "operations.brand_rule_deleted" => {"Markenregel gelöscht", "Brand rule deleted"},
     "operations.issue_integration_saved" => {"Ticket-Integration gespeichert", "Issue integration saved"},
     "operations.service_status_saved" => {"Statusquelle gespeichert", "Status source saved"},
     "operations.telemetry_saved" => {"Telemetrie-Integration gespeichert", "Telemetry integration saved"},
@@ -281,6 +305,9 @@ defmodule ReviewRelay.Auth.EventLabels do
   @intelligence ~w(incident known_issue feature_request followup_campaign triage_rule product_decision evidence_pack release_watchlist outage_mode policy_guardrails competitor knowledge intelligence executive_brief board_pack feedback_source feedback_item analytics sales aso)
   @account ~w(user api_token oidc tenant)
   @system ~w(debug backup push)
+
+  @doc "Whether an audit event has its own label."
+  def known?(event), do: Map.has_key?(@events, event)
 
   @doc "Label for an audit event; unknown events fall back to \"Entity · humanized action\"."
   def event_label(event, locale) do

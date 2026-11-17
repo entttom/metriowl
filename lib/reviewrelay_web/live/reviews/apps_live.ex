@@ -115,18 +115,26 @@ defmodule ReviewRelayWeb.AppsLive.Index do
     {:noreply, socket |> result(AppSettings.create_android(actor(socket), params)) |> load()}
   end
 
-  defp status(app, locale) do
-    android_only = is_nil(app.connection_id)
-    last_error = if android_only, do: app.google_last_error, else: app.last_error
-    last_polled = if android_only, do: app.google_last_polled_at, else: app.last_polled_at
-    t = fn de, en -> ReviewRelayWeb.I18n.tr(locale, de, en) end
+  # Overall fetch state of an app over the stores it is linked in (same states and words as its "Stores" section): an
+  # app in both stores (e.g. after a merge) shows a Google Play error as well; apps of disabled accounts are paused.
+  defp status(app, apple_connections, google_connections, locale) do
+    states =
+      [
+        store_state(:apple, apple_connections, app.connection_id, app),
+        store_state(:google, google_connections, app.google_play_connection_id, app)
+      ]
+      |> Enum.reject(&(&1 == :none))
 
-    cond do
-      last_error -> {"bad", t.("Synchronisierung fehlgeschlagen", "Sync failed")}
-      not app.enabled or (android_only and not app.google_play_enabled) -> {"neutral", t.("Pausiert", "Paused")}
-      last_polled -> {"good", t.("Aktiv", "Active")}
-      true -> {"warn", t.("Noch nicht synchronisiert", "Not synced yet")}
-    end
+    state =
+      cond do
+        states == [] -> :none
+        :error in states -> :error
+        :ok in states -> :ok
+        :pending in states -> :pending
+        true -> :off
+      end
+
+    {app_tone(state), pair(app_state_text(state), locale)}
   end
 
   defp stores(app) do
@@ -139,10 +147,10 @@ defmodule ReviewRelayWeb.AppsLive.Index do
   defp last_error(app), do: if(is_nil(app.connection_id), do: app.google_last_error, else: app.last_error)
   defp last_polled(app), do: if(is_nil(app.connection_id), do: app.google_last_polled_at, else: app.last_polled_at)
 
-  # "App Store · Google Play · Last polled …" after the identifier.
+  # "App Store · Google Play · Last fetched …" after the identifier.
   defp meta_rest(app, locale) do
     polled =
-      last_polled(app) && "#{tx("Zuletzt abgefragt", "Last polled")} #{Format.date_time(last_polled(app), locale)}"
+      last_polled(app) && "#{tx("Zuletzt abgefragt", "Last fetched")} #{Format.date_time(last_polled(app), locale)}"
 
     Enum.map_join(Enum.filter([stores(app), polled], &(&1 not in [nil, ""])), &" · #{&1}")
   end
@@ -162,7 +170,9 @@ defmodule ReviewRelayWeb.AppsLive.Index do
       back={%{href: ~p"/apps", label: "Apps"}}
     >
       <:actions>
-        <.status_pill tone={elem(status(@app, @locale), 0)}>{elem(status(@app, @locale), 1)}</.status_pill>
+        <.status_pill tone={elem(status(@app, @apple_connections, @google_connections, @locale), 0)}>
+          {elem(status(@app, @apple_connections, @google_connections, @locale), 1)}
+        </.status_pill>
       </:actions>
       <datalist id="openai-model-suggestions"><option :for={model <- @models} value={model.id}>{model.label}</option></datalist>
 
@@ -189,7 +199,7 @@ defmodule ReviewRelayWeb.AppsLive.Index do
           </details>
           <.check_field
             name="enabled"
-            label={tx("Reviews dieser App abfragen", "Poll reviews for this app")}
+            label={tx("Reviews dieser App abfragen", "Fetch reviews for this app")}
             description={
               tx(
                 "Wenn deaktiviert, holt ReviewRelay keine neuen Reviews für diese App.",
@@ -472,7 +482,9 @@ defmodule ReviewRelayWeb.AppsLive.Index do
               <:title>{app.name}</:title>
               <:meta><span class="admMono">{identifier(app)}</span>{meta_rest(app, @locale)}</:meta>
               <:status>
-                <.status_pill tone={elem(status(app, @locale), 0)}>{elem(status(app, @locale), 1)}</.status_pill>
+                <.status_pill tone={elem(status(app, @apple_connections, @google_connections, @locale), 0)}>
+                  {elem(status(app, @apple_connections, @google_connections, @locale), 1)}
+                </.status_pill>
               </:status>
             </.link_row>
           </div>
@@ -666,7 +678,7 @@ defmodule ReviewRelayWeb.AppsLive.Index do
             <div class="admGrid2">
               <.field label={tx("Google-Play-Konto", "Google Play account")}>
                 <select name="googleConnectionId">
-                  <option value="">{tx("Keins", "None")}</option>
+                  <option value="">{tx("Keine", "None")}</option>
                   <option :for={c <- @google_connections} value={c.id} selected={c.id == @app.google_play_connection_id}>
                     {c.name}{if !c.enabled, do: " (#{tx("deaktiviert", "disabled")})"}
                   </option>

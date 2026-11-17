@@ -230,6 +230,19 @@ defmodule ReviewRelayWeb.Public.V1APITest do
       assert Jason.decode!(audit.detail) == %{"noteId" => id}
     end
 
+    test "NUL characters in the body are dropped instead of failing with a 500", %{
+      conn: conn,
+      tenant: tenant,
+      reviews: [review | _]
+    } do
+      editor = user_fixture(tenant, role: "editor")
+      token = api_token(tenant, editor, ["notes:write"])
+      conn = post_json(conn, tenant, token, "/api/v1/reviews/#{review.id}/notes", %{body: "in\u0000ternal"})
+      assert %{"data" => %{"body" => "internal"}} = json_response(conn, 201)
+
+      assert ReviewRelayWeb.API.V1.NotesController.body_field(%{"body" => "\u0000"}) == ""
+    end
+
     test "status codes of the Node.js route", %{tenant: tenant, reviews: reviews, app_b: app_b} do
       editor = user_fixture(tenant, role: "editor", access_all_apps: false)
       create!(tenant, UserAppAccess, %{user_id: editor.id, app_id: hd(reviews).app_id})
@@ -328,6 +341,21 @@ defmodule ReviewRelayWeb.Public.V1APITest do
 
       assert %{"error" => "quality_gate_blocked", "detail" => detail} = json_response(conn, 409)
       assert detail =~ "overrideReason of at least 8 characters"
+
+      # an object instead of a string is no 500, just a missing reason
+      conn =
+        build_conn()
+        |> post_json(tenant, token, "/api/v1/reviews/#{review.id}/responses", %{
+          body: "Thanks",
+          overrideBlock: true,
+          overrideReason: %{text: "long enough reason"}
+        })
+
+      assert %{"error" => "quality_gate_blocked"} = json_response(conn, 409)
+
+      alias ReviewRelayWeb.API.V1.ResponsesController
+      assert ResponsesController.override_reason(%{"overrideReason" => " Grund\u0000 ok! "}) == "Grund ok!"
+      assert ResponsesController.override_reason(%{"overrideReason" => ["x"]}) == ""
 
       assert [] =
                ReviewDraft

@@ -74,6 +74,12 @@ msgstr "Dieser Dateityp ist nicht erlaubt."
 msgid "Too many submissions in a short time. Please try again later."
 msgstr "Zu viele Übermittlungen in kurzer Zeit. Bitte später erneut versuchen."
 
+msgid "Please briefly describe what happens (at most 10,000 characters)."
+msgstr "Bitte beschreibe kurz, was passiert (höchstens 10.000 Zeichen)."
+
+msgid "Please enter a valid email address or leave the field empty."
+msgstr "Bitte gib eine gültige E-Mail-Adresse ein oder lass das Feld leer."
+
 msgid "The information could not be saved."
 msgstr "Die Angaben konnten nicht gespeichert werden."
 

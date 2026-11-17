@@ -162,7 +162,7 @@ defmodule ReviewRelay.Public.SupportHandoffs do
             device: optional_text(input[:device], 300),
             app_version: optional_text(input[:app_version], 100),
             attachment_path: input[:attachment_path],
-            attachment_name: input[:attachment_name] && String.slice(input[:attachment_name], 0, 255),
+            attachment_name: input[:attachment_name] && String.slice(plain_text(input[:attachment_name]), 0, 255),
             attachment_content_type:
               input[:attachment_content_type] && String.slice(input[:attachment_content_type], 0, 120),
             submitted_at: now
@@ -205,12 +205,21 @@ defmodule ReviewRelay.Public.SupportHandoffs do
   end
 
   defp validate_details(details) do
-    details = details |> to_string() |> String.trim()
+    details = details |> plain_text() |> String.trim()
     if details == "" or String.length(details) > 10_000, do: {:error, :invalid_details}, else: {:ok, details}
   end
 
+  # Public form input: invalid UTF-8 and control characters (NUL included, which PostgreSQL cannot store) are
+  # dropped; line breaks and tabs stay.
+  defp plain_text(value) do
+    value
+    |> to_string()
+    |> String.replace_invalid("")
+    |> String.replace(~r/[\x{0000}-\x{0008}\x{000B}\x{000C}\x{000E}-\x{001F}\x{007F}]/u, "")
+  end
+
   defp validate_email(email) do
-    email = email |> to_string() |> String.trim()
+    email = email |> plain_text() |> String.trim()
 
     cond do
       email == "" -> {:ok, nil}
@@ -220,7 +229,7 @@ defmodule ReviewRelay.Public.SupportHandoffs do
   end
 
   defp optional_text(value, max) do
-    case value |> to_string() |> String.trim() |> String.slice(0, max) do
+    case value |> plain_text() |> String.trim() |> String.slice(0, max) do
       "" -> nil
       text -> text
     end

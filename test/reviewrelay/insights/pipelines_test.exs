@@ -270,6 +270,40 @@ defmodule ReviewRelay.Insights.PipelinesTest do
              [%{"entity_id" => "brief-pl-app"}, %{"entity_id" => "brief-pl-b"}]
   end
 
+  test "executive briefs: English users get the summary lines in English", %{tenant: tenant} do
+    german = ReviewRelay.Fixtures.user_fixture(tenant, role: "admin")
+    english = ReviewRelay.Fixtures.user_fixture(tenant, role: "admin")
+    ReviewRelay.Notifications.UserLocale.remember(tenant.id, english.id, "en")
+
+    sql!(
+      tenant,
+      "INSERT INTO executive_briefs (id,app_id,brief_date,body_json,created_at) VALUES ('brief-en','pl-app',$1,$2,$3)",
+      [
+        Date.to_iso8601(Date.utc_today()),
+        Jason.encode!(%{
+          summary: [
+            "Hoher Issue Cost: Crash (70/100)",
+            "Mindestens ein Release mit erhöhtem Risiko",
+            "2 priorisierte unbeantwortete Fragen"
+          ]
+        }),
+        NaiveDateTime.utc_now()
+      ]
+    )
+
+    assert %{delivered: 1} = Governance.deliver_executive_briefs(tenant.id)
+
+    body = fn user ->
+      value!(tenant, "SELECT body FROM notifications WHERE title='Daily Executive Brief' AND user_id=$1", [user.id])
+    end
+
+    assert body.(english) ==
+             "Pipeline App: High issue cost: Crash (70/100) · At least one release with elevated risk · 2 prioritized unanswered questions"
+
+    assert body.(german) ==
+             "Pipeline App: Hoher Issue Cost: Crash (70/100) · Mindestens ein Release mit erhöhtem Risiko · 2 priorisierte unbeantwortete Fragen"
+  end
+
   test "draft intelligence uses the edit distance against the published reply", %{tenant: tenant} do
     review!(tenant, "pl-app", "pl-d", rating: 2, published_response_body: "Danke, wir prüfen das.")
 

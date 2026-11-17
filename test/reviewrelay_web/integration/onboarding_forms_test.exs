@@ -11,7 +11,12 @@ defmodule ReviewRelayWeb.Integration.OnboardingFormsTest do
   test "OpenAI and App Store Connect forms validate and save through AI/Reviews", %{conn: conn, tenant: tenant} do
     {:ok, view, _html} = live(conn, "/onboarding")
 
-    html = view |> element("#onb-ai") |> render_submit(%{"apiKey" => "short", "model" => "gpt-5-mini"})
+    # Credentials need the step-up (security review finding 4); the first confirmation opens the window.
+    html =
+      view
+      |> element("#onb-ai")
+      |> render_submit(%{"apiKey" => "short", "model" => "gpt-5-mini", "stepUpPassword" => TestTenants.password()})
+
     assert html =~ "API"
     assert ReviewRelay.AI.OpenAI.settings(tenant.id) == nil
 

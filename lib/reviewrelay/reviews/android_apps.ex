@@ -66,7 +66,8 @@ defmodule ReviewRelay.Reviews.AndroidApps do
     package = params |> Map.get("packageName", "") |> normalize_package_name()
     connection_id = params |> Map.get("googleConnectionId", "") |> to_string() |> String.trim()
 
-    with :ok <- present(name, {"Bitte einen App-Namen eingeben.", "Please enter an app name."}),
+    with :ok <- admin(actor),
+         :ok <- present(name, {"Bitte einen App-Namen eingeben.", "Please enter an app name."}),
          :ok <- validate_package_name(package),
          :ok <-
            present(
@@ -77,21 +78,24 @@ defmodule ReviewRelay.Reviews.AndroidApps do
         ReviewRelay.KeyLock.with_lock("android-app:#{tenant_id}", fn ->
           with :ok <- connection_exists(tenant_id, connection_id),
                :ok <- assert_package_available(tenant_id, package) do
-            {:ok,
-             Records.create!(tenant_id, App, %{
-               connection_id: nil,
-               apple_id: nil,
-               name: name,
-               bundle_id: nil,
-               enabled: true,
-               google_play_connection_id: connection_id,
-               google_package_name: package,
-               google_play_enabled: true
-             })}
+            # Written as the actor, so the App policies (tenant admin) apply; notifications are dropped inside the
+            # lock transaction like in `import_one/3`.
+            App
+            |> Ash.Changeset.for_create(:create, %{
+              connection_id: nil,
+              apple_id: nil,
+              name: name,
+              bundle_id: nil,
+              enabled: true,
+              google_play_connection_id: connection_id,
+              google_package_name: package,
+              google_play_enabled: true
+            })
+            |> Ash.create(Tenancy.opts(actor, return_notifications?: true))
           end
         end)
 
-      with {:ok, app} <- result do
+      with {:ok, app} <- created(result) do
         ReviewRelay.Audit.log(tenant_id, "app.android_created",
           entity_type: "app",
           entity_id: app.id,
@@ -217,6 +221,19 @@ defmodule ReviewRelay.Reviews.AndroidApps do
            )}
       end
     end
+  end
+
+  defp created({:ok, %App{} = app, _notifications}), do: {:ok, app}
+  defp created({:error, %UserError{}} = error), do: error
+
+  defp created({:error, other}) do
+    Logger.warning("[android_apps] Android app not created: #{error_class(other)}")
+
+    {:error,
+     UserError.new(
+       "Die App konnte nicht angelegt werden. Bitte erneut versuchen.",
+       "The app could not be added. Please try again."
+     )}
   end
 
   defp error_class(%{__struct__: module}), do: inspect(module)

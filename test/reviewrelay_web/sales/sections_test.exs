@@ -98,7 +98,7 @@ defmodule ReviewRelayWeb.Sales.SectionsTest do
     assert html =~ "Impressionen"
     assert html =~ ~s(role="tooltip")
     refute html =~ "123,45"
-    refute html =~ "Kundenpreis"
+    refute html =~ "Kundenzahlungen (inkl. Steuern)"
   end
 
   test "KPIs for financial actors: every currency has its own row and delta" do
@@ -107,7 +107,7 @@ defmodule ReviewRelayWeb.Sales.SectionsTest do
     assert html =~ "123,45 €"
     assert html =~ "10,00 $"
     assert html =~ "+23 %"
-    assert html =~ "Kundenpreis (inkl. Steuern)"
+    assert html =~ "Kundenzahlungen (inkl. Steuern)"
     assert html =~ "160,00 €"
     refute html =~ "133,45"
   end
@@ -627,6 +627,20 @@ defmodule ReviewRelayWeb.Sales.SectionsTest do
       refute public =~ "77,70"
       refute public =~ "Finanzen"
       assert public =~ "Finanzdaten sind nur für berechtigte Personen sichtbar."
+    end
+
+    test "with Google Play figures the money tiles are named like on the overview" do
+      kpis = ReviewRelay.Sales.Kpis.empty(false) |> Map.merge(%{installs: 40, units_sold: 3})
+      store = %{kpis: kpis, previous: nil, status: :ok}
+      google = report(%{body: Map.put(report().body, :stores, [Map.put(store, :store, "google_play")])})
+
+      html = detail(google, financial: true)
+      assert html =~ "Erlöse (App Store)"
+      assert html =~ "Kundenzahlungen, alle Stores (inkl. Steuern)"
+
+      apple_only = detail(report(), financial: true)
+      assert apple_only =~ "Kundenzahlungen (inkl. Steuern)"
+      refute apple_only =~ "Erlöse (App Store)"
     end
 
     test "a report that has no finance data renders without that section" do

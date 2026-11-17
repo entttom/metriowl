@@ -62,6 +62,10 @@ defmodule ReviewRelay.Notifications.Throttle do
     since = window_start(now)
     note = note(channel)
 
+    # `updated_at` is the time of the skip, unless the row was marked read since: reading an old skipped row in the
+    # inbox must not count as a skip of this hour (it would suppress the next summary). A row skipped and read within
+    # the same hour is not counted either; that costs at most one extra summary.
+
     query =
       case channel do
         "push" ->
@@ -72,7 +76,7 @@ defmodule ReviewRelay.Notifications.Throttle do
       end
 
     query
-    |> Ash.Query.filter(id not in ^skipped_ids)
+    |> Ash.Query.filter(id not in ^skipped_ids and (is_nil(read_at) or read_at < ^since))
     |> Ash.Query.limit(1)
     |> Ash.read!(Data.opts(tenant_id))
     |> Kernel.==([])

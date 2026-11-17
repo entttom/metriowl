@@ -25,12 +25,13 @@ defmodule ReviewRelay.Sales.Combined do
     * `units_sold` – net units of paid apps, IAP and subscriptions of both stores
     * `proceeds` – `Money.t() | nil`, Apple only, **omitted** for non-financial actors
     * `revenue` – customer billing per currency of both stores, **omitted** for non-financial actors
-    * `review_count` – reviews received in the bucket (all stores of the filtered apps), `0` is a real value when the
-      review sync covered the period; `nil` if no review data exists for the period
+    * `review_count` – reviews received in the bucket (all stores of the filtered apps; with a store filter only that
+      store's reviews), `0` is a real value when the review sync covered the period; `nil` if no review data exists
+      for the period
     * `avg_rating` – mean star rating of those reviews, `nil` without reviews
     * `negative_reviews` – reviews with 1 or 2 stars
     * `reviews_by_store` – the same three figures per review source (`"app_store"`, `"google_play"`)
-    * `releases` – `[release_marker]` released in the bucket
+    * `releases` – `[release_marker]` released in the bucket (with a store filter only releases of that store)
   * `t:release_marker/0` – `%{app_id, app_name, version, platform, source, store, released_at}` (`released_at`
     `DateTime` UTC; `store` is `"apple"` or `"google_play"`, from the release source).
   * `t:result/0` – buckets, the totals of the whole period (`totals`: same keys as a bucket without the span keys),
@@ -113,8 +114,10 @@ defmodule ReviewRelay.Sales.Combined do
         }
 
   @doc """
-  Combined series for the filters (`opts`: `today:` for tests). Reviews are not filtered by country or platform (their
-  territory and platform fields are not comparable to Apple's report fields); sales and reviews share the buckets.
+  Combined series for the filters (`opts`: `today:` for tests). Reviews are not filtered by country or by their own
+  platform field (territory and platform are not comparable to Apple's report fields); a store filter, or a platform
+  filter that implies one store (`"android"` → Google Play), restricts reviews and release markers to that store.
+  Sales and reviews share the buckets.
   Without an accessible tenant/app the result has no buckets and `availability.status: :no_source` / `:empty`.
   """
   @spec series(Actor.t(), Filters.t(), keyword()) :: result()
@@ -124,15 +127,25 @@ defmodule ReviewRelay.Sales.Combined do
       data = Metrics.load(ctx, q, range, nil)
       period = Metrics.period(data, filters, range, ctx.financial?)
 
+      review_source = review_source(Map.get(filters, :store) || platform_store(Map.get(filters, :platform)))
+
       {reviews, review_total, releases, incidents} =
         Query.run(ctx, fn ->
-          {Query.review_rows(ctx, q.apps, filters.from, filters.to, nil), Query.reviews_until(ctx, q.apps, filters.to),
+          {Query.review_rows(ctx, q.apps, filters.from, filters.to, review_source),
+           Query.reviews_until(ctx, q.apps, filters.to, review_source),
            Query.releases(ctx, q.apps, filters.from, filters.to),
            Query.incidents(ctx, q.apps, filters.from, filters.to)}
         end)
 
       review_data? = review_total > 0
-      markers = Enum.map(releases, &release_marker/1)
+
+      # A store filter applies to the reviews and release markers too: Google Play figures never sit next to App
+      # Store reviews or App Store releases.
+      markers =
+        releases
+        |> Enum.map(&release_marker/1)
+        |> Enum.filter(&(is_nil(review_source) or &1.source == review_source))
+
       incident_markers = Enum.map(incidents, &incident_marker/1)
 
       buckets =
@@ -258,6 +271,13 @@ defmodule ReviewRelay.Sales.Combined do
       released_at: row.released_at
     }
   end
+
+  defp platform_store(nil), do: nil
+  defp platform_store(platform), do: Filters.store_of_platform(platform)
+
+  defp review_source("apple"), do: "app_store"
+  defp review_source("google_play"), do: "google_play"
+  defp review_source(_store), do: nil
 
   defp store_of_source("app_store"), do: "apple"
   defp store_of_source("google_play"), do: "google_play"

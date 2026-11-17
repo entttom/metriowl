@@ -544,7 +544,9 @@ defmodule ReviewRelay.Intelligence.ProductIntelligence do
   @doc """
   Polls the GitHub state of linked incidents and known issues (oldest sync first, capped per run). Active entities
   every 5 minutes, closed issues of resolved/fixed entities every 6 hours and not at all 30 days after resolution.
-  Only GitHub state transitions change the ReviewRelay status. Returns `%{checked, changed, failed}`.
+  Only GitHub state transitions change the ReviewRelay status. A failed check (deleted issue, expired token, missing
+  app) counts as a check for the cadence, so failing rows neither fill every run's cap nor hit GitHub every minute.
+  Returns `%{checked, changed, failed}`.
   """
   def sync_github_states(tenant_id) do
     Enum.reduce([:incident, :known_issue], %{checked: 0, changed: 0, failed: 0}, fn type, acc ->
@@ -612,9 +614,20 @@ defmodule ReviewRelay.Intelligence.ProductIntelligence do
         acc
       end
     else
-      nil -> acc
-      _ -> %{acc | failed: acc.failed + 1}
+      nil ->
+        mark_github_checked(tenant_id, type, entity)
+        acc
+
+      _ ->
+        mark_github_checked(tenant_id, type, entity)
+        %{acc | failed: acc.failed + 1}
     end
+  end
+
+  # Only the sync cursor moves; status, state and `updated_at` stay as they are.
+  defp mark_github_checked(tenant_id, type, entity) do
+    table = if type == :incident, do: "incidents", else: "known_issues"
+    Util.update_all(tenant_id, from(x in table, where: x.id == ^entity.id), github_synced_at: Util.now())
   end
 
   defp next_status(:incident, incident, state, old_state) do

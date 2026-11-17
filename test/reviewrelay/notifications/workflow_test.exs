@@ -308,6 +308,36 @@ defmodule ReviewRelay.Notifications.WorkflowTest do
     assert body =~ "Entwurf Version 2"
   end
 
+  test "draft ready: drafts older than 24 hours are not notified later (no flood after re-enabling)", ctx do
+    %{tenant: tenant, opts: opts} = ctx
+    app = app_fixture(tenant)
+    review = review_fixture(tenant, app)
+    editor = user_fixture(tenant, %{role: "editor"})
+    # every channel of "AI draft ready" off: the notification is not created
+    for channel <- ~w(web email push telegram), do: matrix_cell(tenant, editor, "draft_ready", channel, false)
+
+    create!(tenant, ReviewDraft, %{
+      review_id: review.id,
+      body: "Alt",
+      status: "draft",
+      source: "ai_web",
+      created_by_user_id: editor.id,
+      created_at: DateTime.add(DateTime.utc_now(), -25, :hour)
+    })
+
+    DraftReady.process(tenant.id)
+    assert [] = notifications(opts, user_id: editor.id)
+
+    # the user turns the inbox back on: the old draft stays quiet
+    ReviewRelay.Notifications.NotificationChannelPreference
+    |> Ash.Query.filter(user_id == ^editor.id and event_type == "draft_ready" and channel == "web")
+    |> Ash.read_one!(opts)
+    |> then(&ReviewRelay.Notifications.Data.update!(tenant.id, &1, %{enabled: true}))
+
+    assert DraftReady.process(tenant.id) == 0
+    assert [] = notifications(opts, user_id: editor.id)
+  end
+
   test "processTrendAlerts is edge-triggered per trend key", ctx do
     %{tenant: tenant, admin: admin, opts: opts} = ctx
     Ext.put_override(ReviewRelay.Intelligence.Analytics, Trends)

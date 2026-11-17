@@ -334,10 +334,10 @@ msgid "Current"
 msgstr "Aktuell"
 
 msgid "Customer billing (incl. taxes)"
-msgstr "Kundenpreis (inkl. Steuern)"
+msgstr "Kundenzahlungen (inkl. Steuern)"
 
 msgid "Customer billing: customer price × units. Includes taxes and is not your earnings. Shown per currency."
-msgstr "Kundenabrechnung: Kundenpreis × Einheiten. Enthält Steuern und ist nicht dein Verdienst. Je Währung angezeigt."
+msgstr "Kundenzahlungen: Kundenpreis × Einheiten. Enthält Steuern und ist nicht dein Verdienst. Je Währung angezeigt."
 
 msgid "Danger zone"
 msgstr "Gefahrenbereich"
@@ -1065,8 +1065,8 @@ msgstr "Vertrieb und Trends"
 msgid "Sales data (Apple)"
 msgstr "Verkaufsdaten (Apple)"
 
-msgid "Sales data settings"
-msgstr "Einstellungen Verkaufsdaten"
+msgid "Store accounts"
+msgstr "Store-Konten"
 
 msgid "Sales data through (PT)"
 msgstr "Verkaufsdaten bis (PT)"
@@ -1179,9 +1179,6 @@ msgstr "Die KI-Erklärung wurde erstellt."
 msgid "The action failed."
 msgstr "Die Aktion ist fehlgeschlagen."
 
-msgid "The cooldown must be a whole number of hours between 0 and 720."
-msgstr "Der Cooldown muss eine ganze Zahl von Stunden zwischen 0 und 720 sein."
-
 msgid "The data could not be loaded."
 msgstr "Die Daten konnten nicht geladen werden."
 
@@ -1193,12 +1190,6 @@ msgstr "Der Export enthält keine Finanzspalten. Fehlende Daten sind eine leere 
 
 msgid "The funnel needs the Apple Analytics reports. An administrator has to request them once (settings, sales data). Apple delivers the first data after one or two days."
 msgstr "Der Funnel braucht die Apple-Analytics-Berichte. Ein Administrator muss sie einmalig anfordern (Einstellungen, Verkaufsdaten). Apple liefert die ersten Daten nach ein bis zwei Tagen."
-
-msgid "The history must be a whole number of days between 0 and 365."
-msgstr "Die Historie muss eine ganze Zahl von Tagen zwischen 0 und 365 sein."
-
-msgid "The minimum sample must be a whole number between 0 and 100000."
-msgstr "Die Mindest-Stichprobe muss eine ganze Zahl zwischen 0 und 100000 sein."
 
 msgid "The newest imported Apple report day is %{date} (PT). Newer reports have not been imported yet."
 msgstr "Der neueste importierte Apple-Berichtstag ist der %{date} (PT). Neuere Berichte wurden noch nicht importiert."
@@ -1217,9 +1208,6 @@ msgstr "Die Quelle wurde getrennt. Importierte Daten bleiben erhalten."
 
 msgid "The threshold is the change in percent that triggers an alert. Small samples never trigger one."
 msgstr "Der Schwellenwert ist die Veränderung in Prozent, ab der gewarnt wird. Kleine Stichproben lösen nie eine Warnung aus."
-
-msgid "The threshold must be a number between 1 and 1000 percent."
-msgstr "Der Schwellenwert muss eine Zahl zwischen 1 und 1000 Prozent sein."
 
 msgid "The vendor number consists of digits only (4 to 12)."
 msgstr "Die Vendor-Nummer besteht nur aus Ziffern (4 bis 12)."
@@ -1692,8 +1680,8 @@ msgstr "Bei Google Play gilt dasselbe: Der Earnings-Bericht listet Transaktionen
 msgid "No Google Play source"
 msgstr "Keine Google-Play-Quelle"
 
-msgid "Connect a Google Play source in the sales data settings to see its earnings here."
-msgstr "Verbinde in den Verkaufsdaten-Einstellungen eine Google-Play-Quelle, um ihre Einnahmen hier zu sehen."
+msgid "Connect a Google Play account under Store accounts to see its earnings here."
+msgstr "Verbinde unter „Store-Konten“ ein Google-Play-Konto, um seine Einnahmen hier zu sehen."
 
 msgid "Apple fiscal months"
 msgstr "Apple-Geschäftsmonate"

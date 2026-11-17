@@ -29,7 +29,8 @@ defmodule ReviewRelay.AI.Transport do
 
   @doc """
   Runs one completion. `body`: `%{model, instructions, input, max_output_tokens}`. Returns
-  `{:ok, %{text, usage}}` (`text` trimmed, possibly empty) or `{:error, %UserError{}}`.
+  `{:ok, %{text, usage, truncated}}` (`text` trimmed, possibly empty; `truncated` is true when the provider stopped at
+  the output token limit, so `text` is cut off) or `{:error, %UserError{}}`.
   """
   def complete(conn, %{model: model, instructions: instructions, input: input, max_output_tokens: max} = _body) do
     {path, payload} =
@@ -47,10 +48,25 @@ defmodule ReviewRelay.AI.Transport do
       end
 
     with {:ok, json} <- post(conn, path, json: payload) do
-      text = if conn.api_style == "chat_completions", do: chat_text(json), else: output_text(json)
-      {:ok, %{text: text, usage: json["usage"] || %{}}}
+      chat? = conn.api_style == "chat_completions"
+      text = if chat?, do: chat_text(json), else: output_text(json)
+      truncated = if chat?, do: chat_truncated?(json), else: responses_truncated?(json)
+      {:ok, %{text: text, usage: json["usage"] || %{}, truncated: truncated}}
     end
   end
+
+  @doc """
+  True when a Responses API result stopped at `max_output_tokens` (`status: "incomplete"`); the partial
+  `output_text` must not be used as a complete answer.
+  """
+  def responses_truncated?(%{"status" => "incomplete", "incomplete_details" => %{"reason" => "max_output_tokens"}}),
+    do: true
+
+  def responses_truncated?(_json), do: false
+
+  @doc "True when a chat completion stopped at the token limit (`finish_reason: \"length\"`)."
+  def chat_truncated?(%{"choices" => [%{"finish_reason" => "length"} | _]}), do: true
+  def chat_truncated?(_json), do: false
 
   defp chat_messages("", input), do: [%{role: "user", content: input}]
 

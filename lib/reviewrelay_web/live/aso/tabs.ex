@@ -127,7 +127,9 @@ defmodule ReviewRelayWeb.AsoLive.Tabs do
           <span :if={@v.listing.version_label} class="muted">{dgettext("aso", "Version: %{version}",
             version: @v.listing.version_label
           )}</span>
-          <span class="muted">{dgettext("aso", "Read %{when}", when: Format.relative(@v.listing.fetched_at, @v.locale))}</span>
+          <span :if={@v.listing.fetched_at} class="muted">{dgettext("aso", "Read %{when}",
+            when: Format.relative(@v.listing.fetched_at, @v.locale)
+          )}</span>
         </div>
         <dl class="aoFields">
           <div :for={field <- @fields} id={"field-#{field}"} class="aoField">

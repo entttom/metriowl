@@ -6,7 +6,7 @@ defmodule ReviewRelay.AI.ResponseMemory do
 
   require Ash.Query
 
-  alias ReviewRelay.AI.Text
+  alias ReviewRelay.AI.{Privacy, Text}
   alias ReviewRelay.Reviews.Review
   alias ReviewRelay.Tenancy
 
@@ -51,21 +51,28 @@ defmodule ReviewRelay.AI.ResponseMemory do
     end
   end
 
-  @doc "Prompt block with the top 4 similar published responses (empty string when there are none)."
+  @doc """
+  Prompt block with the top 4 similar published responses (empty string when there are none). The texts of the other
+  reviews and their responses go through the tenant's AI privacy filter like the review being answered.
+  """
   def context(tenant_id, review_id) do
     case similar_published_responses(tenant_id, review_id, 4) do
       [] ->
         ""
 
       rows ->
+        privacy = Privacy.settings(tenant_id)
+        redact = &Privacy.redact_with(privacy, &1).text
+
         examples =
           rows
           |> Enum.with_index(1)
           |> Enum.map_join("\n\n", fn {row, index} ->
-            review_text = Text.clip(present(row.title) || row.body || "", 500)
+            review_text = redact.(Text.clip(present(row.title) || row.body || "", 500))
+            response = redact.(Text.clip(row.published_response_body, 800))
 
             "Example #{index} (#{round(row.similarity * 100)}% text similarity, #{row.rating}★):\n" <>
-              "Review: #{review_text}\nPublished response: #{Text.clip(row.published_response_body, 800)}"
+              "Review: #{review_text}\nPublished response: #{response}"
           end)
 
         "Approved response memory. These are previously published responses to similar reviews. Use them only as tone/style references; never copy facts that are not independently supported for the current review:\n" <>

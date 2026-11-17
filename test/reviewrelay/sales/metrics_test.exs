@@ -391,6 +391,37 @@ defmodule ReviewRelay.Sales.MetricsTest do
       assert result.availability.status == :ok
     end
 
+    test "Apple subscription reports are not shown under the Google Play filter", %{
+      tenant: tenant,
+      app: app,
+      source: source,
+      admin: admin
+    } do
+      SalesFixtures.subscription_event_fixture(tenant, source, app, %{event_date: @week_from, quantity: 4})
+      import_id = SalesFixtures.import_fixture(tenant, source, %{kind: "subscription_state"}).id
+
+      ReviewRelay.Fixtures.create!(tenant, ReviewRelay.Sales.SalesSubscriptionState, %{
+        source_id: source.id,
+        import_id: import_id,
+        app_id: app.id,
+        report_date: @week_to,
+        subscription_apple_id: "S1",
+        country_code: "DE",
+        subscribers: 45,
+        row_key: "state-gp"
+      })
+
+      assert Metrics.subscriptions(admin, week_filters(), @opts).events.totals != %{}
+
+      for extra <- [%{store: "google_play"}, %{platform: "android"}] do
+        result = Metrics.subscriptions(admin, week_filters(extra), @opts)
+        assert result.events.totals == %{}, inspect(extra)
+        assert result.states.subscribers == nil
+        assert result.availability.status == :empty
+        assert result.availability.measures.subscriptions == false
+      end
+    end
+
     test "no subscription rows: empty totals, nil states", %{admin: admin} do
       result = Metrics.subscriptions(admin, week_filters(), @opts)
       assert result.events.totals == %{}

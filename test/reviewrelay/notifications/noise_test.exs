@@ -186,6 +186,37 @@ defmodule ReviewRelay.Notifications.NoiseTest do
       refute_received :push_sent
     end
 
+    test "reading old held-back notifications does not suppress the summary of a new flood", %{
+      tenant: tenant,
+      user: user
+    } do
+      sent_at = DateTime.add(DateTime.utc_now(), -10, :minute)
+      two_hours_ago = NaiveDateTime.add(NaiveDateTime.utc_now(), -2, :hour)
+
+      for _ <- 1..Throttle.hourly_budget(),
+          do: notification_fixture(tenant, user, %{type: "new_review", push_status: "sent", push_sent_at: sent_at})
+
+      # held back two hours ago (its summary went out then) …
+      old =
+        notification_fixture(tenant, user, %{
+          type: "new_review",
+          push_status: "skipped",
+          push_error: Throttle.note("push")
+        })
+
+      ReviewRelay.Repo.query!(
+        ~s(UPDATE "#{ReviewRelay.Tenancy.prefix(tenant.id)}".notifications SET updated_at = $1 WHERE id = $2),
+        [two_hours_ago, old.id]
+      )
+
+      # … and marked read in the inbox just now (this touches updated_at)
+      {:ok, _} = ReviewRelay.Notifications.Inbox.mark_read(actor(tenant, user), old.id)
+
+      notification_fixture(tenant, user, %{type: "new_review", push_status: "pending"})
+      assert %{skipped: 1} = WebPush.process_pending(tenant.id)
+      assert_received :push_sent
+    end
+
     test "push tags group hints by type and keep one tag per action item", %{tenant: tenant, user: user} do
       hint = notification_fixture(tenant, user, %{type: "new_review"})
       action = notification_fixture(tenant, user, %{type: "mention"})

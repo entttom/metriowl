@@ -72,38 +72,64 @@ defmodule ReviewRelay.Insights.KnowledgeGraph do
 
   @doc """
   Inserts or updates a fact by `(app_id, fact_key, source_type, source_id)`. A fact a human rejected stays rejected as
-  long as the synced value is unchanged. Returns the id used for the insert.
+  long as the synced value is unchanged. Returns the id of the stored fact (the existing one on an update).
+
+  Workspace-wide facts (`app_id` nil) and facts without `source_id` are matched with `IS NOT DISTINCT FROM`: the unique
+  index treats NULLs as distinct, so `ON CONFLICT` alone would add a duplicate on every save.
   """
   def upsert_fact(tenant_id, input), do: SQL.run(tenant_id, fn -> do_upsert_fact(input) end)
 
   defp do_upsert_fact(input) do
     at = SQL.now()
-    id = Ash.UUID.generate()
+    app_id = blank_nil(input[:app_id])
+    fact_key = String.trim(input[:fact_key] || "")
     source_type = if input[:source_type] in @source_types, do: input[:source_type], else: "manual"
+    source_id = blank_nil(input[:source_id])
     confidence = (input[:confidence] || 50) |> SQL.js_round() |> max(0) |> min(100)
 
-    Repo.query!(
-      """
-      INSERT INTO knowledge_facts (id,app_id,fact_key,value,source_type,source_id,confidence,status,verified_at,expires_at,created_at,updated_at)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,'current',$8,$9,$10,$10)
-      ON CONFLICT (app_id,fact_key,source_type,source_id) DO UPDATE SET value=excluded.value,confidence=excluded.confidence,status=CASE WHEN knowledge_facts.status='rejected' AND knowledge_facts.value=excluded.value THEN 'rejected' ELSE 'current' END,verified_at=excluded.verified_at,expires_at=excluded.expires_at,updated_at=excluded.updated_at
-      """,
-      [
-        id,
-        blank_nil(input[:app_id]),
-        String.trim(input[:fact_key] || ""),
-        String.trim(input[:value] || ""),
-        source_type,
-        blank_nil(input[:source_id]),
-        confidence,
-        SQL.parse_time(input[:verified_at]) || at,
-        SQL.parse_time(input[:expires_at]),
-        at
-      ]
-    )
+    value = String.trim(input[:value] || "")
+    times = [SQL.parse_time(input[:verified_at]) || at, SQL.parse_time(input[:expires_at]), at]
 
-    id
+    case existing_fact_id(app_id, fact_key, source_type, source_id) do
+      nil ->
+        Repo.query!(
+          """
+          INSERT INTO knowledge_facts (id,app_id,fact_key,value,source_type,source_id,confidence,status,verified_at,expires_at,created_at,updated_at)
+          VALUES ($1,$2,$3,$4,$5,$6,$7,'current',$8,$9,$10,$10)
+          ON CONFLICT (app_id,fact_key,source_type,source_id) DO UPDATE SET value=excluded.value,confidence=excluded.confidence,status=CASE WHEN knowledge_facts.status='rejected' AND knowledge_facts.value=excluded.value THEN 'rejected' ELSE 'current' END,verified_at=excluded.verified_at,expires_at=excluded.expires_at,updated_at=excluded.updated_at
+          RETURNING id
+          """,
+          [Ash.UUID.generate(), app_id, fact_key, value, source_type, source_id, confidence | times]
+        )
+        |> scalar()
+
+      id ->
+        Repo.query!(
+          "UPDATE knowledge_facts SET value=$2,confidence=$3,status=CASE WHEN status='rejected' AND value=$2 THEN 'rejected' ELSE 'current' END,verified_at=$4,expires_at=$5,updated_at=$6 WHERE id=$1",
+          [id, value, confidence | times]
+        )
+
+        id
+    end
   end
+
+  # Only needed where a key column is NULL (see `upsert_fact/2`); otherwise `ON CONFLICT` finds the row.
+  # The transaction-scoped lock serializes concurrent saves of the same key (e.g. a double click), which the unique
+  # index cannot catch with NULLs; it is released with the transaction of `SQL.run/2`.
+  defp existing_fact_id(app_id, fact_key, source_type, source_id) when is_nil(app_id) or is_nil(source_id) do
+    Repo.query!("SELECT pg_advisory_xact_lock(hashtext('knowledge_fact:' || current_schema() || ':' || $1))", [
+      fact_key
+    ])
+
+    scalar(
+      Repo.query!(
+        "SELECT id FROM knowledge_facts WHERE app_id IS NOT DISTINCT FROM $1 AND fact_key=$2 AND source_type=$3 AND source_id IS NOT DISTINCT FROM $4 ORDER BY created_at LIMIT 1",
+        [app_id, fact_key, source_type, source_id]
+      )
+    )
+  end
+
+  defp existing_fact_id(_app_id, _fact_key, _source_type, _source_id), do: nil
 
   @doc "Marks a fact as rejected (system use; the page goes through the `:reject` action with policies)."
   def reject_fact(tenant_id, id) do

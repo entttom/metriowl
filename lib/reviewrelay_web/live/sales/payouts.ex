@@ -192,7 +192,7 @@ defmodule ReviewRelayWeb.SalesLive.Payouts do
       :if={!@show_apple and !@show_google}
       icon="revenue"
       title={dgettext("sales", "No Google Play source")}
-      text={dgettext("sales", "Connect a Google Play source in the sales data settings to see its earnings here.")}
+      text={dgettext("sales", "Connect a Google Play account under Store accounts to see its earnings here.")}
     />
     """
   end

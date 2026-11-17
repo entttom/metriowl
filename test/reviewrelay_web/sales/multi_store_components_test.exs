@@ -337,7 +337,7 @@ defmodule ReviewRelayWeb.Sales.MultiStoreComponentsTest do
       assert html =~ ~s(id="kpi-downloads")
       refute html =~ ~s(id="kpi-installs")
       refute html =~ "Downloads (App Store)"
-      assert html =~ "Kundenpreis (inkl. Steuern)"
+      assert html =~ "Kundenzahlungen (inkl. Steuern)"
     end
 
     test "the comparison note names the last common day" do

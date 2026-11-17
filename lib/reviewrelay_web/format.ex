@@ -92,7 +92,7 @@ defmodule ReviewRelayWeb.Format do
     {:minute, 60_000}
   ]
 
-  @doc ~S|"vor 3 Std." / "in 2 Tg." / "gerade eben"|
+  @doc ~S|"vor 3 Std." / "in 2 Tagen" / "gerade eben" (en: "3 hr. ago" / "in 2 days" / "just now")|
   def relative(value, locale, now \\ DateTime.utc_now()) do
     case to_datetime(value) do
       nil ->
@@ -123,14 +123,27 @@ defmodule ReviewRelayWeb.Format do
     end
   end
 
+  # Short German wording of `Intl.RelativeTimeFormat("de", style: "short")`: hours and minutes are abbreviated,
+  # days, weeks, months and years are written out in the dative ("vor 3 Tagen", "in 1 Monat"). Single letters such
+  # as "M." were ambiguous (Monate/Minuten).
+  @de_units %{
+    year: {"Jahr", "Jahren"},
+    month: {"Monat", "Monaten"},
+    week: {"Woche", "Wochen"},
+    day: {"Tag", "Tagen"},
+    hour: {"Std.", "Std."},
+    minute: {"Min.", "Min."}
+  }
+
   defp relative_text(n, unit, _) do
-    labels = %{year: "J.", month: "M.", week: "W.", day: "T.", hour: "Std.", minute: "Min."}
+    {one, many} = @de_units[unit]
+    label = if abs(n) == 1, do: one, else: many
 
     cond do
       n == -1 and unit == :day -> "gestern"
       n == 1 and unit == :day -> "morgen"
-      n < 0 -> "vor #{abs(n)} #{labels[unit]}"
-      true -> "in #{n} #{labels[unit]}"
+      n < 0 -> "vor #{abs(n)} #{label}"
+      true -> "in #{n} #{label}"
     end
   end
 

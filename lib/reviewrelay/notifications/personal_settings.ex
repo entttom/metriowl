@@ -336,8 +336,8 @@ defmodule ReviewRelay.Notifications.PersonalSettings do
         "Für deinen Benutzer ist noch kein Browser für Web Push registriert.",
         "No browser is registered for Web Push for your user yet.",
         UserError.new(
-          "Aktiviere zuerst unter „Browser-Benachrichtigungen auf diesem Gerät“ die Push-Benachrichtigungen.",
-          "First enable push notifications under “Browser notifications on this device”."
+          "Aktiviere zuerst unter „Push auf diesem Gerät“ die Push-Benachrichtigungen.",
+          "First enable push notifications under “Push on this device”."
         )
       )
     end

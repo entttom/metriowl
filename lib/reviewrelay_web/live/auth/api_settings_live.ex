@@ -116,8 +116,13 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
   end
 
   def handle_event("webhook_delete", %{"webhookId" => id}, socket) do
-    Integrations.delete_webhook(socket.assigns.current_actor, id)
-    {:noreply, socket |> Helpers.flash(:info, UserError.new("Webhook gelöscht.", "Webhook deleted.")) |> load()}
+    case Integrations.delete_webhook(socket.assigns.current_actor, id) do
+      :ok ->
+        {:noreply, socket |> Helpers.flash(:info, UserError.new("Webhook gelöscht.", "Webhook deleted.")) |> load()}
+
+      {:error, error} ->
+        {:noreply, socket |> Helpers.flash(:error, failed(), error_detail(error)) |> load()}
+    end
   end
 
   def handle_event("collab_delete", %{"channelId" => id}, socket) do
@@ -240,6 +245,10 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
   end
 
   defp failed, do: UserError.new("Die Aktion konnte nicht abgeschlossen werden.", "The action could not be completed.")
+
+  # Only user-facing errors are shown as detail; Ash/database errors stay out of the page (security review finding 12).
+  defp error_detail(%UserError{} = error), do: error
+  defp error_detail(_error), do: nil
 
   # ------------------------------------------------------------------------------------------- view helpers
 

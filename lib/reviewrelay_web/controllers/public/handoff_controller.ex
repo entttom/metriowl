@@ -71,6 +71,12 @@ defmodule ReviewRelayWeb.Public.HandoffController do
   defp error_message(reason) when reason in [:rate_limit, :submission_limit],
     do: dgettext("public", "Too many submissions in a short time. Please try again later.")
 
+  defp error_message(:invalid_details),
+    do: dgettext("public", "Please briefly describe what happens (at most 10,000 characters).")
+
+  defp error_message(:invalid_email),
+    do: dgettext("public", "Please enter a valid email address or leave the field empty.")
+
   defp error_message(_), do: dgettext("public", "The information could not be saved.")
 
   defp field(value) when is_binary(value), do: value

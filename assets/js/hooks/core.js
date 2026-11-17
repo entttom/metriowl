@@ -25,7 +25,9 @@ const Preferences = {
       this.el.querySelectorAll("select[data-pref=theme]").forEach((select) => { select.value = current })
     }
     this.el.addEventListener("click", (event) => {
-      const button = event.target.closest("[data-pref]")
+      // Only the segmented buttons: a click on a <select data-pref> (login page) has no data-value and would set the
+      // cookie to "undefined" and reload before an option is chosen; selects are handled on "change".
+      const button = event.target.closest("button[data-pref]")
       if (!button) return
       const {pref, value} = button.dataset
       if (pref === "locale") {
@@ -46,6 +48,7 @@ const Preferences = {
         setCookie("reviewrelay_theme", select.value)
         document.documentElement.dataset.theme = select.value
         applyThemeColor(select.value)
+        document.querySelectorAll("button[data-pref=theme]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === select.value)))
       }
     })
   }

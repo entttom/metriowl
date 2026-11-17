@@ -124,6 +124,17 @@ defmodule ReviewRelay.ASO.KeywordIdeasTest do
       refute Enum.any?(terms, &(&1 =~ "mustermann" or &1 =~ "example" or &1 =~ "1234" or &1 =~ "@"))
     end
 
+    test "evidence keeps the input order of the reviews (newest first), also after merging plural forms" do
+      entries =
+        for index <- 1..8 do
+          term = if rem(index, 2) == 0, do: "Rezepte", else: "Rezept"
+          {5, "de", "Eintrag #{index}", "Das #{term} Angebot hier gefällt mir sehr gut."}
+        end
+
+      assert %{evidence: evidence} = idea(extract(entries), "de", "rezept") || idea(extract(entries), "de", "rezepte")
+      assert evidence == ["r1", "r2", "r3", "r4", "r5"]
+    end
+
     test "reviews without a language are assigned by detection, then by the default language" do
       entries =
         for n <- 1..3,

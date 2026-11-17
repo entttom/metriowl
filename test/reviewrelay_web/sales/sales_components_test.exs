@@ -370,7 +370,7 @@ defmodule ReviewRelayWeb.Sales.SalesComponentsTest do
       financial = render_component(&Sections.kpi_section/1, ov: ov(), locale: "de", financial: true)
       assert financial =~ "99,99 €"
       assert financial =~ "Erlöse"
-      assert financial =~ "Kundenpreis (inkl. Steuern)"
+      assert financial =~ "Kundenzahlungen (inkl. Steuern)"
     end
 
     test "series section" do

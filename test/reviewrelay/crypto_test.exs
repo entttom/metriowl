@@ -20,6 +20,24 @@ defmodule ReviewRelay.CryptoTest do
     assert {:error, _} = Crypto.decrypt_secret(@tenant, "plaintext")
   end
 
+  test "a truncated GCM tag or a wrong IV length is rejected" do
+    for {encrypt, decrypt} <- [
+          {&Crypto.encrypt_secret(@tenant, &1), &Crypto.decrypt_secret(@tenant, &1)},
+          {&Crypto.encrypt_control_secret/1, &Crypto.decrypt_control_secret/1}
+        ] do
+      [version, iv, tag, ciphertext] = encrypt.("hello") |> String.split(".")
+      {:ok, raw_tag} = Base.url_decode64(tag, padding: false)
+      {:ok, raw_iv} = Base.url_decode64(iv, padding: false)
+      short_tag = Base.url_encode64(binary_part(raw_tag, 0, 4), padding: false)
+      long_iv = Base.url_encode64(raw_iv <> <<0>>, padding: false)
+
+      assert {:ok, "hello"} = decrypt.(Enum.join([version, iv, tag, ciphertext], "."))
+      # OpenSSL alone would accept the first bytes of the tag.
+      assert {:error, _} = decrypt.(Enum.join([version, iv, short_tag, ciphertext], "."))
+      assert {:error, _} = decrypt.(Enum.join([version, long_iv, tag, ciphertext], "."))
+    end
+  end
+
   test "login email digest is case/space insensitive and never contains the address" do
     digest = Crypto.login_email_digest(" Admin@Example.com ")
     assert digest == Crypto.login_email_digest("admin@example.com")

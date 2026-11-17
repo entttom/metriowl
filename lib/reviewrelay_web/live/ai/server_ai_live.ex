@@ -309,7 +309,7 @@ defmodule ReviewRelayWeb.ServerLive.AI do
             <% end %>
             <.secret_field
               locale={@locale}
-              label="API Key"
+              label={dgettext("ai", "API key")}
               name="apiKey"
               configured={@configured}
               required

@@ -184,10 +184,14 @@ defmodule ReviewRelayWeb.Public.HandoffTest do
 
     test "validation errors and submission rate limits", %{token: token, opts: opts} do
       conn = submit(token, %{"details" => "   "})
-      assert Phoenix.Flash.get(conn.assigns.flash, :error) == "Die Angaben konnten nicht gespeichert werden."
+
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) ==
+               "Bitte beschreibe kurz, was passiert (höchstens 10.000 Zeichen)."
 
       conn = submit(token, %{"details" => "x", "email" => "not-an-email"})
-      assert Phoenix.Flash.get(conn.assigns.flash, :error) == "Die Angaben konnten nicht gespeichert werden."
+
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) ==
+               "Bitte gib eine gültige E-Mail-Adresse ein oder lass das Feld leer."
 
       conn = submit(token, %{"details" => "first"})
       assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Danke."
@@ -199,6 +203,33 @@ defmodule ReviewRelayWeb.Public.HandoffTest do
                "Zu viele Übermittlungen in kurzer Zeit. Bitte später erneut versuchen."
 
       assert [_] = Ash.read!(SupportHandoffSubmission, opts)
+    end
+
+    test "NUL bytes and invalid UTF-8 in the text fields neither crash nor leave an attachment behind",
+         %{tenant: tenant, token: token, opts: opts} do
+      # Details that are not valid UTF-8 at all are a validation error; the stored attachment is removed again.
+      dir = ReviewRelay.Public.HandoffAttachments.dir(tenant.id)
+      File.mkdir_p!(dir)
+      before = File.ls!(dir)
+      conn = submit(token, %{"details" => <<0xFF, 0xFE>>, "attachment" => upload(@png, "again.png")})
+      assert Phoenix.Flash.get(conn.assigns.flash, :error) =~ "Bitte beschreibe kurz"
+      assert File.ls!(dir) == before
+      assert [] = Ash.read!(SupportHandoffSubmission, opts)
+
+      conn =
+        submit(token, %{
+          "details" => "Crash\u0000 on start",
+          "device" => "iPhone\u0000 15",
+          "appVersion" => <<"2.4", 0xFF>>,
+          "attachment" => upload(@png, "shot.png")
+        })
+
+      assert Phoenix.Flash.get(conn.assigns.flash, :info) =~ "Danke."
+      assert [submission] = Ash.read!(SupportHandoffSubmission, opts)
+      on_exit(fn -> File.rm(submission.attachment_path) end)
+      assert submission.details == "Crash on start"
+      assert submission.device == "iPhone 15"
+      assert submission.app_version == "2.4"
     end
 
     test "English flash when the locale cookie says so", %{token: token} do

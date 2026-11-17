@@ -243,6 +243,16 @@ defmodule ReviewRelayWeb.Aso.AsoComponentsTest do
       assert html =~ ~s(id="listing-form")
     end
 
+    test "a listing entered by hand shows no read time (it was never read from the store)" do
+      manual = listing(%{source: "manual", fetched_at: nil})
+      html = render_component(&Tabs.listing_tab/1, v: view(%{listing: manual, listings: [manual]}))
+
+      assert html =~ "Von Hand eingegeben"
+      refute html =~ "Gelesen"
+
+      assert render_component(&Tabs.listing_tab/1, v: view()) =~ "Gelesen"
+    end
+
     test "viewers can read but get neither the sync button nor the form" do
       html = render_component(&Tabs.listing_tab/1, v: view(%{editor?: false}))
 
@@ -559,7 +569,7 @@ defmodule ReviewRelayWeb.Aso.AsoComponentsTest do
       assert html =~ "Kunden schreiben Reviews in dieser Sprache"
       assert html =~ "14 Reviews"
       assert html =~ "Identische Texte in mehreren Sprachen"
-      assert html =~ "Sprache passt nicht zum Text"
+      assert html =~ "Textsprache passt nicht zur eingestellten Sprache"
       assert html =~ "erkannt de, erwartet en"
       assert html =~ "Heuristik"
       assert html =~ ~s(id="localize-form")

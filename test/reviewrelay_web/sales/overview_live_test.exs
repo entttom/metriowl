@@ -41,6 +41,9 @@ defmodule ReviewRelayWeb.Sales.OverviewLiveTest do
       assert html =~ "Noch keine Verkaufsdaten"
       assert html =~ "der API-Schlüssel braucht die Rolle Vertrieb, Finanzen oder Admin"
       assert has_element?(view, ~s(a[href="/stores"]), "Verkaufsdaten verbinden")
+      # the header link is named like the page it opens (the former sales data settings are the store accounts)
+      assert has_element?(view, ~s(a.button.ghost[href="/stores"]), "Store-Konten")
+      refute html =~ "Einstellungen Verkaufsdaten"
       assert has_element?(view, "#sales-filters")
       assert html =~ "CSV-Export"
     end
@@ -231,7 +234,7 @@ defmodule ReviewRelayWeb.Sales.OverviewLiveTest do
       refute has_element?(view, "input[name=currency]")
       refute html =~ "currency"
       refute html =~ "Erlöse"
-      refute html =~ "Kundenpreis"
+      refute html =~ "Kundenzahlungen (inkl. Steuern)"
       refute html =~ "Auszahlung"
     end
 

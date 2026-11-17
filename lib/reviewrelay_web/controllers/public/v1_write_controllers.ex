@@ -44,7 +44,8 @@ defmodule ReviewRelayWeb.API.V1.NotesController do
   end
 
   @doc false
-  def body_field(%{"body" => body}) when is_binary(body), do: body
+  # NUL cannot be stored by PostgreSQL (the insert would fail with a 500); JSON may carry it as "\u0000".
+  def body_field(%{"body" => body}) when is_binary(body), do: String.replace(body, <<0>>, "")
   def body_field(%{"body" => body}) when body in [nil, false, 0, ""], do: ""
   def body_field(%{"body" => body}) when is_number(body) or is_boolean(body), do: to_string(body)
   def body_field(%{"body" => body}) when is_map(body) or is_list(body), do: Jason.encode!(body)
@@ -111,7 +112,7 @@ defmodule ReviewRelayWeb.API.V1.ResponsesController do
       Contracts.quality_gate().run(tenant_id, review, %{id: nil, review_id: review.id, body: body}, actor: label)
 
     gate_status = gate_value(gate, :status) || "pass"
-    reason = input["overrideReason"] |> to_string() |> String.trim()
+    reason = override_reason(input)
 
     cond do
       gate_status == "warning" and not truthy?(input["acknowledgeWarning"]) ->
@@ -201,6 +202,13 @@ defmodule ReviewRelayWeb.API.V1.ResponsesController do
         })
     end
   end
+
+  @doc "The trimmed `overrideReason` without NUL characters (Postgres rejects them); anything but a string is `\"\"`."
+  @spec override_reason(map()) :: String.t()
+  def override_reason(%{"overrideReason" => text}) when is_binary(text),
+    do: text |> String.replace(<<0>>, "") |> String.trim()
+
+  def override_reason(_input), do: ""
 
   defp override_gate(_actor, _review, nil, _reason, _label), do: :ok
 

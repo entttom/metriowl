@@ -59,4 +59,20 @@ defmodule ReviewRelay.Auth.AccessAuditTest do
     assert EventLabels.category("debug.run") == "system"
     assert EventLabels.category("smtp.saved") == "settings"
   end
+
+  test "every audit event written in lib/ has its own label" do
+    events =
+      Path.wildcard("lib/**/*.ex")
+      |> Enum.flat_map(fn file ->
+        # direct `Audit.log(tenant, "event", …)` calls and the areas' `audit(…, "event", …)` wrappers (server events
+        # of `ControlAudit` have their own log)
+        ~r/(?:(?<!Control)Audit\.log|(?<![\w.])audit)\(\s*[^"()]*?"([a-z_]+\.[a-z_.]+)"/
+        |> Regex.scan(File.read!(file), capture: :all_but_first)
+        |> List.flatten()
+      end)
+      |> Enum.uniq()
+
+    assert length(events) > 50
+    assert Enum.reject(events, &EventLabels.known?/1) == []
+  end
 end

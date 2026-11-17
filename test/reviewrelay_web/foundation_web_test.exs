@@ -66,4 +66,37 @@ defmodule ReviewRelayWeb.FoundationWebTest do
     assert ClientIP.normalize("1.2.3.4:8080") == "1.2.3.4"
     assert ClientIP.normalize("nonsense") == nil
   end
+
+  test "relative times use readable German units (no ambiguous \"M.\" for months and minutes)" do
+    now = ~U[2026-11-16 12:00:00Z]
+    ago = fn ms -> DateTime.add(now, -ms, :millisecond) end
+    ahead = fn ms -> DateTime.add(now, ms, :millisecond) end
+    day = 86_400_000
+
+    assert ReviewRelayWeb.Format.relative(ago.(30_000), "de", now) == "gerade eben"
+    assert ReviewRelayWeb.Format.relative(ago.(3 * 60_000), "de", now) == "vor 3 Min."
+    assert ReviewRelayWeb.Format.relative(ago.(3 * 3_600_000), "de", now) == "vor 3 Std."
+    assert ReviewRelayWeb.Format.relative(ago.(day), "de", now) == "gestern"
+    assert ReviewRelayWeb.Format.relative(ago.(3 * day), "de", now) == "vor 3 Tagen"
+    assert ReviewRelayWeb.Format.relative(ahead.(2 * day), "de", now) == "in 2 Tagen"
+    assert ReviewRelayWeb.Format.relative(ago.(7 * day), "de", now) == "vor 1 Woche"
+    assert ReviewRelayWeb.Format.relative(ago.(14 * day), "de", now) == "vor 2 Wochen"
+    assert ReviewRelayWeb.Format.relative(ago.(30 * day), "de", now) == "vor 1 Monat"
+    assert ReviewRelayWeb.Format.relative(ago.(90 * day), "de", now) == "vor 3 Monaten"
+    assert ReviewRelayWeb.Format.relative(ago.(365 * day), "de", now) == "vor 1 Jahr"
+    assert ReviewRelayWeb.Format.relative(ago.(730 * day), "de", now) == "vor 2 Jahren"
+
+    assert ReviewRelayWeb.Format.relative(ago.(3 * day), "en", now) == "3 days ago"
+    assert ReviewRelayWeb.Format.relative(ago.(90 * day), "en", now) == "3 mo. ago"
+  end
+
+  # The login page renders the preferences as <select data-pref>; a click on such a select carries no data-value, so
+  # the click handler must only react to the segmented buttons (otherwise the cookie became "undefined" and the page
+  # reloaded before an option could be chosen).
+  test "the preferences hook handles clicks only on buttons and selects on change" do
+    source = File.read!(Path.expand("../../assets/js/hooks/core.js", __DIR__))
+    assert source =~ ~s|event.target.closest("button[data-pref]")|
+    refute source =~ ~s|event.target.closest("[data-pref]")|
+    assert source =~ ~s|event.target.closest("select[data-pref]")|
+  end
 end

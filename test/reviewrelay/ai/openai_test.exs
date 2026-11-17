@@ -88,6 +88,36 @@ defmodule ReviewRelay.AI.OpenAITest do
     assert en =~ "The configured OpenAI model is not available."
   end
 
+  test "respond flags a response cut off at the output token limit (responses and chat completions)",
+       %{tenant: tenant} do
+    configure_openai(tenant)
+
+    stub_openai(fn _ ->
+      {200,
+       "Hallo"
+       |> response()
+       |> Map.merge(%{"status" => "incomplete", "incomplete_details" => %{"reason" => "max_output_tokens"}})}
+    end)
+
+    assert {:ok, %{text: "Hallo", truncated: true} = result} =
+             OpenAI.respond(tenant.id, "draft", %{instructions: "i", input: "x", max_output_tokens: 10})
+
+    assert {:error, %UserError{de: "Die KI-Antwort wurde am Ausgabelimit abgeschnitten" <> _}} =
+             OpenAI.complete(result)
+
+    stub_openai(fn _ -> {200, Map.put(response("Hallo Welt"), "status", "completed")} end)
+    assert {:ok, %{truncated: false} = result} = OpenAI.respond(tenant.id, "draft", %{instructions: "i", input: "x"})
+    assert :ok = OpenAI.complete(result)
+
+    assert ReviewRelay.AI.Transport.chat_truncated?(%{
+             "choices" => [%{"message" => %{"content" => "Hal"}, "finish_reason" => "length"}]
+           })
+
+    refute ReviewRelay.AI.Transport.chat_truncated?(%{
+             "choices" => [%{"message" => %{"content" => "Hallo"}, "finish_reason" => "stop"}]
+           })
+  end
+
   test "an exhausted budget blocks the call before any HTTP request", %{tenant: tenant} do
     configure_openai(tenant)
     budget(tenant, 0.01)

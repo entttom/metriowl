@@ -39,6 +39,9 @@ defmodule ReviewRelayWeb.AILive.SettingsTest do
     {:ok, view, html} = live(conn, ~p"/openai/access")
     assert has_element?(view, "#openai-model-suggestions option[value='gpt-5.6-luna']")
     assert html =~ "Stand 2026-08-26"
+    # The key field label is translated like every other label of the page.
+    assert html =~ "API-Key"
+    refute html =~ "API Key"
 
     {:ok, view, _html} = live(conn, ~p"/openai/pricing")
     assert has_element?(view, "#openai-model-suggestions option[value='gpt-5.6-luna']")

@@ -162,7 +162,9 @@ defmodule ReviewRelay.ASO.KeywordExtractor do
 
   defp extract_language(language, reviews, opts) do
     min = Keyword.get(opts, :min_mentions, @min_mentions)
-    context = context(language, opts)
+    # input order (newest first) of the reviews, so the evidence keeps it after collecting and merging
+    order = reviews |> Enum.with_index() |> Map.new(fn {review, index} -> {review.id, index} end)
+    context = Map.put(context(language, opts), :order, order)
 
     reviews
     |> collect(language)
@@ -354,7 +356,11 @@ defmodule ReviewRelay.ASO.KeywordExtractor do
       category: category,
       mentions: mentions,
       rating_avg: average,
-      evidence: data.reviews |> Enum.map(&elem(&1, 0)) |> Enum.take(@evidence),
+      evidence:
+        data.reviews
+        |> Enum.map(&elem(&1, 0))
+        |> Enum.sort_by(&Map.get(context.order, &1, 0))
+        |> Enum.take(@evidence),
       signals: %{wish: data.wish, praise: data.praise, use_case: data.use_case}
     }
   end

@@ -486,7 +486,7 @@ defmodule ReviewRelayWeb.SalesLive.Reports do
         <.kpi_row label={dgettext("sales", "Money per currency")}>
           <.money_tile
             id="report-proceeds"
-            label={dgettext("sales", "Proceeds")}
+            label={if @google?, do: dgettext("sales", "Proceeds (App Store)"), else: dgettext("sales", "Proceeds")}
             term={:proceeds}
             money={@report.finance.proceeds}
             change={@report.finance.delta && @report.finance.delta[:proceeds]}
@@ -494,7 +494,11 @@ defmodule ReviewRelayWeb.SalesLive.Reports do
           />
           <.money_tile
             id="report-revenue"
-            label={dgettext("sales", "Customer billing (incl. taxes)")}
+            label={
+              if @google?,
+                do: dgettext("sales", "Customer billing, all stores (incl. taxes)"),
+                else: dgettext("sales", "Customer billing (incl. taxes)")
+            }
             term={:revenue}
             money={@report.finance.revenue}
             locale={@locale}

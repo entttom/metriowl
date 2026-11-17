@@ -58,7 +58,8 @@ defmodule ReviewRelayWeb.ReviewsLive.Show do
     "review.publish_reconciled" => {"Store-Status abgeglichen", "Store status reconciled"},
     "review.api_publish_failed" => {"Veröffentlichung per API fehlgeschlagen", "API publishing failed"},
     "review.google_play_imported" => {"Aus Google Play importiert", "Imported from Google Play"},
-    "review.ai_enriched" => {"KI-Analyse ergänzt", "AI analysis added"}
+    "review.ai_enriched" => {"KI-Analyse ergänzt", "AI analysis added"},
+    "review.ai_enrichment_failed" => {"KI-Analyse fehlgeschlagen", "AI analysis failed"}
   }
 
   @impl true
@@ -554,7 +555,7 @@ defmodule ReviewRelayWeb.ReviewsLive.Show do
           <form :if={@admin} class="inline" phx-submit="assign" id="rd-assign-form">
             <input type="hidden" name="editVersion" value={@review.edit_version} />
             <input type="hidden" name="action" value="assign" />
-            <select name="assignedUserId" aria-label={tx("Bearbeiter", "Assignee")}>
+            <select name="assignedUserId" aria-label={tx("Zuständig", "Assignee")}>
               <option value="">{tx("Nicht zugewiesen", "Unassigned")}</option>
               <option :for={user <- @assignees} value={user.id} selected={user.id == @review.assigned_user_id}>
                 {user.display_name}

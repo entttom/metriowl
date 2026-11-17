@@ -4,7 +4,7 @@ defmodule ReviewRelayWeb.Auth.LiveTest do
 
   import ReviewRelay.Fixtures.Auth
 
-  alias ReviewRelay.Auth.{ApiTokens, OIDC, StepUp}
+  alias ReviewRelay.Auth.{ApiTokens, Integrations, OIDC, StepUp}
 
   setup do
     server_admin = server_admin_fixture()
@@ -236,8 +236,17 @@ defmodule ReviewRelayWeb.Auth.LiveTest do
         |> render_submit()
 
       assert html =~ "Neues Webhook-Secret"
-      [hook] = ReviewRelay.Auth.Integrations.list_webhooks(actor(tenant, admin))
+      [hook] = Integrations.list_webhooks(actor(tenant, admin))
       assert "v2t." <> _ = hook.url_encrypted
+
+      # A failed delete is reported as a failure, not as "Webhook gelöscht." (it used to be swallowed).
+      editor = user_fixture(tenant, %{role: "editor"})
+      assert {:error, _} = Integrations.delete_webhook(actor(tenant, editor), hook.id)
+      assert [_] = Integrations.list_webhooks(actor(tenant, admin))
+
+      html = render_click(view, "webhook_delete", %{"webhookId" => hook.id})
+      assert html =~ "Webhook gelöscht."
+      assert [] = Integrations.list_webhooks(actor(tenant, admin))
     end
 
     test "collaboration channels are validated and saved", %{tenant: tenant, admin: admin} do

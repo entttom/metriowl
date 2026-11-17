@@ -205,6 +205,7 @@ defmodule ReviewRelay.ASO.Suggestions do
     with ash when is_list(ash) <- Access.read_opts(actor) || Access.forbidden(),
          {:ok, %AsoSuggestion{} = row} <- fetch(id, ash),
          :ok <- Access.require_editor(actor),
+         :ok <- acceptable(row, decision),
          {:ok, tenant_id} <- tenant(actor) do
       case row |> Ash.Changeset.for_update(:decide, %{status: Atom.to_string(decision)}) |> Ash.update(ash) do
         {:ok, updated} ->
@@ -224,6 +225,20 @@ defmodule ReviewRelay.ASO.Suggestions do
   end
 
   def decide(_actor, _id, _decision), do: {:error, UserError.new("Ungültige Entscheidung.", "Invalid decision.")}
+
+  # A proposal that violates the rules (limits, prohibited claims, unsupported features …) can only be dismissed.
+  defp acceptable(row, :accepted) do
+    if SuggestionEngine.to_map(row).checks.valid?,
+      do: :ok,
+      else:
+        {:error,
+         UserError.new(
+           "Ein Vorschlag, der gegen die Regeln verstößt, kann nicht angenommen werden.",
+           "A suggestion that violates the rules cannot be accepted."
+         )}
+  end
+
+  defp acceptable(_row, _decision), do: :ok
 
   defp fetch(id, ash) when is_binary(id) do
     case Ash.get(AsoSuggestion, id, Keyword.put(ash, :not_found_error?, false)) do

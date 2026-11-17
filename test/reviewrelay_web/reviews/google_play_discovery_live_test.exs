@@ -6,6 +6,10 @@ defmodule ReviewRelayWeb.GooglePlayDiscoveryLiveTest do
 
   alias ReviewRelay.Reviews.App
 
+  # The import writes under an advisory lock and loads the list from Google again; on a busy machine that takes
+  # longer than the 100 ms default of `render_async/2`.
+  @async_timeout 5_000
+
   setup %{conn: conn} do
     tenant = TestTenants.a()
     admin = TestTenants.admin(tenant)
@@ -44,7 +48,7 @@ defmodule ReviewRelayWeb.GooglePlayDiscoveryLiveTest do
     refute has_element?(view, "#gp-discover-form")
 
     view |> element("#gp-discover-button") |> render_click()
-    html = render_async(view)
+    html = render_async(view, @async_timeout)
 
     assert html =~ "Frische App · com.example.fresh"
     assert html =~ "Wird der vorhandenen App „iOS Twin“ zugeordnet."
@@ -58,7 +62,7 @@ defmodule ReviewRelayWeb.GooglePlayDiscoveryLiveTest do
     |> form("#gp-discover-form")
     |> render_submit(%{"packages" => ["com.example.fresh", "com.example.twin"]})
 
-    html = render_async(view)
+    html = render_async(view, @async_timeout)
 
     assert html =~ "1 angelegt, 1 zugeordnet, 0 übersprungen."
     assert html =~ "Bereits angelegt: „Frische App“."
@@ -102,7 +106,7 @@ defmodule ReviewRelayWeb.GooglePlayDiscoveryLiveTest do
 
     {:ok, view, _html} = live(conn, ~p"/stores/google/#{gp.id}?tab=apps")
     view |> element("#gp-discover-button") |> render_click()
-    render_async(view)
+    render_async(view, @async_timeout)
 
     assert has_element?(view, "#gp-discover-form fieldset#gp-discover-apps > legend", "Apps zum Hinzufügen auswählen")
     assert has_element?(view, ~s(#gp-discover-apps input[name="packages[]"][value="com.example.bg"]))
@@ -122,7 +126,7 @@ defmodule ReviewRelayWeb.GooglePlayDiscoveryLiveTest do
     refute_receive {:search_waiting, _}, 50
 
     send(search, :go)
-    html = render_async(view)
+    html = render_async(view, @async_timeout)
     assert html =~ "1 angelegt, 0 zugeordnet, 0 übersprungen."
     assert html =~ "Bereits angelegt: „Background App“."
     refute has_element?(view, "#gp-discover-apps[disabled]")
@@ -140,7 +144,7 @@ defmodule ReviewRelayWeb.GooglePlayDiscoveryLiveTest do
 
     {:ok, view, _html} = live(conn, ~p"/stores/google/#{gp.id}?tab=apps")
     view |> element("#gp-discover-button") |> render_click()
-    render_async(view)
+    render_async(view, @async_timeout)
     view |> form("#gp-discover-form") |> render_submit(%{"packages" => ["com.example.late"]})
     assert_receive {:search_waiting, search}
 
@@ -150,7 +154,7 @@ defmodule ReviewRelayWeb.GooglePlayDiscoveryLiveTest do
     refute has_element?(view, "#gp-discover-form")
 
     send(search, :go)
-    render_async(view)
+    render_async(view, @async_timeout)
     assert Enum.any?(Ash.read!(App, sys(tenant)), &(&1.google_package_name == "com.example.late"))
 
     # Back on the apps tab the list shows the new state, nothing is still busy.
@@ -172,12 +176,12 @@ defmodule ReviewRelayWeb.GooglePlayDiscoveryLiveTest do
     stub_google_discovery(fn _ -> {200, %{apps: [play_app("com.example.auto", "Auto App")]}} end)
 
     {:ok, view, _html} = live(conn, ~p"/stores/google/#{gp.id}?tab=apps&discover=1&welcome=1")
-    assert render_async(view) =~ "Auto App · com.example.auto"
+    assert render_async(view, @async_timeout) =~ "Auto App · com.example.auto"
     assert has_element?(view, ~s(#gp-discover-form input[value="com.example.auto"][checked]))
 
     # Without the parameter nothing is loaded until the button is used.
     {:ok, view, _html} = live(conn, ~p"/stores/google/#{gp.id}?tab=apps")
-    refute render_async(view) =~ "Auto App"
+    refute render_async(view, @async_timeout) =~ "Auto App"
     refute has_element?(view, "#gp-discover-form")
   end
 
@@ -190,11 +194,11 @@ defmodule ReviewRelayWeb.GooglePlayDiscoveryLiveTest do
 
     {:ok, view, _html} = live(conn, ~p"/stores/google/#{gp.id}?tab=apps")
     view |> element("#gp-discover-button") |> render_click()
-    render_async(view)
+    render_async(view, @async_timeout)
     view |> form("#gp-discover-form") |> render_submit(%{"packages" => ["com.example.fail"]})
     assert_receive {:search_waiting, search}
     send(search, :go)
-    html = render_async(view)
+    html = render_async(view, @async_timeout)
 
     assert Process.alive?(view.pid)
     assert html =~ "Google Play ist gerade nicht erreichbar."
@@ -218,7 +222,7 @@ defmodule ReviewRelayWeb.GooglePlayDiscoveryLiveTest do
 
     {:ok, view, _html} = live(conn, ~p"/stores/google/#{gp.id}?tab=apps")
     view |> element("#gp-discover-button") |> render_click()
-    html = render_async(view)
+    html = render_async(view, @async_timeout)
 
     assert has_element?(view, "#gp-discover-error")
     assert html =~ "„Google Play Developer Reporting API“ ist im Google-Cloud-Projekt"
@@ -233,7 +237,7 @@ defmodule ReviewRelayWeb.GooglePlayDiscoveryLiveTest do
 
     {:ok, view, _html} = live(conn, ~p"/stores/google/#{gp.id}?tab=apps")
     view |> element("#gp-discover-button") |> render_click()
-    assert render_async(view) =~ "Keine Apps gefunden"
+    assert render_async(view, @async_timeout) =~ "Keine Apps gefunden"
 
     for app <- Ash.read!(App, sys(tenant)), do: Ash.destroy!(app, sys(tenant))
     second = google_connection_fixture(tenant, %{name: "Zweites"})
@@ -256,12 +260,12 @@ defmodule ReviewRelayWeb.GooglePlayDiscoveryLiveTest do
 
     {:ok, view, _html} = live(conn, ~p"/stores/google/#{gp.id}?tab=apps")
     view |> element("#gp-discover-button") |> render_click()
-    html = render_async(view)
+    html = render_async(view, @async_timeout)
     assert html =~ "Load apps from Google Play"
     assert html =~ "Will be added as an Android app."
 
     view |> form("#gp-discover-form") |> render_submit(%{"packages" => ["com.example.en"]})
-    html = render_async(view)
+    html = render_async(view, @async_timeout)
     assert html =~ "1 added, 0 mapped, 0 skipped."
   end
 end

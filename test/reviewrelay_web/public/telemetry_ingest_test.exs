@@ -79,6 +79,23 @@ defmodule ReviewRelayWeb.Public.TelemetryIngestTest do
     assert json_response(conn, 200) == %{"accepted" => 1}
   end
 
+  test "NUL and control characters in a signal are dropped instead of failing the request", %{
+    tenant: tenant,
+    path: path,
+    secret: secret
+  } do
+    auth = [{"authorization", "Bearer " <> secret}, {"content-type", "application/json"}]
+    payload = [%{id: "n\u00001", title: "Crash\u0000 on\u0007 start", fingerprint: "fp\u0000", appVersion: "2.0\u0000"}]
+
+    conn = ingest(path, Jason.encode!(payload), auth)
+    assert json_response(conn, 200) == %{"accepted" => 1}
+    assert [signal] = signals(tenant)
+    assert signal.title == "Crash on start"
+    assert signal.external_id == "n1"
+    assert signal.fingerprint == "fp"
+    assert signal.app_version == "2.0"
+  end
+
   test "plain-text errors of the Node.js route", %{path: path, secret: secret, integration_id: id} do
     json = {"content-type", "application/json"}
     auth = {"authorization", "Bearer " <> secret}

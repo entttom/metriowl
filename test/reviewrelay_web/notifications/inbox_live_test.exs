@@ -29,6 +29,23 @@ defmodule ReviewRelayWeb.NotificationsLive.IndexTest do
     refute html =~ "Read one"
   end
 
+  test "a held-back delivery reads “not sent”, a disabled channel “not enabled”", %{
+    conn: conn,
+    tenant: tenant,
+    user: user
+  } do
+    notification_fixture(tenant, user, %{
+      title: "Held",
+      push_status: "skipped",
+      push_error: ReviewRelay.Notifications.Throttle.note("push")
+    })
+
+    {:ok, _view, html} = live(conn, "/notifications")
+    assert html =~ "Push · nicht gesendet"
+    assert html =~ "E-Mail · nicht aktiviert"
+    assert html =~ "Push-Limit erreicht"
+  end
+
   test "mark read: one row, then all rows; another user's id is not found", %{conn: conn, tenant: tenant, user: user} do
     row = notification_fixture(tenant, user, %{title: "A"})
     notification_fixture(tenant, user, %{title: "B"})

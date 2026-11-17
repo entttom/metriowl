@@ -10,11 +10,35 @@ defmodule ReviewRelay.AI.Candidates do
 
   alias ReviewRelay.{Repo, Tenancy}
 
-  @doc "Reviews with `spam_state = 'unchecked'` (imported ones only with `include_imported`), newest first."
+  @max_enrichment_failures 3
+  @enrichment_failure_window_days 7
+
+  @doc "Unusable AI answers (`review.ai_enrichment_failed`) after which the enrichment queue skips a review."
+  def max_enrichment_failures, do: @max_enrichment_failures
+
+  @doc "Days a failed enrichment counts; afterwards (e.g. after a model change) the review is tried again."
+  def enrichment_failure_window_days, do: @enrichment_failure_window_days
+
+  @doc """
+  Reviews with `spam_state = 'unchecked'` (imported ones only with `include_imported`), newest first. Reviews whose
+  enrichment returned an unusable AI answer `max_enrichment_failures/0` times within the last
+  `enrichment_failure_window_days/0` days are skipped.
+  """
   def unchecked_reviews(tenant_id, limit, include_imported \\ false) do
+    cutoff = DateTime.add(DateTime.utc_now(), -@enrichment_failure_window_days, :day)
+
+    failures =
+      from(a in "audit_logs",
+        where:
+          a.entity_type == "review" and a.entity_id == parent_as(:review).id and
+            a.event == "review.ai_enrichment_failed" and a.created_at > type(^cutoff, :utc_datetime_usec),
+        select: count()
+      )
+
     query =
       from(r in "reviews",
-        where: r.spam_state == "unchecked",
+        as: :review,
+        where: r.spam_state == "unchecked" and subquery(failures) < ^@max_enrichment_failures,
         order_by: [desc: r.created_at],
         limit: ^limit,
         select: r.id

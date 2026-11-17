@@ -434,8 +434,14 @@ defmodule ReviewRelay.Sales.Query do
 
   # ------------------------------------------------------------------------------------------------ subscriptions
 
-  @doc "Subscription event quantities per day and event name."
+  @doc """
+  Subscription event quantities per day and event name. The subscription reports are Apple's: the Google Play store
+  filter and the platform `android` return nothing (never an App Store figure under a Google Play filter).
+  """
   @spec subscription_events(ctx(), q(), Date.t(), Date.t()) :: [map()]
+  def subscription_events(_ctx, %{store: "google_play"}, _from, _to), do: []
+  def subscription_events(_ctx, %{platform: "android"}, _from, _to), do: []
+
   def subscription_events(_ctx, q, from, to) do
     """
     SELECT event_date AS date, event, COALESCE(subscription_apple_id, '') AS subscription_apple_id,
@@ -450,8 +456,11 @@ defmodule ReviewRelay.Sales.Query do
     |> Enum.map(&atomize/1)
   end
 
-  @doc "Subscription state counts per day (summed over subscriptions and countries)."
+  @doc "Subscription state counts per day (summed over subscriptions and countries); Apple only like the events."
   @spec subscription_states(ctx(), q(), Date.t(), Date.t()) :: [map()]
+  def subscription_states(_ctx, %{store: "google_play"}, _from, _to), do: []
+  def subscription_states(_ctx, %{platform: "android"}, _from, _to), do: []
+
   def subscription_states(_ctx, q, from, to) do
     """
     SELECT report_date AS date, SUM(active_standard)::bigint AS active_standard, SUM(active_intro)::bigint AS active_intro,
@@ -578,9 +587,11 @@ defmodule ReviewRelay.Sales.Query do
            AND source_type = 'overview'
            AND measure IN ('install_user', 'uninstall_user', 'install_device', 'uninstall_device', 'update_device')) AS install_max_date,
         (SELECT COUNT(*) FROM sales_subscription_events WHERE event_date BETWEEN $1::date AND $2::date AND app_id IS NOT NULL
-           AND ($3::text[] IS NULL OR app_id = ANY($3)) AND $7::text IS DISTINCT FROM 'google_play')::bigint
+           AND ($3::text[] IS NULL OR app_id = ANY($3)) AND $7::text IS DISTINCT FROM 'google_play'
+           AND $5::text IS DISTINCT FROM 'android')::bigint
         + (SELECT COUNT(*) FROM sales_subscription_states WHERE report_date BETWEEN $1::date AND $2::date AND app_id IS NOT NULL
-           AND ($3::text[] IS NULL OR app_id = ANY($3)) AND $7::text IS DISTINCT FROM 'google_play')::bigint AS subscription_rows,
+           AND ($3::text[] IS NULL OR app_id = ANY($3)) AND $7::text IS DISTINCT FROM 'google_play'
+           AND $5::text IS DISTINCT FROM 'android')::bigint AS subscription_rows,
         (SELECT COUNT(*) FROM sales_finance_lines WHERE $6::boolean AND ($3::text[] IS NULL OR app_id = ANY($3))
            AND ($7::text IS NULL OR store = $7))::bigint AS finance_rows
       """
@@ -619,14 +630,18 @@ defmodule ReviewRelay.Sales.Query do
     |> Enum.map(&atomize/1)
   end
 
-  @doc "Number of reviews of the apps up to (and including) the day; `0` means no review data exists yet."
-  @spec reviews_until(ctx(), [String.t()] | nil, Date.t()) :: non_neg_integer()
-  def reviews_until(_ctx, apps, to) do
+  @doc """
+  Number of reviews of the apps up to (and including) the day, optionally of one review `source`
+  (`"app_store"`/`"google_play"`); `0` means no review data exists yet.
+  """
+  @spec reviews_until(ctx(), [String.t()] | nil, Date.t(), String.t() | nil) :: non_neg_integer()
+  def reviews_until(_ctx, apps, to, source \\ nil) do
     """
     SELECT COUNT(*)::bigint AS n FROM reviews
     WHERE ($1::text[] IS NULL OR app_id = ANY($1)) AND COALESCE(apple_created_at, created_at) < ($2::date + 2)
+      AND ($3::text IS NULL OR source = $3)
     """
-    |> sql([apps, to])
+    |> sql([apps, to, source])
     |> List.first()
     |> Map.fetch!("n")
   end

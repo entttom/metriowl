@@ -54,10 +54,10 @@ msgid "Admin"
 msgstr "Admin"
 
 msgid "Editor"
-msgstr "Editor"
+msgstr "Bearbeiter"
 
 msgid "Viewer"
-msgstr "Viewer"
+msgstr "Leser"
 
 msgid "Reset"
 msgstr "Zurücksetzen"

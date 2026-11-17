@@ -16,6 +16,7 @@ defmodule ReviewRelay.Reviews.Poller do
     AppStoreConnection,
     Deps,
     GooglePlay,
+    GooglePlayConnection,
     Publishing,
     Records,
     ReleaseNotes,
@@ -148,12 +149,16 @@ defmodule ReviewRelay.Reviews.Poller do
     end)
   end
 
+  # Ids of the disabled store accounts of a kind: their apps are paused (nothing is fetched, no error is written).
+  defp disabled_ids(tenant_id, resource) do
+    resource
+    |> Ash.Query.filter(enabled == false)
+    |> Ash.read!(sys(tenant_id))
+    |> MapSet.new(& &1.id)
+  end
+
   defp poll_app_store(tenant_id) do
-    disabled =
-      AppStoreConnection
-      |> Ash.Query.filter(enabled == false)
-      |> Ash.read!(sys(tenant_id))
-      |> MapSet.new(& &1.id)
+    disabled = disabled_ids(tenant_id, AppStoreConnection)
 
     App
     |> Ash.Query.filter(enabled == true)
@@ -229,9 +234,13 @@ defmodule ReviewRelay.Reviews.Poller do
   defp blank(value), do: value
 
   defp poll_google_play(tenant_id) do
+    disabled = disabled_ids(tenant_id, GooglePlayConnection)
+
     App
     |> Ash.Query.filter(enabled == true)
     |> Ash.read!(sys(tenant_id))
+    # Like the App Store: the apps of a disabled account are paused instead of failing with "disabled" every poll.
+    |> Enum.reject(&MapSet.member?(disabled, &1.google_play_connection_id))
     |> Enum.reduce(%{created: 0, updated: 0, failed: 0}, fn app, acc ->
       # Like the Node.js version, Google Play reviews are not sent to Telegram here; the delivery pass creates the
       # in-app/email notifications for reviews without notification_generated_at.
@@ -247,10 +256,12 @@ defmodule ReviewRelay.Reviews.Poller do
   end
 
   defp map_versions(tenant_id) do
+    disabled = disabled_ids(tenant_id, AppStoreConnection)
+
     App
     |> Ash.Query.filter(enabled == true)
     |> Ash.read!(sys(tenant_id))
-    |> Enum.filter(&AppStore.app_store_app?/1)
+    |> Enum.filter(&(AppStore.app_store_app?(&1) and not MapSet.member?(disabled, &1.connection_id)))
     |> Enum.reduce(0, fn app, mapped ->
       case AppStore.map_review_versions(tenant_id, app) do
         {:ok, %{mapped: n}} ->

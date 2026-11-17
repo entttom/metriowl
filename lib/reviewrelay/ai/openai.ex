@@ -56,7 +56,8 @@ defmodule ReviewRelay.AI.OpenAI do
   @doc """
   Runs a budgeted completion with the tenant's access. `params`: `instructions`, `input`, `max_output_tokens`,
   `model` (defaults to the tenant model; ignored on the server access). `opts`: `user_id`, `app_id`, `review_id`.
-  Returns `{:ok, %{text, model, usage}}` (`text` trimmed, possibly empty) or `{:error, %ReviewRelay.UserError{}}`.
+  Returns `{:ok, %{text, model, usage, truncated}}` (`text` trimmed, possibly empty; `truncated` true when the provider
+  stopped at `max_output_tokens`, see `complete/1`) or `{:error, %ReviewRelay.UserError{}}`.
   """
   def respond(tenant_id, operation, params, opts \\ [])
 
@@ -87,8 +88,8 @@ defmodule ReviewRelay.AI.OpenAI do
       body = %{model: model, instructions: instructions, input: input, max_output_tokens: max_output_tokens}
 
       Usage.run_budgeted(tenant_id, budget_input, fn ->
-        with {:ok, %{text: text, usage: usage}} <- Transport.complete(access, body) do
-          {:ok, %{text: text, model: model, usage: usage}}
+        with {:ok, %{text: text, usage: usage} = result} <- Transport.complete(access, body) do
+          {:ok, %{text: text, model: model, usage: usage, truncated: Map.get(result, :truncated, false)}}
         end
       end)
     end
@@ -222,6 +223,20 @@ defmodule ReviewRelay.AI.OpenAI do
 
   @doc "Joins `output[].content[].text` of type `output_text` (the SDK's `output_text`) and trims it."
   def output_text(json), do: Transport.output_text(json)
+
+  @doc """
+  `:ok` unless a `respond/4` result was cut off at the output token limit. Callers that store or show the text as a
+  complete answer (drafts, translations) refuse truncated text instead of using half a sentence.
+  """
+  def complete(%{truncated: true}),
+    do:
+      {:error,
+       UserError.new(
+         "Die KI-Antwort wurde am Ausgabelimit abgeschnitten und deshalb verworfen. Bitte erneut versuchen oder ein Modell mit weniger Denkaufwand wählen.",
+         "The AI response was cut off at the output limit and was discarded. Please try again or choose a model with less reasoning effort."
+       )}
+
+  def complete(_result), do: :ok
 
   @doc false
   def non_empty("", de, en), do: {:error, UserError.new(de, en)}

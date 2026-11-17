@@ -44,7 +44,8 @@ defmodule ReviewRelayWeb.SettingsLive.Index do
       apps: count.(App),
       users: count.(User),
       templates: count.(ResponseTemplate),
-      connections: count.(AppStoreConnection),
+      # Like Google Play: a disabled App Store Connect account does not count as connected.
+      connections: count.(AppStoreConnection |> Ash.Query.filter(enabled == true)),
       google: count.(GooglePlayConnection |> Ash.Query.filter(enabled == true)),
       openai: ReviewRelay.AI.OpenAI.configured?(tenant_id),
       smtp: exists.(SmtpSetting |> Ash.Query.filter(enabled == true)),

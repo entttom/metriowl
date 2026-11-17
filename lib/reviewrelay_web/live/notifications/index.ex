@@ -135,7 +135,12 @@ defmodule ReviewRelayWeb.NotificationsLive.Index do
   defp link_label("/analytics" <> _, locale), do: I18n.tr(locale, "Bericht öffnen", "Open report")
   defp link_label(_path, locale), do: I18n.tr(locale, "Store-Konten öffnen", "Open store accounts")
 
-  defp status_label(status, locale) do
+  # A skip with a note was not caused by the settings (hourly limit, no or expired push subscription, new VAPID keys):
+  # "not enabled" would be wrong there, the note in the delivery details says why.
+  defp status_label("skipped", error, locale) when is_binary(error) and error != "",
+    do: I18n.tr(locale, "nicht gesendet", "not sent")
+
+  defp status_label(status, _error, locale) do
     case status do
       "pending" -> I18n.tr(locale, "wartet", "pending")
       "digest_pending" -> I18n.tr(locale, "im Tages-Digest", "in daily digest")
@@ -300,8 +305,8 @@ defmodule ReviewRelayWeb.NotificationsLive.Index do
                   <.pill tone="bad">{t(assigns, "#{length(failed)} fehlgeschlagen", "#{length(failed)} failed")}</.pill>
                 </:meta>
                 <div class="ixChips">
-                  <.pill :for={{_key, label, status, _} <- channels} tone={status_tone(status)}>
-                    {label} · {status_label(status, @locale)}
+                  <.pill :for={{_key, label, status, error} <- channels} tone={status_tone(status)}>
+                    {label} · {status_label(status, error, @locale)}
                   </.pill>
                 </div>
                 <div :if={failed != []} class="ixActions">

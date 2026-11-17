@@ -24,9 +24,13 @@ defmodule ReviewRelay.Auth.Integrations do
   @doc "Creates or updates a webhook endpoint. Returns `{:ok, %{id, secret}}` (secret only when new or changed)."
   def save_webhook(%Actor{} = actor, input), do: Webhooks.save_endpoint(actor, input)
 
+  @doc "Deletes a webhook endpoint. `:ok` (also when it no longer exists) or `{:error, reason}` when the delete failed."
   def delete_webhook(%Actor{} = actor, id) do
-    _ = Webhooks.delete_endpoint(actor, to_string(id || ""))
-    :ok
+    case Webhooks.delete_endpoint(actor, to_string(id || "")) do
+      :ok -> :ok
+      {:ok, _} -> :ok
+      {:error, _} = error -> error
+    end
   end
 
   # ------------------------------------------------------------------------------------------- collaboration

@@ -149,6 +149,18 @@ defmodule ReviewRelayWeb.Sales.InsightsReportsLiveTest do
       refute has_element?(view, ~s(input[name="apps[]"]))
     end
 
+    test "the Google Play filter without a Google source points to the store accounts", %{
+      conn: conn,
+      tenant: tenant,
+      admin: admin
+    } do
+      {_view, html} = open(conn, tenant, admin, "/sales/payouts?store=google_play")
+
+      assert html =~ "Keine Google-Play-Quelle"
+      assert html =~ "Verbinde unter „Store-Konten“ ein Google-Play-Konto"
+      refute html =~ "Verkaufsdaten-Einstellungen"
+    end
+
     test "a granted editor may open the page", %{conn: conn, tenant: tenant} do
       editor = user_with_role(tenant, "editor")
       grant_financial_fixture(tenant, editor)

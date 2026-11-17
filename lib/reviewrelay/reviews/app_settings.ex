@@ -326,8 +326,8 @@ defmodule ReviewRelay.Reviews.AppSettings do
         {:error,
          {"„#{connection.name}“ ist noch #{used} App(s) zugeordnet und kann nicht gelöscht werden.",
           "“#{connection.name}” is still assigned to #{used} app(s) and cannot be deleted."},
-         {"Ordne die Apps unter „Apps zuordnen“ zuerst einer anderen Verbindung oder „Keine“ zu – oder deaktiviere die Verbindung stattdessen.",
-          "First assign those apps to another connection or “None” under “Map apps” – or disable the connection instead."}}
+         {"Ordne die Apps auf ihrer App-Seite unter „Stores“ zuerst einem anderen Google-Play-Konto oder „Keine“ zu – oder deaktiviere das Konto stattdessen.",
+          "First assign those apps to another Google Play account or “None” under “Stores” on their app page – or disable the account instead."}}
       else
         Ash.destroy!(connection, Tenancy.opts(actor))
 
@@ -355,7 +355,7 @@ defmodule ReviewRelay.Reviews.AppSettings do
              {"Android-Apps ohne App Store brauchen eine Google-Play-Verbindung und einen Package-Namen.",
               "Android apps without an App Store listing need a Google Play connection and a package name."},
              {"Zum Pausieren „Google-Play-Reviews abfragen“ deaktivieren.",
-              "To pause, turn off “Poll Google Play reviews”."}
+              "To pause, turn off “Fetch Google Play reviews”."}
            ),
          :ok <-
            fail_if(
@@ -396,11 +396,13 @@ defmodule ReviewRelay.Reviews.AppSettings do
                   "The selected Google Play connection no longer exists."}
                ) do
           app
-          |> Ash.Changeset.for_update(:update, %{
-            google_play_connection_id: connection_id,
-            google_package_name: package,
-            google_play_enabled: enabled
-          })
+          |> Ash.Changeset.for_update(
+            :update,
+            Map.merge(
+              %{google_play_connection_id: connection_id, google_package_name: package, google_play_enabled: enabled},
+              polling_reset(app, connection_id, package)
+            )
+          )
           |> Ash.update(Tenancy.opts(actor, return_notifications?: true))
         end
       end)
@@ -418,6 +420,22 @@ defmodule ReviewRelay.Reviews.AppSettings do
         write_error(error, package)
     end
   end
+
+  # Another package name is another Google Play app: its first poll is a baseline again (imported without
+  # notifications, like for a new app). A stale fetch error of the previous mapping is dropped when the account or
+  # the package name changes; the next poll reports the new state.
+  defp polling_reset(app, connection_id, package) do
+    package_changed? = normalize_package(app.google_package_name) != normalize_package(package)
+
+    cond do
+      package_changed? -> %{google_last_polled_at: nil, google_last_error: nil}
+      app.google_play_connection_id != connection_id -> %{google_last_error: nil}
+      true -> %{}
+    end
+  end
+
+  defp normalize_package(nil), do: nil
+  defp normalize_package(package), do: package |> String.trim() |> String.downcase() |> blank()
 
   defp write_error(%{errors: errors}, package) when is_list(errors) do
     if Enum.any?(errors, &match?(%{field: :google_package_name}, &1)),
@@ -451,7 +469,7 @@ defmodule ReviewRelay.Reviews.AppSettings do
         {:ok, {"Google-Play-Verbindung erfolgreich getestet.", "Google Play connection tested successfully."}}
 
       {:error, reason} ->
-        {message, detail} = FriendlyError.explain(reason, :generic)
+        {message, detail} = FriendlyError.explain(reason, :google_play)
         {:error, message, detail}
     end
   end

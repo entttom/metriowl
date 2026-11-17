@@ -72,6 +72,49 @@ defmodule ReviewRelay.AI.EnrichmentTest do
     assert {:ok, %ReviewTranslation{body: "Großartige App"}} = Enrichment.translate_review_to(tenant.id, french.id)
   end
 
+  test "a review whose AI answer stays unusable is given up after three paid attempts", %{
+    tenant: tenant,
+    app: app,
+    opts: opts
+  } do
+    broken = review_fixture(tenant, app, %{body: "Alles kaputt"})
+    stub_openai("Sorry, I cannot help with that.")
+
+    for _ <- 1..3 do
+      assert %{completed: 0, failed: 1} = Enrichment.process_review_enrichment(tenant.id, 8)
+      assert_received {:openai_request, _}
+    end
+
+    assert [_, _, _] = audit_events(tenant, "review.ai_enrichment_failed")
+
+    # No fourth paid call for the same review; it stays unchecked for a manual decision.
+    assert %{completed: 0, failed: 0} = Enrichment.process_review_enrichment(tenant.id, 8)
+    refute_received {:openai_request, _}
+    assert reload(broken, opts).spam_state == "unchecked"
+
+    # Other reviews are still processed, and transport errors (no usable answer, nothing billed) do not count.
+    other = review_fixture(tenant, app, %{body: "Tolle App"})
+    stub_openai(fn _ -> {503, %{"error" => %{"message" => "overloaded"}}} end)
+    assert %{failed: 1} = Enrichment.process_review_enrichment(tenant.id, 8)
+    assert [_, _, _] = audit_events(tenant, "review.ai_enrichment_failed")
+
+    stub_openai(~s({"language":"de","state":"clean","score":0.1,"reason":"ok"}))
+    assert %{completed: 1, failed: 0} = Enrichment.process_review_enrichment(tenant.id, 8)
+    assert reload(other, opts).spam_state == "clean"
+
+    # Failures older than the window no longer count (e.g. after a model change): the review is tried again.
+    old = DateTime.add(DateTime.utc_now(), -(ReviewRelay.AI.Candidates.enrichment_failure_window_days() + 1), :day)
+
+    ReviewRelay.Repo.query!(
+      "UPDATE #{ReviewRelay.Tenancy.prefix(tenant.id)}.audit_logs SET created_at = $1 " <>
+        "WHERE event = 'review.ai_enrichment_failed'",
+      [old]
+    )
+
+    assert %{completed: 1, failed: 0} = Enrichment.process_review_enrichment(tenant.id, 8)
+    assert reload(broken, opts).spam_state == "clean"
+  end
+
   # Port of review-regression-test.ts "backtranslation queue not starved by de/en drafts": five German drafts and one
   # French draft, limit 5 → exactly one backtranslation attempt.
   test "review-regression-test: backtranslation queue is not starved by German/English drafts", %{

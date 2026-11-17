@@ -235,7 +235,7 @@ defmodule ReviewRelayWeb.SettingsLive.Support do
     deleted(
       socket,
       ReviewRelay.Public.Telemetry.delete_integration(socket.assigns.current_actor, id),
-      fn name -> {"Telemetry-Quelle „#{name}“ gelöscht.", "Telemetry source “#{name}” deleted."} end
+      fn name -> {"Telemetrie-Quelle „#{name}“ gelöscht.", "Telemetry source “#{name}” deleted."} end
     )
   end
 
@@ -271,7 +271,7 @@ defmodule ReviewRelayWeb.SettingsLive.Support do
         {:noreply,
          socket
          |> Feedback.put_success(
-           {"Telemetry synchronisiert: #{signals} Signale, #{linked} neue Review-Verknüpfungen, #{failed} Fehler.",
+           {"Telemetrie synchronisiert: #{signals} Signale, #{linked} neue Review-Verknüpfungen, #{failed} Fehler.",
             "Telemetry synced: #{signals} signals, #{linked} new review links, #{failed} errors."}
          )
          |> load()}
@@ -310,7 +310,7 @@ defmodule ReviewRelayWeb.SettingsLive.Support do
            socket
            |> assign(:ingest_secret, secret_info)
            |> ReviewRelayWeb.FormReset.reset(form_id(params, "telemetry"))
-           |> Feedback.put_success({"Telemetry-Integration gespeichert.", "Telemetry integration saved."})
+           |> Feedback.put_success({"Telemetrie-Quelle gespeichert.", "Telemetry source saved."})
            |> load()
            |> leave_if_gone()}
 
@@ -338,7 +338,7 @@ defmodule ReviewRelayWeb.SettingsLive.Support do
       respond(
         socket,
         ServiceStatus.save(actor.tenant_id, actor, input),
-        {"Status-Integration gespeichert.", "Status integration saved."},
+        {"Statusquelle gespeichert.", "Status source saved."},
         form_id(params, "status")
       )
     end)
@@ -1077,7 +1077,7 @@ defmodule ReviewRelayWeb.SettingsLive.Support do
             </div>
             <.check_field name="enabled" label={dgettext("settings", "Active")} checked />
             <div class="admRowActions">
-              <button class="button" type="submit">{dgettext("settings", "Save integration")}</button>
+              <button class="button" type="submit">{dgettext("settings", "Save telemetry source")}</button>
             </div>
           </form>
         </details>

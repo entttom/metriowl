@@ -285,6 +285,10 @@ defmodule ReviewRelay.Telegram.ReviewMessages do
         nil ->
           {:error, UserError.new("Telegram bot not found", "Telegram bot not found")}
 
+        # Disabled bots send no messages (and are not polled, so the buttons of the message would not work).
+        %{enabled: false} = bot ->
+          {:disabled_bot, bot}
+
         bot ->
           API.send_message(
             tenant_id,
@@ -306,6 +310,17 @@ defmodule ReviewRelay.Telegram.ReviewMessages do
           actor: "worker",
           detail: %{targetId: target.id}
         )
+
+        :ok
+
+      # Like a missing target: the review stays new with a hint instead of being marked as failed.
+      {:disabled_bot, bot} ->
+        Data.update!(tenant_id, review, %{
+          status: "new",
+          snoozed_until: nil,
+          error:
+            "Der Telegram-Bot „#{bot.name}“ des Ziels „#{target.name}“ ist deaktiviert. Bitte den Bot aktivieren oder der App ein anderes Ziel zuweisen."
+        })
 
         :ok
 

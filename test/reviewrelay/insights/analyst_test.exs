@@ -263,4 +263,29 @@ defmodule ReviewRelay.Insights.AnalystTest do
     assert {:ok, :rejected} = AnalystActions.reject_fact(admin, id)
     assert value!(tenant, "SELECT status FROM knowledge_facts WHERE id=$1", [id]) == "rejected"
   end
+
+  test "facts: saving a workspace-wide fact again updates it instead of adding a duplicate", %{tenant: tenant} do
+    admin = admin_actor(tenant)
+    params = %{"appId" => "", "factKey" => "support.hours", "value" => "9-17", "confidence" => "80"}
+
+    assert {:ok, id} = AnalystActions.save_fact(admin, params)
+    assert {:ok, ^id} = AnalystActions.save_fact(admin, %{params | "value" => "8-18"})
+
+    assert sql!(tenant, "SELECT id,app_id,value,confidence FROM knowledge_facts WHERE fact_key='support.hours'") ==
+             [%{"id" => id, "app_id" => nil, "value" => "8-18", "confidence" => 80}]
+
+    # The audit entries point at the stored fact.
+    assert value!(tenant, "SELECT COUNT(*) FROM audit_logs WHERE event='knowledge.fact_saved' AND entity_id=$1", [id]) ==
+             2
+  end
+
+  test "facts: key and value are required", %{tenant: tenant} do
+    admin = admin_actor(tenant)
+
+    assert {:error, %ReviewRelay.UserError{en: "Please enter the fact's key and value."}} =
+             AnalystActions.save_fact(admin, %{"factKey" => " ", "value" => "x"})
+
+    assert {:error, %ReviewRelay.UserError{}} = AnalystActions.save_fact(admin, %{"factKey" => "k", "value" => ""})
+    assert value!(tenant, "SELECT COUNT(*) FROM knowledge_facts WHERE source_type='manual'") == 0
+  end
 end

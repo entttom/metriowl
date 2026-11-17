@@ -54,6 +54,19 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
     assert html =~ "badge"
   end
 
+  test "settings hub: a disabled App Store Connect account does not count as connected", %{conn: conn, tenant: a} do
+    store_card = fn ->
+      {:ok, view, _html} = live(conn, "/settings")
+      view |> element(~s(a.admHubCard[href="/stores"])) |> render()
+    end
+
+    connection = app_store_connection_fixture(a, enabled: false)
+    assert store_card.() =~ "Nicht eingerichtet"
+
+    connection |> Ash.Changeset.for_update(:update, %{enabled: true}) |> Ash.update!(opts(a))
+    assert store_card.() =~ "Verbunden"
+  end
+
   describe "backups" do
     test "the overview keeps the download and opens each area on its own page", %{conn: conn} do
       {:ok, _view, html} = live(conn, "/settings/backups")
@@ -251,19 +264,23 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
 
       {:ok, view, _} = live(conn, "/settings/support/status")
 
-      view
-      |> element("#status-new")
-      |> render_submit(%{
-        "appId" => "",
-        "provider" => "statuspage",
-        "name" => "Vendor",
-        "url" => "https://status.example.com"
-      })
+      html =
+        view
+        |> element("#status-new")
+        |> render_submit(%{
+          "appId" => "",
+          "provider" => "statuspage",
+          "name" => "Vendor",
+          "url" => "https://status.example.com"
+        })
 
+      # The pages call them sources; the messages use the same word.
+      assert html =~ "Statusquelle gespeichert."
       assert [_] = ServiceStatus.list(a.id)
-      {:ok, view, _} = live(conn, "/settings/support/telemetry")
+      {:ok, view, html} = live(conn, "/settings/support/telemetry")
+      assert html =~ "Telemetrie-Quelle speichern"
       html = view |> element("#telemetry-new") |> render_submit(%{"appId" => app.id, "name" => "Sentry"})
-      assert html =~ "Telemetry-Integration gespeichert."
+      assert html =~ "Telemetrie-Quelle gespeichert."
 
       html =
         view
@@ -712,6 +729,30 @@ defmodule ReviewRelayWeb.Settings.SettingsPagesTest do
   end
 
   describe "onboarding" do
+    test "the inline store and OpenAI forms need the step-up like their own pages", %{conn: conn, tenant: a} do
+      required = "Bitte bestätige diese Aktion mit deinem Passwort oder 2FA-Code."
+      {:ok, view, html} = live(conn, "/onboarding")
+
+      for form <- ~w(onb-asc onb-gp onb-ai) do
+        assert view |> element("##{form} input[name=stepUpPassword]") |> has_element?()
+      end
+
+      assert view
+             |> element("#onb-gp")
+             |> render_submit(%{"name" => "GP", "serviceAccountJson" => ~s({"client_email":"a@b.c"})}) =~ required
+
+      assert view |> element("#onb-asc") |> render_submit(%{"name" => "ASC", "keyId" => "KEY"}) =~ required
+
+      assert view |> element("#onb-ai") |> render_submit(%{"apiKey" => String.duplicate("k", 40), "model" => "m"}) =~
+               required
+
+      admin_actor = actor(a, TestTenants.admin(a))
+      assert ReviewRelay.Reviews.Connections.list(admin_actor) == []
+      assert ReviewRelay.Reviews.AppSettings.google_connections(admin_actor) == []
+      assert ReviewRelay.AI.OpenAI.settings(a.id) == nil
+      assert html =~ "onbSteps"
+    end
+
     test "skip, resume, dismiss and restore from the page", %{conn: conn, tenant: a} do
       {:ok, view, html} = live(conn, "/onboarding")
       assert html =~ "onbSteps"

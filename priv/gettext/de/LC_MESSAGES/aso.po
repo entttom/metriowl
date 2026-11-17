@@ -232,7 +232,7 @@ msgid "Google Play"
 msgstr "Google Play"
 
 msgid "Heuristic: the detected language of a text differs from its locale. Check by hand."
-msgstr "Heuristik: Die erkannte Sprache eines Textes weicht von seiner Sprache ab. Prüfe von Hand."
+msgstr "Heuristik: Die erkannte Sprache eines Textes weicht von der eingestellten Sprache ab. Prüfe von Hand."
 
 msgid "Ideas come from the wording of your own reviews. Do not promote requested features in the listing as long as the app does not offer them."
 msgstr "Die Ideen stammen aus den Formulierungen deiner eigenen Reviews. Bewirb gewünschte Funktionen nicht im Listing, solange die App sie nicht bietet."
@@ -265,7 +265,7 @@ msgid "Keywords"
 msgstr "Keywords"
 
 msgid "Language does not match the locale"
-msgstr "Sprache passt nicht zum Text"
+msgstr "Textsprache passt nicht zur eingestellten Sprache"
 
 msgid "Last sync"
 msgstr "Letzter Sync"

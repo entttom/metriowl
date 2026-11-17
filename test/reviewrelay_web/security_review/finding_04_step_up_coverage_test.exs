@@ -86,6 +86,36 @@ defmodule ReviewRelayWeb.SecurityReview.Finding04StepUpCoverageTest do
     assert Enum.any?(events(tenant), &(&1.event == "user.step_up_succeeded"))
   end
 
+  test "finding 4: a window that expired after mount brings the password field back", %{conn: conn} do
+    {:ok, view, _} = live(conn, "/settings/delivery/email")
+
+    smtp = %{
+      "enabled" => "1",
+      "host" => "smtp.example.com",
+      "port" => "587",
+      "fromName" => "Team",
+      "fromEmail" => "a@example.com",
+      "stepUpPassword" => TestTenants.password()
+    }
+
+    assert {:error, {:live_redirect, _}} = render_submit(view, "save_smtp", smtp)
+
+    {:ok, view, html} = live(conn, "/telegram")
+    refute html =~ ~s(name="stepUpPassword")
+
+    ReviewRelay.Control.SecurityStepUpWindow
+    |> Ash.read!(actor: ReviewRelay.Actor.system())
+    |> Enum.each(fn row ->
+      row
+      |> Ash.Changeset.for_update(:update, %{elevated_until: DateTime.add(DateTime.utc_now(), -1, :second)})
+      |> Ash.update!(actor: ReviewRelay.Actor.system())
+    end)
+
+    html = render_submit(view, "create_bot", %{"name" => "Bot", "token" => "123:abc"})
+    assert html =~ @required
+    assert html =~ ~s(name="stepUpPassword")
+  end
+
   test "finding 4: server tenant toggle and runtime need the password every time", %{tenant: tenant} do
     admin = server_admin_fixture()
     conn = log_in_server_admin(build_conn(), admin)

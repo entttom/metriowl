@@ -214,7 +214,10 @@ defmodule ReviewRelayWeb.IntelligenceLive.IndexData do
       cross_app: Enum.filter(signals, &String.starts_with?(&1.signal_key || "", "label:")),
       watch_hits: Enum.filter(signals, &String.starts_with?(&1.signal_key || "", "watchlist:")),
       watchlist_count:
-        Util.one(scope.tenant_id, from(w in "release_watchlists", where: w.active == true, select: count())),
+        Util.one(
+          scope.tenant_id,
+          from(w in "release_watchlists", where: w.active == true and w.app_id in ^scope.ids, select: count())
+        ),
       coverage: coverage,
       coverage_avg:
         if(coverage == [], do: nil, else: round(Enum.sum(Enum.map(coverage, & &1.score)) / length(coverage))),

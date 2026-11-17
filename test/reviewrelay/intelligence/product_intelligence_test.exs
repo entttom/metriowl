@@ -210,6 +210,52 @@ defmodule ReviewRelay.Intelligence.ProductIntelligenceTest do
                from(l in "audit_logs", where: l.event == "incident.github_state_changed", select: count())
              ) == 1
     end
+
+    test "a failing state check waits for the next slot instead of calling GitHub on every pass", %{
+      tenant: tenant,
+      app: app,
+      opts: opts
+    } do
+      incident = incident_fixture(tenant, app, %{github_issue_number: 7, github_state: "open", status: "open"})
+      known = known_issue_fixture(tenant, app, %{github_issue_number: 8, github_state: "open"})
+
+      feature =
+        create!(tenant, ReviewRelay.Intelligence.FeatureRequest, %{
+          app_id: app.id,
+          request_key: "dark-mode",
+          title: "Dark Mode",
+          github_issue_number: 9,
+          github_state: "open",
+          updated_at: days_ago(1)
+        })
+
+      test_pid = self()
+
+      Req.Test.stub(ReviewRelay.ExternalHTTP, fn conn ->
+        send(test_pid, {:github, conn.request_path})
+        conn |> Plug.Conn.put_status(404) |> Req.Test.json(%{message: "Not Found"})
+      end)
+
+      assert %{checked: 0, failed: 2} = ProductIntelligence.sync_github_states(tenant.id)
+      assert %{checked: 0, failed: 1} = ReviewRelay.Intelligence.FeatureRequests.sync_github_states(tenant.id)
+      assert_received {:github, "/repos/acme/app/issues/7"}
+      assert_received {:github, "/repos/acme/app/issues/8"}
+      assert_received {:github, "/repos/acme/app/issues/9"}
+
+      # The next worker pass a minute later does not call GitHub again for the same rows.
+      assert %{checked: 0, failed: 0} = ProductIntelligence.sync_github_states(tenant.id)
+      assert %{checked: 0, failed: 0} = ReviewRelay.Intelligence.FeatureRequests.sync_github_states(tenant.id)
+      refute_received {:github, _}
+
+      # Nothing else changed.
+      assert %{status: "open", github_state: "open", github_synced_at: %DateTime{}} =
+               Ash.get!(Incident, incident.id, opts)
+
+      assert %{status: "investigating", github_state: "open"} = Ash.get!(KnownIssue, known.id, opts)
+
+      assert %{github_state: "open", title: "Dark Mode"} =
+               Ash.get!(ReviewRelay.Intelligence.FeatureRequest, feature.id, opts)
+    end
   end
 
   test "release health compares versions per platform", %{tenant: tenant, app: app} do

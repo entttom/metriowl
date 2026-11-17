@@ -102,9 +102,9 @@ defmodule ReviewRelayWeb.DashboardLive do
      |> assign(polling: false)
      |> flash(
        :error,
-       {"Nicht alle Apps konnten abgefragt werden: #{stores}.", "Not all apps could be polled: #{stores}."},
-       {"Details stehen bei der jeweiligen App unter Einstellungen › Apps bzw. Google Play.",
-        "See the affected app under Settings › Apps or Google Play for details."}
+       {"Nicht alle Apps konnten abgefragt werden: #{stores}.", "Not all apps could be fetched: #{stores}."},
+       {"Details stehen unter Store-Konten beim jeweiligen Konto und auf der Seite der App.",
+        "See the affected account under Store accounts and the app's page for details."}
      )
      |> load()}
   end
@@ -130,7 +130,9 @@ defmodule ReviewRelayWeb.DashboardLive do
      |> assign(polling: false)
      |> flash(
        :error,
-       {"App Store Connect konnte die Anfrage nicht verarbeiten.", "App Store Connect could not process the request."}
+       # The pass covers both stores and the publish reconciliation: no store is named.
+       {"Der Abruf neuer Reviews ist fehlgeschlagen. Bitte später erneut versuchen.",
+        "Fetching new reviews failed. Please try again later."}
      )}
   end
 

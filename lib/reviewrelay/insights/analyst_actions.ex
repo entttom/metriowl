@@ -30,32 +30,45 @@ defmodule ReviewRelay.Insights.AnalystActions do
   def save_fact(actor, params) do
     opts = ReviewRelay.Tenancy.opts(actor)
 
-    if Ash.can?({KnowledgeFact, :create}, actor, opts) do
-      raw_confidence = text(params, "confidence")
+    cond do
+      not Ash.can?({KnowledgeFact, :create}, actor, opts) ->
+        {:error, :forbidden}
 
-      confidence =
-        case {raw_confidence, Float.parse(raw_confidence)} do
-          {"", _} -> 100
-          {_, {n, ""}} -> n |> ReviewRelay.Insights.SQL.js_round() |> max(0) |> min(100)
-          _ -> 100
-        end
+      text(params, "factKey") == "" or text(params, "value") == "" ->
+        {:error,
+         ReviewRelay.UserError.new(
+           "Bitte Schlüssel und Wert des Fakts angeben.",
+           "Please enter the fact's key and value."
+         )}
 
-      id =
-        KnowledgeGraph.upsert_fact(actor.tenant_id, %{
-          app_id: blank_nil(text(params, "appId")),
-          fact_key: text(params, "factKey"),
-          value: text(params, "value"),
-          source_type: "manual",
-          source_id: blank_nil(text(params, "sourceId")) || "manual:#{actor.user_id}",
-          confidence: confidence,
-          expires_at: blank_nil(text(params, "expiresAt"))
-        })
-
-      ReviewRelay.Audit.log(actor.tenant_id, "knowledge.fact_saved", entity_type: "fact", entity_id: id, actor: actor)
-      {:ok, id}
-    else
-      {:error, :forbidden}
+      true ->
+        do_save_fact(actor, params)
     end
+  end
+
+  defp do_save_fact(actor, params) do
+    raw_confidence = text(params, "confidence")
+
+    confidence =
+      case {raw_confidence, Float.parse(raw_confidence)} do
+        {"", _} -> 100
+        {_, {n, ""}} -> n |> ReviewRelay.Insights.SQL.js_round() |> max(0) |> min(100)
+        _ -> 100
+      end
+
+    id =
+      KnowledgeGraph.upsert_fact(actor.tenant_id, %{
+        app_id: blank_nil(text(params, "appId")),
+        fact_key: text(params, "factKey"),
+        value: text(params, "value"),
+        source_type: "manual",
+        source_id: blank_nil(text(params, "sourceId")) || "manual:#{actor.user_id}",
+        confidence: confidence,
+        expires_at: blank_nil(text(params, "expiresAt"))
+      })
+
+    ReviewRelay.Audit.log(actor.tenant_id, "knowledge.fact_saved", entity_type: "fact", entity_id: id, actor: actor)
+    {:ok, id}
   end
 
   @doc "Rejects a fact (policy: tenant admin)."

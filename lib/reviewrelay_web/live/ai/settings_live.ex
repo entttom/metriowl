@@ -575,7 +575,7 @@ defmodule ReviewRelayWeb.AILive.Settings do
             <% end %>
             <.secret_field
               locale={@locale}
-              label="API Key"
+              label={dgettext("ai", "API key")}
               name="apiKey"
               configured={@own_key}
               required

@@ -93,6 +93,8 @@ defmodule ReviewRelay.Notifications.PersonalSettingsTest do
     assert {:error, %{de: de}, %{de: detail}} = PersonalSettings.test_push(actor)
     assert de =~ "noch kein Browser"
     assert detail =~ "Push-Benachrichtigungen"
+    # names the section of the settings page as it is labelled there
+    assert detail =~ "„Push auf diesem Gerät“"
   end
 
   test "a user only changes their own rows (preferences of another user are untouched)", %{

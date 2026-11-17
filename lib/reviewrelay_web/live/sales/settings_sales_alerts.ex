@@ -48,70 +48,36 @@ defmodule ReviewRelayWeb.SettingsLive.SalesAlerts do
     end
   end
 
-  # Whole-percent thresholds and counts; everything else is refused before it reaches the domain.
+  # The form fields as strings; parsing, limits and messages are those of `Alerts.save_rule/2` (one set of limits).
+  # The rule for import failures has no threshold, minimum sample or history: those fields are neither shown nor sent.
   defp rule_attrs(params) do
     kind = params["kind"]
 
-    with true <- kind in Alerts.kinds() or {:error, dgettext("sales", "Unknown rule type.")},
-         {:ok, threshold} <-
-           number(
-             params["threshold_pct"],
-             dgettext("sales", "The threshold must be a number between 1 and 1000 percent."),
-             1,
-             1000
-           ),
-         {:ok, min_sample} <-
-           integer(
-             params["min_sample"],
-             dgettext("sales", "The minimum sample must be a whole number between 0 and 100000."),
-             0,
-             100_000
-           ),
-         {:ok, history} <-
-           integer(
-             params["min_history_days"],
-             dgettext("sales", "The history must be a whole number of days between 0 and 365."),
-             0,
-             365
-           ),
-         {:ok, cooldown} <-
-           integer(
-             params["cooldown_hours"],
-             dgettext("sales", "The cooldown must be a whole number of hours between 0 and 720."),
-             0,
-             720
-           ) do
-      app_id = if params["app_id"] in [nil, ""], do: nil, else: params["app_id"]
+    if kind in Alerts.kinds() do
+      app_id = if params["app_id"] in [nil, ""], do: nil, else: scalar(params["app_id"])
 
       {:ok,
-       %{
-         kind: kind,
-         app_id: app_id,
-         enabled: params["enabled"] in ["1", "true", "on"],
-         threshold_pct: threshold,
-         min_sample: min_sample,
-         min_history_days: history,
-         cooldown_hours: cooldown,
-         min_severity: if(params["min_severity"] in @severities, do: params["min_severity"], else: "info")
-       }}
+       params
+       |> Map.take(number_fields(kind))
+       |> Map.new(fn {key, value} -> {key, scalar(value)} end)
+       |> Map.merge(%{
+         "kind" => kind,
+         "app_id" => app_id,
+         "enabled" => params["enabled"] in ["1", "true", "on"],
+         "min_severity" => if(params["min_severity"] in @severities, do: params["min_severity"], else: "info")
+       })}
     else
-      {:error, message} -> {:error, message}
+      {:error, dgettext("sales", "Unknown rule type.")}
     end
   end
 
-  defp number(value, message, min, max) do
-    case Float.parse(String.replace(to_string(value || ""), ",", ".")) do
-      {n, ""} when n >= min and n <= max -> {:ok, n}
-      _ -> {:error, message}
-    end
-  end
+  defp number_fields("sync_failure"), do: ~w(cooldown_hours)
+  defp number_fields(_kind), do: ~w(threshold_pct min_sample min_history_days cooldown_hours)
 
-  defp integer(value, message, min, max) do
-    case Integer.parse(to_string(value || "")) do
-      {n, ""} when n >= min and n <= max -> {:ok, n}
-      _ -> {:error, message}
-    end
-  end
+  # Event payloads are client controlled: anything but a string or number is an empty (invalid) field.
+  defp scalar(value) when is_binary(value), do: String.trim(value)
+  defp scalar(value) when is_number(value), do: to_string(value)
+  defp scalar(_value), do: ""
 
   defp kind_label("revenue_drop"), do: dgettext("sales", "Revenue drop")
   defp kind_label("download_change"), do: dgettext("sales", "Download change")
@@ -222,13 +188,13 @@ defmodule ReviewRelayWeb.SettingsLive.SalesAlerts do
             </div>
             <p :if={kind_hint(rule.kind)} class="fieldHint">{kind_hint(rule.kind)}</p>
             <div class="admGrid3">
-              <.field label={dgettext("sales", "Threshold (%)")}>
+              <.field :if={rule.kind != "sync_failure"} label={dgettext("sales", "Threshold (%)")}>
                 <input name="threshold_pct" inputmode="decimal" value={threshold_value(rule.threshold_pct)} required />
               </.field>
-              <.field label={dgettext("sales", "Minimum sample")}>
+              <.field :if={rule.kind != "sync_failure"} label={dgettext("sales", "Minimum sample")}>
                 <input name="min_sample" inputmode="numeric" value={rule.min_sample} required />
               </.field>
-              <.field label={dgettext("sales", "Minimum history (days)")}>
+              <.field :if={rule.kind != "sync_failure"} label={dgettext("sales", "Minimum history (days)")}>
                 <input name="min_history_days" inputmode="numeric" value={rule.min_history_days} required />
               </.field>
               <.field label={dgettext("sales", "Cooldown (hours)")}>

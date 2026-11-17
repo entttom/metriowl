@@ -240,12 +240,17 @@ defmodule ReviewRelay.Reviews.AppStore do
     end
   end
 
+  # Case-insensitive like the package-name rules of `AndroidApps` (an iOS bundle id "com.Example.App" and the
+  # package name "com.example.app" are the same product).
   defp android_only_apps(tenant_id, bundle_id) do
+    lower = String.downcase(bundle_id)
+
     App
-    |> Ash.Query.filter(
-      is_nil(connection_id) and is_nil(apple_id) and (bundle_id == ^bundle_id or google_package_name == ^bundle_id)
-    )
+    |> Ash.Query.filter(is_nil(connection_id) and is_nil(apple_id))
     |> Ash.read!(Tenancy.system_opts(tenant_id))
+    |> Enum.filter(fn app ->
+      Enum.any?([app.bundle_id, app.google_package_name], &(is_binary(&1) and String.downcase(&1) == lower))
+    end)
   end
 
   # --------------------------------------------------------------------------------------------- reviews
@@ -575,7 +580,8 @@ defmodule ReviewRelay.Reviews.AppStore do
   def get_review_response(tenant_id, %Review{source: "google_play"} = review) do
     {:ok,
      %{
-       "id" => review.published_response_id || "google:#{review.apple_review_id}",
+       # `apple_review_id` of a Google Play review already is "google:<reviewId>" (the id `GooglePlay.reply/3` uses).
+       "id" => review.published_response_id || review.apple_review_id,
        "attributes" => %{
          "responseBody" => review.published_response_body,
          "state" => if(review.published_response_body, do: "PUBLISHED", else: "NONE")
