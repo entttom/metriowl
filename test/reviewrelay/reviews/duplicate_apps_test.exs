@@ -10,6 +10,8 @@ defmodule ReviewRelay.Reviews.DuplicateAppsTest do
 
   alias ReviewRelay.{Repo, Tenancy}
   alias ReviewRelay.Reviews.{App, AppMerge, AppStore, Records, Review}
+  alias ReviewRelay.Sales.{Filters, Metrics}
+  alias ReviewRelay.{SalesFixtures, SalesIntelFixtures}
 
   require Ash.Query
 
@@ -132,6 +134,37 @@ defmodule ReviewRelay.Reviews.DuplicateAppsTest do
       assert reload(tenant, single).id == single.id
       assert AppMerge.duplicate_groups(all(tenant, App)) == []
       assert {:ok, {"Es gibt keine doppelten Apps.", _}} = AppMerge.merge_duplicates(admin, [finance_key.id])
+    end
+
+    test "sales data split over both copies ends up on the kept app, without double counting", ctx do
+      %{tenant: tenant, admin: admin, finance_key: finance_key} = ctx
+      %{review_copy: review_copy, finance_copy: finance_copy} = ctx
+      source = SalesIntelFixtures.source!(tenant)
+      today = ~D[2026-11-04]
+
+      # older days were imported under one copy, the newest days under the other (as when the mapping switched)
+      SalesIntelFixtures.download_series(tenant, source, review_copy, ~D[2026-10-20], ~D[2026-10-29], 7)
+      SalesIntelFixtures.download_series(tenant, source, finance_copy, ~D[2026-10-30], ~D[2026-11-03], 3)
+
+      sales_admin = SalesFixtures.actor_for(tenant, "admin")
+
+      filters =
+        Filters.normalize_filters(%{"from" => "2026-10-20", "to" => "2026-11-03"}, today: today)
+
+      before = Metrics.apps_overview(sales_admin, filters, today: today)
+
+      assert before |> Enum.filter(&(&1.app.name == "Hitze-V")) |> Enum.map(& &1.kpis.downloads) |> Enum.sort() == [
+               15,
+               70
+             ]
+
+      assert {:ok, _} = AppMerge.merge_duplicates(admin, [finance_key.id])
+
+      after_merge = Metrics.apps_overview(sales_admin, filters, today: today)
+      assert [hitze] = Enum.filter(after_merge, &(&1.app.name == "Hitze-V"))
+      assert hitze.app.id == finance_copy.id
+      assert hitze.kpis.downloads == 85
+      assert Metrics.overview(sales_admin, filters, today: today).kpis.current.downloads == 85
     end
 
     test "without a preferred account the most recently fetched copy stays", ctx do

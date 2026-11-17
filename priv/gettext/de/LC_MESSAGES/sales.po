@@ -2022,3 +2022,15 @@ msgstr "App-Downloads"
 
 msgid "Activity"
 msgstr "Aktivität"
+
+msgid "1 app exists twice"
+msgstr "1 App ist doppelt vorhanden"
+
+msgid "%{count} apps exist twice"
+msgstr "%{count} Apps sind doppelt vorhanden"
+
+msgid "Two keys of the same Apple team imported these apps twice, so their figures are split over two cards: %{names}. Merge them under Store accounts; sales data, reviews and settings move to one app."
+msgstr "Zwei Schlüssel desselben Apple-Teams haben diese Apps doppelt angelegt, deshalb verteilen sich ihre Zahlen auf zwei Karten: %{names}. Führe sie unter Store-Konten zusammen; Verkaufsdaten, Reviews und Einstellungen wandern dann zu einer App."
+
+msgid "Merge duplicate apps"
+msgstr "Doppelte Apps zusammenführen"

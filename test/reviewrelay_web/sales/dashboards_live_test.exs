@@ -194,6 +194,25 @@ defmodule ReviewRelayWeb.Sales.DashboardsLiveTest do
       assert has_element?(view, "#sales-products")
     end
 
+    test "admins are told about duplicate apps and where to merge them; others are not", %{
+      conn: conn,
+      tenant: tenant,
+      admin: admin
+    } do
+      {view, _html} = open(conn, tenant, admin)
+      refute has_element?(view, "#sales-duplicate-apps")
+
+      app_fixture(tenant, %{name: "Alpha App", apple_id: "7001"})
+      {view, _html} = open(build_conn(), tenant, admin)
+      assert has_element?(view, "#sales-duplicate-apps", "1 App ist doppelt vorhanden")
+      assert has_element?(view, "#sales-duplicate-apps", "Alpha App")
+      assert has_element?(view, ~s(#sales-duplicate-apps a[href="/stores#store-duplicates"]))
+
+      viewer = SalesFixtures.user_with_role(tenant, "viewer")
+      {view, _html} = open(build_conn(), tenant, viewer)
+      refute has_element?(view, "#sales-duplicate-apps")
+    end
+
     test "apps name their platforms", %{conn: conn, tenant: tenant, admin: admin, alpha: alpha} do
       {view, _html} = open(conn, tenant, admin)
       assert has_element?(view, ~s([data-app-card="#{alpha.id}"] .sxPlatformBadge[data-platform="ios"]), "iOS")

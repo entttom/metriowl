@@ -19,6 +19,7 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
   import ReviewRelayWeb.SalesComponents
 
   alias ReviewRelay.Actor
+  alias ReviewRelay.Reviews.AppMerge
   alias ReviewRelay.Sales.{Access, Combined, DashboardLayout, Dashboards, Metrics}
   alias ReviewRelayWeb.I18n
   alias ReviewRelayWeb.SalesLive.{Board, Sections, State}
@@ -29,10 +30,15 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
   def mount(_params, _session, socket) do
     actor = socket.assigns.current_actor
 
+    apps = State.accessible_apps(actor)
+
     {:ok,
      assign(socket,
        page_title: dgettext("sales", "Sales & revenue"),
-       apps: State.accessible_apps(actor),
+       apps: apps,
+       # Copies of one App Store app (two keys of one Apple team) split its figures over two cards; admins can merge
+       # them under Store accounts.
+       duplicate_names: if(Actor.admin?(actor), do: duplicate_names(apps), else: []),
        stores: Metrics.stores(actor),
        financial?: Access.financial?(actor),
        can_admin?: Actor.admin?(actor),
@@ -92,6 +98,8 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
      )
      |> load(true)}
   end
+
+  defp duplicate_names(apps), do: apps |> AppMerge.duplicate_groups() |> Enum.map(&hd(&1).name)
 
   defp saved({:ok, dashboard}, _fallback), do: dashboard
   defp saved({:error, _}, fallback), do: fallback
@@ -425,6 +433,24 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
           query_extra={@query_extra}
           reset_query={%{"period" => "30"}}
         />
+
+        <div :if={@duplicate_names != []} class="notice warn sxBanner" role="status" id="sales-duplicate-apps">
+          <strong>
+            {if length(@duplicate_names) == 1,
+              do: dgettext("sales", "1 app exists twice"),
+              else: dgettext("sales", "%{count} apps exist twice", count: length(@duplicate_names))}
+          </strong>
+          <p>
+            {dgettext(
+              "sales",
+              "Two keys of the same Apple team imported these apps twice, so their figures are split over two cards: %{names}. Merge them under Store accounts; sales data, reviews and settings move to one app.",
+              names: Enum.join(@duplicate_names, ", ")
+            )}
+          </p>
+          <.link navigate="/stores#store-duplicates" class="button secondary sm">
+            {dgettext("sales", "Merge duplicate apps")}
+          </.link>
+        </div>
 
         <Board.customize_panel :if={@editing} layout={@board_layout} available={@available} />
 
