@@ -16,6 +16,9 @@ defmodule ReviewRelay.Sales.Filters do
   | `platform` | `nil \\| "ios" \\| "macos" \\| "tvos" \\| "visionos" \\| "android" \\| "other"` | lower-cased; anything else `nil`. `"android"` is Google Play |
   | `store` | `nil \\| "apple" \\| "google_play"` | `nil` = both stores. Other values become `nil`. Platform `"android"` belongs to `"google_play"`, every other platform to `"apple"`: a contradicting pair (`store: "apple"`, `platform: "android"`) is allowed and simply yields no rows |
   | `currency` | `nil \\| "EUR"` | three letters, upper-cased; anything else `nil`. Filters money to one currency; never converts |
+  | `period` | `nil \\| 7 \\| 30 \\| 90 \\| 365` | a relative preset ("the last n days up to yesterday PT"): wins over `from`/`to`, which are then computed from it, so a stored filter set rolls on every day. Anything else `nil` |
+  | `kind` | `nil \\| "app" \\| "iap" \\| "subscription"` | product kind: `"app"` = downloads, re-downloads, updates and paid apps, `"iap"` = in-app purchases, `"subscription"` = auto-renewable subscriptions. Restricts the sales rows; app-level statistics (impressions, page views, Google installs) are kept for `"app"` only, subscription reports for `"subscription"` only |
+  | `activity` | `nil \\| "active" \\| "revenue"` | only apps with activity in the period: `"active"` = any download, install, unit sold or money, `"revenue"` = money (financial actors only, the UI drops it otherwise). Applies to the app list, never to totals |
 
   Invariants after `normalize_filters/2`: `from <= to`, `to <= yesterday PT`, `to >= 2008-07-10`, the range spans
   at most 1826 days (5 years); wrong or missing input is replaced by the default (or clamped), it never raises.
@@ -39,7 +42,10 @@ defmodule ReviewRelay.Sales.Filters do
           country: String.t() | nil,
           platform: String.t() | nil,
           store: String.t() | nil,
-          currency: String.t() | nil
+          currency: String.t() | nil,
+          period: pos_integer() | nil,
+          kind: String.t() | nil,
+          activity: String.t() | nil
         }
 
   @typedoc """
@@ -55,6 +61,16 @@ defmodule ReviewRelay.Sales.Filters do
   @compares [:previous_period, :previous_year, :none]
   @platforms ~w(ios macos tvos visionos android other)
   @stores ~w(apple google_play)
+  @periods [7, 30, 90, 365]
+  @kinds ~w(app iap subscription)
+  @activities ~w(active revenue)
+
+  # The `sales_daily.kind` / `sales_facts.product_kind` values of a product kind filter.
+  @kind_values %{
+    "app" => ~w(download redownload update),
+    "iap" => ~w(iap),
+    "subscription" => ~w(subscription)
+  }
 
   @doc "Longest allowed range in days."
   @spec max_range_days() :: pos_integer()
@@ -63,6 +79,29 @@ defmodule ReviewRelay.Sales.Filters do
   @doc "Granularities in display order."
   @spec granularities() :: [granularity()]
   def granularities, do: @granularities
+
+  @doc "Relative period presets in days, in display order."
+  @spec periods() :: [pos_integer()]
+  def periods, do: @periods
+
+  @doc "Product kind filter values in display order."
+  @spec kinds() :: [String.t()]
+  def kinds, do: @kinds
+
+  @doc "Activity filter values in display order."
+  @spec activities() :: [String.t()]
+  def activities, do: @activities
+
+  @doc """
+  The row kinds (`sales_daily.kind`, `sales_facts.product_kind`) of a product kind filter, `nil` for no filter.
+
+      iex> ReviewRelay.Sales.Filters.kind_values("app")
+      ["download", "redownload", "update"]
+      iex> ReviewRelay.Sales.Filters.kind_values(nil)
+      nil
+  """
+  @spec kind_values(String.t() | nil) :: [String.t()] | nil
+  def kind_values(kind), do: Map.get(@kind_values, kind)
 
   # ------------------------------------------------------------------------------------------------ time
 
@@ -128,9 +167,18 @@ defmodule ReviewRelay.Sales.Filters do
     today = Keyword.get_lazy(opts, :today, &pacific_today/0)
     latest = latest_report_day(today)
 
-    to = (date(params, :to) || latest) |> clamp_day(latest)
-    from = (date(params, :from) || Date.add(to, -(@default_days - 1))) |> clamp_day(latest)
-    {from, to} = from |> order(to) |> limit_range()
+    period = period(fetch(params, :period))
+
+    {from, to} =
+      case period do
+        nil ->
+          to = (date(params, :to) || latest) |> clamp_day(latest)
+          from = (date(params, :from) || Date.add(to, -(@default_days - 1))) |> clamp_day(latest)
+          from |> order(to) |> limit_range()
+
+        days ->
+          preset_range(days, today)
+      end
 
     %{
       app_ids: app_ids(params, Keyword.get(opts, :allowed_app_ids, :all)),
@@ -141,7 +189,10 @@ defmodule ReviewRelay.Sales.Filters do
       country: country(fetch(params, :country)),
       platform: platform(fetch(params, :platform)),
       store: store(fetch(params, :store)),
-      currency: ReviewRelay.Sales.Money.normalize_currency(fetch(params, :currency))
+      currency: ReviewRelay.Sales.Money.normalize_currency(fetch(params, :currency)),
+      period: period,
+      kind: one_of(fetch(params, :kind), @kinds),
+      activity: one_of(fetch(params, :activity), @activities)
     }
   end
 
@@ -177,21 +228,27 @@ defmodule ReviewRelay.Sales.Filters do
   end
 
   @doc """
-  Filters as URL params (string keys, only non-`nil` values; dates ISO 8601, `app_ids` comma separated).
+  Filters as URL params (string keys, only non-`nil` values; dates ISO 8601, `app_ids` comma separated). A relative
+  `period` is written instead of `from`/`to`, so the params stay relative.
   `normalize_filters(to_params(f), today: today)` gives `f` back (except `app_ids: []`, which is not representable in a URL).
   """
   @spec to_params(t()) :: %{String.t() => String.t()}
   def to_params(filters) do
+    period = Map.get(filters, :period)
+
     [
-      {"from", Date.to_iso8601(filters.from)},
-      {"to", Date.to_iso8601(filters.to)},
+      {"period", period && Integer.to_string(period)},
+      {"from", if(is_nil(period), do: Date.to_iso8601(filters.from))},
+      {"to", if(is_nil(period), do: Date.to_iso8601(filters.to))},
       {"granularity", Atom.to_string(filters.granularity)},
       {"compare", Atom.to_string(filters.compare)},
       {"apps", filters.app_ids && Enum.join(filters.app_ids, ",")},
       {"country", filters.country},
       {"platform", filters.platform},
       {"store", Map.get(filters, :store)},
-      {"currency", filters.currency}
+      {"currency", filters.currency},
+      {"kind", Map.get(filters, :kind)},
+      {"activity", Map.get(filters, :activity)}
     ]
     |> Enum.reject(fn {_key, value} -> is_nil(value) or value == "" end)
     |> Map.new()
@@ -351,6 +408,24 @@ defmodule ReviewRelay.Sales.Filters do
   end
 
   defp store(_), do: nil
+
+  defp period(value) when is_integer(value) and value in @periods, do: value
+
+  defp period(value) when is_binary(value) do
+    case Integer.parse(String.trim(value)) do
+      {days, ""} when days in @periods -> days
+      _ -> nil
+    end
+  end
+
+  defp period(_), do: nil
+
+  defp one_of(value, allowed) when is_binary(value) do
+    value = value |> String.trim() |> String.downcase()
+    if value in allowed, do: value
+  end
+
+  defp one_of(_value, _allowed), do: nil
 
   @doc "The stores a sales source can belong to."
   @spec stores() :: [String.t()]

@@ -4,6 +4,10 @@
 //   The chart markup carries the data as JSON in `data-chart`; the tooltip is filled with textContent only.
 // AsoCounter – live character/byte counter of a listing field (the server renders the same numbers; this only
 //   keeps them current while typing).
+// SalesBoard – drag and drop of the dashboard blocks on /sales in the customise mode (`data-editing="true"`): a block
+//   is dragged by its handle (`[data-drag-handle]`, pointer events, so mouse, pen and touch work), the other blocks
+//   make room live and the new order is pushed as `block_order` (`ids`). On a focused handle the arrow keys push
+//   `block_move` (`up`/`down`), so the order can be changed without a pointer.
 // AdminKeyFile – reads a chosen .p8 file in the browser into the form's private_key field (the file input has no name,
 //   so the file itself is never sent or stored) and takes the Key ID from a file name like AuthKey_ABCDE12345.p8.
 
@@ -210,4 +214,103 @@ const AdminKeyFile = {
   },
 }
 
-export default {SalesChart, AsoCounter, AdminKeyFile}
+const SalesBoard = {
+  mounted() {
+    this.drag = null
+
+    this.onDown = (event) => {
+      if (this.el.dataset.editing !== "true") return
+      const handle = event.target.closest("[data-drag-handle]")
+      if (!handle || !this.el.contains(handle)) return
+      if (event.button !== undefined && event.button !== 0) return
+      const block = handle.closest("[data-block]")
+      if (!block) return
+      event.preventDefault()
+      handle.setPointerCapture?.(event.pointerId)
+      const rect = block.getBoundingClientRect()
+      const ghost = document.createElement("div")
+      ghost.className = "sxBlockGhost"
+      ghost.dataset.width = block.dataset.width || "full"
+      ghost.style.height = `${rect.height}px`
+      block.after(ghost)
+      block.classList.add("sxDragging")
+      block.style.width = `${rect.width}px`
+      block.style.left = `${rect.left}px`
+      block.style.top = `${rect.top}px`
+      this.drag = {block, ghost, handle, dx: event.clientX - rect.left, dy: event.clientY - rect.top, order: this.order()}
+    }
+
+    this.onMove = (event) => {
+      if (!this.drag) return
+      event.preventDefault()
+      const {block, ghost, dx, dy} = this.drag
+      block.style.left = `${event.clientX - dx}px`
+      block.style.top = `${event.clientY - dy}px`
+      const target = this.blockAt(event.clientX, event.clientY, block)
+      if (!target || target === ghost) return
+      const rect = target.getBoundingClientRect()
+      const before = target.dataset.width === "half" && ghost.dataset.width === "half"
+        ? event.clientX < rect.left + rect.width / 2
+        : event.clientY < rect.top + rect.height / 2
+      if (before) target.before(ghost)
+      else target.after(ghost)
+    }
+
+    this.onUp = () => {
+      if (!this.drag) return
+      const {block, ghost, order} = this.drag
+      ghost.replaceWith(block)
+      block.classList.remove("sxDragging")
+      block.style.width = block.style.left = block.style.top = ""
+      this.drag = null
+      const next = this.order()
+      if (next.join(",") !== order.join(",")) this.pushEvent("block_order", {ids: next})
+    }
+
+    this.onKey = (event) => {
+      if (this.el.dataset.editing !== "true") return
+      const handle = event.target.closest?.("[data-drag-handle]")
+      if (!handle || (event.key !== "ArrowUp" && event.key !== "ArrowDown")) return
+      event.preventDefault()
+      const block = handle.closest("[data-block]")
+      this.focusAfterUpdate = block.dataset.block
+      this.pushEvent("block_move", {id: block.dataset.block, dir: event.key === "ArrowUp" ? "up" : "down"})
+    }
+
+    this.el.addEventListener("pointerdown", this.onDown)
+    window.addEventListener("pointermove", this.onMove, {passive: false})
+    window.addEventListener("pointerup", this.onUp)
+    window.addEventListener("pointercancel", this.onUp)
+    this.el.addEventListener("keydown", this.onKey)
+  },
+
+  updated() {
+    if (!this.focusAfterUpdate) return
+    const handle = this.el.querySelector(`[data-block="${CSS.escape(this.focusAfterUpdate)}"] [data-drag-handle]`)
+    this.focusAfterUpdate = null
+    handle?.focus()
+  },
+
+  destroyed() {
+    this.el.removeEventListener("pointerdown", this.onDown)
+    window.removeEventListener("pointermove", this.onMove)
+    window.removeEventListener("pointerup", this.onUp)
+    window.removeEventListener("pointercancel", this.onUp)
+    this.el.removeEventListener("keydown", this.onKey)
+  },
+
+  order() {
+    return Array.from(this.el.querySelectorAll(":scope > [data-block]")).map((el) => el.dataset.block)
+  },
+
+  blockAt(x, y, dragged) {
+    const items = Array.from(this.el.querySelectorAll(":scope > [data-block], :scope > .sxBlockGhost"))
+    return items.find((el) => {
+      if (el === dragged) return false
+      const r = el.getBoundingClientRect()
+      return x >= r.left && x <= r.right && y >= r.top && y <= r.bottom
+    })
+  },
+}
+
+export default {SalesChart, AsoCounter, AdminKeyFile, SalesBoard}

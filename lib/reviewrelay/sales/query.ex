@@ -21,7 +21,9 @@ defmodule ReviewRelay.Sales.Query do
           apps: nil | [String.t()],
           country: String.t() | nil,
           platform: String.t() | nil,
-          store: String.t() | nil
+          store: String.t() | nil,
+          kind: String.t() | nil,
+          kinds: [String.t()] | nil
         }
 
   @excluded_spam ~w(spam nonsense wrong_app duplicate)
@@ -90,14 +92,33 @@ defmodule ReviewRelay.Sales.Query do
     if result == [], do: :none, else: result
   end
 
-  @doc "The query parameters (`apps`, `country`, `platform`, `store`) for the filters, or `:none`."
+  @doc """
+  The query parameters (`apps`, `country`, `platform`, `store`, the product `kind` and its row `kinds`) for the
+  filters, or `:none`.
+  """
   @spec params(ctx(), map()) :: q() | :none
   def params(ctx, filters) do
     case scope(ctx, filters) do
-      :none -> :none
-      apps -> %{apps: apps, country: filters[:country], platform: filters[:platform], store: filters[:store]}
+      :none ->
+        :none
+
+      apps ->
+        %{
+          apps: apps,
+          country: filters[:country],
+          platform: filters[:platform],
+          store: filters[:store],
+          kind: filters[:kind],
+          kinds: Filters.kind_values(filters[:kind])
+        }
     end
   end
+
+  # App-level statistics (impressions, page views, Google installs) belong to the app, not to an in-app product.
+  defguardp app_level_excluded(q) when is_map_key(q, :kind) and :erlang.map_get(:kind, q) in ["iap", "subscription"]
+
+  # Subscription reports only exist for subscriptions.
+  defguardp subscriptions_excluded(q) when is_map_key(q, :kind) and :erlang.map_get(:kind, q) in ["app", "iap"]
 
   @doc "Runs `fun` inside the tenant-scoped transaction of `Insights.SQL`."
   @spec run(ctx(), (-> result)) :: result when result: term()
@@ -118,6 +139,36 @@ defmodule ReviewRelay.Sales.Query do
     "SELECT id, name, apple_id, bundle_id, google_package_name FROM apps WHERE ($1::text[] IS NULL OR id = ANY($1)) ORDER BY lower(name), id"
     |> sql([apps])
     |> Enum.map(&atomize/1)
+  end
+
+  @platform_order ~w(ios macos tvos visionos android)
+
+  @doc """
+  The platforms each app is known on (`%{app_id => ["ios", "macos", …]}`, in the order iOS, macOS, tvOS, visionOS,
+  Android): every platform with imported sales rows plus the platforms of its releases (`release_notes.platform`:
+  `IOS`, `MAC_OS`, `TV_OS`, `VISION_OS`; Google Play releases are Android). `"other"` is never listed. Not limited to
+  the filter range: a platform describes the app, not the period.
+  """
+  @spec app_platforms(ctx(), nil | [String.t()]) :: %{String.t() => [String.t()]}
+  def app_platforms(_ctx, apps) do
+    """
+    SELECT app_id, platform FROM (
+      SELECT DISTINCT app_id, platform FROM sales_daily WHERE ($1::text[] IS NULL OR app_id = ANY($1))
+      UNION
+      SELECT DISTINCT app_id,
+             CASE WHEN source = 'google_play' THEN 'android'
+                  WHEN upper(platform) = 'IOS' THEN 'ios'
+                  WHEN upper(platform) = 'MAC_OS' THEN 'macos'
+                  WHEN upper(platform) = 'TV_OS' THEN 'tvos'
+                  WHEN upper(platform) = 'VISION_OS' THEN 'visionos'
+                  ELSE 'other' END AS platform
+      FROM release_notes WHERE ($1::text[] IS NULL OR app_id = ANY($1))
+    ) p
+    WHERE app_id IS NOT NULL AND platform IS NOT NULL
+    """
+    |> sql([apps])
+    |> Enum.group_by(& &1["app_id"], & &1["platform"])
+    |> Map.new(fn {app_id, platforms} -> {app_id, Enum.filter(@platform_order, &(&1 in platforms))} end)
   end
 
   # ------------------------------------------------------------------------------------------------ sales
@@ -142,9 +193,10 @@ defmodule ReviewRelay.Sales.Query do
       AND ($4::text IS NULL OR country_code = $4)
       AND ($5::text IS NULL OR platform = $5)
       AND ($7::text IS NULL OR CASE WHEN platform = 'android' THEN 'google_play' ELSE 'apple' END = $7)
+      AND ($8::text[] IS NULL OR kind = ANY($8))
     GROUP BY app_id, report_date, kind, proceeds_currency, CASE WHEN platform = 'android' THEN 'google_play' ELSE 'apple' END, COALESCE(NULLIF(customer_currency, ''), proceeds_currency)
     """
-    |> sql([from, to, q.apps, q.country, q.platform, ctx.financial?, q.store])
+    |> sql([from, to, q.apps, q.country, q.platform, ctx.financial?, q.store, Map.get(q, :kinds)])
     |> Enum.map(&money_row/1)
   end
 
@@ -165,9 +217,10 @@ defmodule ReviewRelay.Sales.Query do
       AND ($4::text IS NULL OR country_code = $4)
       AND ($5::text IS NULL OR platform = $5)
       AND ($7::text IS NULL OR CASE WHEN platform = 'android' THEN 'google_play' ELSE 'apple' END = $7)
+      AND ($8::text[] IS NULL OR kind = ANY($8))
     GROUP BY country_code, kind, proceeds_currency, CASE WHEN platform = 'android' THEN 'google_play' ELSE 'apple' END, COALESCE(NULLIF(customer_currency, ''), proceeds_currency)
     """
-    |> sql([from, to, q.apps, q.country, q.platform, ctx.financial?, q.store])
+    |> sql([from, to, q.apps, q.country, q.platform, ctx.financial?, q.store, Map.get(q, :kinds)])
     |> Enum.map(&money_row/1)
   end
 
@@ -186,9 +239,10 @@ defmodule ReviewRelay.Sales.Query do
       AND ($4::text IS NULL OR country_code = $4)
       AND ($5::text IS NULL OR platform = $5)
       AND ($7::text IS NULL OR CASE WHEN platform = 'android' THEN 'google_play' ELSE 'apple' END = $7)
+      AND ($8::text[] IS NULL OR kind = ANY($8))
     GROUP BY platform, kind, proceeds_currency, COALESCE(NULLIF(customer_currency, ''), proceeds_currency)
     """
-    |> sql([from, to, q.apps, q.country, q.platform, ctx.financial?, q.store])
+    |> sql([from, to, q.apps, q.country, q.platform, ctx.financial?, q.store, Map.get(q, :kinds)])
     |> Enum.map(&money_row/1)
   end
 
@@ -210,9 +264,10 @@ defmodule ReviewRelay.Sales.Query do
       AND ($4::text IS NULL OR country_code = $4)
       AND ($5::text IS NULL OR platform = $5)
       AND ($7::text IS NULL OR CASE WHEN platform = 'android' THEN 'google_play' ELSE 'apple' END = $7)
+      AND ($8::text[] IS NULL OR kind = ANY($8))
     ORDER BY report_date, app_id, country_code, platform, kind, proceeds_currency, customer_currency
     """
-    |> sql([from, to, q.apps, q.country, q.platform, ctx.financial?, q.store])
+    |> sql([from, to, q.apps, q.country, q.platform, ctx.financial?, q.store, Map.get(q, :kinds)])
     |> Enum.map(&money_row/1)
   end
 
@@ -240,10 +295,11 @@ defmodule ReviewRelay.Sales.Query do
       AND ($4::text IS NULL OR country_code = $4)
       AND ($5::text IS NULL OR platform = $5)
       AND ($7::text IS NULL OR CASE WHEN platform = 'android' THEN 'google_play' ELSE 'apple' END = $7)
+      AND ($8::text[] IS NULL OR product_kind = ANY($8))
     GROUP BY sku, app_id, product_kind, CASE WHEN platform = 'android' THEN 'google_play' ELSE 'apple' END, COALESCE(proceeds_currency, ''),
              CASE WHEN platform = 'android' OR proceeds_currency IS NOT NULL THEN COALESCE(customer_currency, proceeds_currency, '') ELSE '' END
     """
-    |> sql([from, to, q.apps, q.country, q.platform, ctx.financial?, q.store])
+    |> sql([from, to, q.apps, q.country, q.platform, ctx.financial?, q.store, Map.get(q, :kinds)])
     |> Enum.map(&money_row/1)
   end
 
@@ -319,6 +375,7 @@ defmodule ReviewRelay.Sales.Query do
   (never a wrong attribution); the Google Play store filter returns nothing either.
   """
   @spec engagement_rows(ctx(), q(), Date.t(), Date.t()) :: [map()]
+  def engagement_rows(_ctx, q, _from, _to) when app_level_excluded(q), do: []
   def engagement_rows(_ctx, %{platform: platform}, _from, _to) when is_binary(platform), do: []
   def engagement_rows(_ctx, %{store: "google_play"}, _from, _to), do: []
 
@@ -348,6 +405,7 @@ defmodule ReviewRelay.Sales.Query do
   (`google_active_devices/4`). Nothing is returned for the App Store filter or a platform other than `android`.
   """
   @spec google_engagement_rows(ctx(), q(), Date.t(), Date.t()) :: [map()]
+  def google_engagement_rows(_ctx, q, _from, _to) when app_level_excluded(q), do: []
   def google_engagement_rows(_ctx, %{store: "apple"}, _from, _to), do: []
   def google_engagement_rows(_ctx, %{platform: platform}, _from, _to) when platform not in [nil, "android"], do: []
 
@@ -372,6 +430,7 @@ defmodule ReviewRelay.Sales.Query do
   is a state of one day and not additive over days; callers may add the values of different apps of the same day only.
   """
   @spec google_active_devices(ctx(), q(), Date.t(), Date.t()) :: [map()]
+  def google_active_devices(_ctx, q, _from, _to) when app_level_excluded(q), do: []
   def google_active_devices(_ctx, %{store: "apple"}, _from, _to), do: []
   def google_active_devices(_ctx, %{platform: platform}, _from, _to) when platform not in [nil, "android"], do: []
 
@@ -390,6 +449,7 @@ defmodule ReviewRelay.Sales.Query do
 
   @doc "Apple analytics counts per territory and measure."
   @spec engagement_by_country(ctx(), q(), Date.t(), Date.t()) :: [map()]
+  def engagement_by_country(_ctx, q, _from, _to) when app_level_excluded(q), do: []
   def engagement_by_country(_ctx, %{platform: platform}, _from, _to) when is_binary(platform), do: []
   def engagement_by_country(_ctx, %{store: "google_play"}, _from, _to), do: []
 
@@ -412,6 +472,7 @@ defmodule ReviewRelay.Sales.Query do
   `overview` totals) and measure, without the `active_device` snapshot.
   """
   @spec google_engagement_by_country(ctx(), q(), Date.t(), Date.t()) :: [map()]
+  def google_engagement_by_country(_ctx, q, _from, _to) when app_level_excluded(q), do: []
   def google_engagement_by_country(_ctx, %{store: "apple"}, _from, _to), do: []
 
   def google_engagement_by_country(_ctx, %{platform: platform}, _from, _to) when platform not in [nil, "android"],
@@ -439,6 +500,7 @@ defmodule ReviewRelay.Sales.Query do
   filter and the platform `android` return nothing (never an App Store figure under a Google Play filter).
   """
   @spec subscription_events(ctx(), q(), Date.t(), Date.t()) :: [map()]
+  def subscription_events(_ctx, q, _from, _to) when subscriptions_excluded(q), do: []
   def subscription_events(_ctx, %{store: "google_play"}, _from, _to), do: []
   def subscription_events(_ctx, %{platform: "android"}, _from, _to), do: []
 
@@ -458,6 +520,7 @@ defmodule ReviewRelay.Sales.Query do
 
   @doc "Subscription state counts per day (summed over subscriptions and countries); Apple only like the events."
   @spec subscription_states(ctx(), q(), Date.t(), Date.t()) :: [map()]
+  def subscription_states(_ctx, q, _from, _to) when subscriptions_excluded(q), do: []
   def subscription_states(_ctx, %{store: "google_play"}, _from, _to), do: []
   def subscription_states(_ctx, %{platform: "android"}, _from, _to), do: []
 
@@ -537,6 +600,8 @@ defmodule ReviewRelay.Sales.Query do
   number suffix.
   """
   @spec subscription_split(ctx(), q(), Date.t(), Date.t()) :: [map()]
+  def subscription_split(_ctx, q, _from, _to) when subscriptions_excluded(q), do: []
+
   def subscription_split(_ctx, q, from, to) do
     """
     SELECT CASE WHEN platform = 'android' THEN 'google_play' ELSE 'apple' END AS store, COALESCE(subscription, '') AS subscription_kind,

@@ -1844,3 +1844,181 @@ msgstr "Die Datei wird nur in deinem Browser gelesen; die Key ID wird aus dem Da
 
 msgid "… or paste the contents of the .p8 file"
 msgstr "… oder den Inhalt der .p8-Datei einfügen"
+
+## Customisable dashboards of /sales
+msgid "Stores"
+msgstr "Stores"
+
+msgid "Trend"
+msgstr "Verlauf"
+
+msgid "Cards"
+msgstr "Kacheln"
+
+msgid "Table"
+msgstr "Tabelle"
+
+msgid "Revenue"
+msgstr "Umsatz"
+
+msgid "Top %{count}"
+msgstr "Top %{count}"
+
+msgid "Display"
+msgstr "Darstellung"
+
+msgid "Sort by"
+msgstr "Sortieren nach"
+
+msgid "Show"
+msgstr "Anzeigen"
+
+msgid "Dashboards"
+msgstr "Dashboards"
+
+msgid "New dashboard"
+msgstr "Neues Dashboard"
+
+msgid "Start from"
+msgstr "Ausgangspunkt"
+
+msgid "Templates"
+msgstr "Vorlagen"
+
+msgid "Default layout"
+msgstr "Standardanordnung"
+
+msgid "Team templates"
+msgstr "Team-Vorlagen"
+
+msgid "Copy"
+msgstr "Kopie"
+
+msgid "Copy of “%{name}”"
+msgstr "Kopie von „%{name}“"
+
+msgid "Create dashboard"
+msgstr "Dashboard anlegen"
+
+msgid "Delete the team template “%{name}”?"
+msgstr "Team-Vorlage „%{name}“ löschen?"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Done"
+msgstr "Fertig"
+
+msgid "Customise"
+msgstr "Anpassen"
+
+msgid "Dashboard options"
+msgstr "Dashboard-Optionen"
+
+msgid "Rename"
+msgstr "Umbenennen"
+
+msgid "Duplicate"
+msgstr "Duplizieren"
+
+msgid "Publish as team template"
+msgstr "Als Team-Vorlage veröffentlichen"
+
+msgid "Delete the dashboard “%{name}”?"
+msgstr "Dashboard „%{name}“ löschen?"
+
+msgid "Delete dashboard"
+msgstr "Dashboard löschen"
+
+msgid "Drag blocks by their handle or use the arrows, choose half or full width, hide what you do not need. Changes are saved right away."
+msgstr "Blöcke am Griff ziehen oder mit den Pfeilen verschieben, halbe oder volle Breite wählen, Unnötiges ausblenden. Änderungen werden sofort gespeichert."
+
+msgid "Hidden blocks"
+msgstr "Ausgeblendete Blöcke"
+
+msgid "None"
+msgstr "Keine"
+
+msgid "Reset the arrangement of this dashboard?"
+msgstr "Anordnung dieses Dashboards zurücksetzen?"
+
+msgid "Reset arrangement"
+msgstr "Anordnung zurücksetzen"
+
+msgid "Move %{block} (arrow keys)"
+msgstr "%{block} verschieben (Pfeiltasten)"
+
+msgid "Drag to move"
+msgstr "Zum Verschieben ziehen"
+
+msgid "collapsed"
+msgstr "zugeklappt"
+
+msgid "Move up"
+msgstr "Nach oben"
+
+msgid "Move down"
+msgstr "Nach unten"
+
+msgid "Width"
+msgstr "Breite"
+
+msgid "Full"
+msgstr "Voll"
+
+msgid "Half"
+msgstr "Halb"
+
+msgid "Hide"
+msgstr "Ausblenden"
+
+msgid "Show %{block}"
+msgstr "%{block} aufklappen"
+
+msgid "Collapse %{block}"
+msgstr "%{block} zuklappen"
+
+msgid "Dashboard “%{name}” created."
+msgstr "Dashboard „%{name}“ angelegt."
+
+msgid "Dashboard renamed."
+msgstr "Dashboard umbenannt."
+
+msgid "Dashboard deleted."
+msgstr "Dashboard gelöscht."
+
+msgid "“%{name}” is now a team template."
+msgstr "„%{name}“ ist jetzt eine Team-Vorlage."
+
+msgid "Team template deleted."
+msgstr "Team-Vorlage gelöscht."
+
+msgid "1 more app is not shown."
+msgstr "1 weitere App wird nicht angezeigt."
+
+msgid "%{count} more apps are not shown."
+msgstr "%{count} weitere Apps werden nicht angezeigt."
+
+msgid "1 more product is not shown."
+msgstr "1 weiteres Produkt wird nicht angezeigt."
+
+msgid "%{count} more products are not shown."
+msgstr "%{count} weitere Produkte werden nicht angezeigt."
+
+msgid "Product type"
+msgstr "Produktart"
+
+msgid "All products"
+msgstr "Alle Produkte"
+
+msgid "Only apps with activity"
+msgstr "Nur Apps mit Aktivität"
+
+msgid "Only apps with revenue"
+msgstr "Nur Apps mit Umsatz"
+
+msgid "App downloads"
+msgstr "App-Downloads"
+
+msgid "Activity"
+msgstr "Aktivität"

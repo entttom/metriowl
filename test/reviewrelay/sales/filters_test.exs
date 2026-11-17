@@ -22,7 +22,10 @@ defmodule ReviewRelay.Sales.FiltersTest do
                country: nil,
                platform: nil,
                store: nil,
-               currency: nil
+               currency: nil,
+               period: nil,
+               kind: nil,
+               activity: nil
              }
     end
 

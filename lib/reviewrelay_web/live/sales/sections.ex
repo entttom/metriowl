@@ -558,9 +558,30 @@ defmodule ReviewRelayWeb.SalesLive.Sections do
   attr :locale, :string, required: true
   attr :financial, :boolean, required: true
   attr :query, :map, default: %{}
+  attr :view, :string, default: "cards", doc: "`cards` or `table`"
+  attr :sort, :string, default: nil, doc: "`arrange_apps/4` order; `nil` keeps the given order"
+  attr :top, :integer, default: 0, doc: "show at most this many apps (`0`: all)"
+  attr :currency, :string, default: nil, doc: "currency of the revenue order"
 
-  @doc "One card per accessible app: downloads, change, sparkline, units, proceeds chips."
+  @doc """
+  The apps of the selection, as cards (downloads, change, sparkline, units, proceeds chips) or as a compact table;
+  every app names its platforms (iOS, macOS, …) and, with Google Play, its stores.
+  """
   def apps_section(assigns) do
+    {rows, left_out} =
+      if assigns.sort,
+        do: arrange_apps(assigns.rows, assigns.sort, assigns.top, assigns.currency),
+        else: {assigns.rows, 0}
+
+    assigns =
+      assign(assigns,
+        rows: rows,
+        left_out: left_out,
+        any_google?: Enum.any?(assigns.rows, &google?(Map.get(&1, :stores, []))),
+        any_apple?: Enum.any?(assigns.rows, &apple_row?/1),
+        show_money: assigns.financial and Enum.any?(assigns.rows, &Map.has_key?(&1.kpis, :proceeds))
+      )
+
     ~H"""
     <section aria-labelledby="apps-title" class="sxSection" id="sales-apps">
       <.section_head
@@ -569,13 +590,46 @@ defmodule ReviewRelayWeb.SalesLive.Sections do
         description={dgettext("sales", "Downloads per app with the change against the comparison period.")}
       />
       <.ix_empty :if={@rows == []} compact title={dgettext("sales", "No apps in this selection")} />
-      <div :if={@rows != []} class="sxAppGrid">
+      <div :if={@rows != [] and @view == "table"} class="sxCard flush" data-apps-view="table">
+        <div class="tableWrap sxTableWrap">
+          <table class="compact">
+            <caption class="srOnly">{dgettext("sales", "Apps")}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{dgettext("sales", "App")}</th>
+                <th scope="col">{dgettext("sales", "Platforms")}</th>
+                <th :if={@any_apple?} scope="col" class="num">{dgettext("sales", "Downloads")}</th>
+                <th :if={@any_apple?} scope="col" class="num">{dgettext("sales", "Change")}</th>
+                <th :if={@any_google?} scope="col" class="num">{dgettext("sales", "Installs (Google Play)")}</th>
+                <th scope="col" class="num">{dgettext("sales", "Units sold")}</th>
+                <th :if={@show_money} scope="col">{dgettext("sales", "Proceeds")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr :for={row <- @rows} data-app-row={row.app.id}>
+                <th scope="row">
+                  <.link navigate={State.href("/sales/apps/#{row.app.id}", @query)}>{row.app.name}</.link>
+                </th>
+                <td><.app_tags row={row} /></td>
+                <td :if={@any_apple?} class="num">{count(row.kpis.downloads, @locale)}</td>
+                <td :if={@any_apple?} class="num">
+                  <.change_delta :if={row.delta} change={row.delta[:downloads]} locale={@locale} />
+                </td>
+                <td :if={@any_google?} class="num">{count(row.kpis[:installs], @locale)}</td>
+                <td class="num">{count(row.kpis.units_sold, @locale)}</td>
+                <td :if={@show_money}><.money_chips money={row.kpis[:proceeds]} locale={@locale} /></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+      <div :if={@rows != [] and @view != "table"} class="sxAppGrid">
         <article :for={row <- @rows} class="sxCard sxAppCard" data-app-card={row.app.id}>
           <h3>
             <.link navigate={State.href("/sales/apps/#{row.app.id}", @query)}>{row.app.name}</.link>
           </h3>
-          <p :if={length(Map.get(row, :stores, [])) > 1 or google?(Map.get(row, :stores, []))} class="sxAppStores">
-            <.store_badge :for={store <- row.stores} store={store} />
+          <p :if={Map.get(row, :platforms, []) != [] or google?(Map.get(row, :stores, []))} class="sxAppStores">
+            <.app_tags row={row} />
           </p>
           <div :if={apple_row?(row)} class="sxAppFigure">
             <strong class="sxBig">{count(row.kpis.downloads, @locale)}</strong>
@@ -616,8 +670,119 @@ defmodule ReviewRelayWeb.SalesLive.Sections do
           </p>
         </article>
       </div>
+      <p :if={@left_out > 0} class="sxFootnote" data-apps-left-out>
+        {if @left_out == 1,
+          do: dgettext("sales", "1 more app is not shown."),
+          else: dgettext("sales", "%{count} more apps are not shown.", count: @left_out)}
+      </p>
     </section>
     """
+  end
+
+  attr :row, :map, required: true
+
+  # Platforms of an app (iOS, macOS, tvOS, visionOS, Android) and, when Google Play is involved, its stores.
+  defp app_tags(assigns) do
+    stores = Map.get(assigns.row, :stores, [])
+    platforms = Map.get(assigns.row, :platforms, [])
+
+    assigns =
+      assign(assigns,
+        platforms: platforms,
+        stores: if(length(stores) > 1 or google?(stores), do: stores, else: [])
+      )
+
+    ~H"""
+    <span class="sxAppTags">
+      <span
+        :for={platform <- @platforms}
+        class="sxPlatformBadge"
+        data-platform={platform}
+        title={dgettext("sales", "Platform")}
+      >
+        {platform_name(platform)}
+      </span>
+      <.store_badge :for={store <- @stores} store={store} />
+      <span :if={@platforms == [] and @stores == []} class="muted">{dash()}</span>
+    </span>
+    """
+  end
+
+  @doc """
+  Orders and limits the app rows of the apps block: `sort` `"downloads"` (Apple downloads, else Google installs),
+  `"revenue"` (money in `currency`, or the currency most apps have; never converted or added across currencies),
+  `"change"` (relative change of downloads/installs) or `"name"`; `top` `0` keeps every row. Returns
+  `{rows, left_out}`.
+  """
+  @spec arrange_apps([map()], String.t(), non_neg_integer(), String.t() | nil) :: {[map()], non_neg_integer()}
+  def arrange_apps(rows, sort, top, currency \\ nil) do
+    currency = currency || main_currency(rows)
+
+    sorted =
+      case sort do
+        "name" -> Enum.sort_by(rows, &String.downcase(&1.app.name))
+        "revenue" -> Enum.sort_by(rows, &{-money_value(&1.kpis, currency), String.downcase(&1.app.name)})
+        "change" -> Enum.sort_by(rows, &{-change_value(&1), String.downcase(&1.app.name)})
+        _ -> Enum.sort_by(rows, &{-reach_value(&1.kpis), String.downcase(&1.app.name)})
+      end
+
+    limit(sorted, top)
+  end
+
+  @doc "Orders and limits the product rows (`sort`: `downloads`, `units`, `revenue`, `name`). `{rows, left_out}`."
+  @spec arrange_products([map()], String.t(), pos_integer(), String.t() | nil) :: {[map()], non_neg_integer()}
+  def arrange_products(rows, sort, top, currency \\ nil) do
+    currency = currency || main_currency(rows, :proceeds)
+    title = fn row -> String.downcase(row.title || row.sku || "") end
+
+    sorted =
+      case sort do
+        "name" -> Enum.sort_by(rows, title)
+        "units" -> Enum.sort_by(rows, &{-(&1.units_sold || 0), title.(&1)})
+        "revenue" -> Enum.sort_by(rows, &{-money_value(&1, currency, :proceeds), title.(&1)})
+        _ -> rows
+      end
+
+    limit(sorted, top)
+  end
+
+  defp limit(rows, top) when is_integer(top) and top > 0 and length(rows) > top,
+    do: {Enum.take(rows, top), length(rows) - top}
+
+  defp limit(rows, _top), do: {rows, 0}
+
+  defp reach_value(kpis), do: kpis[:downloads] || kpis[:installs] || -1
+
+  defp change_value(%{delta: delta, kpis: kpis}) when is_map(delta) do
+    key = if kpis[:downloads], do: :downloads, else: :installs
+
+    case delta[key] do
+      %{pct: pct} when is_number(pct) -> pct
+      _ -> -1.0e12
+    end
+  end
+
+  defp change_value(_row), do: -1.0e12
+
+  defp money_value(map, currency, key \\ nil) do
+    money = if key, do: map[key], else: map[:revenue] || map[:proceeds]
+
+    case money && currency && Map.get(money, currency) do
+      %Decimal{} = amount -> Decimal.to_float(amount)
+      _ -> -1.0e12
+    end
+  end
+
+  defp main_currency(rows, key \\ nil) do
+    rows
+    |> Enum.flat_map(fn row ->
+      map = Map.get(row, :kpis, row)
+      money = if key, do: map[key], else: map[:revenue] || map[:proceeds]
+      Map.keys(money || %{})
+    end)
+    |> Enum.frequencies()
+    |> Enum.max_by(fn {_currency, n} -> n end, fn -> {nil, 0} end)
+    |> elem(0)
   end
 
   # An app card shows the Apple figure unless the app is Google-only.
@@ -800,10 +965,17 @@ defmodule ReviewRelayWeb.SalesLive.Sections do
   attr :locale, :string, required: true
   attr :financial, :boolean, required: true
   attr :query, :map, default: %{}
+  attr :sort, :string, default: "downloads", doc: "`arrange_products/4` order"
+  attr :top, :integer, default: 50, doc: "show at most this many products"
+  attr :currency, :string, default: nil, doc: "currency of the revenue order"
 
   def products_section(assigns) do
+    {rows, left_out} = arrange_products(assigns.rows, assigns.sort, assigns.top, assigns.currency)
+
     assigns =
       assign(assigns,
+        rows: rows,
+        left_out: left_out,
         show_money: assigns.financial and Enum.any?(assigns.rows, &Map.has_key?(&1, :proceeds)),
         multi_store?: Enum.any?(assigns.rows, &(Map.get(&1, :store) == "google_play"))
       )
@@ -838,7 +1010,7 @@ defmodule ReviewRelayWeb.SalesLive.Sections do
               </tr>
             </thead>
             <tbody>
-              <tr :for={row <- Enum.take(@rows, 50)}>
+              <tr :for={row <- @rows}>
                 <th scope="row">
                   <span class="sxProductTitle">{row.title || row.sku}</span>
                   <small class="muted sxSku">{row.sku}</small>
@@ -859,6 +1031,11 @@ defmodule ReviewRelayWeb.SalesLive.Sections do
           </table>
         </div>
       </div>
+      <p :if={@left_out > 0} class="sxFootnote" data-products-left-out>
+        {if @left_out == 1,
+          do: dgettext("sales", "1 more product is not shown."),
+          else: dgettext("sales", "%{count} more products are not shown.", count: @left_out)}
+      </p>
     </section>
     """
   end

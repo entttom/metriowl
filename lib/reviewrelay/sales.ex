@@ -19,5 +19,6 @@ defmodule ReviewRelay.Sales do
     resource ReviewRelay.Sales.SalesAlertRule
     resource ReviewRelay.Sales.SalesReport
     resource ReviewRelay.Sales.SalesFinancialAccess
+    resource ReviewRelay.Sales.SalesDashboard
   end
 end

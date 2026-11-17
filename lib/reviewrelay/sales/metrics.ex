@@ -163,6 +163,7 @@ defmodule ReviewRelay.Sales.Metrics do
   @type apps_overview_row :: %{
           app: app_ref(),
           stores: [store()],
+          platforms: [String.t()],
           kpis: Kpis.t(),
           delta: Kpis.delta() | nil,
           by_store: %{store() => Kpis.t()},
@@ -617,7 +618,11 @@ defmodule ReviewRelay.Sales.Metrics do
   the stores the app is known in (an Apple ID, a Google package name or imported data), `by_store` has the KPIs of each
   of them (so the UI shows the split next to the combined figure), `sparklines` one series per store (Apple:
   downloads, Google Play: installs; they are different measures and are drawn as two lines, not added up) and
-  `sparkline` the first of them.
+  `sparkline` the first of them. `platforms` lists the platforms the app is known on (`Query.app_platforms/2`).
+
+  `filters.activity` drops apps without activity in the period: `"active"` keeps apps with a download, install, unit
+  sold, transaction or money amount, `"revenue"` apps with a money amount (financial actors only; for everybody else
+  it acts like `"active"`).
   """
   @spec apps_overview(Actor.t(), Filters.t(), keyword()) :: [apps_overview_row()]
   def apps_overview(actor, filters, opts \\ []) do
@@ -625,7 +630,7 @@ defmodule ReviewRelay.Sales.Metrics do
       prev_range = Filters.compare_range(filters)
       range = {filters.from, filters.to}
       data = load(ctx, q, range, prev_range)
-      apps = Query.run(ctx, fn -> Query.apps(ctx, q.apps) end)
+      {apps, platforms} = Query.run(ctx, fn -> {Query.apps(ctx, q.apps), Query.app_platforms(ctx, q.apps)} end)
       buckets = Filters.buckets(filters.from, filters.to, filters.granularity)
       rows_by_app = Enum.group_by(data.sales_rows, & &1.app_id)
       eng_by_app = Enum.group_by(data.eng_rows, & &1.app_id)
@@ -647,6 +652,7 @@ defmodule ReviewRelay.Sales.Metrics do
         %{
           app: app_ref(app),
           stores: app_stores,
+          platforms: Map.get(platforms, app.id, []),
           kpis: current.kpis,
           delta: delta,
           by_store:
@@ -660,9 +666,29 @@ defmodule ReviewRelay.Sales.Metrics do
           availability: availability_for(ctx, app_data, range, app_presence(app_data, range, data.presence))
         }
       end)
+      |> filter_activity(Map.get(filters, :activity), ctx.financial?)
     else
       _ -> []
     end
+  end
+
+  @activity_counts ~w(downloads installs units_sold transactions updates)a
+  @activity_money ~w(revenue proceeds)a
+
+  @doc "Keeps the app rows with activity (`nil`: all rows; see `apps_overview/3`)."
+  @spec filter_activity([map()], String.t() | nil, boolean()) :: [map()]
+  def filter_activity(rows, nil, _financial?), do: rows
+  def filter_activity(rows, "revenue", true), do: Enum.filter(rows, &money_activity?(&1.kpis))
+  def filter_activity(rows, _activity, _financial?), do: Enum.filter(rows, &active?(&1.kpis))
+
+  defp active?(kpis) do
+    Enum.any?(@activity_counts, fn key -> (Map.get(kpis, key) || 0) != 0 end) or money_activity?(kpis)
+  end
+
+  defp money_activity?(kpis) do
+    Enum.any?(@activity_money, fn key ->
+      kpis |> Map.get(key) |> Kernel.||(%{}) |> Enum.any?(fn {_currency, amount} -> not Decimal.eq?(amount, 0) end)
+    end)
   end
 
   # The stores an app belongs to: mapped (Apple ID / package name), with imported data, or both; limited by the filter.

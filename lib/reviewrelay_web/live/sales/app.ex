@@ -170,7 +170,7 @@ defmodule ReviewRelayWeb.SalesLive.App do
         <.filter_bar
           filters={@filters}
           path={"/sales/apps/#{@app.id}"}
-          fields={[:range, :granularity, :compare, :store, :country, :platform, :currency]}
+          fields={[:range, :granularity, :compare, :store, :country, :platform, :kind, :currency]}
           stores={@stores}
           locale={@locale}
           financial={@financial?}

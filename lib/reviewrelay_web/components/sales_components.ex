@@ -22,7 +22,7 @@ defmodule ReviewRelayWeb.SalesComponents do
   import ReviewRelayWeb.InsightsComponents, only: [delta: 1, meter: 1]
 
   alias Phoenix.LiveView.AsyncResult
-  alias ReviewRelay.Sales.Money
+  alias ReviewRelay.Sales.{Filters, Money}
   alias ReviewRelayWeb.{Format, I18n}
   alias ReviewRelayWeb.SalesLive.State
 
@@ -737,7 +737,11 @@ defmodule ReviewRelayWeb.SalesComponents do
   attr :currencies, :list, default: []
   attr :drop, :list, default: [], doc: "query keys kept out of the URL (e.g. [\"apps\"] on app pages)"
   attr :query_extra, :map, default: %{}, doc: "extra params kept on every link (e.g. tab)"
-  attr :fields, :list, default: [:range, :granularity, :compare, :apps, :store, :country, :platform, :currency]
+  attr :reset_query, :map, default: %{}, doc: "params of the reset link besides `query_extra`"
+
+  attr :fields, :list,
+    default: [:range, :granularity, :compare, :apps, :store, :country, :platform, :currency],
+    doc: "also `:kind` (product kind) and `:activity` (hide apps without activity), opt-in"
 
   attr :stores, :list,
     default: [],
@@ -755,7 +759,7 @@ defmodule ReviewRelayWeb.SalesComponents do
             %{days: days, href: State.href(assigns.path, query), active: State.preset_active?(f, days)}
           end,
         selected_apps: f.app_ids || [],
-        reset_href: State.href(assigns.path, assigns.query_extra),
+        reset_href: State.href(assigns.path, Map.merge(assigns.query_extra, assigns.reset_query)),
         currency_options: Enum.uniq(assigns.currencies ++ List.wrap(f.currency)),
         show_stores: :store in assigns.fields and (length(assigns.stores) > 1 or not is_nil(Map.get(f, :store))),
         store_options: [
@@ -846,6 +850,27 @@ defmodule ReviewRelayWeb.SalesComponents do
             </option>
           </select>
         </label>
+        <label :if={:kind in @fields} class="sxField">
+          <span>{dgettext("sales", "Product type")}</span>
+          <select name="kind">
+            <option value="">{dgettext("sales", "All products")}</option>
+            <option :for={k <- Filters.kinds()} value={k} selected={Map.get(@filters, :kind) == k}>
+              {kind_filter_name(k)}
+            </option>
+          </select>
+        </label>
+        <label :if={:activity in @fields} class="sxField">
+          <span>{dgettext("sales", "Activity")}</span>
+          <select name="activity">
+            <option value="">{dgettext("sales", "All apps")}</option>
+            <option value="active" selected={Map.get(@filters, :activity) == "active"}>
+              {dgettext("sales", "Only apps with activity")}
+            </option>
+            <option :if={@financial} value="revenue" selected={Map.get(@filters, :activity) == "revenue"}>
+              {dgettext("sales", "Only apps with revenue")}
+            </option>
+          </select>
+        </label>
         <label :if={:currency in @fields and @financial} class="sxField">
           <span>{dgettext("sales", "Currency")}</span>
           <input
@@ -869,6 +894,12 @@ defmodule ReviewRelayWeb.SalesComponents do
     </form>
     """
   end
+
+  @doc "Label of a product kind filter value."
+  def kind_filter_name("app"), do: dgettext("sales", "App downloads")
+  def kind_filter_name("iap"), do: dgettext("sales", "In-app purchases")
+  def kind_filter_name("subscription"), do: dgettext("sales", "Subscriptions")
+  def kind_filter_name(other), do: to_string(other)
 
   def granularity_name(:day), do: dgettext("sales", "Day")
   def granularity_name(:week), do: dgettext("sales", "Week")

@@ -13,7 +13,7 @@ defmodule ReviewRelayWeb.SalesLive.State do
   alias ReviewRelay.Reviews.App
   alias ReviewRelay.Sales.{Access, Filters}
 
-  @form_keys ~w(from to granularity compare store country platform currency)
+  @form_keys ~w(from to granularity compare store country platform currency kind activity)
   @presets [7, 30, 90, 365]
 
   @doc "Preset lengths in days, in display order."
@@ -61,7 +61,9 @@ defmodule ReviewRelayWeb.SalesLive.State do
     filters =
       Filters.normalize_filters(params, allowed_app_ids: allowed, today: opts[:today] || Filters.pacific_today())
 
-    if scope.financial?, do: filters, else: %{filters | currency: nil}
+    if scope.financial?,
+      do: filters,
+      else: %{filters | currency: nil, activity: if(filters.activity, do: "active")}
   end
 
   @doc "Query params of the filters; `:drop` removes keys (e.g. `\"apps\"` on app pages)."
@@ -85,28 +87,29 @@ defmodule ReviewRelayWeb.SalesLive.State do
   end
 
   @doc """
-  URL params for the preset button of `days` days (ends yesterday PT). The granularity is dropped so that the default
-  for the new range applies.
+  URL params for the preset button of `days` days (ends yesterday PT): a relative `period` (it rolls on, also in a
+  saved dashboard) instead of `from`/`to`. The granularity is dropped so that the default for the new range applies.
   """
   @spec preset_query(Filters.t(), pos_integer(), keyword()) :: map()
   def preset_query(filters, days, opts \\ []) do
-    {from, to} = Filters.preset_range(days, opts[:today] || Filters.pacific_today())
-
     filters
     |> to_query(opts)
-    |> Map.merge(%{"from" => Date.to_iso8601(from), "to" => Date.to_iso8601(to)})
-    |> Map.delete("granularity")
+    |> Map.drop(["from", "to", "granularity"])
+    |> Map.put("period", Integer.to_string(days))
   end
 
-  @doc "True when the filter range is the preset of `days` days."
+  @doc "True when the filter range is the preset of `days` days (relative, or the same fixed dates)."
   @spec preset_active?(Filters.t(), pos_integer(), keyword()) :: boolean()
   def preset_active?(filters, days, opts \\ []) do
-    Filters.preset_range(days, opts[:today] || Filters.pacific_today()) == {filters.from, filters.to}
+    case Map.get(filters, :period) do
+      nil -> Filters.preset_range(days, opts[:today] || Filters.pacific_today()) == {filters.from, filters.to}
+      period -> period == days
+    end
   end
 
   @doc """
   Query params for the submitted filter form. A changed `from`/`to` drops the explicit granularity (the default for
-  the new range applies again); `:apps` (default true) says whether the form carries the app selector.
+  the new range applies again) and the relative `period` (the range becomes fixed); `:apps` (default true) says whether the form carries the app selector.
   """
   @spec from_form(map(), Filters.t(), keyword()) :: map()
   def from_form(params, %{} = current, opts \\ []) do
@@ -135,7 +138,9 @@ defmodule ReviewRelayWeb.SalesLive.State do
       base
       |> Map.merge(submitted)
       |> Map.merge(apps)
-      |> then(fn q -> if Enum.any?(target, &(&1 in ["from", "to"])), do: Map.delete(q, "granularity"), else: q end)
+      |> then(fn q ->
+        if Enum.any?(target, &(&1 in ["from", "to"])), do: Map.drop(q, ["granularity", "period"]), else: q
+      end)
 
     Map.reject(merged, fn {_k, v} -> v == "" end)
   end

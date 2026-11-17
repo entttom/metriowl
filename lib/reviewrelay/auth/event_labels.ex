@@ -246,6 +246,8 @@ defmodule ReviewRelay.Auth.EventLabels do
     "sales.insight_acknowledged" => {"Umsatz-Insight bestätigt", "Sales insight acknowledged"},
     "sales.insight_resolved" => {"Umsatz-Insight erledigt", "Sales insight resolved"},
     "sales.exported" => {"Verkaufsdaten exportiert", "Sales data exported"},
+    "sales.dashboard_template_published" => {"Dashboard-Vorlage veröffentlicht", "Dashboard template published"},
+    "sales.dashboard_template_deleted" => {"Dashboard-Vorlage gelöscht", "Dashboard template deleted"},
     "aso.listing_saved" => {"Store-Eintrag gespeichert", "Store listing saved"},
     "aso.suggestion_decided" => {"ASO-Vorschlag entschieden", "ASO suggestion decided"},
     "operations.issue_integration_deleted" => {"Ticket-Integration gelöscht", "Issue integration deleted"},
@@ -255,6 +257,7 @@ defmodule ReviewRelay.Auth.EventLabels do
 
   @entities %{
     "user" => {"Benutzer", "User"},
+    "sales_dashboard" => {"Verkaufs-Dashboard", "Sales dashboard"},
     "review" => {"Review", "Review"},
     "reviews" => {"Reviews", "Reviews"},
     "incident" => {"Incident", "Incident"},

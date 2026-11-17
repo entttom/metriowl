@@ -136,7 +136,9 @@ defmodule ReviewRelayWeb.Sales.OverviewLiveTest do
                "platform" => "ios"
              } = query
 
-      # the URL parses back into exactly the filters it was made from
+      # the URL carries the dashboard and parses back into exactly the filters it was made from
+      assert is_binary(query["d"])
+      query = Map.delete(query, "d")
       parsed = State.parse(query, ReviewRelay.Fixtures.actor(tenant, admin))
       assert State.to_query(parsed) == query
       assert render_async(view) =~ ~s(value="FR")
@@ -161,7 +163,7 @@ defmodule ReviewRelayWeb.Sales.OverviewLiveTest do
       assert query["granularity"] == "day"
     end
 
-    test "preset buttons set the range ending yesterday and drop the granularity", %{
+    test "preset buttons set a relative range ending yesterday and drop the granularity", %{
       conn: conn,
       tenant: tenant,
       admin: admin
@@ -171,18 +173,25 @@ defmodule ReviewRelayWeb.Sales.OverviewLiveTest do
       view |> element("a.sxPreset", "7 Tage") |> render_click()
       {_path, query} = view |> assert_patch() |> split_url()
 
-      {from, to} = Filters.preset_range(7, Filters.pacific_today())
-      assert query["from"] == Date.to_iso8601(from)
-      assert query["to"] == Date.to_iso8601(to)
+      # a relative period instead of fixed dates: a saved dashboard rolls on every day
+      assert query["period"] == "7"
+      refute Map.has_key?(query, "from")
+      refute Map.has_key?(query, "to")
       assert query["country"] == "DE"
       refute Map.has_key?(query, "granularity")
       assert has_element?(view, "a.sxPreset.active", "7 Tage")
+
+      {from, to} = Filters.preset_range(7, Filters.pacific_today())
+      assert has_element?(view, ~s(input[name=from][value="#{Date.to_iso8601(from)}"]))
+      assert has_element?(view, ~s(input[name=to][value="#{Date.to_iso8601(to)}"]))
     end
 
-    test "reset returns to the plain page", %{conn: conn, tenant: tenant, admin: admin} do
+    test "reset returns to the default filters of the dashboard", %{conn: conn, tenant: tenant, admin: admin} do
       {view, _html} = open(conn, tenant, admin, "/sales?country=DE")
       view |> element("#sales-filters a", "Zurücksetzen") |> render_click()
-      assert_patch(view, "/sales")
+      {path, query} = view |> assert_patch() |> split_url()
+      assert path == "/sales"
+      assert Map.delete(query, "d") == %{"period" => "30"}
     end
   end
 

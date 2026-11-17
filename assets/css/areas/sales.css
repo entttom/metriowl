@@ -267,3 +267,75 @@
 .sxAnalyticsRequests{display:grid;gap:var(--space-3);margin-top:var(--space-3)}
 .sxAnalyticsRequests > .notice{margin:0}
 .sxAdminKey > form{padding:var(--space-3) var(--space-4) var(--space-4);border-top:1px solid var(--line);background:var(--panel)}
+
+/* ---- dashboards (customisable /sales) ---- */
+.sxBoardBar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 12px}
+.sxBoardTabs{display:flex;flex-wrap:wrap;align-items:center;gap:4px;min-width:0}
+.sxBoardTab{display:inline-flex;align-items:center;min-height:var(--control-h-sm);max-width:220px;padding:4px 12px;border:1px solid transparent;border-radius:var(--radius-pill);color:var(--text-secondary);font-size:var(--text-sm);font-weight:var(--weight-medium);text-decoration:none;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sxBoardTab:hover{background:var(--hover);color:var(--text)}
+.sxBoardTab.active{border-color:var(--accent-line);background:var(--accent-soft);color:var(--accent);font-weight:var(--weight-semibold)}
+.sxBoardTab:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.sxBoardActions{display:flex;align-items:center;gap:6px}
+.sxMenu{position:relative}
+.sxMenu>summary{list-style:none;cursor:pointer}
+.sxMenu>summary::-webkit-details-marker{display:none}
+.sxMenuPanel{position:absolute;z-index:var(--z-dropdown);left:0;top:calc(100% + 6px);display:grid;gap:12px;width:min(300px,calc(100vw - 32px));padding:12px;border:1px solid var(--line-strong);border-radius:var(--radius-lg);background:var(--panel);box-shadow:var(--shadow-lg)}
+.sxMenuEnd .sxMenuPanel{left:auto;right:0}
+.sxMenuForm{display:grid;gap:10px}
+.sxMenuSection{display:grid;gap:4px;padding-top:10px;border-top:1px solid var(--line)}
+.sxMenuSection .button{justify-content:flex-start}
+.sxMenuSection .sxPlainList li{justify-content:space-between}
+.sxDanger{color:var(--danger)}
+.sxDanger:hover{background:var(--danger-bg);color:var(--danger)}
+
+.sxCustomize{display:grid;gap:8px;padding:12px 14px;border:1px dashed var(--accent-line);border-radius:var(--radius-xl);background:var(--accent-soft)}
+.sxCustomizeHint{margin:0;color:var(--text-secondary);font-size:var(--text-sm)}
+.sxCustomizeRow{display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px}
+.sxPushEnd{margin-left:auto}
+
+.sxBoard{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.sxBlock{position:relative;grid-column:1/-1;min-width:0;border-radius:var(--radius-xl)}
+.sxBlock[data-width="half"]{grid-column:auto}
+.sxBlockBody{min-width:0}
+/* a half-width block has the room of one column: inner two-column grids stack */
+.sxBlock[data-width="half"] .sxGrid2{grid-template-columns:minmax(0,1fr)}
+.sxBlockBody>.sxSection>.ixSectionHead,.sxBlockBody>.sxAsync>.sxSection>.ixSectionHead{padding-right:40px}
+.sxBlockToggle{position:absolute;z-index:var(--z-base);top:0;right:0;display:inline-flex;align-items:center;justify-content:center;gap:8px;width:var(--control-h-sm);height:var(--control-h-sm);padding:0;border:1px solid transparent;border-radius:var(--radius-sm);background:transparent;color:var(--muted-strong);cursor:pointer}
+.sxBlockToggle:hover{background:var(--hover);color:var(--text)}
+.sxBlockToggle:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.sxBlockToggleBar{position:static;width:100%;height:auto;min-height:44px;justify-content:space-between;padding:8px 14px;border-color:var(--line);background:var(--panel);box-shadow:var(--shadow-xs);border-radius:var(--radius-xl);text-align:left}
+.sxBlockName{display:inline-flex;align-items:baseline;gap:8px;color:var(--text);font-size:var(--text-md);font-weight:var(--weight-semibold)}
+.sxBlockName small{font-weight:var(--weight-regular);font-size:var(--text-xs)}
+
+.sxEditing{padding:10px;border:1px dashed var(--line-strong);background:var(--panel2)}
+.sxBlockBar{display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;margin-bottom:10px;padding-bottom:10px;border-bottom:1px solid var(--line)}
+.sxBlockTools{display:flex;flex-wrap:wrap;align-items:center;gap:4px;margin-left:auto}
+.sxBlockSettings{display:flex;flex-wrap:wrap;gap:8px 12px;width:100%}
+.sxBlockSettings .sxField{min-width:130px}
+.sxGrip{display:inline-grid;grid-template-columns:repeat(2,4px);gap:3px;padding:6px 7px;border-radius:var(--radius-sm);color:var(--muted-strong);cursor:grab;touch-action:none;user-select:none}
+.sxGrip i{display:block;width:4px;height:4px;border-radius:50%;background:currentColor}
+.sxGrip:hover{background:var(--hover);color:var(--text)}
+.sxGrip:focus-visible{outline:2px solid var(--focus-ring);outline-offset:2px}
+.sxSegment{display:inline-flex;padding:2px;border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--panel)}
+.sxSegmentBtn{min-height:calc(var(--control-h-sm) - 6px);padding:0 10px;border:0;border-radius:var(--radius-sm);background:transparent;color:var(--text-secondary);font-size:var(--text-sm);cursor:pointer}
+.sxSegmentBtn.active{background:var(--accent-soft);color:var(--accent);font-weight:var(--weight-semibold)}
+.sxSegmentBtn:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}
+.sxDragging{position:fixed;z-index:var(--z-drawer);pointer-events:none;opacity:.92;box-shadow:var(--shadow-lg);cursor:grabbing}
+.sxBlockGhost{grid-column:1/-1;border:2px dashed var(--accent-line);border-radius:var(--radius-xl);background:var(--accent-soft)}
+.sxBlockGhost[data-width="half"]{grid-column:auto}
+
+/* platforms of an app */
+.sxAppTags{display:inline-flex;flex-wrap:wrap;align-items:center;gap:4px 6px}
+.sxPlatformBadge{display:inline-flex;align-items:center;padding:1px 7px;border:1px solid var(--line);border-radius:var(--radius-sm);background:var(--panel2);color:var(--text-secondary);font-size:var(--text-xs);font-weight:var(--weight-medium);white-space:nowrap}
+
+@media (max-width:960px){
+  .sxBoard{grid-template-columns:minmax(0,1fr)}
+  .sxBlock[data-width="half"],.sxBlockGhost[data-width="half"]{grid-column:1/-1}
+}
+@media (max-width:480px){
+  .sxHideSm{display:none}
+  .sxBlockTools{margin-left:0}
+}
+@media (prefers-reduced-motion:reduce){
+  .sxDragging{transition:none}
+}
