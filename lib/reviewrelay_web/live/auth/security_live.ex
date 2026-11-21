@@ -1,13 +1,14 @@
 defmodule ReviewRelayWeb.SecurityLive.Index do
   @moduledoc """
-  Personal security page of tenant users (`src/app/security/page.tsx`): password, sessions, TOTP and passkeys.
-  Removing a passkey needs the password or a TOTP/recovery code (throttled step-up).
+  Personal security page of tenant users (`src/app/security/page.tsx`): password, sessions, TOTP, passkeys and the
+  user's connected AI apps (OAuth connections of the MCP endpoint). Removing a passkey needs the password or a
+  TOTP/recovery code (throttled step-up); disconnecting an app needs nothing (it only removes access).
   """
   use ReviewRelayWeb, :live_view
 
   import ReviewRelayWeb.AuthComponents
 
-  alias ReviewRelay.Auth.{Passkeys, PasswordChange, StepUp, TOTP}
+  alias ReviewRelay.Auth.{OAuth, Passkeys, PasswordChange, StepUp, TOTP}
   alias ReviewRelay.UserError
   alias ReviewRelayWeb.AuthLive.Helpers
 
@@ -28,9 +29,20 @@ defmodule ReviewRelayWeb.SecurityLive.Index do
     |> assign(:totp_enabled, user.totp_enabled)
     |> assign(:pending, TOTP.pending({:tenant, actor.tenant_id, user.id}))
     |> assign(:passkeys, Passkeys.list(actor))
+    |> assign(:connected_apps, OAuth.list_grants(actor, :own))
   end
 
   @impl true
+  def handle_event("oauth_disconnect", %{"grantId" => id}, socket) do
+    case OAuth.disconnect(socket.assigns.current_actor, to_string(id)) do
+      :ok ->
+        {:noreply, socket |> Helpers.flash(:info, UserError.new("App getrennt.", "App disconnected.")) |> load()}
+
+      {:error, %UserError{} = error} ->
+        {:noreply, socket |> Helpers.flash(:error, error) |> load()}
+    end
+  end
+
   def handle_event("delete_passkey", params, socket) do
     case ReviewRelay.DemoMode.guard(:passkeys) do
       :ok ->
@@ -101,13 +113,21 @@ defmodule ReviewRelayWeb.SecurityLive.Index do
           class="admPageHeader"
           title={dgettext("auth", "Security")}
           description={
-            dgettext("auth", "Your account's password, signed-in devices, two-factor authentication and passkeys.")
+            dgettext(
+              "auth",
+              "Your account's password, signed-in devices, two-factor authentication, passkeys and connected apps."
+            )
           }
         />
         <.password_section email={@current_user.email || ""} min={PasswordChange.tenant_min_length()} />
         <.sessions_section />
         <.totp_section enabled={@totp_enabled} pending={@pending} />
         <.passkeys_section passkeys={@passkeys} locale={@locale} />
+        <.connected_apps_section
+          :if={@connected_apps != [] or OAuth.enabled?(@current_actor.tenant_id)}
+          apps={@connected_apps}
+          locale={@locale}
+        />
       </div>
     </Layouts.app>
     """

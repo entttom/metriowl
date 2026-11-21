@@ -102,7 +102,7 @@ defmodule ReviewRelay.Public.MCP do
 
   @doc """
   Runs a tool whose scopes were checked by the caller. Returns `{:ok, value}` or `{:error, message}`
-  (JSON-RPC -32000).
+  (a tool result with `isError: true`).
   """
   def call(name, args, %Actor{} = actor) do
     args = if is_map(args), do: args, else: %{}

@@ -1,0 +1,131 @@
+# KI-Zugriff über MCP
+
+Über den MCP-Endpunkt `POST /api/mcp` lesen KI-Apps wie Claude (claude.ai, Claude-Apps, Claude Code), ChatGPT oder
+Codex ReviewRelay: Reviews suchen, Product Health, Incidents, Executive Briefs, Wissensgraph, Nutzungsanalyse und
+interne Notizen anlegen. Die App arbeitet immer mit den Rechten des Nutzers, nie mit mehr.
+
+Code: `ReviewRelayWeb.MCPController` (Endpunkt), `ReviewRelay.Public.MCP` (Werkzeuge),
+`ReviewRelay.Auth.OAuth` (Anmeldeserver), `ReviewRelayWeb.OAuthController` (öffentliche OAuth-Endpunkte),
+`ReviewRelayWeb.AuthLive.OAuthConsent` (Zustimmungsseite). Tests: `test/reviewrelay_web/auth/oauth_test.exs`,
+`test/reviewrelay_web/public/mcp_test.exs`.
+
+## 1. Zwei Wege zum Verbinden
+
+| Weg | Für | Zugangsdaten |
+|---|---|---|
+| **Anmeldung (OAuth 2.1)** | claude.ai, Claude-Apps, ChatGPT, auch Claude Code und Codex | Die App öffnet ReviewRelay, der Nutzer meldet sich an und stimmt zu. Kurzlebiges Zugriffstoken (`rr_mcp_at_…`, 1 Stunde) und rotierendes Erneuerungstoken. Kein Mandanten-Header nötig. |
+| **API-Token** | Skripte, Claude Code, Codex | Token aus Einstellungen → API & Webhooks → Öffentliche API mit Scope `analytics:read`, dazu Header `X-ReviewRelay-Tenant: <slug>`. |
+
+### Freischalten (nur für die Anmeldung)
+
+Standardmäßig aus. Ein Admin schaltet es unter **Einstellungen → API & Webhooks → KI-Apps (MCP)** für den
+Arbeitsbereich ein (mit Passwort oder 2FA-Code bestätigt). Danach kann jeder Nutzer des Arbeitsbereichs eine App mit
+seinem eigenen Konto verbinden. **Ausschalten trennt sofort alle Apps des Arbeitsbereichs.**
+
+### Claude und ChatGPT
+
+1. In der App einen eigenen Konnektor (MCP-Server) mit der Adresse `https://<domain>/api/mcp` anlegen. Die Adresse
+   steht zum Kopieren unter Einstellungen → API & Webhooks → KI-Apps (MCP).
+2. Die App öffnet ReviewRelay im Browser. Anmelden (mit 2FA, Passkey oder SSO wie gewohnt).
+3. Auf „App mit ReviewRelay verbinden“ auswählen, was die App lesen darf, und „Verbinden erlauben“. Liegt die
+   Anmeldung länger als 10 Minuten zurück, wird das Passwort oder ein 2FA-Code verlangt.
+
+Nur erlauben, wenn man das Verbinden gerade selbst gestartet hat. Die Seite nennt den Namen der App und den Host,
+an den die Antwort geht.
+
+### Claude Code und andere CLI-Clients
+
+```bash
+# Anmeldung im Browser (ohne Header): Claude Code erkennt die Anmeldung am 401 und startet sie über /mcp.
+claude mcp add --transport http reviewrelay https://<domain>/api/mcp
+
+# Oder mit API-Token:
+claude mcp add --transport http reviewrelay https://<domain>/api/mcp \
+  --header "Authorization: Bearer rr_…" --header "X-ReviewRelay-Tenant: <slug>"
+```
+
+Andere Clients (z. B. Codex) tragen die Adresse als HTTP-MCP-Server ein und melden sich entweder per Browser an
+(Rückruf an `localhost`) oder senden ein API-Token mit beiden Headern.
+
+## 2. Was die App darf
+
+Die Werkzeuge richten sich nach den Scopes. Bei der Anmeldung wählt der Nutzer sie auf der Zustimmungsseite:
+
+| Scope | Werkzeuge | Hinweis |
+|---|---|---|
+| `analytics:read` | `apps_health`, `executive_briefs`, `knowledge_graph` | immer dabei (Endpunkt-Scope) |
+| `reviews:read` | `reviews_search`, Review-Knoten im Wissensgraph | |
+| `incidents:read` | `incidents_list`, Incident-Knoten; mit `reviews:read` auch `product_analyst` | |
+| `usage:read` | `usage_*` (Nutzungsanalyse) | |
+| `notes:write` | `review_add_note` | nur Admins und Editoren können ihn erteilen |
+
+Unabhängig davon gelten App-Zugriff und Rolle des Nutzers. Tools zum Veröffentlichen von Antworten gibt es nicht.
+
+## 3. Verbindungen verwalten
+
+- **Jeder Nutzer:** Sicherheit → „Verbundene Apps“, dort trennen.
+- **Admins:** Einstellungen → API & Webhooks → KI-Apps (MCP) zeigt alle Verbindungen des Arbeitsbereichs.
+- Eine Verbindung endet nach **30 Tagen ohne Nutzung**, spätestens nach **180 Tagen**.
+- Sie endet sofort bei: Trennen, Ausschalten für den Arbeitsbereich, **neuem Passwort, geänderter Rolle oder
+  geänderter 2FA** (wie Browser-Sitzungen), Widerruf durch die App (RFC 7009), doppelt eingelöstem Code und
+  wiederverwendetem altem Erneuerungstoken.
+- Ein deaktiviertes Konto oder ein deaktivierter Arbeitsbereich wird abgelehnt, die Verbindung bleibt aber bestehen
+  und geht nach dem Reaktivieren wieder.
+
+Audit-Einträge (Aktivität): `oauth_app.connected`, `oauth_app.denied`, `oauth_app.disconnected`,
+`oauth_app.revoked` (vom Server, mit Grund), `oauth_app.refresh_reuse`, `oauth_settings.updated`.
+
+## 4. Sicherheit
+
+- Nur Authorization Code mit **PKCE (S256)**, nur öffentliche Clients, Einmal-Codes (60 s), Zugriffstoken an genau
+  `https://<domain>/api/mcp` gebunden (RFC 8707). Aussteller und Ressource kommen aus der Konfiguration.
+- **Nur bekannte Apps:** Nach der Anmeldung wird nur weitergeleitet an `claude.ai`/`claude.com`
+  (`/api/mcp/auth_callback`), `chatgpt.com` (`/connector_platform_oauth_redirect`, `/connector/oauth/<id>`) und
+  `localhost`/`127.0.0.1`/`[::1]` (beliebiger Port, für CLI-Clients). Standard-Port, keine Query, keine
+  Prozent-Kodierung. Vorher geprüft, nie offener Redirect.
+- **Client-Metadaten-Dokumente (CIMD)** werden nur von `claude.ai`, `claude.com` und `chatgpt.com` abgerufen
+  (`ExternalHTTP.vendor_request/3`, ohne Weiterleitungen, höchstens 64 KB, 1 Stunde zwischengespeichert, 5 Abrufe je
+  Minute und IP, 60 insgesamt).
+- **Rotierende Erneuerungstoken:** Eine Wiederholung innerhalb von 60 s bekommt dasselbe Paar noch einmal
+  (verschlüsselt mit einem Schlüssel aus dem alten Token gespeichert); ein älteres Token beendet die Verbindung.
+- Zugriffs- und Erneuerungstoken gelten nur am MCP-Endpunkt, nicht für `/api/v1`. Geheimnisse stehen nur als
+  SHA-256 in der Datenbank.
+- Grenzen: Registrierung 300 je Stunde und IP, Anmeldestart 120 je Minute und IP, nie verbundene Clients 200 je IP
+  und 5000 insgesamt (die ältesten werden verdrängt), dazu die Maschinen-Limits je IP und Token.
+- **Prompt-Injection:** Texte in Reviews stammen von Fremden und können Anweisungen an die KI enthalten. Lesend ist
+  das harmlos; mit `notes:write` kann ein Modell Notizen anlegen. Schreib-Tools in den Apps nicht auf „immer
+  erlauben“ stellen.
+
+## 5. Datenschutz
+
+Was eine verbundene App abruft (Reviews mit Texten und Namen der Rezensenten, Analysen, Incidents), verarbeitet ihr
+Anbieter. Der Arbeitsbereich braucht dafür in der Regel einen Auftragsverarbeitungsvertrag mit dem Anbieter (keine
+Rechtsberatung). Der Schalter je Arbeitsbereich ist die Stelle, an der das entschieden wird.
+
+## 6. Betrieb
+
+| Pfad | Zweck |
+|---|---|
+| `POST /api/mcp` | MCP (Streamable HTTP, zustandslos; `GET`/`DELETE` → 405) |
+| `GET /.well-known/oauth-protected-resource[/api/mcp]` | RFC 9728 |
+| `GET /.well-known/oauth-authorization-server` | RFC 8414 |
+| `POST /api/oauth/register` · `POST /api/oauth/token` · `POST /api/oauth/revoke` | OAuth (DCR, Token, Widerruf) |
+| `GET /oauth/authorize` · `/oauth/consent` | Anmeldung und Zustimmung (Browser) |
+
+- Der Aussteller ist die Endpoint-URL (`BASE_URL`), z. B. `https://app.reviewrelay.org`. Sie muss exakt der Adresse
+  entsprechen, die Nutzer in der App eintragen, und auf Port 443 liegen. Hinter einem Proxy müssen `/.well-known/oauth-*`,
+  `/oauth/*` und `/api/oauth/*` zur App durchgereicht werden.
+- Einstellungen und Standardwerte: `ReviewRelay.Auth.OAuth.Config` (`config :reviewrelay, ReviewRelay.Auth.OAuth, …`).
+- Tabellen (Schema `public`): `oauth_clients`, `oauth_authorization_requests`, `oauth_grants`,
+  `oauth_authorization_codes`, `oauth_access_tokens`, `oauth_refresh_tokens`, `oauth_tenant_settings`
+  (Migration `20261121151707_mcp_oauth`). Aufräumen läuft nebenbei an den öffentlichen Endpunkten
+  (`ReviewRelay.Auth.OAuth.purge/0`).
+
+## 7. Noch nicht geprüft
+
+- Verbinden mit den echten Apps von Claude (Web, Handy) und ChatGPT über die öffentliche Domain. Lokal geprüft ist der
+  Ablauf mit Claude Code (Anmeldung im Browser über `localhost`).
+- Ob claude.ai die Anmeldung als Popup öffnet und dabei die Verbindung zum Fenster braucht: `/oauth/authorize` setzt
+  `Cross-Origin-Opener-Policy: unsafe-none`, die Anmelde- und Zustimmungsseite behalten die strengere Vorgabe.
+- Bei vielen Nutzern von claude.ai oder ChatGPT kommen alle Anfragen aus wenigen Adressen der Anbieter; das
+  Maschinen-Limit je IP (300 je Minute) gilt dann für alle gemeinsam.

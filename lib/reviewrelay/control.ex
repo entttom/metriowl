@@ -20,5 +20,14 @@ defmodule ReviewRelay.Control do
     resource ReviewRelay.Control.ServerWebauthnCredential
     resource ReviewRelay.Control.Tenant
     resource ReviewRelay.Control.TenantAIPolicy
+
+    # OAuth server of the MCP endpoint (area auth, `ReviewRelay.Auth.OAuth`).
+    resource ReviewRelay.Auth.OAuth.Client
+    resource ReviewRelay.Auth.OAuth.Request
+    resource ReviewRelay.Auth.OAuth.Grant
+    resource ReviewRelay.Auth.OAuth.Code
+    resource ReviewRelay.Auth.OAuth.AccessToken
+    resource ReviewRelay.Auth.OAuth.RefreshToken
+    resource ReviewRelay.Auth.OAuth.TenantSetting
   end
 end

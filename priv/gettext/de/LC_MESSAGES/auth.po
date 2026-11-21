@@ -980,3 +980,152 @@ msgstr "Issuer-URL"
 
 msgid "Read product analytics"
 msgstr "Nutzungsanalyse lesen"
+msgid "Connect an app"
+msgstr "App verbinden"
+
+msgid "Connecting is not possible"
+msgstr "Verbinden nicht möglich"
+
+msgid "Please start connecting in the app again. If the error persists, contact your admin."
+msgstr "Bitte starte das Verbinden in der App erneut. Bleibt der Fehler, wende dich an deinen Admin."
+
+msgid "Back to ReviewRelay"
+msgstr "Zurück zu ReviewRelay"
+
+msgid "Connect an app with ReviewRelay"
+msgstr "App mit ReviewRelay verbinden"
+
+msgid "%{app} wants to access ReviewRelay with your account."
+msgstr "%{app} möchte mit deinem Konto auf ReviewRelay zugreifen."
+
+msgid "An app"
+msgstr "Eine App"
+
+msgid "Answer goes to"
+msgstr "Antwort geht an"
+
+msgid "Signed in as"
+msgstr "Angemeldet als"
+
+msgid "The app runs on your own computer (for example Claude Code or Codex) and receives the answer there."
+msgstr "Die App läuft auf deinem eigenen Rechner (zum Beispiel Claude Code oder Codex) und erhält die Antwort dort."
+
+msgid "The app may"
+msgstr "Die App darf"
+
+msgid "Only allow if you just started connecting in the app yourself."
+msgstr "Nur erlauben, wenn du das Verbinden gerade selbst in der App gestartet hast."
+
+msgid "The app's provider processes what the app reads (reviews, analytics, incidents). It never gets more rights than your account. You can disconnect it at any time under Security."
+msgstr "Was die App abruft (Reviews, Analysen, Incidents), verarbeitet ihr Anbieter. Sie bekommt nie mehr Rechte als dein Konto. Unter Sicherheit kannst du sie jederzeit trennen."
+
+msgid "Allow connection"
+msgstr "Verbinden erlauben"
+
+msgid "Decline"
+msgstr "Ablehnen"
+
+msgid "Always included: product health, executive briefs."
+msgstr "Immer dabei: Product Health, Executive Briefs."
+
+msgid "Adds internal notes to reviews."
+msgstr "Legt interne Notizen an Reviews an."
+
+msgid "AI apps (MCP)"
+msgstr "KI-Apps (MCP)"
+
+msgid "On"
+msgstr "An"
+
+msgid "Off"
+msgstr "Aus"
+
+msgid "Connecting by signing in is off"
+msgstr "Verbinden per Anmeldung ist aus"
+
+msgid "No connected apps"
+msgstr "Keine verbundenen Apps"
+
+msgid "1 connected app"
+msgstr "1 verbundene App"
+
+msgid "%{count} connected apps"
+msgstr "%{count} verbundene Apps"
+
+msgid "Claude, ChatGPT and other AI apps read reviews, analytics and incidents through the MCP endpoint, always with the rights of the signed-in user."
+msgstr "Claude, ChatGPT und andere KI-Apps lesen Reviews, Analysen und Incidents über den MCP-Endpunkt, immer mit den Rechten des angemeldeten Nutzers."
+
+msgid "MCP address"
+msgstr "MCP-Adresse"
+
+msgid "Enter this address in the app as a custom connector (MCP server)."
+msgstr "Diese Adresse in der App als eigenen Konnektor (MCP-Server) eintragen."
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Copied"
+msgstr "Kopiert"
+
+msgid "Copy failed"
+msgstr "Kopieren fehlgeschlagen"
+
+msgid "Claude and ChatGPT: add a custom connector with this address; the app opens ReviewRelay for sign-in and consent."
+msgstr "Claude und ChatGPT: einen eigenen Konnektor mit dieser Adresse anlegen; die App öffnet ReviewRelay zur Anmeldung und Zustimmung."
+
+msgid "Claude Code and other CLI clients: add the address as an HTTP MCP server; without a token header Claude Code signs in the same way. Alternatively an API token with the X-ReviewRelay-Tenant header."
+msgstr "Claude Code und andere CLI-Clients: die Adresse als HTTP-MCP-Server eintragen; ohne Token-Header meldet sich Claude Code genauso an. Alternativ ein API-Token mit dem Header X-ReviewRelay-Tenant."
+
+msgid "Connect by signing in"
+msgstr "Verbinden per Anmeldung"
+
+msgid "When on, every user of this workspace can connect an app with their own account and chooses what it may read. Switching off disconnects all apps at once."
+msgstr "Eingeschaltet kann jeder Nutzer dieses Arbeitsbereichs eine App mit seinem eigenen Konto verbinden und wählt, was sie lesen darf. Ausschalten trennt sofort alle Apps."
+
+msgid "Switch off? All connected apps of this workspace are disconnected."
+msgstr "Ausschalten? Alle verbundenen Apps dieses Arbeitsbereichs werden getrennt."
+
+msgid "Switch off"
+msgstr "Ausschalten"
+
+msgid "Switch on"
+msgstr "Einschalten"
+
+msgid "The provider of a connected app processes what it reads. Check whether you need a data processing agreement with it."
+msgstr "Der Anbieter einer verbundenen App verarbeitet, was sie abruft. Prüfe, ob du dafür einen Auftragsverarbeitungsvertrag mit ihm brauchst."
+
+msgid "Connected apps of this workspace"
+msgstr "Verbundene Apps dieses Arbeitsbereichs"
+
+msgid "All apps the users of this workspace connected. Users see their own under Security."
+msgstr "Alle Apps, die Nutzer dieses Arbeitsbereichs verbunden haben. Jeder sieht seine eigenen unter Sicherheit."
+
+msgid "Nobody has connected an app yet."
+msgstr "Noch niemand hat eine App verbunden."
+
+msgid "Switch on connecting by signing in to let users connect apps."
+msgstr "Schalte das Verbinden per Anmeldung ein, damit Nutzer Apps verbinden können."
+
+msgid "Connected apps"
+msgstr "Verbundene Apps"
+
+msgid "AI apps such as Claude or ChatGPT that read ReviewRelay with your account (MCP)."
+msgstr "KI-Apps wie Claude oder ChatGPT, die ReviewRelay mit deinem Konto lesen (MCP)."
+
+msgid "Disconnect"
+msgstr "Trennen"
+
+msgid "Disconnect this app? It loses access at once."
+msgstr "Diese App trennen? Sie verliert sofort den Zugriff."
+
+msgid "Disconnect app"
+msgstr "App trennen"
+
+msgid "Connect Claude or ChatGPT as a custom connector with the MCP address."
+msgstr "Verbinde Claude oder ChatGPT als eigenen Konnektor mit der MCP-Adresse."
+
+msgid "Connected"
+msgstr "Verbunden"
+
+msgid "Your account's password, signed-in devices, two-factor authentication, passkeys and connected apps."
+msgstr "Passwort, angemeldete Geräte, Zwei-Faktor-Authentifizierung, Passkeys und verbundene Apps deines Kontos."

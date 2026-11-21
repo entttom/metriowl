@@ -20,7 +20,14 @@ defmodule ReviewRelayWeb.Plugs.MachineRateLimit do
   alias ReviewRelay.MachineRateLimit
 
   @defaults [ip: 300, credential: 120, slack: 300, ingest_ip: 600, ingest_key: 6000, window_ms: 60_000]
-  @prefixes ["/api/v1/", "/api/mcp", "/api/telemetry/ingest/", "/api/collaboration/slack/", "/api/v0/"]
+  @prefixes [
+    "/api/v1/",
+    "/api/mcp",
+    "/api/oauth/",
+    "/api/telemetry/ingest/",
+    "/api/collaboration/slack/",
+    "/api/v0/"
+  ]
 
   def init(opts), do: opts
 

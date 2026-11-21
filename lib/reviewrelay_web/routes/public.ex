@@ -46,6 +46,8 @@ defmodule ReviewRelayWeb.Routes.Public do
       post "/v1/reviews/:id/notes", ReviewRelayWeb.API.V1.NotesController, :create
       post "/v1/reviews/:id/responses", ReviewRelayWeb.API.V1.ResponsesController, :create
       post "/mcp", ReviewRelayWeb.MCPController, :handle
+      get "/mcp", ReviewRelayWeb.MCPController, :method_not_allowed
+      delete "/mcp", ReviewRelayWeb.MCPController, :method_not_allowed
       post "/telemetry/ingest/:tenant/:integration_id", ReviewRelayWeb.TelemetryIngestController, :create
     end
   end

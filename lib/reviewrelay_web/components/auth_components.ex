@@ -307,4 +307,85 @@ defmodule ReviewRelayWeb.AuthComponents do
 
   defp default_name("server"), do: dgettext("auth", "Server passkey")
   defp default_name(_), do: "Passkey"
+
+  @doc """
+  Connected AI apps (OAuth connections of the MCP endpoint, `ReviewRelay.Auth.OAuth`) with a disconnect action.
+  `owners` (user id → name) adds the owner of each connection (admin view of the whole tenant).
+  """
+  attr :id, :string, default: "connected-apps"
+  attr :apps, :list, required: true
+  attr :owners, :map, default: nil
+  attr :locale, :string, default: "de"
+  attr :title, :string, default: nil
+  attr :description, :string, default: nil
+  attr :empty_text, :string, default: nil
+
+  def connected_apps_section(assigns) do
+    ~H"""
+    <.adm_section
+      id={@id}
+      flush
+      title={@title || dgettext("auth", "Connected apps")}
+      description={
+        @description ||
+          dgettext("auth", "AI apps such as Claude or ChatGPT that read ReviewRelay with your account (MCP).")
+      }
+    >
+      <:status>
+        <.status_pill tone={if @apps != [], do: "good", else: "neutral"}>
+          {if length(@apps) == 1,
+            do: dgettext("auth", "1 app"),
+            else: dgettext("auth", "%{count} apps", count: length(@apps))}
+        </.status_pill>
+      </:status>
+      <div :if={@apps != []} class="admList">
+        <details :for={app <- @apps} class="admDisclosure" id={"#{@id}-#{app.id}"}>
+          <summary>
+            <span class="admRowMain">
+              <span class="admRowTitle">{app.client_name || app.redirect_host}</span>
+              <span class="admRowMeta">
+                {connected_meta(app, @owners, @locale)}
+              </span>
+            </span>
+            <span class="admSummaryEnd">
+              <span class="fieldHint">{dgettext("auth", "Disconnect")}</span><span class="admChevron" aria-hidden="true"></span>
+            </span>
+          </summary>
+          <form phx-submit="oauth_disconnect" class="admDisclosureBody">
+            <input type="hidden" name="grantId" value={app.id} />
+            <p class="fieldHint">
+              {dgettext("auth", "Permissions")}: {Enum.join(app.api_scopes, ", ")} · {dgettext("auth", "Answer goes to")} {app.redirect_host}
+            </p>
+            <div class="admRowActions">
+              <button
+                type="submit"
+                class="button danger"
+                data-confirm={dgettext("auth", "Disconnect this app? It loses access at once.")}
+              >
+                {dgettext("auth", "Disconnect app")}
+              </button>
+            </div>
+          </form>
+        </details>
+      </div>
+      <.empty_state
+        :if={@apps == []}
+        title={dgettext("auth", "No connected apps")}
+        text={@empty_text || dgettext("auth", "Connect Claude or ChatGPT as a custom connector with the MCP address.")}
+      />
+    </.adm_section>
+    """
+  end
+
+  defp connected_meta(app, owners, locale) do
+    owner = if owners, do: [Map.get(owners, app.user_id, "—")], else: []
+    connected = dgettext("auth", "Connected") <> " " <> ReviewRelayWeb.Format.date_time(app.created_at, locale)
+
+    used =
+      if app.last_used_at,
+        do: dgettext("auth", "Last used") <> " " <> ReviewRelayWeb.Format.date_time(app.last_used_at, locale),
+        else: dgettext("auth", "Never used")
+
+    Enum.join(owner ++ [connected, used], " · ")
+  end
 end

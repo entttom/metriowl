@@ -24,10 +24,10 @@ defmodule ReviewRelayWeb.Public.APIHelpers do
     end
   end
 
-  @doc "The 401 of `apiUnauthorized` (JSON, `WWW-Authenticate: Bearer`, no-store)."
-  def unauthorized(conn, scope) do
+  @doc "The 401 of `apiUnauthorized` (JSON, `WWW-Authenticate: Bearer` or the given challenge, no-store)."
+  def unauthorized(conn, scope, challenge \\ "Bearer") do
     conn
-    |> put_resp_header("www-authenticate", "Bearer")
+    |> put_resp_header("www-authenticate", challenge)
     |> no_store()
     |> put_status(401)
     |> json(%{

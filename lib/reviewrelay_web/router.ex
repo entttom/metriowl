@@ -52,6 +52,16 @@ defmodule ReviewRelayWeb.Router do
     plug ReviewRelayWeb.Plugs.SecurityHeaders, csp: :baseline
   end
 
+  # OAuth discovery of the MCP endpoint (RFC 9728, RFC 8414) at the root, where clients look for it.
+  scope "/.well-known" do
+    pipe_through :machine_api
+
+    get "/oauth-protected-resource", ReviewRelayWeb.OAuthController, :protected_resource
+    get "/oauth-protected-resource/*path", ReviewRelayWeb.OAuthController, :protected_resource
+    get "/oauth-authorization-server", ReviewRelayWeb.OAuthController, :authorization_server
+    options "/*path", ReviewRelayWeb.OAuthController, :preflight
+  end
+
   scope "/api" do
     pipe_through :machine_api
 

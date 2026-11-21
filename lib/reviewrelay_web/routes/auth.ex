@@ -18,6 +18,8 @@ defmodule ReviewRelayWeb.Routes.Auth do
       live "/login/verify", ReviewRelayWeb.AuthLive.LoginVerify, :index
       live "/server/login", ReviewRelayWeb.ServerAuthLive.Login, :index
       live "/server/login/verify", ReviewRelayWeb.ServerAuthLive.LoginVerify, :index
+      # Consent page of the OAuth server of the MCP endpoint (sends visitors without a session to the sign-in).
+      live "/oauth/consent", ReviewRelayWeb.AuthLive.OAuthConsent, :index
     end
   end
 
@@ -35,6 +37,7 @@ defmodule ReviewRelayWeb.Routes.Auth do
       live "/settings/api/tokens", ReviewRelayWeb.SettingsLive.Api, :tokens
       live "/settings/api/webhooks", ReviewRelayWeb.SettingsLive.Api, :webhooks
       live "/settings/api/channels", ReviewRelayWeb.SettingsLive.Api, :channels
+      live "/settings/api/ai", ReviewRelayWeb.SettingsLive.Api, :ai
       live "/settings/sso", ReviewRelayWeb.SettingsLive.Sso, :index
       live "/activity", ReviewRelayWeb.ActivityLive.Index, :index
     end
@@ -46,7 +49,12 @@ defmodule ReviewRelayWeb.Routes.Auth do
     end
   end
 
-  defmacro browser, do: quote(do: nil)
+  defmacro browser do
+    quote do
+      get "/oauth/authorize", ReviewRelayWeb.OAuthController, :authorize
+      get "/oauth/login", ReviewRelayWeb.OAuthController, :login
+    end
+  end
 
   defmacro session_api do
     quote do
@@ -74,5 +82,12 @@ defmodule ReviewRelayWeb.Routes.Auth do
     end
   end
 
-  defmacro machine_api, do: quote(do: nil)
+  defmacro machine_api do
+    quote do
+      post "/oauth/register", ReviewRelayWeb.OAuthController, :register
+      post "/oauth/token", ReviewRelayWeb.OAuthController, :token
+      post "/oauth/revoke", ReviewRelayWeb.OAuthController, :revoke
+      options "/oauth/:endpoint", ReviewRelayWeb.OAuthController, :preflight
+    end
+  end
 end

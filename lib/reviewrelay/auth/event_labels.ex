@@ -18,6 +18,12 @@ defmodule ReviewRelay.Auth.EventLabels do
     "user.passkey_deleted" => {"Passkey entfernt", "Passkey removed"},
     "api_token.created" => {"API-Token erstellt", "API token created"},
     "api_token.revoked" => {"API-Token widerrufen", "API token revoked"},
+    "oauth_app.connected" => {"KI-App verbunden", "AI app connected"},
+    "oauth_app.denied" => {"Verbinden einer KI-App abgelehnt", "AI app connection declined"},
+    "oauth_app.disconnected" => {"KI-App getrennt", "AI app disconnected"},
+    "oauth_app.revoked" => {"KI-App automatisch getrennt", "AI app disconnected automatically"},
+    "oauth_app.refresh_reuse" => {"KI-App getrennt: Token erneut verwendet", "AI app disconnected: token reused"},
+    "oauth_settings.updated" => {"KI-Apps (MCP) ein- oder ausgeschaltet", "AI apps (MCP) switched on or off"},
     "oidc.settings_updated" => {"SSO-Einstellungen geändert", "SSO settings updated"},
     "tenant.created" => {"Arbeitsbereich angelegt", "Workspace created"},
     "tenant.enabled" => {"Arbeitsbereich aktiviert", "Workspace enabled"},
@@ -306,6 +312,8 @@ defmodule ReviewRelay.Auth.EventLabels do
     "evidence_pack" => {"Evidenzpaket", "Evidence pack"},
     "approval_policy" => {"Freigaberegel", "Approval policy"},
     "api_token" => {"API-Token", "API token"},
+    "oauth_grant" => {"Verbundene App", "Connected app"},
+    "oauth_request" => {"Verbindungsanfrage", "Connection request"},
     "tenant" => {"Arbeitsbereich", "Workspace"},
     "issue_integration" => {"Ticket-Integration", "Issue integration"},
     "telemetry_integration" => {"Telemetrie-Quelle", "Telemetry source"},
@@ -329,7 +337,7 @@ defmodule ReviewRelay.Auth.EventLabels do
 
   @reviews ~w(review reviews review_view template style_suggestion)
   @intelligence ~w(incident known_issue feature_request followup_campaign triage_rule product_decision evidence_pack release_watchlist outage_mode policy_guardrails competitor knowledge intelligence executive_brief board_pack feedback_source feedback_item analytics sales aso)
-  @account ~w(user api_token oidc tenant)
+  @account ~w(user api_token oauth_app oauth_settings oidc tenant)
   @system ~w(debug backup push)
 
   @doc "Whether an audit event has its own label."

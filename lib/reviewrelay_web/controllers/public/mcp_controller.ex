@@ -1,23 +1,37 @@
 defmodule ReviewRelayWeb.MCPController do
   @moduledoc """
-  `POST /api/mcp` – Model Context Protocol over JSON-RPC 2.0 (port of `src/app/api/mcp/route.ts`).
+  `POST /api/mcp` – Model Context Protocol over JSON-RPC 2.0, Streamable HTTP transport without sessions
+  (originally a port of `src/app/api/mcp/route.ts`).
 
   Order of checks: Content-Type JSON (else -32600), request ≤ 128 000 bytes (else -32002), parse (else -32700 with
-  id null), then bearer authentication with the endpoint scope `analytics:read` (REST 401 shape). Protocol errors
-  are HTTP 200. No batches, GET or SSE.
+  id null), then bearer authentication with the endpoint scope `analytics:read`: an access token of a connected app
+  (`ReviewRelay.Auth.OAuth`) or an API token with `X-ReviewRelay-Tenant`. The 401 has the REST shape and
+  `WWW-Authenticate: Bearer resource_metadata="…"` (RFC 9728), so clients find the sign-in. Protocol errors
+  are HTTP 200. Every answer is a single JSON response; no batches and no SSE: `GET` (server stream) and `DELETE`
+  (session end) answer 405 with `Allow: POST`, as the transport specifies for servers without them.
 
-  Methods: `initialize` (protocol "2025-06-18"), `notifications/initialized` (204), `tools/list` (only tools the
-  token can call), `tools/call` (unknown tool -32602, missing scope -32001 with `{requiredScopes, missingScopes}`,
-  tool error -32000); anything else -32601.
+  Methods: `initialize` (protocol "2025-06-18"), `ping` (empty result), notifications (`notifications/*`, 202 without
+  body), `tools/list` (only tools the token can call), `tools/call` (unknown tool -32602, missing scope -32001 with
+  `{requiredScopes, missingScopes}`); anything else -32601. A tool that runs but fails answers a regular result with
+  `isError: true` and the message as text, so the calling model can read it.
   """
   use ReviewRelayWeb, :controller
 
   import ReviewRelayWeb.Public.APIHelpers
 
+  alias ReviewRelay.Auth.OAuth
   alias ReviewRelay.Public.MCP
 
   @max_body 128_000
   @protocol_version "2025-06-18"
+
+  @doc "`GET` and `DELETE /api/mcp`: no server stream and no sessions."
+  def method_not_allowed(conn, _params) do
+    conn
+    |> put_resp_header("allow", "POST")
+    |> no_store()
+    |> send_resp(405, "")
+  end
 
   def handle(conn, _params) do
     cond do
@@ -40,11 +54,40 @@ defmodule ReviewRelayWeb.MCPController do
     rpc = if is_map(rpc), do: rpc, else: %{}
     id = Map.get(rpc, "id")
 
-    case authenticate(conn, "analytics:read") do
+    case authenticate_mcp(conn) do
       {:ok, actor} -> method(conn, rpc["method"], id, rpc["params"], actor)
-      :error -> unauthorized(conn, "analytics:read")
+      :error -> unauthorized(conn, "analytics:read", challenge())
     end
   end
+
+  # An access token of a connected app (OAuth, `ReviewRelay.Auth.OAuth`) or an API token with X-ReviewRelay-Tenant.
+  # Both end up as an api_token actor; the endpoint scope analytics:read applies to both.
+  defp authenticate_mcp(conn) do
+    case bearer(conn) do
+      "rr_mcp_at_" <> _ = token ->
+        with {:ok, actor} <- OAuth.verify_access_token(token, ReviewRelay.Auth.ClientIP.from_conn(conn)),
+             true <- "analytics:read" in actor.scopes do
+          {:ok, actor}
+        else
+          _ -> :error
+        end
+
+      _ ->
+        authenticate(conn, "analytics:read")
+    end
+  end
+
+  defp bearer(conn) do
+    with [value | _] <- get_req_header(conn, "authorization"),
+         [_, token] <- Regex.run(~r/^Bearer\s+(\S+)\s*$/i, value) do
+      token
+    else
+      _ -> nil
+    end
+  end
+
+  # RFC 9728 §5.1: tells an MCP client without a token where to sign in.
+  defp challenge, do: ~s(Bearer resource_metadata="#{OAuth.resource_metadata_url()}")
 
   defp method(conn, "initialize", id, _params, _actor) do
     result(conn, id, %{
@@ -54,8 +97,9 @@ defmodule ReviewRelayWeb.MCPController do
     })
   end
 
-  defp method(conn, "notifications/initialized", _id, _params, _actor),
-    do: conn |> no_store() |> send_resp(204, "")
+  defp method(conn, "ping", id, _params, _actor), do: result(conn, id, %{})
+
+  defp method(conn, "notifications/" <> _, _id, _params, _actor), do: conn |> no_store() |> send_resp(202, "")
 
   defp method(conn, "tools/list", id, _params, actor), do: result(conn, id, %{tools: MCP.list_tools(actor)})
 
@@ -83,7 +127,7 @@ defmodule ReviewRelayWeb.MCPController do
             end
 
           {:error, message} ->
-            error(conn, id, -32_000, message)
+            result(conn, id, %{content: [%{type: "text", text: message}], isError: true})
         end
     end
   end

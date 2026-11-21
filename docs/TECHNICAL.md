@@ -1,7 +1,7 @@
 # ReviewRelay – technical reference
 
 Self-hosted, multi-tenant workspace for App Store and Google Play reviews and product feedback, built on Elixir. Public
-interfaces: REST `/api/v1`, MCP `/api/mcp`, telemetry ingest, Aptabase-compatible product analytics ingest
+interfaces: REST `/api/v1`, MCP `/api/mcp` (API token or OAuth 2.1 sign-in of AI apps, see `docs/MCP.md`), telemetry ingest, Aptabase-compatible product analytics ingest
 `/api/v0/event(s)`, Slack/Teams callbacks, share and hand-off links. (The
 earlier Node.js version lives in the separate repository `reviewrelay-node`.) Stack:
 

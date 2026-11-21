@@ -57,6 +57,13 @@ defmodule ReviewRelayWeb.Public.MCPTest do
 
   defp call(tenant, token, body), do: tenant |> rpc(token, body) |> json_response(200)
 
+  # A tool that ran and failed: regular result with isError and the message as the only text content.
+  defp tool_error(response) do
+    refute Map.has_key?(response, "error"), "expected a tool result, got #{inspect(response)}"
+    assert %{"isError" => true, "content" => [%{"type" => "text", "text" => text}]} = response["result"]
+    text
+  end
+
   defp tool_names(tenant, token) do
     call(tenant, token, %{method: "tools/list"})["result"]["tools"]
     |> Enum.map(& &1["name"])
@@ -174,8 +181,7 @@ defmodule ReviewRelayWeb.Public.MCPTest do
           params: %{name: "knowledge_graph", arguments: %{type: "review", id: review.id}}
         })
 
-      assert response["error"]["code"] == -32_000
-      assert response["error"]["message"] == "reviews:read scope required"
+      assert tool_error(response) == "reviews:read scope required"
     end
   end
 
@@ -209,7 +215,7 @@ defmodule ReviewRelayWeb.Public.MCPTest do
         params: %{name: "knowledge_graph", arguments: %{type: "review", id: "x"}}
       })
 
-    assert response["error"]["message"] == "Not authorized for this app"
+    assert tool_error(response) == "Not authorized for this app"
 
     FakeAnalyst.put_graph(nil)
 
@@ -221,7 +227,7 @@ defmodule ReviewRelayWeb.Public.MCPTest do
     response =
       call(tenant, token, %{method: "tools/call", params: %{name: "knowledge_graph", arguments: %{type: "", id: "y"}}})
 
-    assert response["error"]["message"] == "Entity type and id are required"
+    assert tool_error(response) == "Entity type and id are required"
   end
 
   describe "review_add_note" do
@@ -232,7 +238,7 @@ defmodule ReviewRelayWeb.Public.MCPTest do
           params: %{name: "review_add_note", arguments: %{reviewId: review.id, body: "x"}}
         })
 
-      assert response["error"] == %{"code" => -32_000, "message" => "Viewer accounts cannot add notes"}
+      assert tool_error(response) == "Viewer accounts cannot add notes"
     end
 
     test "editor adds a note with actor mcp:<tokenId>; other apps are refused", %{
@@ -267,7 +273,7 @@ defmodule ReviewRelayWeb.Public.MCPTest do
           params: %{name: "review_add_note", arguments: %{reviewId: other.id, body: "x"}}
         })
 
-      assert response["error"]["message"] == "Review not found or not authorized"
+      assert tool_error(response) == "Review not found or not authorized"
     end
   end
 
@@ -295,7 +301,7 @@ defmodule ReviewRelayWeb.Public.MCPTest do
         params: %{name: "reviews_search", arguments: %{query: String.duplicate("a", 2001)}}
       })
 
-    assert response["error"]["message"] == "Search query is too long"
+    assert tool_error(response) == "Search query is too long"
 
     for app <- [app_a, app_b],
         do: create!(tenant, ReviewRelay.Insights.AppHealthScore, %{app_id: app.id, score: 70, components_json: "{}"})
@@ -316,7 +322,7 @@ defmodule ReviewRelayWeb.Public.MCPTest do
     response =
       call(tenant, token, %{method: "tools/call", params: %{name: "reviews_search", arguments: %{query: "crash"}}})
 
-    assert response["error"]["code"] == -32_000
+    assert tool_error(response) == "upstream_failed"
   end
 
   describe "JSON-RPC protocol errors" do
@@ -372,15 +378,44 @@ defmodule ReviewRelayWeb.Public.MCPTest do
       assert conn.status == 200
     end
 
-    test "notifications/initialized answers 204", %{tenant: tenant, viewer_token: token} do
-      conn = rpc(tenant, token, %{method: "notifications/initialized"})
-      assert conn.status == 204
+    test "notifications answer 202 without body", %{tenant: tenant, viewer_token: token} do
+      for method <- ["notifications/initialized", "notifications/cancelled"] do
+        conn =
+          build_conn()
+          |> api_headers(tenant, token)
+          |> put_req_header("content-type", "application/json")
+          |> post("/api/mcp", Jason.encode!(%{jsonrpc: "2.0", method: method}))
+
+        assert conn.status == 202
+        assert conn.resp_body == ""
+      end
+    end
+
+    test "ping answers an empty result", %{tenant: tenant, viewer_token: token} do
+      assert call(tenant, token, %{method: "ping", id: 7}) == %{"jsonrpc" => "2.0", "id" => 7, "result" => %{}}
+    end
+
+    test "GET and DELETE answer 405 with Allow: POST (no server stream, no sessions)", %{
+      tenant: tenant,
+      viewer_token: token
+    } do
+      for verb <- [:get, :delete] do
+        conn =
+          build_conn()
+          |> api_headers(tenant, token)
+          |> put_req_header("accept", "text/event-stream")
+          |> dispatch(@endpoint, verb, "/api/mcp")
+
+        assert conn.status == 405
+        assert get_resp_header(conn, "allow") == ["POST"]
+      end
     end
 
     test "authentication happens after parsing and uses the REST 401 shape", %{tenant: tenant} do
       conn = rpc(tenant, "rr_invalid", %{method: "initialize"})
       assert json_response(conn, 401)["detail"] =~ "scope analytics:read"
-      assert get_resp_header(conn, "www-authenticate") == ["Bearer"]
+      assert [~s(Bearer resource_metadata=") <> rest] = get_resp_header(conn, "www-authenticate")
+      assert rest =~ "/.well-known/oauth-protected-resource/api/mcp"
     end
   end
 end

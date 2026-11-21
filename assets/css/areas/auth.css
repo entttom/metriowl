@@ -7,3 +7,15 @@
 .demoAccount{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2)}
 .demoAccount span{display:grid}
 .demoAccount small,.demoPassword{overflow-wrap:anywhere}
+
+/* OAuth consent page of the MCP endpoint (/oauth/consent): app, target host, account, scopes, confirm. */
+.oauthConsent .oauthFacts{display:grid;gap:var(--space-2,8px);margin:0}
+.oauthConsent .oauthFacts > div{display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px}
+.oauthConsent .oauthFacts dt{color:var(--text-secondary);font-size:13px}
+.oauthConsent .oauthFacts dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.oauthConsent .stepUpFields{display:grid;gap:var(--space-2,8px);margin:0;padding:0;border:0}
+.oauthConsent .stepUpFields legend{margin-bottom:4px;font-size:13px;font-weight:650}
+.oauthConsent .stepUpFields label{display:grid;gap:6px;font-size:13px}
+.oauthConsent .oauthActions{display:flex;flex-wrap:wrap;gap:var(--space-2,8px)}
+.oauthConsent .oauthActions .button{flex:1 1 160px}
+.oauthConsent .oauthConsentHint{color:var(--text-secondary)}

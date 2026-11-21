@@ -4,14 +4,18 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
   webhooks and Slack/Teams channels. New tokens and webhook secrets are shown once on the page (the Node.js version
   rendered a separate HTML page for that).
 
-  `/settings/api` is an overview of the three areas; each opens on its own page (`/settings/api/tokens`,
-  `/settings/api/webhooks`, `/settings/api/channels`) with a back link to the overview.
+  `/settings/api` is an overview of the areas; each opens on its own page (`/settings/api/tokens`,
+  `/settings/api/webhooks`, `/settings/api/channels`, `/settings/api/ai`) with a back link to the overview.
+  `/settings/api/ai` switches the sign-in connection of AI apps to the MCP endpoint on or off for the tenant (on needs a
+  step-up, off ends every connection) and lists all connected apps of the tenant (`ReviewRelay.Auth.OAuth`).
   """
   use ReviewRelayWeb, :live_view
 
   import ReviewRelayWeb.SecurityComponents, only: [step_up_fields: 1]
+  import ReviewRelayWeb.AuthComponents, only: [connected_apps_section: 1]
+  import ReviewRelayWeb.SettingsComponents, only: [copy_button: 1]
 
-  alias ReviewRelay.Auth.{ApiTokens, Integrations, StepUp}
+  alias ReviewRelay.Auth.{ApiTokens, Integrations, OAuth, StepUp}
   alias ReviewRelay.{Tenancy, UserError}
   alias ReviewRelayWeb.AuthLive.Helpers
 
@@ -31,6 +35,7 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
   defp title(:tokens), do: dgettext("auth", "Public API")
   defp title(:webhooks), do: "Webhooks / n8n"
   defp title(:channels), do: dgettext("auth", "Slack & Teams")
+  defp title(:ai), do: dgettext("auth", "AI apps (MCP)")
   defp title(_), do: dgettext("auth", "API & webhooks")
 
   defp load(socket) do
@@ -38,10 +43,8 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
     opts = Tenancy.opts(actor)
     apps = ReviewRelay.Reviews.App |> Ash.read!(opts) |> Enum.sort_by(&String.downcase(&1.name))
 
-    users =
-      actor
-      |> ReviewRelay.Auth.Users.list()
-      |> Enum.filter(& &1.enabled)
+    all_users = ReviewRelay.Auth.Users.list(actor)
+    users = Enum.filter(all_users, & &1.enabled)
 
     tokens = ApiTokens.list(actor)
     webhooks = Integrations.list_webhooks(actor)
@@ -57,6 +60,9 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
     |> assign(:live_tokens, Enum.count(tokens, &ApiTokens.live?(&1.token)))
     |> assign(:failing_hooks, Enum.count(webhooks, &(&1.enabled and &1.last_error not in [nil, ""])))
     |> assign(:step_up_active, StepUp.active?(actor))
+    |> assign(:oauth_enabled, OAuth.enabled?(actor.tenant_id))
+    |> assign(:oauth_apps, OAuth.list_grants(actor, :tenant))
+    |> assign(:owners, Map.new(all_users, &{&1.id, &1.display_name}))
     |> assign(:min_date, Date.utc_today() |> Date.add(1) |> Date.to_iso8601())
   end
 
@@ -94,6 +100,36 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
       {:error, error, detail} -> {:noreply, socket |> Helpers.flash(:error, error, detail) |> load()}
       {:error, %UserError{} = error} -> {:noreply, Helpers.flash(socket, :error, error)}
       _ -> {:noreply, Helpers.flash(socket, :error, failed())}
+    end
+  end
+
+  def handle_event("oauth_toggle", %{"enabled" => value} = params, socket) do
+    actor = socket.assigns.current_actor
+    enabled = value == "true"
+
+    # Switching on widens access (needs a step-up), switching off only ends connections.
+    with :ok <- if(enabled, do: step_up(actor, params, socket.assigns.client_ip), else: :ok),
+         :ok <- OAuth.set_enabled(actor, enabled, socket.assigns.client_ip) do
+      message =
+        if enabled,
+          do: UserError.new("KI-Apps können sich jetzt verbinden.", "AI apps can connect now."),
+          else:
+            UserError.new(
+              "Ausgeschaltet. Alle verbundenen Apps wurden getrennt.",
+              "Switched off. All connected apps were disconnected."
+            )
+
+      {:noreply, socket |> Helpers.flash(:info, message) |> load()}
+    else
+      {:error, error, detail} -> {:noreply, socket |> Helpers.flash(:error, error, detail) |> load()}
+      {:error, %UserError{} = error} -> {:noreply, Helpers.flash(socket, :error, error)}
+    end
+  end
+
+  def handle_event("oauth_disconnect", %{"grantId" => id}, socket) do
+    case OAuth.disconnect(socket.assigns.current_actor, to_string(id)) do
+      :ok -> {:noreply, socket |> Helpers.flash(:info, UserError.new("App getrennt.", "App disconnected.")) |> load()}
+      {:error, %UserError{} = error} -> {:noreply, socket |> Helpers.flash(:error, error) |> load()}
     end
   end
 
@@ -355,6 +391,21 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
     """
   end
 
+  attr :enabled, :boolean, required: true
+
+  defp ai_pill(assigns) do
+    ~H"""
+    <.status_pill tone={if @enabled, do: "good", else: "neutral"}>
+      {if @enabled, do: dgettext("auth", "On"), else: dgettext("auth", "Off")}
+    </.status_pill>
+    """
+  end
+
+  defp ai_meta(false, []), do: dgettext("auth", "Connecting by signing in is off")
+  defp ai_meta(_enabled, []), do: dgettext("auth", "No connected apps")
+  defp ai_meta(_enabled, [_]), do: dgettext("auth", "1 connected app")
+  defp ai_meta(_enabled, apps), do: dgettext("auth", "%{count} connected apps", count: length(apps))
+
   attr :live_tokens, :integer, required: true
 
   defp tokens_pill(assigns) do
@@ -551,6 +602,114 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
           </form>
         </details>
       </.adm_section>
+    </Layouts.settings>
+    """
+  end
+
+  def render(%{live_action: :ai} = assigns) do
+    assigns = assign(assigns, :mcp_url, ReviewRelay.Auth.OAuth.Config.resource())
+
+    ~H"""
+    <Layouts.settings
+      flash={@flash}
+      current_actor={@current_actor}
+      nav_counts={@nav_counts}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+      title={dgettext("auth", "AI apps (MCP)")}
+      description={
+        dgettext(
+          "auth",
+          "Claude, ChatGPT and other AI apps read reviews, analytics and incidents through the MCP endpoint, always with the rights of the signed-in user."
+        )
+      }
+      back={back()}
+    >
+      <:actions><.ai_pill enabled={@oauth_enabled} /></:actions>
+
+      <.adm_section
+        id="ai-address"
+        title={dgettext("auth", "MCP address")}
+        description={dgettext("auth", "Enter this address in the app as a custom connector (MCP server).")}
+      >
+        <div class="admRowActions">
+          <code class="admSecretCode" id="mcp-url">{@mcp_url}</code>
+          <.copy_button
+            id="mcp-url-copy"
+            text={@mcp_url}
+            label={dgettext("auth", "Copy")}
+            copied_label={dgettext("auth", "Copied")}
+            failed_label={dgettext("auth", "Copy failed")}
+          />
+        </div>
+        <p class="fieldHint">
+          {dgettext(
+            "auth",
+            "Claude and ChatGPT: add a custom connector with this address; the app opens ReviewRelay for sign-in and consent."
+          )}
+        </p>
+        <p class="fieldHint">
+          {dgettext(
+            "auth",
+            "Claude Code and other CLI clients: add the address as an HTTP MCP server; without a token header Claude Code signs in the same way. Alternatively an API token with the X-ReviewRelay-Tenant header."
+          )}
+        </p>
+      </.adm_section>
+
+      <.adm_section
+        id="ai-switch"
+        title={dgettext("auth", "Connect by signing in")}
+        description={
+          dgettext(
+            "auth",
+            "When on, every user of this workspace can connect an app with their own account and chooses what it may read. Switching off disconnects all apps at once."
+          )
+        }
+      >
+        <form phx-submit="oauth_toggle" id="oauth-toggle-form" class="stack">
+          <input type="hidden" name="enabled" value={if @oauth_enabled, do: "false", else: "true"} />
+          <.step_up_fields
+            :if={!@oauth_enabled}
+            actor={@current_actor}
+            locale={@locale}
+            active={@step_up_active}
+          />
+          <div class="admRowActions">
+            <button
+              type="submit"
+              class={if @oauth_enabled, do: "button danger", else: "button"}
+              data-confirm={
+                @oauth_enabled && dgettext("auth", "Switch off? All connected apps of this workspace are disconnected.")
+              }
+            >
+              {if @oauth_enabled, do: dgettext("auth", "Switch off"), else: dgettext("auth", "Switch on")}
+            </button>
+            <span class="admHint">
+              {dgettext(
+                "auth",
+                "The provider of a connected app processes what it reads. Check whether you need a data processing agreement with it."
+              )}
+            </span>
+          </div>
+        </form>
+      </.adm_section>
+
+      <.connected_apps_section
+        id="tenant-apps"
+        apps={@oauth_apps}
+        owners={@owners}
+        locale={@locale}
+        title={dgettext("auth", "Connected apps of this workspace")}
+        description={
+          dgettext("auth", "All apps the users of this workspace connected. Users see their own under Security.")
+        }
+        empty_text={
+          if @oauth_enabled,
+            do: dgettext("auth", "Nobody has connected an app yet."),
+            else: dgettext("auth", "Switch on connecting by signing in to let users connect apps.")
+        }
+      />
     </Layouts.settings>
     """
   end
@@ -830,6 +989,11 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
             <:title>Webhooks / n8n</:title>
             <:meta>{webhooks_meta(@webhooks, @locale)}</:meta>
             <:status><.webhooks_pill webhooks={@webhooks} failing={@failing_hooks} /></:status>
+          </.link_row>
+          <.link_row id="api-ai-row" navigate={~p"/settings/api/ai"}>
+            <:title>{dgettext("auth", "AI apps (MCP)")}</:title>
+            <:meta>{ai_meta(@oauth_enabled, @oauth_apps)}</:meta>
+            <:status><.ai_pill enabled={@oauth_enabled} /></:status>
           </.link_row>
           <.link_row id="api-channels-row" navigate={~p"/settings/api/channels"}>
             <:title>{dgettext("auth", "Slack & Teams")}</:title>
