@@ -13,7 +13,15 @@ defmodule ReviewRelay.Auth.ApiTokens do
   alias ReviewRelay.Accounts.{ApiToken, User}
   alias ReviewRelay.{Actor, Crypto, Tenancy, UserError}
 
-  @scopes ["reviews:read", "analytics:read", "incidents:read", "usage:read", "notes:write", "reviews:publish"]
+  @scopes [
+    "reviews:read",
+    "analytics:read",
+    "incidents:read",
+    "usage:read",
+    "notes:write",
+    "responses:write",
+    "reviews:publish"
+  ]
 
   def scopes, do: @scopes
 

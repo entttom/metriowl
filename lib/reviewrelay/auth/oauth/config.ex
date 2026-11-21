@@ -41,7 +41,11 @@ defmodule ReviewRelay.Auth.OAuth.Config do
   def oauth_scopes, do: ["mcp", "offline_access"]
 
   @doc "API scopes a connected app can be given (the MCP tools need them; `analytics:read` is always included)."
-  def api_scopes, do: ["analytics:read", "reviews:read", "incidents:read", "usage:read", "notes:write"]
+  def api_scopes,
+    do: ["analytics:read", "reviews:read", "incidents:read", "usage:read", "notes:write", "responses:write"]
+
+  @doc "Scopes that write; only admins and editors can grant them, and they are off by default on the consent page."
+  def write_scopes, do: ["notes:write", "responses:write"]
 
   def required_api_scope, do: "analytics:read"
 

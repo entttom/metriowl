@@ -1129,3 +1129,9 @@ msgstr "Verbunden"
 
 msgid "Your account's password, signed-in devices, two-factor authentication, passkeys and connected apps."
 msgstr "Passwort, angemeldete Geräte, Zwei-Faktor-Authentifizierung, Passkeys und verbundene Apps deines Kontos."
+
+msgid "Write and send responses"
+msgstr "Antworten schreiben und senden"
+
+msgid "Public responses in the App Store and Google Play, as your role allows: admins publish at once, editors may need an approval."
+msgstr "Öffentliche Antworten im App Store und bei Google Play, so wie deine Rolle es erlaubt: Admins veröffentlichen sofort, Editoren brauchen eventuell eine Freigabe."

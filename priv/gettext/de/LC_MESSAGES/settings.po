@@ -1892,3 +1892,6 @@ msgstr "Reporting API in Google Cloud öffnen"
 
 msgid "Read product analytics"
 msgstr "Nutzungsanalyse lesen"
+
+msgid "Write and send responses"
+msgstr "Antworten schreiben und senden"

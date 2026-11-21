@@ -53,13 +53,32 @@ Die Werkzeuge richten sich nach den Scopes. Bei der Anmeldung wählt der Nutzer 
 
 | Scope | Werkzeuge | Hinweis |
 |---|---|---|
-| `analytics:read` | `apps_health`, `executive_briefs`, `knowledge_graph` | immer dabei (Endpunkt-Scope) |
-| `reviews:read` | `reviews_search`, Review-Knoten im Wissensgraph | |
+| `analytics:read` | `apps_health`, `apps_list`, `executive_briefs`, `knowledge_graph` | immer dabei (Endpunkt-Scope) |
+| `reviews:read` | `reviews_list`, `review_get`, `reviews_search`, Review-Knoten im Wissensgraph | |
 | `incidents:read` | `incidents_list`, Incident-Knoten; mit `reviews:read` auch `product_analyst` | |
 | `usage:read` | `usage_*` (Nutzungsanalyse) | |
 | `notes:write` | `review_add_note` | nur Admins und Editoren können ihn erteilen |
+| `responses:write` | `review_respond` (mit `reviews:read`) | nur Admins und Editoren; auf der Zustimmungsseite standardmäßig aus |
 
-Unabhängig davon gelten App-Zugriff und Rolle des Nutzers. Tools zum Veröffentlichen von Antworten gibt es nicht.
+Unabhängig davon gelten App-Zugriff und Rolle des Nutzers.
+
+### Rezensionen und Antworten
+
+- **`reviews_list`:** neueste zuerst; Filter `appId`, `ratingMin`/`ratingMax`, `since`/`until` (Datum oder ISO 8601),
+  `status` (Liste), `unanswered`, `source` (`app_store`, `google_play`), `territory`, `language`, `appVersion`,
+  `text` (in Titel oder Text), `limit` (bis 100) und `before` (Blättern mit `nextBefore`).
+- **`review_get`:** eine Rezension mit den letzten Entwürfen, den Antwortregeln der App (Höchstlänge, erlaubte und
+  verbotene Aussagen, bekannte Probleme) und ob der Nutzer antworten oder direkt veröffentlichen darf.
+- **`apps_list`:** Apps mit Bundle-ID, verbundenem GitHub-Repository (`owner/repository`, aus den App-Einstellungen
+  oder einer aktiven GitHub-Ticket-Integration) und allen Ticket-Integrationen (GitHub, Jira, Linear).
+- **`review_respond`:** speichert den Text als Entwurf (wie „Manueller Entwurf“ im Web) und veröffentlicht ihn, wenn
+  `publish` nicht `false` ist. Es gelten die Regeln der Weboberfläche: **Admins** veröffentlichen sofort im App Store
+  bzw. bei Google Play; bei **Editoren** entscheiden die Freigaberegeln, ob die Antwort direkt rausgeht oder auf die
+  Freigabe eines Admins wartet (`awaiting_approval`); **Viewer** können nicht antworten. Zuweisungen gelten wie im Web.
+  Das Quality Gate läuft vor dem Veröffentlichen: Bei einer Warnung bleibt der Entwurf gespeichert und wird mit
+  `draftId` und `acknowledgeWarning: true` erneut gesendet; eine Blockade übersteuert nur ein Admin mit
+  `overrideReason` (mindestens 8 Zeichen). Audit: `review.web_manual_draft_created`, `review.api_published`.
+  Mit API-Token braucht das Werkzeug den Scope `responses:write` (unabhängig von `reviews:publish` der REST-API).
 
 ## 3. Verbindungen verwalten
 

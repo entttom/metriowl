@@ -85,10 +85,10 @@ defmodule ReviewRelayWeb.Public.MCPTest do
 
     test "tools/list shows only tools the token can call",
          %{tenant: tenant, analytics_only: analytics_only, viewer_token: viewer_token} do
-      assert tool_names(tenant, analytics_only) == "apps_health,executive_briefs,knowledge_graph"
+      assert tool_names(tenant, analytics_only) == "apps_health,apps_list,executive_briefs,knowledge_graph"
 
       assert tool_names(tenant, viewer_token) ==
-               "apps_health,executive_briefs,knowledge_graph,review_add_note,reviews_search"
+               "apps_health,apps_list,executive_briefs,knowledge_graph,review_add_note,review_get,reviews_list,reviews_search"
 
       tool =
         call(tenant, viewer_token, %{method: "tools/list"})["result"]["tools"]

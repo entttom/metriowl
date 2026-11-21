@@ -37,6 +37,7 @@ defmodule ReviewRelayWeb.SettingsLabels do
   def scope_label("incidents:read"), do: dgettext("settings", "Read incidents")
   def scope_label("usage:read"), do: dgettext("settings", "Read product analytics")
   def scope_label("notes:write"), do: dgettext("settings", "Write notes")
+  def scope_label("responses:write"), do: dgettext("settings", "Write and send responses")
   def scope_label("reviews:publish"), do: dgettext("settings", "Publish responses (admin tokens only)")
   def scope_label(scope), do: scope
 

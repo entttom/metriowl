@@ -203,10 +203,19 @@ defmodule ReviewRelayWeb.AuthLive.OAuthConsent do
   defp scope_label("incidents:read"), do: dgettext("auth", "Read incidents")
   defp scope_label("usage:read"), do: dgettext("auth", "Read product analytics")
   defp scope_label("notes:write"), do: dgettext("auth", "Write notes")
+  defp scope_label("responses:write"), do: dgettext("auth", "Write and send responses")
   defp scope_label(scope), do: scope
 
   defp scope_hint("analytics:read"), do: dgettext("auth", "Always included: product health, executive briefs.")
   defp scope_hint("notes:write"), do: dgettext("auth", "Adds internal notes to reviews.")
+
+  defp scope_hint("responses:write"),
+    do:
+      dgettext(
+        "auth",
+        "Public responses in the App Store and Google Play, as your role allows: admins publish at once, editors may need an approval."
+      )
+
   defp scope_hint(_), do: nil
 
   defp signed_in_as(%ReviewRelay.Actor{user: user, tenant_slug: slug}) do

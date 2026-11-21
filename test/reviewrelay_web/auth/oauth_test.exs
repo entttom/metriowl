@@ -274,11 +274,13 @@ defmodule ReviewRelayWeb.Auth.OAuthTest do
       assert html =~ "Claude"
       assert html =~ "claude.ai"
       refute html =~ ~s(value="notes:write")
+      refute html =~ ~s(value="responses:write")
 
       conn = log_in_user(build_conn(), t, editor)
       id = conn |> authorize(authorize_query(client_id(), challenge)) |> request_id()
       {:ok, _view, html} = live(conn, "/oauth/consent?request=#{id}")
       assert html =~ ~s(value="notes:write")
+      assert html =~ ~s(value="responses:write")
     end
 
     test "is refused while the tenant has connecting switched off", %{tenant: t, admin: admin} do
@@ -439,7 +441,13 @@ defmodule ReviewRelayWeb.Auth.OAuthTest do
   describe "MCP endpoint with an access token" do
     test "tools follow the granted scopes; no tenant header needed", %{tenant: t, admin: admin} do
       only_analytics = tokens(t, admin, %{"scopes" => []})
-      assert tool_names(only_analytics["access_token"]) == ["apps_health", "executive_briefs", "knowledge_graph"]
+
+      assert tool_names(only_analytics["access_token"]) == [
+               "apps_health",
+               "apps_list",
+               "executive_briefs",
+               "knowledge_graph"
+             ]
 
       full = tokens(t, admin, %{"scopes" => ["reviews:read", "incidents:read", "notes:write"]})
       names = tool_names(full["access_token"])

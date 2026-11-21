@@ -271,14 +271,14 @@ defmodule ReviewRelay.Auth.OAuth do
          expires_at: request.expires_at,
          confirm_required: confirm_required?(session),
          scopes: grantable_scopes(actor),
-         default_scopes: grantable_scopes(actor) -- ["notes:write"]
+         default_scopes: grantable_scopes(actor) -- Config.write_scopes()
        }}
     end
   end
 
-  @doc "API scopes the actor's role allows a connected app to have (`notes:write` only for admins and editors)."
+  @doc "API scopes the actor's role allows a connected app to have (write scopes only for admins and editors)."
   def grantable_scopes(%Actor{role: role}) when role in ["admin", "editor"], do: Config.api_scopes()
-  def grantable_scopes(_actor), do: Config.api_scopes() -- ["notes:write"]
+  def grantable_scopes(_actor), do: Config.api_scopes() -- Config.write_scopes()
 
   defp may_connect(%Actor{kind: :user, tenant_id: tenant_id}) when is_binary(tenant_id) do
     if enabled?(tenant_id),
