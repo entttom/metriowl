@@ -977,3 +977,6 @@ msgstr "Noch nichts zugestellt"
 
 msgid "Issuer URL"
 msgstr "Issuer-URL"
+
+msgid "Read product analytics"
+msgstr "Nutzungsanalyse lesen"

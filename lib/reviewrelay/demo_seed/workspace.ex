@@ -198,6 +198,8 @@ defmodule ReviewRelay.DemoSeed.Workspace do
     ctx = Map.merge(ctx, %{known_issues: known_issues, feedback_items: insert_feedback(ctx)})
     # Synthetic sales, engagement, ASO listings and insights (no outbound traffic): see docs/inventory/sales.md.
     :ok = ReviewRelay.Sales.DemoData.seed(ctx)
+    # Synthetic product analytics (installations, sessions, events, feature states): docs/PRODUCT_ANALYTICS.md.
+    :ok = ReviewRelay.ProductAnalytics.DemoData.seed(ctx)
     ctx
   end
 

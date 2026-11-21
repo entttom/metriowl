@@ -23,9 +23,11 @@ Postgres läuft lokal auf `localhost:5432` (postgres/postgres). Parallele Arbeit
   `lib/reviewrelay_web/routes/<bereich>.ex`, `assets/js/hooks/<bereich>.js`, `assets/css/areas/<bereich>.css`,
   `priv/gettext/de/LC_MESSAGES/<bereich>.po`, `test/reviewrelay/<bereich>/`, `test/reviewrelay_web/<bereich>/`,
   `test/support/fixtures/<bereich>.ex`.
-  (Bereiche: `auth`, `reviews`, `notifications`, `ai`, `intelligence`, `insights`, `settings`, `public`, `sales`, `aso`.)
+  (Bereiche: `auth`, `reviews`, `notifications`, `ai`, `intelligence`, `insights`, `settings`, `public`, `sales`, `aso`,
+  `product_analytics`.)
   Zuständigkeiten, Datenmodell, Schnittstellen und Produktregeln der Bereiche `sales` (Verkaufsdaten, Revenue
-  Intelligence) und `aso` (ASO-Light) stehen in `docs/inventory/sales.md`.
+  Intelligence) und `aso` (ASO-Light) stehen in `docs/inventory/sales.md`, die von `product_analytics` (Nutzungsanalyse,
+  Aptabase-kompatible Ingestion unter `/api/v0/*`) in `docs/inventory/product_analytics.md`.
 * Gemeinsame Dateien (Router, Layouts, CoreComponents, Nav, Actor/Policies/Tenancy, ExternalHTTP, Crypto, Audit,
   config, mix.exs, Migrationen, application.ex) gehören dem Fundament. Wer dort etwas ändert, prüft die Wirkung auf alle
   Bereiche (alle Tests, Seiten in beiden Themes und Sprachen).

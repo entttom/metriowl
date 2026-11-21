@@ -72,7 +72,13 @@ defmodule ReviewRelayWeb.Nav do
               matches: ["/sales/apps", "/sales/reports", "/sales/payouts"]
             },
             %{href: "/sales/insights", label: t.("Performance-Insights", "Performance insights"), icon: "trend"},
-            %{href: "/aso", label: "ASO", icon: "tag", matches: ["/aso/apps"]}
+            %{href: "/aso", label: "ASO", icon: "tag", matches: ["/aso/apps"]},
+            %{
+              href: "/usage",
+              label: t.("Nutzungsanalyse", "Product analytics"),
+              icon: "activity",
+              matches: ["/usage/apps"]
+            }
           ]
         },
         admin &&

@@ -9,6 +9,9 @@ defmodule ReviewRelay.Workers.Scheduler do
   * every 30 min: one `ReviewRelay.Workers.SalesSync` job per tenant (queue `sales`, limit 2): Apple sales/analytics/finance
     import, insights, alerts and reports. The job itself decides what is due (Apple publishes daily reports once a day).
     Not enqueued in demo mode (no outbound traffic; demo sales data is seeded).
+  * every hour: one `ReviewRelay.Workers.ProductAnalyticsMaintenance` job per tenant (queue `maintenance`): product
+    analytics aggregates, retention cohorts and deletion after the retention periods (no outbound traffic, so also in
+    demo mode)
   * every 10 s: Telegram pollers are reconciled with the enabled bots of all enabled tenants
   * tenants are re-read on every tick, so disabled tenants stop at once and new tenants start at the next tick
 
@@ -29,6 +32,7 @@ defmodule ReviewRelay.Workers.Scheduler do
   @processing_s 60
   @telegram_s 10
   @sales_s 1800
+  @product_analytics_s 3600
 
   # Periodic steps inside the processing pass, in seconds (src/worker.ts and src/lib/extension-automation.ts).
   @clocks %{
@@ -116,7 +120,14 @@ defmodule ReviewRelay.Workers.Scheduler do
 
   defp new_runtime(_now) do
     # 0 = never run: the first tick of a tenant runs a poll, the processing pass with every clock due, and delivery.
-    %{delivery_at: 0, processing_at: 0, poll_at: 0, sales_at: 0, clocks: Map.new(@clocks, fn {k, _} -> {k, 0} end)}
+    %{
+      delivery_at: 0,
+      processing_at: 0,
+      poll_at: 0,
+      sales_at: 0,
+      product_analytics_at: 0,
+      clocks: Map.new(@clocks, fn {k, _} -> {k, 0} end)
+    }
   end
 
   # Clocks, `poll_at` and the pass times only advance when the job was really inserted: a job dropped as a duplicate
@@ -130,6 +141,7 @@ defmodule ReviewRelay.Workers.Scheduler do
          else: runtime
 
     runtime = schedule_sales(tenant_id, runtime, now)
+    runtime = schedule_product_analytics(tenant_id, runtime, now)
 
     if now - runtime.processing_at >= @processing_s do
       {due, clocks} = due_clocks(runtime.clocks, now)
@@ -160,6 +172,14 @@ defmodule ReviewRelay.Workers.Scheduler do
     if now - runtime.sales_at >= @sales_s and ReviewRelay.DemoMode.outbound_allowed?() and
          enqueue(ReviewRelay.Workers.SalesSync.new(%{tenant_id: tenant_id})),
        do: %{runtime | sales_at: now},
+       else: runtime
+  end
+
+  # Product analytics maintenance (queue `maintenance`); local work only, so it also runs in demo mode.
+  defp schedule_product_analytics(tenant_id, runtime, now) do
+    if now - Map.get(runtime, :product_analytics_at, 0) >= @product_analytics_s and
+         enqueue(ReviewRelay.Workers.ProductAnalyticsMaintenance.new(%{tenant_id: tenant_id})),
+       do: Map.put(runtime, :product_analytics_at, now),
        else: runtime
   end
 

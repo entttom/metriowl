@@ -200,6 +200,48 @@ defmodule ReviewRelay.Public.Telemetry do
        else: {:error, :invalid_secret}
   end
 
+  @doc """
+  A generic, enabled integration of `app_id` that receives error reports of product analytics app keys
+  (`ReviewRelay.ProductAnalytics.ErrorReports`). `{:ok, integration}` or `{:error, :not_found}`.
+  """
+  def integration_for_reports(tenant_id, integration_id, app_id) when is_binary(integration_id) do
+    TelemetryIntegration
+    |> Ash.Query.filter(id == ^integration_id and app_id == ^app_id and enabled == true and provider == "generic")
+    |> Ash.read_one(Tenancy.system_opts(tenant_id))
+    |> case do
+      {:ok, %TelemetryIntegration{} = integration} -> {:ok, integration}
+      _ -> {:error, :not_found}
+    end
+  end
+
+  def integration_for_reports(_tenant_id, _integration_id, _app_id), do: {:error, :not_found}
+
+  @doc """
+  Records one occurrence of a signal (product analytics error reports): the signal with the same `external_id` gets
+  `event_count + 1` and `last_seen_at = now`, a new one starts at 1. `signal` has `external_id`, `kind`, `title`,
+  `fingerprint`, `app_version`, `severity`. Correlation with reviews runs with the next telemetry pass.
+  """
+  def record_occurrence(tenant_id, integration, signal) do
+    opts = Tenancy.system_opts(tenant_id)
+    external_id = signal[:external_id]
+    now = DateTime.utc_now()
+
+    existing =
+      TelemetrySignal
+      |> Ash.Query.filter(integration_id == ^integration.id and external_id == ^external_id)
+      |> Ash.read_one!(opts)
+
+    upsert_signal(
+      tenant_id,
+      integration,
+      Map.merge(signal, %{
+        event_count: ((existing && existing.event_count) || 0) + 1,
+        first_seen_at: (existing && existing.first_seen_at) || now,
+        last_seen_at: now
+      })
+    )
+  end
+
   @doc "Stores the signals of an integration returned by `authenticate_ingest/3`."
   def ingest_authenticated(tenant_id, integration, signals) when is_list(signals) do
     accepted =

@@ -14,10 +14,11 @@ defmodule ReviewRelayWeb.Public.LenientJSON do
   """
   @behaviour Plug.Parsers
 
-  @lenient_prefixes ["/api/mcp", "/api/v1/", "/api/telemetry/ingest/"]
+  @lenient_prefixes ["/api/mcp", "/api/v1/", "/api/telemetry/ingest/", "/api/v0/"]
 
-  # Read and decoded by the controller only after the ingest secret was verified (security review finding 6).
-  @unparsed_prefixes ["/api/telemetry/ingest/"]
+  # Read and decoded by the controller only after the ingest secret (telemetry) or the analytics app key (`/api/v0/`)
+  # was verified (security review finding 6).
+  @unparsed_prefixes ["/api/telemetry/ingest/", "/api/v0/"]
 
   @impl true
   def init(opts), do: Plug.Parsers.JSON.init(opts)

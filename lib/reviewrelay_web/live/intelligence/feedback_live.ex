@@ -78,6 +78,10 @@ defmodule ReviewRelayWeb.FeedbackLive.Index do
     sources = tenant_id |> FeedbackHub.list_sources() |> Enum.filter(&visible?.(&1.app_id))
     features = load_features(tenant_id, ids)
 
+    # Observed usage of linked product analytics features (interface of the product_analytics area).
+    usage = ReviewRelay.ProductAnalytics.Signals.feature_request_usage_map(actor, Enum.map(features, & &1.id))
+    features = Enum.map(features, &Map.put(&1, :usage, Map.get(usage, &1.id, [])))
+
     status_filter = if one(params, "status") in feedback_statuses(), do: one(params, "status"), else: ""
     source_filter = one(params, "source")
     show_all = one(params, "all") == "1"

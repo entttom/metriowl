@@ -79,6 +79,7 @@ config :reviewrelay,
     ReviewRelay.Insights,
     ReviewRelay.Sales,
     ReviewRelay.ASO,
+    ReviewRelay.ProductAnalytics,
     ReviewRelay.Settings,
     ReviewRelay.Public
   ],

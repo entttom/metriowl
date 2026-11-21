@@ -40,6 +40,7 @@ around 200 reviews, drafts, approvals, incidents and analytics.
 | **Feedback beyond the stores** | Collect customer feedback and turn it into feature requests and follow-ups. |
 | **Insights and trends** | Trends, recurring topics and an analyst you can ask questions about your reviews. |
 | **Sales and revenue** | Downloads, in-app purchases, subscriptions, proceeds and payouts from App Store Connect next to your reviews, with automatic insights and weekly/monthly reports. [Details](docs/SALES.md) |
+| **Product analytics** | How your apps are really used: active installations, sessions, events, feature adoption and retention, received from the official Aptabase SDKs (Swift, Kotlin) by ReviewRelay itself – no analytics service, no extra database. [Details](docs/PRODUCT_ANALYTICS.md) |
 | **ASO-Light** | Analyse your store listings, get reviewable AI suggestions and keyword ideas from reviews, check localisations and conversion. No paid ASO service needed. |
 | **Incidents** | Recurring problems are grouped, rated by severity and tracked against deadlines. |
 | **Notifications** | Slack, Microsoft Teams, Telegram, email and push, plus hand-off links for support. |

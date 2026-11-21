@@ -3,7 +3,8 @@ defmodule ReviewRelay.Auth.ApiTokens do
   API tokens (owner: Auth, port of `src/lib/api-tokens.ts`). Used by the REST API and MCP (Public area).
 
   * Token `rr_` + base64url(32 random bytes); only `sha256_hex(token)` and the first 12 characters are stored.
-  * Scopes `reviews:read`, `analytics:read`, `incidents:read`, `notes:write`, `reviews:publish` (admin users only).
+  * Scopes `reviews:read`, `analytics:read`, `incidents:read`, `usage:read` (product analytics), `notes:write`,
+    `reviews:publish` (admin users only).
   * Optional expiry; revoking sets `enabled = false` and `revoked_at`.
   * A token acts as its user: role and app access of the user apply (`%ReviewRelay.Actor{kind: :api_token}`).
   """
@@ -12,7 +13,7 @@ defmodule ReviewRelay.Auth.ApiTokens do
   alias ReviewRelay.Accounts.{ApiToken, User}
   alias ReviewRelay.{Actor, Crypto, Tenancy, UserError}
 
-  @scopes ["reviews:read", "analytics:read", "incidents:read", "notes:write", "reviews:publish"]
+  @scopes ["reviews:read", "analytics:read", "incidents:read", "usage:read", "notes:write", "reviews:publish"]
 
   def scopes, do: @scopes
 

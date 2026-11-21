@@ -877,6 +877,14 @@ defmodule ReviewRelayWeb.FeedbackComponents do
           <span><strong>{Format.int(@x.unique_territories, @locale)}</strong> {dgettext("intelligence", "territories")}</span>
           <span><strong>{Format.int(@x.unique_versions, @locale)}</strong> {dgettext("intelligence", "versions")}</span>
         </div>
+        <p :for={u <- Map.get(@x, :usage, [])} class="ixRowText fbUsage">
+          <.link navigate={"/usage?tab=features&app=#{u.app_id}"}>{dgettext("intelligence", "Observed usage")}</.link>
+          · {u.label}: {dgettext("intelligence", "enabled on %{enabled} of %{reporting} installations with a current state",
+            enabled: Format.int(u.enabled, @locale),
+            reporting: Format.int(u.reporting, @locale)
+          )}, {dgettext("intelligence", "%{count} uses in 30 days", count: Format.int(u.usage_count, @locale))}
+          <span class="muted">({dgettext("intelligence", "shows what happened, not why")})</span>
+        </p>
       </div>
       <div class="ixRowSide">
         <.status_pill tone={feature_status_tone(@x.status)}>

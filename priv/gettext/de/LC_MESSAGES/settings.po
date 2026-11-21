@@ -1889,3 +1889,6 @@ msgstr "Optional: Damit ReviewRelay deine Apps von Google Play laden kann, statt
 
 msgid "Open the Reporting API in Google Cloud"
 msgstr "Reporting API in Google Cloud öffnen"
+
+msgid "Read product analytics"
+msgstr "Nutzungsanalyse lesen"

@@ -107,6 +107,14 @@ defmodule ReviewRelayWeb.SettingsNav do
             {"GitHub App für Issues und Eskalationen verbinden.", "Connect a GitHub App for issues and escalations."}
         },
         %{
+          href: "/settings/usage",
+          label: {"Nutzungsanalyse", "Product analytics"},
+          icon: "activity",
+          description:
+            {"App-Schlüssel für die Aptabase-SDKs, Funktionen, Aufbewahrung.",
+             "App keys for the Aptabase SDKs, features, retention."}
+        },
+        %{
           href: "/settings/api",
           label: {"API & Webhooks", "API & webhooks"},
           icon: "code",

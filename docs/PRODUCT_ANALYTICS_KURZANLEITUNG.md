@@ -1,0 +1,41 @@
+# Nutzungsanalyse – Kurzanleitung für Administratoren
+
+So aktivierst du die Nutzungsanalyse für eine neue App. Ausführlich (englisch): [`PRODUCT_ANALYTICS.md`](PRODUCT_ANALYTICS.md),
+SDK-Anleitungen: [`PRODUCT_ANALYTICS_SDK.md`](PRODUCT_ANALYTICS_SDK.md), Datenschutz:
+[`PRODUCT_ANALYTICS_PRIVACY.md`](PRODUCT_ANALYTICS_PRIVACY.md).
+
+1. **Schlüssel erstellen:** *Einstellungen → Nutzungsanalyse → App-Schlüssel* → App und Plattform (iOS/iPadOS, macOS,
+   Android) wählen → *Schlüssel erstellen* → *Kopieren*. Der Schlüssel (`A-SH-…`) steckt später in der App und ist
+   deshalb **öffentlich**: Er erlaubt nur das Senden von Ereignissen dieser App, nie das Lesen von Daten.
+2. **SDK einbinden:** das offizielle Aptabase-SDK unverändert hinzufügen (Swift Package
+   `https://github.com/aptabase/aptabase-swift`, Android `com.github.aptabase:aptabase-kotlin:0.1.0` über JitPack) und mit
+   dem Schlüssel und der Adresse dieses Servers als `host` initialisieren. Die Einstellungsseite zeigt unter
+   *SDK-Schnellstart* den passenden Code.
+3. **Installationskennung (empfohlen):** Die App erzeugt einmalig eine zufällige UUID, speichert sie lokal (ohne Backup)
+   und sendet sie bei jedem Ereignis als Eigenschaft `installation_id`. Ohne sie zeigt ReviewRelay nur Sitzungen –
+   aktive Installationen und Retention sind dann „nicht verfügbar“.
+4. **Funktionen festlegen (optional):** *Einstellungen → Nutzungsanalyse → Funktionen* – Schlüssel wie im
+   `feature_state`-Ereignis (z. B. `absences`) und die Nutzungsereignisse (z. B. `absence_created`). Die App meldet den
+   vollständigen Zustand als `feature_state` (Werte `1`/`0`) beim ersten Start, nach jeder Änderung und höchstens einmal
+   täglich.
+5. **Prüfen:** *Nutzungsanalyse* öffnen, bei Debug-Builds „Debug-Builds einbeziehen“ aktivieren. Ereignisse erscheinen
+   nach wenigen Sekunden.
+
+Weitere Aufgaben:
+
+* **Schlüssel rotieren:** *Rotieren* erzeugt einen neuen Schlüssel; der alte gilt je nach Auswahl noch 0, 7, 30 oder
+  90 Tage weiter (für App-Versionen, die ihn noch enthalten). *Pausieren* lehnt Ereignisse vorübergehend ab (403),
+  *Widerrufen* endgültig (401).
+* **Fehlerberichte** des Swift-SDK (`trackError`): beim Schlüssel unter *Bearbeiten* eine generische Telemetriequelle
+  derselben App wählen. Sie landen dann als Telemetrie-Signale, nie als Nutzungsereignisse.
+* **Aufbewahrung:** Rohdaten 180 Tage (60–730), Tagesaggregate ohne Kennungen unbegrenzt (oder 365–3650 Tage).
+* **Löschen auf Anfrage:** *Daten auf Anfrage löschen* – alles zu einer Installationskennung oder alle Analytics-Daten
+  einer App.
+* **Feature-Flags:** *Einstellungen → Nutzungsanalyse → Feature-Flags* – Schlüssel, Wert und Builds (alle, Release,
+  Debug). Apps lesen sie mit ihrem App-Schlüssel unter `GET /api/v0/feature-flags`. Werte sind für jeden mit dem
+  Schlüssel lesbar – keine Geheimnisse eintragen.
+* **Live-Ansicht:** Reiter *Live* – die letzten 30 Minuten, alle 10 Sekunden aktualisiert, mit Sitzungsdetails.
+* **Rohdaten-Export:** im CSV-Export-Menü (nur Admins) als CSV oder JSON Lines, mit Sitzungs- und
+  Installationskennungen; jeder Export steht im Aktivitätsprotokoll.
+* **API und MCP:** API-Token mit der Berechtigung *Nutzungsanalyse lesen* (`usage:read`) für `/api/v1/usage/*` und
+  die MCP-Werkzeuge `usage_*`.

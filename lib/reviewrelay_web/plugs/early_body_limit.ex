@@ -9,7 +9,8 @@ defmodule ReviewRelayWeb.Plugs.EarlyBodyLimit do
   @limits [
     {"/api/public/handoff/", 9_500_000},
     {"/api/telemetry/ingest/", 2_100_000},
-    {"/api/collaboration/slack/", 300_000}
+    {"/api/collaboration/slack/", 300_000},
+    {"/api/v0/", 128_000}
   ]
 
   def init(opts), do: opts

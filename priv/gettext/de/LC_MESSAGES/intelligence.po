@@ -1560,3 +1560,15 @@ msgstr "Keine Anomalien erkannt"
 
 msgid "Root-cause and regression fields are hypotheses until confirmed by a human or authoritative engineering source."
 msgstr "Angaben zu Ursache und Regression sind Vermutungen, bis ein Mensch oder eine verlässliche Engineering-Quelle sie bestätigt."
+
+msgid "Observed usage"
+msgstr "Beobachtete Nutzung"
+
+msgid "enabled on %{enabled} of %{reporting} installations with a current state"
+msgstr "aktiviert auf %{enabled} von %{reporting} Installationen mit aktuellem Status"
+
+msgid "%{count} uses in 30 days"
+msgstr "%{count} Verwendungen in 30 Tagen"
+
+msgid "shows what happened, not why"
+msgstr "zeigt, was passiert ist, nicht warum"

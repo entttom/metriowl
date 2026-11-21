@@ -5,10 +5,14 @@ defmodule ReviewRelay.Public.MCP do
   `tools/list` shows only callable tools. Review and incident nodes are stripped from knowledge graphs when the
   token lacks `reviews:read` / `incidents:read`, and nodes of inaccessible apps are always removed.
 
+  Product analytics tools (`usage_*`, scope `usage:read`) come from the interface module
+  `ReviewRelay.ProductAnalytics.Tools`.
+
   Analytics, search and graph logic come from the Insights contract `ReviewRelay.Insights.Analyst` (replaceable through `ReviewRelay.Public.Contracts` in tests).
   """
 
   alias ReviewRelay.Actor
+  alias ReviewRelay.ProductAnalytics.Tools, as: UsageTools
   alias ReviewRelay.Public.API
 
   @tools [
@@ -70,7 +74,9 @@ defmodule ReviewRelay.Public.MCP do
     }
   ]
 
-  @tool_scopes Map.new(@tools, &{&1.name, &1.scopes})
+  # Tools of other areas, registered through their interface modules.
+  defp all_tools, do: @tools ++ UsageTools.definitions()
+  defp tool_scopes, do: Map.new(all_tools(), &{&1.name, &1.scopes})
   @scoped_node_types %{"review" => "reviews:read", "incident" => "incidents:read"}
 
   defmodule ToolError do
@@ -78,16 +84,16 @@ defmodule ReviewRelay.Public.MCP do
     defexception [:message]
   end
 
-  def tool_names, do: Map.keys(@tool_scopes)
-  def known_tool?(name), do: Map.has_key?(@tool_scopes, name)
-  def required_scopes(name), do: Map.get(@tool_scopes, name, [])
+  def tool_names, do: Map.keys(tool_scopes())
+  def known_tool?(name), do: Map.has_key?(tool_scopes(), name)
+  def required_scopes(name), do: Map.get(tool_scopes(), name, [])
 
   @doc "Scopes of `name` the actor lacks."
   def missing_scopes(name, %Actor{scopes: granted}), do: Enum.reject(required_scopes(name), &(&1 in granted))
 
   @doc "Tool descriptors (without scopes) the actor can call."
   def list_tools(%Actor{} = actor) do
-    @tools
+    all_tools()
     |> Enum.filter(&(missing_scopes(&1.name, actor) == []))
     |> Enum.map(&Map.delete(&1, :scopes))
   end
@@ -100,7 +106,10 @@ defmodule ReviewRelay.Public.MCP do
   """
   def call(name, args, %Actor{} = actor) do
     args = if is_map(args), do: args, else: %{}
-    {:ok, run(name, args, actor, API.accessible_apps(actor))}
+
+    if UsageTools.tool?(name),
+      do: UsageTools.call(name, args, actor),
+      else: {:ok, run(name, args, actor, API.accessible_apps(actor))}
   rescue
     error in ToolError ->
       {:error, error.message}

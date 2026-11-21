@@ -1,0 +1,919 @@
+## German translations of the "product_analytics" area. msgid = English text, msgstr = German text.
+## Owned by the product_analytics area; edit by hand (do not run a global gettext.extract --merge).
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+msgid "%{count} Google Play installs"
+msgstr "%{count} Google-Play-Installationen"
+
+msgid "%{count} in the last 7 days"
+msgstr "%{count} in den letzten 7 Tagen"
+
+msgid "%{count} reviews in total"
+msgstr "%{count} Rezensionen insgesamt"
+
+msgid "%{enabled} of %{reporting}"
+msgstr "%{enabled} von %{reporting}"
+
+msgid "%{returned} of %{size} installations"
+msgstr "%{returned} von %{size} Installationen"
+
+msgid "(not sent)"
+msgstr "(nicht übermittelt)"
+
+msgid "0 = keep, otherwise 365–3650"
+msgstr "0 = behalten, sonst 365–3650"
+
+msgid "14 days before and after the first day a version was seen. Figures that change at the same time coincide with the release; they do not prove that it caused the change."
+msgstr "14 Tage vor und nach dem ersten Tag, an dem eine Version gesehen wurde. Zahlen, die sich gleichzeitig ändern, fallen zeitlich mit dem Release zusammen; das beweist nicht, dass das Release die Ursache ist."
+
+msgid "180 days"
+msgstr "180 Tage"
+
+msgid "30 days"
+msgstr "30 Tage"
+
+msgid "365 days"
+msgstr "365 Tage"
+
+msgid "60–730"
+msgstr "60–730"
+
+msgid "7 days"
+msgstr "7 Tage"
+
+msgid "90 days"
+msgstr "90 Tage"
+
+msgid "A generic telemetry source of the same app receives the error reports of the Swift SDK."
+msgstr "Eine generische Telemetriequelle derselben App empfängt die Fehlerberichte des Swift-SDK."
+
+msgid "A key is built into the app and is therefore public. It only allows sending usage events of its app – never reading statistics or anything else. Anyone who extracts it from the app can send fake events; rate limits and quotas limit the damage."
+msgstr "Ein Schlüssel wird in die App eingebaut und ist deshalb öffentlich. Er erlaubt nur das Senden von Nutzungsereignissen seiner App – niemals das Lesen von Statistiken oder sonst etwas. Wer ihn aus der App ausliest, kann gefälschte Ereignisse senden; Rate-Limits und Kontingente begrenzen den Schaden."
+
+msgid "Activation from the last known feature_state per installation (as of now); usage from the events of the selected range."
+msgstr "Aktivierung aus dem zuletzt bekannten feature_state je Installation (Stand jetzt); Verwendung aus den Ereignissen des gewählten Zeitraums."
+
+msgid "Activation over time"
+msgstr "Aktivierung im Zeitverlauf"
+
+msgid "Active"
+msgstr "Aktiv"
+
+msgid "Active installations"
+msgstr "Aktive Installationen"
+
+msgid "Active installations (30 days)"
+msgstr "Aktive Installationen (30 Tage)"
+
+msgid "Active installations by window"
+msgstr "Aktive Installationen nach Zeitfenster"
+
+msgid "Active installations up to %{date}"
+msgstr "Aktive Installationen bis %{date}"
+
+msgid "Active with a valid feature state"
+msgstr "Aktiv mit gültigem Funktionsstatus"
+
+msgid "Add feature"
+msgstr "Funktion hinzufügen"
+
+msgid "After"
+msgstr "Danach"
+
+msgid "Aggregated figures only; no installation or session ids. Missing data is an empty cell."
+msgstr "Nur aggregierte Zahlen, keine Installations- oder Sitzungskennungen. Fehlende Daten sind eine leere Zelle."
+
+msgid "All"
+msgstr "Alle"
+
+msgid "All apps"
+msgstr "Alle Apps"
+
+msgid "All days are UTC days. Events of debug builds are excluded unless “Include debug builds” is on."
+msgstr "Alle Tage sind UTC-Tage. Ereignisse von Debug-Builds sind ausgeschlossen, außer „Debug-Builds einbeziehen“ ist aktiv."
+
+msgid "An administrator can set up analytics for an app."
+msgstr "Ein Administrator kann Analytics für eine App einrichten."
+
+msgid "Android (Kotlin)"
+msgstr "Android (Kotlin)"
+
+msgid "App"
+msgstr "App"
+
+msgid "App keys"
+msgstr "App-Schlüssel"
+
+msgid "App overview"
+msgstr "App-Übersicht"
+
+msgid "App version"
+msgstr "App-Version"
+
+msgid "App versions"
+msgstr "App-Versionen"
+
+msgid "Apply"
+msgstr "Anwenden"
+
+msgid "As in feature_state, e.g. absences"
+msgstr "Wie im feature_state, z. B. absences"
+
+msgid "Average rating"
+msgstr "Durchschnittliche Bewertung"
+
+msgid "Before"
+msgstr "Davor"
+
+msgid "Before and after version %{version}"
+msgstr "Vor und nach Version %{version}"
+
+msgid "By app version"
+msgstr "Nach App-Version"
+
+msgid "CSV export"
+msgstr "CSV-Export"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Change"
+msgstr "Veränderung"
+
+msgid "Change compared with the previous period of the same length."
+msgstr "Veränderung gegenüber dem gleich langen Vorzeitraum."
+
+msgid "Choose an app"
+msgstr "App auswählen"
+
+msgid "Choose an app …"
+msgstr "App auswählen …"
+
+msgid "Cohorts"
+msgstr "Kohorten"
+
+msgid "Comma separated"
+msgstr "Durch Kommas getrennt"
+
+msgid "Comma separated, e.g. absence_created"
+msgstr "Durch Kommas getrennt, z. B. absence_created"
+
+msgid "Copied"
+msgstr "Kopiert"
+
+msgid "Copy"
+msgstr "Kopieren"
+
+msgid "Copy failed"
+msgstr "Kopieren fehlgeschlagen"
+
+msgid "Count"
+msgstr "Anzahl"
+
+msgid "Create an analytics app key, add the official Aptabase SDK to your app and set this server as host. Events appear here within seconds."
+msgstr "Erstelle einen Analytics-App-Schlüssel, binde das offizielle Aptabase-SDK in deine App ein und trage diesen Server als Host ein. Ereignisse erscheinen hier nach wenigen Sekunden."
+
+msgid "Create key"
+msgstr "Schlüssel erstellen"
+
+msgid "Created %{date}"
+msgstr "Erstellt am %{date}"
+
+msgid "Current version of the installation; only installations with a valid state."
+msgstr "Aktuelle Version der Installation; nur Installationen mit gültigem Status."
+
+msgid "Custom"
+msgstr "Eigener Zeitraum"
+
+msgid "Daily active installations"
+msgstr "Täglich aktive Installationen"
+
+msgid "Daily active installations (average)"
+msgstr "Täglich aktive Installationen (Durchschnitt)"
+
+msgid "Daily activity"
+msgstr "Tägliche Aktivität"
+
+msgid "Daily aggregates (days)"
+msgstr "Tagesaggregate (Tage)"
+
+msgid "Daily snapshot of the share of installations with a valid state that have the feature enabled."
+msgstr "Tägliche Momentaufnahme des Anteils der Installationen mit gültigem Status, bei denen die Funktion aktiviert ist."
+
+msgid "Day 1"
+msgstr "Tag 1"
+
+msgid "Day 30"
+msgstr "Tag 30"
+
+msgid "Day 7"
+msgstr "Tag 7"
+
+msgid "Define features"
+msgstr "Funktionen festlegen"
+
+msgid "Define the features of the app and send a feature_state event with their current state."
+msgstr "Lege die Funktionen der App fest und sende ein feature_state-Ereignis mit ihrem aktuellen Zustand."
+
+msgid "Define the features whose adoption you want to see. The app reports their current state in a feature_state event (key: 1 or 0); usage events count how often a feature is used."
+msgstr "Lege die Funktionen fest, deren Verbreitung du sehen möchtest. Die App meldet ihren aktuellen Zustand in einem feature_state-Ereignis (Schlüssel: 1 oder 0); Nutzungsereignisse zählen, wie oft eine Funktion verwendet wird."
+
+msgid "Definition"
+msgstr "Definition"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "Delete all analytics data of"
+msgstr "Alle Analytics-Daten löschen von"
+
+msgid "Delete all analytics data of this app, raw and aggregated? Keys stay. This cannot be undone."
+msgstr "Alle Analytics-Daten dieser App löschen, roh und aggregiert? Die Schlüssel bleiben. Das lässt sich nicht rückgängig machen."
+
+msgid "Delete all data of this installation id? This cannot be undone."
+msgstr "Alle Daten dieser Installationskennung löschen? Das lässt sich nicht rückgängig machen."
+
+msgid "Delete app analytics data"
+msgstr "Analytics-Daten der App löschen"
+
+msgid "Delete data on request"
+msgstr "Daten auf Anfrage löschen"
+
+msgid "Delete everything stored for one installation id (raw events, sessions, installation and feature state), or all analytics data of an app. Aggregates without installation ids stay unless the app's data is deleted."
+msgstr "Lösche alles, was zu einer Installationskennung gespeichert ist (Rohereignisse, Sitzungen, Installation und Funktionsstatus), oder alle Analytics-Daten einer App. Aggregate ohne Installationskennungen bleiben erhalten, außer die Daten der App werden gelöscht."
+
+msgid "Delete installation data"
+msgstr "Installationsdaten löschen"
+
+msgid "Delete this feature definition? Reported states are kept."
+msgstr "Diese Funktionsdefinition löschen? Gemeldete Zustände bleiben erhalten."
+
+msgid "Deleted %{rows} analytics rows of the app."
+msgstr "%{rows} Analytics-Zeilen der App gelöscht."
+
+msgid "Deleted: %{events} events, %{sessions} sessions, %{installations} installation."
+msgstr "Gelöscht: %{events} Ereignisse, %{sessions} Sitzungen, %{installations} Installation."
+
+msgid "Details"
+msgstr "Details"
+
+msgid "Distinct SDK session ids. The SDKs start a new session after one hour of inactivity; a session is not an installation."
+msgstr "Unterschiedliche Sitzungskennungen der SDKs. Die SDKs beginnen nach einer Stunde Inaktivität eine neue Sitzung; eine Sitzung ist keine Installation."
+
+msgid "Distinct installation ids with at least one event in the period (UTC days). Never the sum of daily values."
+msgstr "Unterschiedliche Installationskennungen mit mindestens einem Ereignis im Zeitraum (UTC-Tage). Niemals die Summe der Tageswerte."
+
+msgid "Distinct installations active in the last 1, 7, 30 and 90 UTC days up to the end of the selected range."
+msgstr "Unterschiedliche Installationen, die in den letzten 1, 7, 30 und 90 UTC-Tagen bis zum Ende des gewählten Zeitraums aktiv waren."
+
+msgid "Downloads"
+msgstr "Downloads"
+
+msgid "Downloads (30 days)"
+msgstr "Downloads (30 Tage)"
+
+msgid "Edit"
+msgstr "Bearbeiten"
+
+msgid "Enabled"
+msgstr "Aktiviert"
+
+msgid "Enabled ÷ installations with a valid state that report this feature."
+msgstr "Aktiviert ÷ Installationen mit gültigem Status, die diese Funktion melden."
+
+msgid "Error reports (/api/v0/error)"
+msgstr "Fehlerberichte (/api/v0/error)"
+
+msgid "Event"
+msgstr "Ereignis"
+
+msgid "Events"
+msgstr "Ereignisse"
+
+msgid "Events defined as using the feature (for example absence_created) in the range, and the installations that sent them."
+msgstr "Ereignisse, die als Verwendung der Funktion festgelegt sind (zum Beispiel absence_created), im Zeitraum, und die Installationen, die sie gesendet haben."
+
+msgid "Events divided by sessions of the period."
+msgstr "Ereignisse geteilt durch Sitzungen des Zeitraums."
+
+msgid "Events per day"
+msgstr "Ereignisse pro Tag"
+
+msgid "Events per day (average)"
+msgstr "Ereignisse pro Tag (Durchschnitt)"
+
+msgid "Events per day (workspace)"
+msgstr "Ereignisse pro Tag (Arbeitsbereich)"
+
+msgid "Events per session"
+msgstr "Ereignisse pro Sitzung"
+
+msgid "Events seen for the first time:"
+msgstr "Erstmals gesehene Ereignisse:"
+
+msgid "Expiring"
+msgstr "Läuft ab"
+
+msgid "Feature"
+msgstr "Funktion"
+
+msgid "Feature adoption"
+msgstr "Feature Adoption"
+
+msgid "Feature adoption by app version"
+msgstr "Feature Adoption nach App-Version"
+
+msgid "Feature adoption is shown for one app at a time."
+msgstr "Feature Adoption wird jeweils für eine App angezeigt."
+
+msgid "Feature deleted."
+msgstr "Funktion gelöscht."
+
+msgid "Feature request"
+msgstr "Feature Request"
+
+msgid "Feature saved."
+msgstr "Funktion gespeichert."
+
+msgid "Feature state coverage"
+msgstr "Abdeckung des Funktionsstatus"
+
+msgid "Feature state valid for (days)"
+msgstr "Funktionsstatus gültig für (Tage)"
+
+msgid "Features"
+msgstr "Funktionen"
+
+msgid "Figure"
+msgstr "Kennzahl"
+
+msgid "Filters"
+msgstr "Filter"
+
+msgid "First seen"
+msgstr "Erstmals gesehen"
+
+msgid "Frequent review topics after the release (before → after):"
+msgstr "Häufige Rezensionsthemen nach dem Release (davor → danach):"
+
+msgid "From"
+msgstr "Von"
+
+msgid "Further events are dropped"
+msgstr "Weitere Ereignisse werden verworfen"
+
+msgid "Grace period"
+msgstr "Übergangsfrist"
+
+msgid "Grace period of the old key"
+msgstr "Übergangsfrist des alten Schlüssels"
+
+msgid "Host"
+msgstr "Host"
+
+msgid "How these figures are defined"
+msgstr "So sind diese Zahlen definiert"
+
+msgid "How your apps are actually used: active installations, sessions, events and feature adoption, received from the Aptabase SDKs. UTC days."
+msgstr "Wie deine Apps tatsächlich genutzt werden: aktive Installationen, Sitzungen, Ereignisse und Feature Adoption, empfangen über die Aptabase-SDKs. UTC-Tage."
+
+msgid "Include debug builds"
+msgstr "Debug-Builds einbeziehen"
+
+msgid "Installation id"
+msgstr "Installationskennung"
+
+msgid "Installations"
+msgstr "Installationen"
+
+msgid "Installations active in the period that were first seen before it."
+msgstr "Im Zeitraum aktive Installationen, die vor dem Zeitraum erstmals gesehen wurden."
+
+msgid "Installations active in the range with the feature enabled ÷ all active installations. Active installations without a valid state count as unknown, so this is a lower bound."
+msgstr "Im Zeitraum aktive Installationen mit aktivierter Funktion ÷ alle aktiven Installationen. Aktive Installationen ohne gültigen Status zählen als unbekannt, daher ist das eine Untergrenze."
+
+msgid "Installations are only counted when the app sends a random installation id as props.installation_id. Without it, sessions are shown, which are not installations."
+msgstr "Installationen werden nur gezählt, wenn die App eine zufällige Installationskennung als props.installation_id sendet. Ohne sie werden Sitzungen angezeigt – und Sitzungen sind keine Installationen."
+
+msgid "Installations first seen on a UTC day. — = day not over yet. Small cohorts (fewer than 5) are marked and fluctuate strongly."
+msgstr "Installationen, die an einem UTC-Tag erstmals gesehen wurden. — = Tag noch nicht vorbei. Kleine Kohorten (weniger als 5) sind markiert und schwanken stark."
+
+msgid "Installations whose first event ever received lies in the period. An installation deleted after the retention period and seen again counts as new."
+msgstr "Installationen, deren allererstes empfangenes Ereignis im Zeitraum liegt. Eine nach Ablauf der Aufbewahrung gelöschte und wieder gesehene Installation zählt als neu."
+
+msgid "Installations whose last known feature_state (not older than the validity period) has the feature enabled. Counted from the newest state per installation, never from activation events."
+msgstr "Installationen, deren zuletzt bekannter feature_state (nicht älter als die Gültigkeitsdauer) die Funktion aktiviert hat. Gezählt aus dem neuesten Zustand je Installation, nie aus Aktivierungsereignissen."
+
+msgid "Key"
+msgstr "Schlüssel"
+
+msgid "Key active again."
+msgstr "Schlüssel wieder aktiv."
+
+msgid "Key created. Copy it into the app's analytics setup."
+msgstr "Schlüssel erstellt. Kopiere ihn in die Analytics-Einrichtung der App."
+
+msgid "Key figures of the period"
+msgstr "Kennzahlen des Zeitraums"
+
+msgid "Key paused. Events with it are rejected (403)."
+msgstr "Schlüssel pausiert. Ereignisse damit werden abgelehnt (403)."
+
+msgid "Key revoked."
+msgstr "Schlüssel widerrufen."
+
+msgid "Key updated."
+msgstr "Schlüssel aktualisiert."
+
+msgid "Keys & settings"
+msgstr "Schlüssel & Einstellungen"
+
+msgid "Known installations with a valid state"
+msgstr "Bekannte Installationen mit gültigem Status"
+
+msgid "Label"
+msgstr "Bezeichnung"
+
+msgid "Last 30 days"
+msgstr "Letzte 30 Tage"
+
+msgid "Last 7 days"
+msgstr "Letzte 7 Tage"
+
+msgid "Last 90 days"
+msgstr "Letzte 90 Tage"
+
+msgid "Last day"
+msgstr "Letzter Tag"
+
+msgid "Most frequent events"
+msgstr "Häufigste Ereignisse"
+
+msgid "New"
+msgstr "Neu"
+
+msgid "New and returning installations per day"
+msgstr "Neue und wiederkehrende Installationen pro Tag"
+
+msgid "New feature"
+msgstr "Neue Funktion"
+
+msgid "New installations"
+msgstr "Neue Installationen"
+
+msgid "New key"
+msgstr "Neuer Schlüssel"
+
+msgid "New key created. The old key keeps working until its grace period ends."
+msgstr "Neuer Schlüssel erstellt. Der alte Schlüssel funktioniert bis zum Ende seiner Übergangsfrist weiter."
+
+msgid "No access to this app"
+msgstr "Kein Zugriff auf diese App"
+
+msgid "No cohorts in this period"
+msgstr "Keine Kohorten in diesem Zeitraum"
+
+msgid "No data in this period."
+msgstr "Keine Daten in diesem Zeitraum."
+
+msgid "No events in this period"
+msgstr "Keine Ereignisse in diesem Zeitraum"
+
+msgid "No features defined for this app"
+msgstr "Für diese App sind keine Funktionen festgelegt"
+
+msgid "No features defined or reported"
+msgstr "Keine Funktionen festgelegt oder gemeldet"
+
+msgid "No keys yet."
+msgstr "Noch keine Schlüssel."
+
+msgid "No releases or app versions known yet"
+msgstr "Noch keine Releases oder App-Versionen bekannt"
+
+msgid "No usage data yet"
+msgstr "Noch keine Nutzungsdaten"
+
+msgid "None"
+msgstr "Keiner"
+
+msgid "Not received"
+msgstr "Nicht empfangen"
+
+msgid "Number of events received in the period."
+msgstr "Anzahl der im Zeitraum empfangenen Ereignisse."
+
+msgid "Older states count as stale"
+msgstr "Ältere Zustände gelten als veraltet"
+
+msgid "On the last day of the after-window %{share} of the active installations used this version."
+msgstr "Am letzten Tag des Nachher-Zeitraums nutzten %{share} der aktiven Installationen diese Version."
+
+msgid "Only %{share} of the events carry an installation id; installation figures are lower bounds."
+msgstr "Nur %{share} der Ereignisse tragen eine Installationskennung; Installationszahlen sind Untergrenzen."
+
+msgid "Only events with %{key} = %{value}."
+msgstr "Nur Ereignisse mit %{key} = %{value}."
+
+msgid "Operating system"
+msgstr "Betriebssystem"
+
+msgid "Operating systems"
+msgstr "Betriebssysteme"
+
+msgid "Other"
+msgstr "Sonstige"
+
+msgid "Overview"
+msgstr "Übersicht"
+
+msgid "Pause"
+msgstr "Pausieren"
+
+msgid "Paused"
+msgstr "Pausiert"
+
+msgid "Per UTC day."
+msgstr "Pro UTC-Tag."
+
+msgid "Per UTC day: distinct installations with at least one event that day. Adding up days does not give the number of different installations."
+msgstr "Pro UTC-Tag: unterschiedliche Installationen mit mindestens einem Ereignis an diesem Tag. Die Summe über Tage ergibt nicht die Zahl unterschiedlicher Installationen."
+
+msgid "Period"
+msgstr "Zeitraum"
+
+msgid "Platform"
+msgstr "Plattform"
+
+msgid "Platforms"
+msgstr "Plattformen"
+
+msgid "Proceeds (30 days)"
+msgstr "Erlöse (30 Tage)"
+
+msgid "Product analytics"
+msgstr "Nutzungsanalyse"
+
+msgid "Property"
+msgstr "Eigenschaft"
+
+msgid "Property values"
+msgstr "Eigenschaftswerte"
+
+msgid "Raw data (days)"
+msgstr "Rohdaten (Tage)"
+
+msgid "Raw data is kept from %{date}. Earlier days come from daily aggregates: event and session counts are complete, distinct installations over several days are not available."
+msgstr "Rohdaten liegen ab %{date} vor. Frühere Tage stammen aus Tagesaggregaten: Ereignis- und Sitzungszahlen sind vollständig, unterschiedliche Installationen über mehrere Tage sind nicht verfügbar."
+
+msgid "Raw data kept from: %{date}"
+msgstr "Rohdaten aufbewahrt ab: %{date}"
+
+msgid "Raw events, sessions and inactive installations are deleted after the raw data period. Daily aggregates contain no installation ids and can be kept longer."
+msgstr "Rohereignisse, Sitzungen und inaktive Installationen werden nach der Rohdatenfrist gelöscht. Tagesaggregate enthalten keine Installationskennungen und können länger aufbewahrt werden."
+
+msgid "Receive usage events from your apps with the official Aptabase SDKs: one key per app and platform, your feature definitions, how long data is kept."
+msgstr "Nutzungsereignisse deiner Apps mit den offiziellen Aptabase-SDKs empfangen: ein Schlüssel pro App und Plattform, deine Funktionsdefinitionen, wie lange Daten aufbewahrt werden."
+
+msgid "Release analysis"
+msgstr "Release-Analyse"
+
+msgid "Remove property filter"
+msgstr "Eigenschaftsfilter entfernen"
+
+msgid "Reported but not defined yet:"
+msgstr "Gemeldet, aber noch nicht festgelegt:"
+
+msgid "Reset"
+msgstr "Zurücksetzen"
+
+msgid "Resume"
+msgstr "Fortsetzen"
+
+msgid "Retention"
+msgstr "Retention"
+
+msgid "Retention and limits"
+msgstr "Aufbewahrung und Grenzen"
+
+msgid "Retention cohorts"
+msgstr "Retention-Kohorten"
+
+msgid "Retention needs installation ids (props.installation_id)."
+msgstr "Retention braucht Installationskennungen (props.installation_id)."
+
+msgid "Returned at all"
+msgstr "Überhaupt zurückgekehrt"
+
+msgid "Returning"
+msgstr "Wiederkehrend"
+
+msgid "Returning installations"
+msgstr "Wiederkehrende Installationen"
+
+msgid "Reviews"
+msgstr "Rezensionen"
+
+msgid "Reviews, downloads, revenue and actual usage of this app in one view. Last 30 days."
+msgstr "Rezensionen, Downloads, Umsatz und tatsächliche Nutzung dieser App in einer Ansicht. Letzte 30 Tage."
+
+msgid "Revoke"
+msgstr "Widerrufen"
+
+msgid "Revoke this key for good? Apps that still use it can no longer send events."
+msgstr "Diesen Schlüssel endgültig widerrufen? Apps, die ihn noch verwenden, können dann keine Ereignisse mehr senden."
+
+msgid "Revoked"
+msgstr "Widerrufen"
+
+msgid "Rotate"
+msgstr "Rotieren"
+
+msgid "SDK quick start"
+msgstr "SDK-Schnellstart"
+
+msgid "Sales"
+msgstr "Verkäufe"
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Save settings"
+msgstr "Einstellungen speichern"
+
+msgid "Sections"
+msgstr "Bereiche"
+
+msgid "Sessions"
+msgstr "Sitzungen"
+
+msgid "Sessions (30 days)"
+msgstr "Sitzungen (30 Tage)"
+
+msgid "Sessions and events per day"
+msgstr "Sitzungen und Ereignisse pro Tag"
+
+msgid "Set up analytics"
+msgstr "Analytics einrichten"
+
+msgid "Settings saved."
+msgstr "Einstellungen gespeichert."
+
+msgid "Share"
+msgstr "Anteil"
+
+msgid "Share enabled"
+msgstr "Anteil aktiviert"
+
+msgid "Share of a cohort (installations first seen on a UTC day) with at least one event exactly N days later. Only cohorts whose day N is over are counted."
+msgstr "Anteil einer Kohorte (an einem UTC-Tag erstmals gesehene Installationen) mit mindestens einem Ereignis genau N Tage später. Gezählt werden nur Kohorten, deren Tag N vorbei ist."
+
+msgid "Share of active installations"
+msgstr "Anteil an aktiven Installationen"
+
+msgid "Share of events that carry an installation id (sent by the app or inherited from another event of the same session)."
+msgstr "Anteil der Ereignisse mit Installationskennung (von der App gesendet oder von einem anderen Ereignis derselben Sitzung übernommen)."
+
+msgid "Shown only with “Include debug builds”."
+msgstr "Nur sichtbar mit „Debug-Builds einbeziehen“."
+
+msgid "Stale states"
+msgstr "Veraltete Zustände"
+
+msgid "Store events of debug builds"
+msgstr "Ereignisse von Debug-Builds speichern"
+
+msgid "Then 429 until the next UTC day"
+msgstr "Danach 429 bis zum nächsten UTC-Tag"
+
+msgid "These events carry no installation id. Installation figures are not available; sessions are shown instead and are not installations. Send props.installation_id from the app to count installations."
+msgstr "Diese Ereignisse tragen keine Installationskennung. Installationszahlen sind nicht verfügbar; stattdessen werden Sitzungen gezeigt, und Sitzungen sind keine Installationen. Sende props.installation_id aus der App, um Installationen zu zählen."
+
+msgid "This app at a glance"
+msgstr "Diese App auf einen Blick"
+
+msgid "This event has no properties in the period."
+msgstr "Dieses Ereignis hat im Zeitraum keine Eigenschaften."
+
+msgid "To"
+msgstr "Bis"
+
+msgid "Today"
+msgstr "Heute"
+
+msgid "Unknown"
+msgstr "Unbekannt"
+
+msgid "Usage details"
+msgstr "Nutzungsdetails"
+
+msgid "Usage events"
+msgstr "Nutzungsereignisse"
+
+msgid "Usage over time"
+msgstr "Nutzung im Zeitverlauf"
+
+msgid "Use the official Aptabase SDK unchanged and set this server as host. The full guides (installation id, feature state, offline behaviour) are in docs/PRODUCT_ANALYTICS_SDK.md."
+msgstr "Verwende das offizielle Aptabase-SDK unverändert und trage diesen Server als Host ein. Die vollständigen Anleitungen (Installationskennung, Funktionsstatus, Offline-Verhalten) stehen in docs/PRODUCT_ANALYTICS_SDK.md."
+
+msgid "Using installations"
+msgstr "Nutzende Installationen"
+
+msgid "Validity: %{days} days"
+msgstr "Gültigkeit: %{days} Tage"
+
+msgid "Value"
+msgstr "Wert"
+
+msgid "Version"
+msgstr "Version"
+
+msgid "Version %{version}"
+msgstr "Version %{version}"
+
+msgid "With valid state"
+msgstr "Mit gültigem Status"
+
+msgid "after-window not complete yet"
+msgstr "Nachher-Zeitraum noch nicht abgeschlossen"
+
+msgid "e.g. Absences"
+msgstr "z. B. Abwesenheiten"
+
+msgid "e.g. production"
+msgstr "z. B. Produktion"
+
+msgid "error reports → %{name}"
+msgstr "Fehlerberichte → %{name}"
+
+msgid "expires %{date}"
+msgstr "läuft ab am %{date}"
+
+msgid "iOS, iPadOS, macOS (Swift)"
+msgstr "iOS, iPadOS, macOS (Swift)"
+
+msgid "iPhone and iPad apps share one key; the dashboard still tells iOS and iPadOS apart."
+msgstr "iPhone- und iPad-Apps teilen sich einen Schlüssel; das Dashboard unterscheidet trotzdem iOS und iPadOS."
+
+msgid "last event %{when}"
+msgstr "letztes Ereignis %{when}"
+
+msgid "no events yet"
+msgstr "noch keine Ereignisse"
+
+msgid "old key 30 more days"
+msgstr "alter Schlüssel noch 30 Tage"
+
+msgid "old key 7 more days"
+msgstr "alter Schlüssel noch 7 Tage"
+
+msgid "old key 90 more days"
+msgstr "alter Schlüssel noch 90 Tage"
+
+msgid "old key stops now"
+msgstr "alter Schlüssel endet sofort"
+
+msgid "optional"
+msgstr "optional"
+
+msgid "small"
+msgstr "klein"
+
+msgid "vs. previous period"
+msgstr "ggü. Vorzeitraum"
+
+msgid "Today (still running)"
+msgstr "Heute (läuft noch)"
+
+msgid "Share = installations with the value ÷ all active installations of the period. An installation that updated during the period counts for each of its versions, so the shares can add up to more than 100 %."
+msgstr "Anteil = Installationen mit diesem Wert ÷ alle aktiven Installationen des Zeitraums. Eine im Zeitraum aktualisierte Installation zählt bei jeder ihrer Versionen, daher können die Anteile zusammen mehr als 100 % ergeben."
+
+msgid "%{platform}, version %{version}, %{events} events, %{duration} s"
+msgstr "%{platform}, Version %{version}, %{events} Ereignisse, %{duration} s"
+
+msgid "Add flag"
+msgstr "Flag hinzufügen"
+
+msgid "All builds"
+msgstr "Alle Builds"
+
+msgid "Average"
+msgstr "Durchschnitt"
+
+msgid "Builds"
+msgstr "Builds"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "Debug builds"
+msgstr "Debug-Builds"
+
+msgid "Delete this flag? Apps no longer receive it."
+msgstr "Diesen Flag löschen? Apps erhalten ihn dann nicht mehr."
+
+msgid "Delivered"
+msgstr "Ausgeliefert"
+
+msgid "Events (30 minutes)"
+msgstr "Ereignisse (30 Minuten)"
+
+msgid "Events of the session"
+msgstr "Ereignisse der Sitzung"
+
+msgid "Events per minute"
+msgstr "Ereignisse pro Minute"
+
+msgid "Feature flags"
+msgstr "Feature-Flags"
+
+msgid "Flag deleted."
+msgstr "Flag gelöscht."
+
+msgid "Flag saved."
+msgstr "Flag gespeichert."
+
+msgid "Last %{minutes} minutes by server receive time, refreshed every 10 seconds. The Swift SDK sends in batches every 60 seconds (2 seconds in debug builds)."
+msgstr "Letzte %{minutes} Minuten nach Empfangszeit des Servers, alle 10 Sekunden aktualisiert. Das Swift-SDK sendet gebündelt alle 60 Sekunden (in Debug-Builds alle 2 Sekunden)."
+
+msgid "Last event (UTC)"
+msgstr "Letztes Ereignis (UTC)"
+
+msgid "Live"
+msgstr "Live"
+
+msgid "Maximum"
+msgstr "Maximum"
+
+msgid "Median"
+msgstr "Median"
+
+msgid "Minimum"
+msgstr "Minimum"
+
+msgid "New flag"
+msgstr "Neuer Flag"
+
+msgid "No events in the last 30 minutes."
+msgstr "Keine Ereignisse in den letzten 30 Minuten."
+
+msgid "No sessions in the last 30 minutes."
+msgstr "Keine Sitzungen in den letzten 30 Minuten."
+
+msgid "Numeric properties"
+msgstr "Numerische Eigenschaften"
+
+msgid "Numeric properties: sum, average, median, minimum and maximum of the JSON numbers sent in a property of the selected event (raw data period only)."
+msgstr "Numerische Eigenschaften: Summe, Durchschnitt, Median, Minimum und Maximum der Zahlen, die in einer Eigenschaft des gewählten Ereignisses gesendet wurden (nur Rohdatenzeitraum)."
+
+msgid "Properties"
+msgstr "Eigenschaften"
+
+msgid "Raw events (CSV)"
+msgstr "Rohereignisse (CSV)"
+
+msgid "Raw events (JSON Lines)"
+msgstr "Rohereignisse (JSON Lines)"
+
+msgid "Received (UTC)"
+msgstr "Empfangen (UTC)"
+
+msgid "Recent events"
+msgstr "Letzte Ereignisse"
+
+msgid "Recent sessions"
+msgstr "Letzte Sitzungen"
+
+msgid "Release builds"
+msgstr "Release-Builds"
+
+msgid "Session"
+msgstr "Sitzung"
+
+msgid "Session …%{id}"
+msgstr "Sitzung …%{id}"
+
+msgid "Sessions (30 minutes)"
+msgstr "Sitzungen (30 Minuten)"
+
+msgid "Sessions active in the last 5 minutes"
+msgstr "In den letzten 5 Minuten aktive Sitzungen"
+
+msgid "Simple values the app can read with its key at /api/v0/feature-flags (Aptabase-compatible), e.g. to switch a feature on remotely. Anyone with the app key can read them – never store secrets here."
+msgstr "Einfache Werte, die die App mit ihrem Schlüssel unter /api/v0/feature-flags lesen kann (Aptabase-kompatibel), z. B. um eine Funktion aus der Ferne einzuschalten. Jeder mit dem App-Schlüssel kann sie lesen – speichere hier niemals Geheimnisse."
+
+msgid "Sum"
+msgstr "Summe"
+
+msgid "Time (UTC)"
+msgstr "Zeit (UTC)"
+
+msgid "Values"
+msgstr "Werte"
+
+msgid "Raw events (admins): every event of the filtered range with session and installation ids. The export is recorded in the audit log."
+msgstr "Rohereignisse (nur Admins): jedes Ereignis des gefilterten Zeitraums mit Sitzungs- und Installationskennungen. Der Export wird im Aktivitätsprotokoll vermerkt."

@@ -10,6 +10,7 @@ defmodule ReviewRelayWeb.Routes do
     ReviewRelayWeb.Routes.Insights,
     ReviewRelayWeb.Routes.Sales,
     ReviewRelayWeb.Routes.ASO,
+    ReviewRelayWeb.Routes.ProductAnalytics,
     ReviewRelayWeb.Routes.Settings,
     ReviewRelayWeb.Routes.Public,
     ReviewRelayWeb.Routes.Demo

@@ -11,7 +11,7 @@ defmodule ReviewRelayWeb.RawBody do
 
   alias ReviewRelayWeb.Plugs.EarlyBodyLimit
 
-  @raw_paths ["/api/collaboration/slack/", "/api/telemetry/ingest/", "/api/mcp", "/api/v1/"]
+  @raw_paths ["/api/collaboration/slack/", "/api/telemetry/ingest/", "/api/mcp", "/api/v1/", "/api/v0/"]
 
   @small_paths ["/api/auth/", "/api/security/", "/api/server/security/", "/api/push/", "/api/offline/"]
 

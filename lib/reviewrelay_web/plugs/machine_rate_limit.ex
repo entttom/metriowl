@@ -7,18 +7,20 @@ defmodule ReviewRelayWeb.Plugs.MachineRateLimit do
     `X-ReviewRelay-Secret`, keyed by its sha256), so one leaked or brute-forced token cannot exhaust the server and
     one address cannot try many tokens.
   * Slack callbacks: per tenant and channel path (Slack sends from shared addresses for every workspace).
+  * Product analytics ingestion (`/api/v0/`): per client IP and per `App-Key` (keyed by its sha256).
 
-  Defaults per minute: 300 per IP, 120 per credential, 300 per Slack channel. Over the limit: 429 with
+  Defaults per minute: 300 per IP, 120 per credential, 300 per Slack channel, 600 per IP and 6000 per app key for
+  analytics ingestion. Over the limit: 429 with
   `Retry-After` and `{"error":"rate_limited"}` (plain text "Too many requests" for telemetry ingest, whose errors
   are plain text). Limits can be overridden with `config :reviewrelay, ReviewRelayWeb.Plugs.MachineRateLimit,
-  ip: n, credential: n, slack: n, window_ms: n`.
+  ip: n, credential: n, slack: n, ingest_ip: n, ingest_key: n, window_ms: n`.
   """
   import Plug.Conn
 
   alias ReviewRelay.MachineRateLimit
 
-  @defaults [ip: 300, credential: 120, slack: 300, window_ms: 60_000]
-  @prefixes ["/api/v1/", "/api/mcp", "/api/telemetry/ingest/", "/api/collaboration/slack/"]
+  @defaults [ip: 300, credential: 120, slack: 300, ingest_ip: 600, ingest_key: 6000, window_ms: 60_000]
+  @prefixes ["/api/v1/", "/api/mcp", "/api/telemetry/ingest/", "/api/collaboration/slack/", "/api/v0/"]
 
   def init(opts), do: opts
 
@@ -37,6 +39,18 @@ defmodule ReviewRelayWeb.Plugs.MachineRateLimit do
 
   defp keys(%Plug.Conn{request_path: "/api/collaboration/slack/" <> rest}, limits),
     do: [{"slack:" <> rest, limits[:slack]}]
+
+  # Product analytics ingestion: many devices share one carrier-grade NAT address, so the per-IP limit is higher;
+  # the public app key is limited separately (its digest, never the key).
+  defp keys(%Plug.Conn{request_path: "/api/v0/" <> _} = conn, limits) do
+    ip = ReviewRelay.Auth.ClientIP.from_conn(conn) || "unknown"
+    ip_key = {"ingest_ip:" <> ip, limits[:ingest_ip]}
+
+    case conn |> get_req_header("app-key") |> List.first("") |> String.trim() do
+      "" -> [ip_key]
+      key -> [ip_key, {"ingest_key:" <> ReviewRelay.Crypto.sha256_hex(String.upcase(key)), limits[:ingest_key]}]
+    end
+  end
 
   defp keys(conn, limits) do
     ip = ReviewRelay.Auth.ClientIP.from_conn(conn) || "unknown"

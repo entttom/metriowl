@@ -116,6 +116,7 @@ defmodule ReviewRelayWeb.SalesComponents do
   @doc "Label of a time bucket for the granularity (full form for tooltips and tables)."
   def bucket_label(bucket, granularity, locale)
 
+  def bucket_label(%{date: %NaiveDateTime{} = at}, :minute, _locale), do: Calendar.strftime(at, "%H:%M")
   def bucket_label(%{date: date}, :day, locale), do: Format.date(date, locale)
 
   def bucket_label(%{date: date, period_end: stop}, :week, locale),
@@ -125,6 +126,7 @@ defmodule ReviewRelayWeb.SalesComponents do
   def bucket_label(%{date: date}, :year, _locale), do: Integer.to_string(date.year)
   def bucket_label(%{date: date}, _other, locale), do: Format.date(date, locale)
 
+  defp tick_label(%{date: %NaiveDateTime{} = at}, :minute, _locale), do: Calendar.strftime(at, "%H:%M")
   defp tick_label(%{date: date}, :day, locale), do: Format.short_date(date, locale)
   defp tick_label(%{date: date}, :week, locale), do: Format.short_date(date, locale)
   defp tick_label(%{date: date}, :month, locale), do: month_label(date, locale)
@@ -938,7 +940,7 @@ defmodule ReviewRelayWeb.SalesComponents do
     required: true,
     doc: "[%{key, label, color (1..8), format, values: [number|Decimal|nil], previous: list | nil}]"
 
-  attr :granularity, :atom, default: :day
+  attr :granularity, :atom, default: :day, doc: ":day | :week | :month | :year, or :minute for NaiveDateTime buckets"
   attr :kind, :atom, default: :line, values: [:line, :bars]
   attr :markers, :list, default: [], doc: "[%{index, label}] (release markers)"
   attr :locale, :string, default: "de"
@@ -946,6 +948,7 @@ defmodule ReviewRelayWeb.SalesComponents do
   attr :y_min, :any, default: nil
   attr :y_max, :any, default: nil
   attr :previous_label, :string, default: nil
+  attr :incomplete_label, :string, default: nil, doc: "legend text of dashed (incomplete) periods"
 
   @doc """
   Line or column chart: one y axis, thin marks (2 px lines, columns up to 24 px), selective axis labels, a legend for
@@ -1033,10 +1036,11 @@ defmodule ReviewRelayWeb.SalesComponents do
           "Release (store sync)"
         )}</span>
         <span :if={@has_incomplete}>
-          <i class="sxKey sxKeyDashed" aria-hidden="true"></i>{dgettext(
-            "sales",
-            "Incomplete period (not all days imported)"
-          )}
+          <i class="sxKey sxKeyDashed" aria-hidden="true"></i>{@incomplete_label ||
+            dgettext(
+              "sales",
+              "Incomplete period (not all days imported)"
+            )}
         </span>
       </div>
       <div :if={@has_data} class="ixSrOnly">

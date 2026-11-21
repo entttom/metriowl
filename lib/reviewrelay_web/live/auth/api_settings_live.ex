@@ -257,6 +257,7 @@ defmodule ReviewRelayWeb.SettingsLive.Api do
       "reviews:read" -> dgettext("auth", "Read reviews")
       "analytics:read" -> dgettext("auth", "Read analytics")
       "incidents:read" -> dgettext("auth", "Read incidents")
+      "usage:read" -> dgettext("auth", "Read product analytics")
       "notes:write" -> dgettext("auth", "Write notes")
       "reviews:publish" -> dgettext("auth", "Publish responses (admin tokens only)")
       other -> other

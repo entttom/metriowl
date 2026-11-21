@@ -1,7 +1,8 @@
 # ReviewRelay – technical reference
 
 Self-hosted, multi-tenant workspace for App Store and Google Play reviews and product feedback, built on Elixir. Public
-interfaces: REST `/api/v1`, MCP `/api/mcp`, telemetry ingest, Slack/Teams callbacks, share and hand-off links. (The
+interfaces: REST `/api/v1`, MCP `/api/mcp`, telemetry ingest, Aptabase-compatible product analytics ingest
+`/api/v0/event(s)`, Slack/Teams callbacks, share and hand-off links. (The
 earlier Node.js version lives in the separate repository `reviewrelay-node`.) Stack:
 
 | Area | Technology |
@@ -129,6 +130,21 @@ infrastructure for suggestions. No new environment variables or dependencies; `c
 policies and by `ReviewRelay.Actor.financial?/1` (admins and users with a `sales_financial_access` grant). Setup,
 permissions, metric definitions, import behaviour and limitations: [`docs/SALES.md`](SALES.md); developer contract and
 data model: [`docs/inventory/sales.md`](inventory/sales.md).
+
+## Product analytics
+
+Usage events of the tenants' own apps arrive from the official Aptabase SDKs (Swift, Kotlin) at `POST /api/v0/event`
+and `/api/v0/events` with a public per-app key (`A-SH-…`, header `App-Key`); handled errors of the Swift SDK at
+`/api/v0/error` become telemetry signals. Raw events, sessions and installations live in the tenant tables `pa_*`; the
+key → tenant lookup is the server table `public.pa_key_directory`. `ReviewRelay.Workers.ProductAnalyticsMaintenance`
+(queue `maintenance`, hourly per tenant via the scheduler) writes daily aggregates, feature snapshots and retention
+cohorts and deletes raw data after the retention period (default 180 days, aggregates kept). Pages `/usage`,
+`/usage/apps/:id`, `/settings/usage`; REST `GET /api/v1/usage/*` (scope `usage:read`); MCP tools `usage_*`. No new
+environment variables, services or dependencies. Rate limits of the ingest are set with `config :reviewrelay,
+ReviewRelayWeb.Plugs.MachineRateLimit, ingest_ip: …, ingest_key: …`. Documentation: [`PRODUCT_ANALYTICS.md`](PRODUCT_ANALYTICS.md),
+SDK guides [`PRODUCT_ANALYTICS_SDK.md`](PRODUCT_ANALYTICS_SDK.md), privacy
+[`PRODUCT_ANALYTICS_PRIVACY.md`](PRODUCT_ANALYTICS_PRIVACY.md), developer contract
+[`inventory/product_analytics.md`](inventory/product_analytics.md).
 
 ## Backups and recovery
 
