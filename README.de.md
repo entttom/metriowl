@@ -21,7 +21,7 @@ Die KI schreibt Entwürfe, Ihr Team gibt frei, und die Erkenntnisse landen direk
 ## In einem Klick ausprobieren
 
 Ohne Installation und ohne Anmeldung: Die **Live-Demo** gibt Ihnen einen eigenen Arbeitsbereich mit Beispieldaten – drei
-Apps, rund 200 Reviews, Entwürfe, Freigaben, Incidents und Auswertungen.
+Apps, rund 200 Reviews, Entwürfe, Freigaben, Incidents und Auswertungen, dazu Verkäufe für App Store und Google Play, Nutzungsanalyse und Store-Einträge.
 
 **[Eigene Demo starten →](https://demo.reviewrelay.org/demo?utm_source=github)**
 
@@ -34,17 +34,17 @@ Apps, rund 200 Reviews, Entwürfe, Freigaben, Incidents und Auswertungen.
 
 | | |
 |---|---|
-| **Ein Posteingang für alle Stores** | Reviews aus App Store und Google Play an einem Ort, mit gespeicherten Ansichten, Sammelaktionen und Zuweisungen. |
+| **Ein Posteingang für alle Stores** | Reviews aus App Store und Google Play an einem Ort, mit gespeicherten Ansichten, Sammelaktionen und Zuweisungen. Alle Apps lassen sich direkt aus App Store Connect und der Google Play Console laden, eine Android-App lässt sich mit ihrem iOS-Gegenstück zu einem Produkt zusammenführen. Alle Store-Verbindungen stehen auf einer Seite **Store-Konten**, die je Konto zeigt, was schon funktioniert: Reviews, Verkäufe und Statistik. |
 | **KI-Entwürfe in Ihrer Markenstimme** | Antworten in der Sprache der Rezensent:innen, nach Ihren Markenregeln, lernend aus den freigegebenen Antworten. |
 | **Qualitätsprüfung und Freigaben** | Regeln legen fest, was freigegeben werden muss. Jeder Entwurf wird vor dem Veröffentlichen bewertet. |
 | **Feedback jenseits der Stores** | Kundenfeedback sammeln und in Feature-Wünsche und Aufgaben überführen. |
 | **Erkenntnisse und Trends** | Trends, wiederkehrende Themen und ein Analyst, dem Sie Fragen zu Ihren Reviews stellen. |
-| **Verkäufe und Umsatz** | Downloads, In-App-Käufe, Abos, Erlöse und Auszahlungen aus App Store Connect neben Ihren Reviews, mit automatischen Auffälligkeiten und Wochen-/Monatsberichten. [Details](docs/SALES.md) (englisch) |
+| **Verkäufe und Umsatz** | Downloads, Installationen, In-App-Käufe, Abos, Erlöse und Auszahlungen aus App Store Connect **und Google Play** nebeneinander und neben Ihren Reviews. Persönliche Dashboards, die Sie selbst anordnen, geräteübergreifend gemerkte Filter, automatische Auffälligkeiten und Wochen-/Monatsberichte. [Details](docs/SALES.md) (englisch) |
 | **Nutzungsanalyse** | Wie Ihre Apps wirklich genutzt werden: aktive Installationen, Sitzungen, Ereignisse, Feature Adoption und Retention, empfangen von den offiziellen Aptabase-SDKs (Swift, Kotlin) direkt durch ReviewRelay – ohne Analytics-Dienst und ohne zusätzliche Datenbank. [Kurzanleitung](docs/PRODUCT_ANALYTICS_KURZANLEITUNG.md) · [Details](docs/PRODUCT_ANALYTICS.md) (englisch) |
 | **ASO-Light** | Store-Einträge analysieren, prüfbare KI-Vorschläge und Keyword-Ideen aus Reviews, Lokalisierungen und Conversion prüfen. Ohne kostenpflichtigen ASO-Dienst. |
 | **Incidents** | Wiederkehrende Probleme werden gebündelt, nach Schwere bewertet und gegen Fristen verfolgt. |
-| **Benachrichtigungen** | Slack, Microsoft Teams, Telegram, E-Mail und Push, dazu Übergabelinks für den Support. |
-| **Offene Schnittstellen** | REST-API und MCP-Endpunkt für eigene Werkzeuge und KI-Assistenten. |
+| **Benachrichtigungen** | Slack, Microsoft Teams, Telegram, E-Mail und Push, dazu Übergabelinks für den Support. Drei Dringlichkeitsklassen halten den Lärm klein: Berichte kommen als eine Sammelmeldung, Push und Telegram senden höchstens sechs Hinweise pro Stunde und fassen danach zusammen, einzelne Apps lassen sich stummschalten. |
+| **Offene Schnittstellen** | REST-API und MCP-Endpunkt. KI-Apps wie Claude, ChatGPT oder Codex verbinden sich mit einer normalen Anmeldung (OAuth 2.1) und arbeiten immer mit den Rechten der angemeldeten Person: Reviews suchen und lesen, Product Health, Incidents und Nutzungszahlen abfragen, interne Notizen anlegen. [Details](docs/MCP.md) (deutsch) |
 
 ## Ein Blick hinein
 
@@ -71,6 +71,27 @@ Hell und dunkel, Deutsch und Englisch.
 
 *Bewertungstrend, Antwortquote und Themen.*
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/de-sales-dark.jpg">
+  <img src="docs/screenshots/de-sales-light.jpg" alt="Verkäufe und Umsatz mit App Store und Google Play nebeneinander" width="900">
+</picture>
+
+*Verkäufe und Umsatz: App Store und Google Play nebeneinander, mit persönlichen Dashboards.*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/de-usage-dark.jpg">
+  <img src="docs/screenshots/de-usage-light.jpg" alt="Nutzungsanalyse mit aktiven Installationen und Sitzungen" width="900">
+</picture>
+
+*Nutzungsanalyse: aktive Installationen, Sitzungen und Feature Adoption aus Ihren eigenen Apps.*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/de-aso-dark.jpg">
+  <img src="docs/screenshots/de-aso-light.jpg" alt="ASO-Light mit einem prüfbaren Vorschlag für einen Store-Eintrag" width="900">
+</picture>
+
+*ASO-Light: Vorschläge für Ihren Store-Eintrag, die Sie prüfen und selbst umsetzen.*
+
 ## Ihre Daten bleiben bei Ihnen
 
 ReviewRelay läuft auf Ihrem eigenen Server, als ein Container plus PostgreSQL-Datenbank. Jedes Team (Mandant) hat
@@ -93,7 +114,9 @@ Für eine öffentliche Installation setzen Sie einen Reverse-Proxy mit HTTPS dav
 
 ## Mehr
 
-- [Verkaufsdaten, Revenue Intelligence und ASO-Light](docs/SALES.md) (englisch): Apple-Verbindung, Berechtigungen, Kennzahlen, Importverhalten, Grenzen
+- [Verkaufsdaten, Revenue Intelligence und ASO-Light](docs/SALES.md) (englisch): Verbindung zu App Store und Google Play, Berechtigungen, Kennzahlen, Importverhalten, Grenzen
+- [Nutzungsanalyse](docs/PRODUCT_ANALYTICS.md) (englisch): Aptabase-kompatibler Empfang, SDK-Anleitungen, Datenschutz
+- [KI-Zugriff über MCP](docs/MCP.md): Claude, ChatGPT und Codex verbinden, Berechtigungen, Werkzeuge
 - [Technische Referenz](docs/TECHNICAL.md) (englisch): Konfiguration, Entwicklung, Backups, Einstellungen des Demo-Modus
 - [Regeln für Mitwirkende](AGENTS.md) und die [Geschichte der Portierung](PORTING.md) aus der Node-Version
 - Eigene öffentliche Demo betreiben: `REVIEWRELAY_DEMO_MODE=1` auf einer separaten Instanz setzen (nie bei einer echten Installation)

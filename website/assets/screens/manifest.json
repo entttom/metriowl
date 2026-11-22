@@ -70,5 +70,37 @@
     "titleEn": "Analyst",
     "descriptionDe": "Der Analyst beantwortet Fragen in natürlicher Sprache zu den Review-Daten und zeigt darunter den Produktgesundheitswert je App.",
     "descriptionEn": "The analyst answers plain-language questions about the review data and shows the product health score per app below."
+  },
+  {
+    "id": "sales",
+    "file": "10-sales.png",
+    "titleDe": "Verkäufe und Umsatz",
+    "titleEn": "Sales and revenue",
+    "descriptionDe": "App Store und Google Play nebeneinander: Downloads, Installationen, verkaufte Einheiten, Erlöse und Kundenzahlungen mit Veränderung zum Vergleichszeitraum, auf persönlichen Dashboards mit gemerkten Filtern.",
+    "descriptionEn": "App Store and Google Play side by side: downloads, installs, units sold, proceeds and customer billing with the change against the comparison period, on personal dashboards with remembered filters."
+  },
+  {
+    "id": "sales-insights",
+    "file": "11-sales-insights.png",
+    "titleDe": "Performance-Insights",
+    "titleEn": "Performance insights",
+    "descriptionDe": "Auffällige Änderungen bei Downloads und Umsatz je Store, mit Konfidenz und Vorbehalten, den Zahlen im Vergleich und Verweisen auf Verkäufe und Reviews der App.",
+    "descriptionEn": "Notable changes in downloads and sales per store, with confidence and caveats, the figures compared and links to the app's sales and reviews."
+  },
+  {
+    "id": "usage",
+    "file": "12-usage.png",
+    "titleDe": "Nutzungsanalyse",
+    "titleEn": "Product analytics",
+    "descriptionDe": "Aktive Installationen, Sitzungen und Ereignisse aus Ihren eigenen Apps im Zeitverlauf, empfangen von den Aptabase-SDKs, dazu Feature Adoption, Retention und eine Live-Ansicht.",
+    "descriptionEn": "Active installations, sessions and events from your own apps over time, received from the Aptabase SDKs, plus feature adoption, retention and a live view."
+  },
+  {
+    "id": "aso",
+    "file": "13-aso.png",
+    "titleDe": "ASO-Light",
+    "titleEn": "ASO-Light",
+    "descriptionDe": "Vorschläge für Store-Texte stehen dem aktuellen Eintrag gegenüber und werden gegen die Store-Grenzen geprüft. Übernehmen Sie sie selbst in App Store Connect oder der Play Console.",
+    "descriptionEn": "Suggestions for store texts sit next to the current listing and are checked against the store limits. You apply them yourself in App Store Connect or the Play Console."
   }
 ]

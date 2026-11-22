@@ -35,6 +35,9 @@ export const icons = {
   server:
     '<rect x="3" y="4" width="18" height="7" rx="2"/><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 7.5h.01M7 16.5h.01"/>',
   wallet: '<path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><path d="M16 14h.01"/>',
+  activity: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
+  tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><path d="M7.5 7.5h.01"/>',
+  plug: '<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
 };
 
@@ -45,7 +48,7 @@ export const copy = {
     path: "/de/",
     title: "ReviewRelay – App-Reviews in Antworten, Entscheidungen und Roadmap verwandeln",
     description:
-      "ReviewRelay ist der selbst gehostete Arbeitsbereich für App-Store- und Google-Play-Reviews sowie Kundenfeedback: KI-Entwürfe, Freigaben, Qualitätsprüfung und Erkenntnisse für das Produktteam.",
+      "ReviewRelay ist der selbst gehostete Arbeitsbereich für App-Store- und Google-Play-Reviews sowie Kundenfeedback: KI-Entwürfe, Freigaben, Qualitätsprüfung, Verkäufe, Nutzungsanalyse und Erkenntnisse für das Produktteam.",
     nav: {
       features: "Funktionen",
       screens: "Ansichten",
@@ -111,12 +114,32 @@ export const copy = {
         {
           icon: "bell",
           title: "Benachrichtigungen und Übergaben",
-          text: "Slack, Microsoft Teams, Telegram, E-Mail und Push. Übergabelinks bringen Support-Fälle ohne Account zum richtigen Menschen.",
+          text: "Slack, Microsoft Teams, Telegram, E-Mail und Push. Berichte kommen gebündelt, bei Push und Telegram gibt es eine Mengenbremse, einzelne Apps lassen sich stummschalten. Übergabelinks bringen Support-Fälle ohne Account zum richtigen Menschen.",
         },
         {
           icon: "code",
           title: "API und MCP",
-          text: "REST-API unter /api/v1 und ein MCP-Endpunkt, damit eigene Werkzeuge und KI-Assistenten mit Ihren Reviews arbeiten können.",
+          text: "REST-API unter /api/v1 und ein MCP-Endpunkt. KI-Apps wie Claude oder ChatGPT verbinden sich mit einer normalen Anmeldung (OAuth 2.1) und arbeiten mit den Rechten der angemeldeten Person.",
+        },
+        {
+          icon: "wallet",
+          title: "Verkäufe und Umsatz",
+          text: "Downloads, Installationen, In-App-Käufe, Abos und Erlöse aus App Store und Google Play nebeneinander. Eigene Dashboards, gemerkte Filter, Auffälligkeiten und Berichte.",
+        },
+        {
+          icon: "activity",
+          title: "Nutzungsanalyse",
+          text: "Aktive Installationen, Sitzungen, Feature Adoption und Retention aus Ihren eigenen Apps, empfangen von den Aptabase-SDKs. Ohne Analytics-Dienst, ohne IP-Adressen.",
+        },
+        {
+          icon: "tag",
+          title: "ASO-Light",
+          text: "Store-Einträge gegen die Store-Regeln prüfen, KI-Vorschläge und Keyword-Ideen aus Reviews erhalten. Nichts wird automatisch veröffentlicht.",
+        },
+        {
+          icon: "plug",
+          title: "Store-Konten und Import",
+          text: "Apps aus App Store Connect und der Google Play Console laden, Android- und iOS-App zu einem Produkt zusammenführen und je Konto sehen, was schon funktioniert.",
         },
       ],
     },
@@ -127,7 +150,7 @@ export const copy = {
         { title: "Anbinden", text: "App Store Connect und Google Play verbinden. Neue Reviews kommen automatisch an." },
         { title: "Verstehen", text: "Übersetzung, Einordnung, Labels und Schweregrad sind schon da, wenn jemand die Review öffnet." },
         { title: "Antworten", text: "Entwurf prüfen, Qualitätsprüfung bestehen, freigeben, veröffentlichen." },
-        { title: "Lernen", text: "Trends, Incidents und Feature-Wünsche zeigen, was das Produkt als Nächstes braucht." },
+        { title: "Lernen", text: "Trends, Incidents, Feature-Wünsche, Verkäufe und Nutzung zeigen, was das Produkt als Nächstes braucht." },
       ],
     },
     screens: {
@@ -173,6 +196,14 @@ export const copy = {
           a: "Unter der Elastic License 2.0. Sie dürfen ReviewRelay im eigenen Unternehmen oder privat frei nutzen, anpassen und selbst betreiben, auch kommerziell. Nicht erlaubt ist, es Dritten als gehosteten oder verwalteten Dienst (SaaS) anzubieten. Für andere Vereinbarungen sprechen Sie uns an.",
         },
         {
+          q: "Lassen sich Verkäufe und Nutzung meiner Apps auswerten?",
+          a: "Ja. Verkäufe und Umsatz kommen aus App Store Connect und der Google Play Console, die Nutzung Ihrer Apps empfängt ReviewRelay selbst über die offiziellen Aptabase-SDKs für Swift und Kotlin. Dabei werden weder IP-Adressen noch User-Agents oder Werbe-IDs gespeichert.",
+        },
+        {
+          q: "Kann ich KI-Apps wie Claude oder ChatGPT anbinden?",
+          a: "Ja, über den MCP-Endpunkt. Ein Admin schaltet das für den Arbeitsbereich ein, danach verbindet sich jede Person mit ihrem eigenen Konto per Anmeldung. Die App arbeitet immer nur mit den Rechten dieser Person.",
+        },
+        {
           q: "Gibt es die Oberfläche auch auf Englisch?",
           a: "Ja. Die gesamte Oberfläche gibt es auf Deutsch und Englisch, jeweils im hellen und dunklen Design.",
         },
@@ -182,7 +213,7 @@ export const copy = {
       eyebrow: "Live-Demo",
       title: "Selbst ausprobieren, ohne Anmeldung.",
       lead:
-        "Mit einem Klick bekommen Sie einen eigenen Arbeitsbereich mit Beispieldaten: drei Apps, rund 200 Reviews, Entwürfe, Freigaben, Incidents und Auswertungen. Niemand sonst sieht, was Sie dort tun.",
+        "Mit einem Klick bekommen Sie einen eigenen Arbeitsbereich mit Beispieldaten: drei Apps, rund 200 Reviews, Entwürfe, Freigaben, Incidents und Auswertungen, dazu Verkäufe, Nutzungsanalyse und Store-Einträge. Niemand sonst sieht, was Sie dort tun.",
       items: [
         { icon: "key", title: "Keine Registrierung", text: "Keine E-Mail-Adresse, keine Cookies außer der Sitzung. Als Admin, Editor oder Viewer ansehen." },
         { icon: "sparkles", title: "Simulierte Demo-KI", text: "Entwürfe, Übersetzungen und Prüfungen kommen aus einer Demo-KI. Es wird kein KI-Anbieter aufgerufen und nichts kostet Geld." },
@@ -209,7 +240,7 @@ export const copy = {
     path: "/en/",
     title: "ReviewRelay – Turn app reviews into replies, decisions and roadmap",
     description:
-      "ReviewRelay is the self-hosted workspace for App Store and Google Play reviews and customer feedback: AI drafts, approvals, a quality gate and insights for your product team.",
+      "ReviewRelay is the self-hosted workspace for App Store and Google Play reviews and customer feedback: AI drafts, approvals, a quality gate, sales, product analytics and insights for your product team.",
     nav: {
       features: "Features",
       screens: "Screens",
@@ -275,12 +306,32 @@ export const copy = {
         {
           icon: "bell",
           title: "Notifications and hand-offs",
-          text: "Slack, Microsoft Teams, Telegram, email and push. Hand-off links get support cases to the right person without an account.",
+          text: "Slack, Microsoft Teams, Telegram, email and push. Reports arrive as one digest, push and Telegram have a rate limit, and single apps can be muted. Hand-off links get support cases to the right person without an account.",
         },
         {
           icon: "code",
           title: "API and MCP",
-          text: "A REST API at /api/v1 and an MCP endpoint, so your own tools and AI assistants can work with your reviews.",
+          text: "A REST API at /api/v1 and an MCP endpoint. AI apps such as Claude or ChatGPT connect with a normal sign-in (OAuth 2.1) and work with the permissions of the person who signed in.",
+        },
+        {
+          icon: "wallet",
+          title: "Sales and revenue",
+          text: "Downloads, installs, in-app purchases, subscriptions and proceeds from the App Store and Google Play side by side. Your own dashboards, remembered filters, insights and reports.",
+        },
+        {
+          icon: "activity",
+          title: "Product analytics",
+          text: "Active installations, sessions, feature adoption and retention from your own apps, received from the Aptabase SDKs. No analytics service, no IP addresses.",
+        },
+        {
+          icon: "tag",
+          title: "ASO-Light",
+          text: "Check store listings against the store rules and get AI suggestions and keyword ideas from reviews. Nothing is published automatically.",
+        },
+        {
+          icon: "plug",
+          title: "Store accounts and import",
+          text: "Load apps from App Store Connect and the Google Play Console, merge an Android and an iOS app into one product and see per account what already works.",
         },
       ],
     },
@@ -291,7 +342,7 @@ export const copy = {
         { title: "Connect", text: "Link App Store Connect and Google Play. New reviews arrive automatically." },
         { title: "Understand", text: "Translation, classification, labels and severity are ready when someone opens the review." },
         { title: "Reply", text: "Check the draft, pass the quality gate, approve, publish." },
-        { title: "Learn", text: "Trends, incidents and feature requests show what the product needs next." },
+        { title: "Learn", text: "Trends, incidents, feature requests, sales and usage show what the product needs next." },
       ],
     },
     screens: {
@@ -337,6 +388,14 @@ export const copy = {
           a: "The Elastic License 2.0. You may use, modify and self-host ReviewRelay freely inside your own company or for yourself, including commercially. You may not offer it to third parties as a hosted or managed service (SaaS). For any other arrangement, get in touch.",
         },
         {
+          q: "Can I analyse sales and usage of my apps?",
+          a: "Yes. Sales and revenue come from App Store Connect and the Google Play Console, and ReviewRelay receives the usage of your apps itself through the official Aptabase SDKs for Swift and Kotlin. No IP addresses, user agents or advertising IDs are stored.",
+        },
+        {
+          q: "Can I connect AI apps such as Claude or ChatGPT?",
+          a: "Yes, through the MCP endpoint. An admin switches it on for the workspace, then each person connects with their own account by signing in. The app only ever works with that person's permissions.",
+        },
+        {
           q: "Is the interface available in English?",
           a: "Yes. The whole interface comes in German and English, each in light and dark mode.",
         },
@@ -346,7 +405,7 @@ export const copy = {
       eyebrow: "Live demo",
       title: "Try it yourself, no sign-up.",
       lead:
-        "One click gives you your own workspace with sample data: three apps, around 200 reviews, drafts, approvals, incidents and analytics. Nobody else sees what you do there.",
+        "One click gives you your own workspace with sample data: three apps, around 200 reviews, drafts, approvals, incidents and analytics, plus sales, product analytics and store listings. Nobody else sees what you do there.",
       items: [
         { icon: "key", title: "No registration", text: "No email address, no cookies besides the session. View it as admin, editor or viewer." },
         { icon: "sparkles", title: "Simulated demo AI", text: "Drafts, translations and checks come from a demo AI. No AI provider is called and nothing costs money." },

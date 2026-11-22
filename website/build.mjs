@@ -118,7 +118,7 @@ function page(lang, manifest) {
   const byId = new Map(manifest.map((e) => [e.id, e]));
   const hero = byId.get("dashboard") || manifest[0];
   // incident-detail is left out on purpose: its German UI still shows an untranslated English hint.
-  const rows = ["reviews", "review-detail", "approvals", "analytics", "incidents", "feature-requests", "analyst"]
+  const rows = ["reviews", "review-detail", "approvals", "analytics", "incidents", "feature-requests", "analyst", "sales", "sales-insights", "usage", "aso"]
     .map((id) => byId.get(id))
     .filter(Boolean);
   const titleKey = lang === "de" ? "titleDe" : "titleEn";

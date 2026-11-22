@@ -21,7 +21,7 @@ AI writes the drafts, your team approves them, and the insights land straight wi
 ## Try it in one click
 
 No installation and no sign-up: the **live demo** gives you your own workspace with sample data — three apps,
-around 200 reviews, drafts, approvals, incidents and analytics.
+around 200 reviews, drafts, approvals, incidents and analytics, plus sales for the App Store and Google Play, product analytics and store listings.
 
 **[Start your own demo →](https://demo.reviewrelay.org/demo?utm_source=github)**
 
@@ -34,17 +34,17 @@ around 200 reviews, drafts, approvals, incidents and analytics.
 
 | | |
 |---|---|
-| **One inbox for every store** | Reviews from the App Store and Google Play in one place, with saved views, bulk actions and assignments. |
+| **One inbox for every store** | Reviews from the App Store and Google Play in one place, with saved views, bulk actions and assignments. Load all your apps straight from App Store Connect and the Google Play Console, and merge an Android app with its iOS twin into one product. All store connections live on one **Store accounts** page that shows what already works for each account: reviews, sales and statistics. |
 | **AI drafts in your brand voice** | Replies in the reviewer's language that follow your brand rules and learn from the replies you approve. |
 | **Quality check and approvals** | Rules decide what needs sign-off. Every draft is scored before it is published. |
 | **Feedback beyond the stores** | Collect customer feedback and turn it into feature requests and follow-ups. |
 | **Insights and trends** | Trends, recurring topics and an analyst you can ask questions about your reviews. |
-| **Sales and revenue** | Downloads, in-app purchases, subscriptions, proceeds and payouts from App Store Connect next to your reviews, with automatic insights and weekly/monthly reports. [Details](docs/SALES.md) |
+| **Sales and revenue** | Downloads, installs, in-app purchases, subscriptions, proceeds and payouts from App Store Connect **and Google Play** side by side and next to your reviews. Personal dashboards you arrange yourself, filters that are remembered across devices, automatic insights and weekly/monthly reports. [Details](docs/SALES.md) |
 | **Product analytics** | How your apps are really used: active installations, sessions, events, feature adoption and retention, received from the official Aptabase SDKs (Swift, Kotlin) by ReviewRelay itself – no analytics service, no extra database. [Details](docs/PRODUCT_ANALYTICS.md) |
 | **ASO-Light** | Analyse your store listings, get reviewable AI suggestions and keyword ideas from reviews, check localisations and conversion. No paid ASO service needed. |
 | **Incidents** | Recurring problems are grouped, rated by severity and tracked against deadlines. |
-| **Notifications** | Slack, Microsoft Teams, Telegram, email and push, plus hand-off links for support. |
-| **Open interfaces** | A REST API and an MCP endpoint for your own tools and AI assistants. |
+| **Notifications** | Slack, Microsoft Teams, Telegram, email and push, plus hand-off links for support. Three urgency classes keep the noise down: reports arrive as one digest, push and Telegram send at most six notes an hour before they collapse into a summary, and you can mute single apps. |
+| **Open interfaces** | A REST API and an MCP endpoint. AI apps such as Claude, ChatGPT or Codex connect with a normal sign-in (OAuth 2.1) and always work with the permissions of the person who signed in: search and read reviews, product health, incidents and usage figures, add internal notes. [Details](docs/MCP.md) |
 
 ## A look inside
 
@@ -71,6 +71,27 @@ Light and dark mode, German and English.
 
 *Rating trend, reply rate and topics.*
 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en-sales-dark.jpg">
+  <img src="docs/screenshots/en-sales-light.jpg" alt="Sales and revenue with App Store and Google Play side by side" width="900">
+</picture>
+
+*Sales and revenue: App Store and Google Play side by side, with personal dashboards.*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en-usage-dark.jpg">
+  <img src="docs/screenshots/en-usage-light.jpg" alt="Product analytics with active installations and sessions" width="900">
+</picture>
+
+*Product analytics: active installations, sessions and feature adoption from your own apps.*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en-aso-dark.jpg">
+  <img src="docs/screenshots/en-aso-light.jpg" alt="ASO-Light with a reviewable suggestion for a store listing" width="900">
+</picture>
+
+*ASO-Light: suggestions for your store listing that you review and apply yourself.*
+
 ## Your data stays with you
 
 ReviewRelay runs on your own server, as one container plus a PostgreSQL database. Every team (tenant) has its own
@@ -92,7 +113,9 @@ For a public installation, put a reverse proxy with HTTPS in front and set `REVI
 
 ## More
 
-- [Sales analytics, revenue intelligence and ASO-Light](docs/SALES.md): Apple connection, permissions, metrics, import behaviour, limits
+- [Sales analytics, revenue intelligence and ASO-Light](docs/SALES.md): App Store and Google Play connection, permissions, metrics, import behaviour, limits
+- [Product analytics](docs/PRODUCT_ANALYTICS.md): Aptabase-compatible ingestion, SDK guides, privacy
+- [AI access via MCP](docs/MCP.md): connecting Claude, ChatGPT and Codex, scopes, tools
 - [Technical reference](docs/TECHNICAL.md): configuration, development, backups, demo mode settings
 - [Contributor rules](AGENTS.md) and the [history of the port](PORTING.md) from the Node version
 - Running your own public demo: set `REVIEWRELAY_DEMO_MODE=1` on a separate instance (never on a real installation)
