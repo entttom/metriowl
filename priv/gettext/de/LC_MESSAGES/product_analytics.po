@@ -917,3 +917,111 @@ msgstr "Werte"
 
 msgid "Raw events (admins): every event of the filtered range with session and installation ids. The export is recorded in the audit log."
 msgstr "Rohereignisse (nur Admins): jedes Ereignis des gefilterten Zeitraums mit Sitzungs- und Installationskennungen. Der Export wird im Aktivitätsprotokoll vermerkt."
+
+msgid "(MIT licence), distributed through JitPack. It needs the INTERNET permission, which it adds itself."
+msgstr "(MIT-Lizenz), verteilt über JitPack. Es braucht die INTERNET-Berechtigung, die es selbst einträgt."
+
+msgid "(MIT licence). In Xcode: File → Add Package Dependencies… and enter the URL, version 0.4.0 or later."
+msgstr "(MIT-Lizenz). In Xcode: File → Add Package Dependencies… und die URL eintragen, Version 0.4.0 oder neuer."
+
+msgid "Add the SDK"
+msgstr "SDK einbinden"
+
+msgid "Add the SDK to the app"
+msgstr "SDK in die App einbinden"
+
+msgid "Ask an administrator for the app key of your app (Settings → Product analytics). Replace A-SH-… in the snippets with it."
+msgstr "Frag einen Administrator nach dem App-Schlüssel deiner App (Einstellungen → Nutzungsanalyse) und ersetze damit A-SH-… in den Beispielen."
+
+msgid "Before release: mention the analytics in your privacy notice and the store disclosures (Apple App Privacy: product interaction; Google Play data safety: app interactions)."
+msgstr "Vor dem Release: Erwähne die Analyse in deiner Datenschutzerklärung und in den Store-Angaben (Apple App Privacy: Produktinteraktion; Google Play Datensicherheit: App-Interaktionen)."
+
+msgid "Check that it works"
+msgstr "Prüfen, ob es funktioniert"
+
+msgid "Create a key"
+msgstr "Schlüssel erstellen"
+
+msgid "Debug builds send every 2 seconds, release builds every 60 seconds and when the app goes to the background."
+msgstr "Debug-Builds senden alle 2 Sekunden, Release-Builds alle 60 Sekunden und wenn die App in den Hintergrund geht."
+
+msgid "Feature flags (optional)"
+msgstr "Feature-Flags (optional)"
+
+msgid "Feature state (optional)"
+msgstr "Funktionsstatus (optional)"
+
+msgid "Get the app key"
+msgstr "App-Schlüssel holen"
+
+msgid "In the overview, “Active installations” must show a number, not “—”."
+msgstr "In der Übersicht muss „Aktive Installationen“ eine Zahl zeigen, nicht „—“."
+
+msgid "Initialise with this server"
+msgstr "Mit diesem Server initialisieren"
+
+msgid "Installation id and events"
+msgstr "Installationskennung und Ereignisse"
+
+msgid "Key created. The guide “Add the SDK” (/usage/setup) shows how to use it."
+msgstr "Schlüssel erstellt. Die Anleitung „SDK einbinden“ (/usage/setup) zeigt, wie du ihn verwendest."
+
+msgid "Live view"
+msgstr "Live-Ansicht"
+
+msgid "Never send personal data (names, e-mail addresses, free text). At most 50 properties per event, strings up to 500 characters."
+msgstr "Sende niemals personenbezogene Daten (Namen, E-Mail-Adressen, Freitext). Höchstens 50 Eigenschaften pro Ereignis, Texte bis 500 Zeichen."
+
+msgid "Nothing arrives? Check Logcat for “trackEvent failed with status code …”. Without network the Android SDK drops events; it has no retry."
+msgstr "Kommt nichts an? Prüfe Logcat auf „trackEvent failed with status code …“. Ohne Netz verwirft das Android-SDK Ereignisse; es wiederholt nicht."
+
+msgid "Nothing arrives? Check the Xcode console for “Aptabase: Failed to send …” – it names the status code and reason."
+msgstr "Kommt nichts an? Prüfe die Xcode-Konsole auf „Aptabase: Failed to send …“ – dort stehen Statuscode und Grund."
+
+msgid "Official SDK:"
+msgstr "Offizielles SDK:"
+
+msgid "Open the live view with “Include debug builds”:"
+msgstr "Öffne die Live-Ansicht mit „Debug-Builds einbeziehen“:"
+
+msgid "Open the step-by-step guide"
+msgstr "Schritt-für-Schritt-Anleitung öffnen"
+
+msgid "Package URL"
+msgstr "Paket-URL"
+
+msgid "Register the class in AndroidManifest.xml: <application android:name=\".MyApplication\" …>."
+msgstr "Trage die Klasse in AndroidManifest.xml ein: <application android:name=\".MyApplication\" …>."
+
+msgid "Report the complete state of your features as feature_state with 1 or 0 – on the first launch, after every change and at most once a day. Define the same keys under Settings → Product analytics → Features."
+msgstr "Melde den vollständigen Zustand deiner Funktionen als feature_state mit 1 oder 0 – beim ersten Start, nach jeder Änderung und höchstens einmal täglich. Lege dieselben Schlüssel unter Einstellungen → Nutzungsanalyse → Funktionen fest."
+
+msgid "Sandboxed Mac apps need App Sandbox → Outgoing Connections (Client)."
+msgstr "Mac-Apps in der Sandbox brauchen App Sandbox → Outgoing Connections (Client)."
+
+msgid "Start a debug build and use the app for a moment."
+msgstr "Starte einen Debug-Build und benutze die App kurz."
+
+msgid "The Android SDK sends every event immediately."
+msgstr "Das Android-SDK sendet jedes Ereignis sofort."
+
+msgid "The SDKs have no flag API; read the flags you define under Settings → Product analytics → Feature flags with a plain request."
+msgstr "Die SDKs haben keine Flag-Funktion; lies die unter Einstellungen → Nutzungsanalyse → Feature-Flags festgelegten Flags mit einer einfachen Anfrage."
+
+msgid "The key is built into the app and therefore public: it can only send events of this app, never read data."
+msgstr "Der Schlüssel steckt in der App und ist deshalb öffentlich: Er kann nur Ereignisse dieser App senden, niemals Daten lesen."
+
+msgid "The snippets below use this key."
+msgstr "Die Beispiele unten verwenden diesen Schlüssel."
+
+msgid "There is no active key for this platform yet."
+msgstr "Für diese Plattform gibt es noch keinen aktiven Schlüssel."
+
+msgid "Use the official Aptabase SDK unchanged and set this server as host. The step-by-step guide with installation, installation id, feature state and flags for iOS, macOS and Android is on the page “Add the SDK”."
+msgstr "Verwende das offizielle Aptabase-SDK unverändert und trage diesen Server als Host ein. Die Schritt-für-Schritt-Anleitung mit Installation, Installationskennung, Funktionsstatus und Flags für iOS, macOS und Android steht auf der Seite „SDK einbinden“."
+
+msgid "Without an installation id ReviewRelay only sees sessions. Generate a random id once, keep it out of backups and send it with every event through a small wrapper."
+msgstr "Ohne Installationskennung sieht ReviewRelay nur Sitzungen. Erzeuge einmalig eine zufällige Kennung, halte sie aus Backups heraus und sende sie über einen kleinen Wrapper mit jedem Ereignis."
+
+msgid "Your app sends usage events with the official, unmodified Aptabase SDK – Swift for iPhone, iPad and Mac, Kotlin for Android. You only set this server as host. Every step below can be copied."
+msgstr "Deine App sendet Nutzungsereignisse mit dem offiziellen, unveränderten Aptabase-SDK – Swift für iPhone, iPad und Mac, Kotlin für Android. Du trägst nur diesen Server als Host ein. Jeder Schritt lässt sich kopieren."

@@ -65,7 +65,10 @@ defmodule ReviewRelayWeb.ProductAnalyticsLive.Settings do
       {:ok, key} ->
         {:noreply,
          socket
-         |> put_flash(:info, dgettext("product_analytics", "Key created. Copy it into the app's analytics setup."))
+         |> put_flash(
+           :info,
+           dgettext("product_analytics", "Key created. The guide “Add the SDK” (/usage/setup) shows how to use it.")
+         )
          |> assign(new_key: key.id)
          |> load()}
 
@@ -468,10 +471,13 @@ defmodule ReviewRelayWeb.ProductAnalyticsLive.Settings do
         description={
           dgettext(
             "product_analytics",
-            "Use the official Aptabase SDK unchanged and set this server as host. The full guides (installation id, feature state, offline behaviour) are in docs/PRODUCT_ANALYTICS_SDK.md."
+            "Use the official Aptabase SDK unchanged and set this server as host. The step-by-step guide with installation, installation id, feature state and flags for iOS, macOS and Android is on the page “Add the SDK”."
           )
         }
       >
+        <p>
+          <.link navigate="/usage/setup" class="button sm">{dgettext("product_analytics", "Open the step-by-step guide")}</.link>
+        </p>
         <p class="fieldHint">{dgettext("product_analytics", "Host")}: <code class="admMono">{@host}</code></p>
         <div class="paSnippets">
           <figure>

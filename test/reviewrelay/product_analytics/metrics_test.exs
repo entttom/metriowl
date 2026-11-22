@@ -152,9 +152,9 @@ defmodule ReviewRelay.ProductAnalytics.MetricsTest do
 
       # a: absences on, ai off – then turns absences off (newest state wins)
       track(key, "feature_state", 3, install: "install-aaaa", props: %{"absences" => 1, "ai" => 0})
-      track(key, "feature_state", 1, install: "install-aaaa", props: %{"absences" => 0, "ai" => 0})
+      track(key, "feature_state", 2, install: "install-aaaa", props: %{"absences" => 0, "ai" => 0})
       # b: both on
-      track(key, "feature_state", 1, install: "install-bbbb", props: %{"absences" => 1, "ai" => 1, "custom" => 1})
+      track(key, "feature_state", 2, install: "install-bbbb", props: %{"absences" => 1, "ai" => 1, "custom" => 1})
       track(key, "absence_created", 1, install: "install-bbbb")
       track(key, "absence_created", 0, install: "install-bbbb")
       # c: active, but never reported a state
@@ -180,7 +180,7 @@ defmodule ReviewRelay.ProductAnalytics.MetricsTest do
       assert %{version: "2.4.0", installations: 2} = version
       assert %{reporting: 2, enabled: 1, share: 0.5} = version.features["absences"]
 
-      # the states become stale with a shorter validity
+      # the states (two days old, so independent of the time of day) become stale with a shorter validity
       {:ok, _} = Config.update(admin, %{"feature_state_max_age_days" => "1"})
       stale = Features.adoption(admin, filters(app, %{"range" => "7d"}))
       absences = Enum.find(stale.features, &(&1.key == "absences"))

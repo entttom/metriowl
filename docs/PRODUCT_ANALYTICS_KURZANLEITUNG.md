@@ -9,8 +9,9 @@ SDK-Anleitungen: [`PRODUCT_ANALYTICS_SDK.md`](PRODUCT_ANALYTICS_SDK.md), Datensc
    deshalb **öffentlich**: Er erlaubt nur das Senden von Ereignissen dieser App, nie das Lesen von Daten.
 2. **SDK einbinden:** das offizielle Aptabase-SDK unverändert hinzufügen (Swift Package
    `https://github.com/aptabase/aptabase-swift`, Android `com.github.aptabase:aptabase-kotlin:0.1.0` über JitPack) und mit
-   dem Schlüssel und der Adresse dieses Servers als `host` initialisieren. Die Einstellungsseite zeigt unter
-   *SDK-Schnellstart* den passenden Code.
+   dem Schlüssel und der Adresse dieses Servers als `host` initialisieren. Die Seite *Nutzungsanalyse → SDK einbinden*
+   (`/usage/setup`) führt Schritt für Schritt durch iOS/iPadOS, macOS und Android – mit deinem Host und dem echten
+   Schlüssel zum Kopieren.
 3. **Installationskennung (empfohlen):** Die App erzeugt einmalig eine zufällige UUID, speichert sie lokal (ohne Backup)
    und sendet sie bei jedem Ereignis als Eigenschaft `installation_id`. Ohne sie zeigt ReviewRelay nur Sitzungen –
    aktive Installationen und Retention sind dann „nicht verfügbar“.

@@ -29,7 +29,9 @@ Related documents:
 1. **Settings → Product analytics → App keys:** choose the app and the platform (iOS/iPadOS, macOS, Android) and
    create a key. Copy it (`A-SH-…`).
 2. Add the official Aptabase SDK to the app and initialise it with the key and **this server as host**
-   (`InitOptions(host: "https://reviewrelay.example.com")`). The settings page shows the snippet with your host.
+   (`InitOptions(host: "https://reviewrelay.example.com")`). The in-app guide **Product analytics → Add the SDK**
+   (`/usage/setup`) walks through every step per platform (iOS/iPadOS, macOS, Android) with your host and – for
+   admins – the real key, ready to copy. It is linked from the empty dashboard, the dashboard header and the settings.
 3. Optional but recommended: generate a random installation id in the app and send it as `installation_id` property
    (see the SDK guide). Without it ReviewRelay cannot count installations or compute retention.
 4. Optional: define the app's features (**Settings → Product analytics → Features**) and send a `feature_state` event

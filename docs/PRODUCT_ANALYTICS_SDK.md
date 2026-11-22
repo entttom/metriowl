@@ -4,6 +4,9 @@ How to send usage events from an iOS/iPadOS, macOS or Android app to ReviewRelay
 Aptabase SDKs**. Background, metric definitions and limits: [`PRODUCT_ANALYTICS.md`](PRODUCT_ANALYTICS.md); privacy:
 [`PRODUCT_ANALYTICS_PRIVACY.md`](PRODUCT_ANALYTICS_PRIVACY.md).
 
+The same steps are available inside every installation under **Product analytics → Add the SDK** (`/usage/setup`),
+with the installation's host and, for admins, the real app key filled in.
+
 The examples use a fictitious app with the features *absences*, *expenses*, *AI generation* and *notifications*. They
 are examples for your own repositories – ReviewRelay does not change any app.
 

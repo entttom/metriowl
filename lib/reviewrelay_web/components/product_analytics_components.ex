@@ -458,6 +458,7 @@ defmodule ReviewRelayWeb.ProductAnalyticsComponents do
         )}
       </p>
       <div class="inline">
+        <.link navigate="/usage/setup" class="button secondary sm">{dgettext("product_analytics", "Add the SDK")}</.link>
         <.link :if={@is_admin} navigate="/settings/usage" class="button sm">{dgettext(
           "product_analytics",
           "Set up analytics"

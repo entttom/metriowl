@@ -211,6 +211,7 @@ defmodule ReviewRelayWeb.ProductAnalyticsLive.Dashboard do
               navigate={"/usage/apps/#{@filters.app_id}"}
               class="button ghost sm"
             >{dgettext("product_analytics", "App overview")}</.link>
+            <.link navigate="/usage/setup" class="button ghost sm">{dgettext("product_analytics", "Add the SDK")}</.link>
             <.link :if={@is_admin} navigate="/settings/usage" class="button ghost sm">
               {dgettext("product_analytics", "Keys & settings")}
             </.link>

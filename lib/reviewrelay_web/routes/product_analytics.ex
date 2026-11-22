@@ -4,6 +4,7 @@ defmodule ReviewRelayWeb.Routes.ProductAnalytics do
 
     * `/usage` (tabs `?tab=overview|events|features|retention`), `/usage/apps/:id` (app overview: reviews, downloads,
       revenue, usage, releases) – any signed-in user, data filtered by app access
+    * `/usage/setup` – SDK guide (iOS/iPadOS, macOS, Android) with this host and, for admins, a real key
     * `/settings/usage` – tenant admins: app keys, feature definitions, retention and limits, SDK setup
     * `GET /api/usage/export` – CSV of the dashboard (session API, audited as `product_analytics.exported`)
     * `POST /api/v0/event`, `/api/v0/events`, `/api/v0/error`, `GET /api/v0/feature-flags(/:key)` – Aptabase-compatible
@@ -16,6 +17,7 @@ defmodule ReviewRelayWeb.Routes.ProductAnalytics do
   defmacro tenant_live do
     quote do
       live "/usage", ReviewRelayWeb.ProductAnalyticsLive.Dashboard, :index
+      live "/usage/setup", ReviewRelayWeb.ProductAnalyticsLive.Setup, :index
       live "/usage/apps/:id", ReviewRelayWeb.ProductAnalyticsLive.AppOverview, :show
     end
   end
