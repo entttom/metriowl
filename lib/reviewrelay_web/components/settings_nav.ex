@@ -30,6 +30,14 @@ defmodule ReviewRelayWeb.SettingsNav do
           description: {"Wer Erlöse, Umsatz und Auszahlungen sehen darf.", "Who may see proceeds, revenue and payouts."}
         },
         %{
+          href: "/settings/sales/goals",
+          label: {"Umsatzziel & Währung", "Earnings goal & currency"},
+          icon: "trend",
+          description:
+            {"Monatsziel des Teams und Zielwährung umgerechneter Beträge.",
+             "The team's monthly goal and the currency of converted amounts."}
+        },
+        %{
           href: "/templates",
           label: {"Vorlagen & Labels", "Templates & labels"},
           icon: "templates",

@@ -254,6 +254,12 @@ defmodule ReviewRelay.Auth.EventLabels do
     "sales.exported" => {"Verkaufsdaten exportiert", "Sales data exported"},
     "sales.dashboard_template_published" => {"Dashboard-Vorlage veröffentlicht", "Dashboard template published"},
     "sales.dashboard_template_deleted" => {"Dashboard-Vorlage gelöscht", "Dashboard template deleted"},
+    "sales.home_template_published" => {"Übersicht-Vorlage veröffentlicht", "Overview template published"},
+    "sales.home_template_deleted" => {"Übersicht-Vorlage gelöscht", "Overview template deleted"},
+    "sales.home_template_default" =>
+      {"Standard-Übersicht für neue Mitglieder geändert", "Default overview for new members changed"},
+    "sales.goal_updated" => {"Umsatzziel geändert", "Earnings goal changed"},
+    "sales.target_currency_updated" => {"Zielwährung geändert", "Target currency changed"},
     "aso.listing_saved" => {"Store-Eintrag gespeichert", "Store listing saved"},
     "aso.suggestion_decided" => {"ASO-Vorschlag entschieden", "ASO suggestion decided"},
     "operations.issue_integration_deleted" => {"Ticket-Integration gelöscht", "Issue integration deleted"},

@@ -10,6 +10,8 @@ defmodule ReviewRelay.Sales.Dashboards do
     dashboard by anyone (`create/3` with `from: {:template, id}`); a template itself is never changed by using it.
   * Limits: 20 personal dashboards per user, 20 templates per tenant, names up to 60 characters.
 
+  Only rows with `scope: "sales"` belong here; the overview views (`scope: "home"`) are `ReviewRelay.Sales.HomeViews`.
+
   Results are `{:ok, dashboard}` or `{:error, %ReviewRelay.UserError{}}`. Authorization is the policy of the resource;
   the functions here only look up rows the actor may see. Audit: `sales.dashboard_template_published` and
   `sales.dashboard_template_deleted` (admin actions); personal dashboards are not audited (like saved review views).
@@ -23,7 +25,7 @@ defmodule ReviewRelay.Sales.Dashboards do
   @max_personal 20
   @max_templates 20
   @max_name 60
-  @filter_keys ~w(period from to granularity compare apps store country platform currency kind activity)
+  @filter_keys ~w(period from to granularity compare apps store country platform currency kind activity amounts)
 
   @doc "Most personal dashboards per user."
   def max_personal, do: @max_personal
@@ -37,7 +39,7 @@ defmodule ReviewRelay.Sales.Dashboards do
   @spec list(Actor.t()) :: [SalesDashboard.t()]
   def list(%Actor{user_id: user_id} = actor) when is_binary(user_id) do
     SalesDashboard
-    |> Ash.Query.filter(user_id == ^user_id)
+    |> Ash.Query.filter(user_id == ^user_id and scope == "sales")
     |> Ash.Query.sort(position: :asc, created_at: :asc)
     |> Ash.read!(Tenancy.opts(actor))
   end
@@ -48,7 +50,7 @@ defmodule ReviewRelay.Sales.Dashboards do
   @spec templates(Actor.t()) :: [SalesDashboard.t()]
   def templates(%Actor{} = actor) do
     SalesDashboard
-    |> Ash.Query.filter(is_nil(user_id))
+    |> Ash.Query.filter(is_nil(user_id) and scope == "sales")
     |> Ash.Query.sort(name: :asc)
     |> Ash.read!(Tenancy.opts(actor))
   end

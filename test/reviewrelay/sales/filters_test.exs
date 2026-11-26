@@ -25,7 +25,8 @@ defmodule ReviewRelay.Sales.FiltersTest do
                currency: nil,
                period: nil,
                kind: nil,
-               activity: nil
+               activity: nil,
+               amounts: nil
              }
     end
 

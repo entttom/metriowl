@@ -2195,3 +2195,68 @@ msgstr "%{count} Apps doppelt"
 
 msgid "Merge the duplicate apps now? This cannot be undone."
 msgstr "Doppelte Apps jetzt zusammenführen? Das lässt sich nicht rückgängig machen."
+
+## Personal overview (blocks, templates, amounts)
+
+msgid "Overview applied."
+msgstr "Übersicht übernommen."
+
+msgid "“%{name}” is now a team template."
+msgstr "„%{name}“ ist jetzt eine Team-Vorlage."
+
+msgid "Team template deleted."
+msgstr "Team-Vorlage gelöscht."
+
+msgid "New members start with this overview."
+msgstr "Neue Mitglieder starten mit dieser Übersicht."
+
+msgid "Backup"
+msgstr "Datensicherung"
+
+msgid "Amounts"
+msgstr "Beträge"
+
+msgid "Per currency"
+msgstr "Pro Währung"
+
+msgid "Converted into %{currency}"
+msgstr "Umgerechnet in %{currency}"
+
+msgid "Actual payouts"
+msgstr "Tatsächliche Auszahlungen"
+
+msgid "Templates"
+msgstr "Vorlagen"
+
+msgid "Replace the overview with"
+msgstr "Übersicht ersetzen durch"
+
+msgid "Team templates"
+msgstr "Team-Vorlagen"
+
+msgid "The current arrangement is replaced. Continue?"
+msgstr "Die aktuelle Anordnung wird ersetzt. Fortfahren?"
+
+msgid "Publish as team template"
+msgstr "Als Team-Vorlage veröffentlichen"
+
+msgid "Publish"
+msgstr "Veröffentlichen"
+
+msgid "Default for new members"
+msgstr "Standard für neue Mitglieder"
+
+msgid "Make default"
+msgstr "Als Standard"
+
+msgid "No default"
+msgstr "Kein Standard"
+
+msgid "Delete the team template “%{name}”?"
+msgstr "Team-Vorlage „%{name}“ löschen?"
+
+msgid "Done"
+msgstr "Fertig"
+
+msgid "Customise"
+msgstr "Anpassen"

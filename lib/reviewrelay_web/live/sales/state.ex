@@ -13,7 +13,7 @@ defmodule ReviewRelayWeb.SalesLive.State do
   alias ReviewRelay.Reviews.App
   alias ReviewRelay.Sales.{Access, Filters}
 
-  @form_keys ~w(from to granularity compare store country platform currency kind activity)
+  @form_keys ~w(from to granularity compare store country platform currency kind activity amounts)
   @presets [7, 30, 90, 365]
 
   @doc "Preset lengths in days, in display order."
@@ -63,7 +63,7 @@ defmodule ReviewRelayWeb.SalesLive.State do
 
     if scope.financial?,
       do: filters,
-      else: %{filters | currency: nil, activity: if(filters.activity, do: "active")}
+      else: %{filters | currency: nil, activity: if(filters.activity, do: "active"), amounts: nil}
   end
 
   @doc "Query params of the filters; `:drop` removes keys (e.g. `\"apps\"` on app pages)."

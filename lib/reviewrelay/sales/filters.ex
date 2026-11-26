@@ -18,6 +18,7 @@ defmodule ReviewRelay.Sales.Filters do
   | `currency` | `nil \\| "EUR"` | three letters, upper-cased; anything else `nil`. Filters money to one currency; never converts |
   | `period` | `nil \\| 7 \\| 30 \\| 90 \\| 365` | a relative preset ("the last n days up to yesterday PT"): wins over `from`/`to`, which are then computed from it, so a stored filter set rolls on every day. Anything else `nil` |
   | `kind` | `nil \\| "app" \\| "iap" \\| "subscription"` | product kind: `"app"` = downloads, re-downloads, updates and paid apps, `"iap"` = in-app purchases, `"subscription"` = auto-renewable subscriptions. Restricts the sales rows; app-level statistics (impressions, page views, Google installs) are kept for `"app"` only, subscription reports for `"subscription"` only |
+  | `amounts` | `nil \\| "converted" \\| "payouts"` | how money is shown: `nil` = per currency (never converted, the default), `"converted"` = converted into the target currency (`ReviewRelay.Sales.Preferences`), `"payouts"` = actual payouts per month. Read by the earnings views only (`ReviewRelay.Sales.Charts`, `ReviewRelay.Sales.Home`); every other figure stays per currency |
   | `activity` | `nil \\| "active" \\| "revenue"` | only apps with activity in the period: `"active"` = any download, install, unit sold or money, `"revenue"` = money (financial actors only, the UI drops it otherwise). Applies to the app list, never to totals |
 
   Invariants after `normalize_filters/2`: `from <= to`, `to <= yesterday PT`, `to >= 2008-07-10`, the range spans
@@ -45,7 +46,8 @@ defmodule ReviewRelay.Sales.Filters do
           currency: String.t() | nil,
           period: pos_integer() | nil,
           kind: String.t() | nil,
-          activity: String.t() | nil
+          activity: String.t() | nil,
+          amounts: String.t() | nil
         }
 
   @typedoc """
@@ -64,6 +66,7 @@ defmodule ReviewRelay.Sales.Filters do
   @periods [7, 30, 90, 365]
   @kinds ~w(app iap subscription)
   @activities ~w(active revenue)
+  @amounts ~w(converted payouts)
 
   # The `sales_daily.kind` / `sales_facts.product_kind` values of a product kind filter.
   @kind_values %{
@@ -91,6 +94,10 @@ defmodule ReviewRelay.Sales.Filters do
   @doc "Activity filter values in display order."
   @spec activities() :: [String.t()]
   def activities, do: @activities
+
+  @doc "Money display modes besides the default (per currency, `nil`)."
+  @spec amounts() :: [String.t()]
+  def amounts, do: @amounts
 
   @doc """
   The row kinds (`sales_daily.kind`, `sales_facts.product_kind`) of a product kind filter, `nil` for no filter.
@@ -192,7 +199,8 @@ defmodule ReviewRelay.Sales.Filters do
       currency: ReviewRelay.Sales.Money.normalize_currency(fetch(params, :currency)),
       period: period,
       kind: one_of(fetch(params, :kind), @kinds),
-      activity: one_of(fetch(params, :activity), @activities)
+      activity: one_of(fetch(params, :activity), @activities),
+      amounts: one_of(fetch(params, :amounts), @amounts)
     }
   end
 
@@ -248,7 +256,8 @@ defmodule ReviewRelay.Sales.Filters do
       {"store", Map.get(filters, :store)},
       {"currency", filters.currency},
       {"kind", Map.get(filters, :kind)},
-      {"activity", Map.get(filters, :activity)}
+      {"activity", Map.get(filters, :activity)},
+      {"amounts", Map.get(filters, :amounts)}
     ]
     |> Enum.reject(fn {_key, value} -> is_nil(value) or value == "" end)
     |> Map.new()

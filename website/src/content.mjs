@@ -124,7 +124,7 @@ export const copy = {
         {
           icon: "wallet",
           title: "Verkäufe und Umsatz",
-          text: "Downloads, Installationen, In-App-Käufe, Abos und Erlöse aus App Store und Google Play nebeneinander. Eigene Dashboards, gemerkte Filter, Auffälligkeiten und Berichte.",
+          text: "Downloads, Installationen, In-App-Käufe, Abos und Erlöse aus App Store und Google Play nebeneinander. Eigene Dashboards mit anpassbaren Diagrammen (z. B. Einnahmen pro Tag und App), Umrechnung in eine Währung, Monatsziel mit Prognose, Auffälligkeiten und Berichte.",
         },
         {
           icon: "activity",
@@ -316,7 +316,7 @@ export const copy = {
         {
           icon: "wallet",
           title: "Sales and revenue",
-          text: "Downloads, installs, in-app purchases, subscriptions and proceeds from the App Store and Google Play side by side. Your own dashboards, remembered filters, insights and reports.",
+          text: "Downloads, installs, in-app purchases, subscriptions and proceeds from the App Store and Google Play side by side. Your own dashboards with configurable charts (for example earnings per day by app), conversion into one currency, a monthly goal with forecast, insights and reports.",
         },
         {
           icon: "activity",

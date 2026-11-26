@@ -5,7 +5,8 @@ defmodule ReviewRelayWeb.Routes.Sales do
 
     * `/sales`, `/sales/apps/:id`, `/sales/insights`, `/sales/reports` (+ `/:id`), `/sales/payouts` – any signed-in user
       (data is filtered by app access; money only for financial actors)
-    * `/settings/sales/access` (financial access), `/settings/sales/alerts` – tenant admins; `/settings/sales` (the
+    * `/settings/sales/access` (financial access), `/settings/sales/alerts`, `/settings/sales/goals` (earnings goal and
+      target currency) – tenant admins; `/settings/sales` (the
       former sales data settings) redirects to `/stores`: the sales data of an account is set up on its store page
     * `GET /api/sales/export` – CSV (session API, audited as `sales.exported`)
   """
@@ -27,6 +28,7 @@ defmodule ReviewRelayWeb.Routes.Sales do
     quote do
       live "/settings/sales/access", ReviewRelayWeb.SettingsLive.FinancialAccess, :index
       live "/settings/sales/alerts", ReviewRelayWeb.SettingsLive.SalesAlerts, :index
+      live "/settings/sales/goals", ReviewRelayWeb.SettingsLive.SalesGoals, :index
     end
   end
 

@@ -1,7 +1,8 @@
 // Hooks of the sales and aso areas (owner: ui agent). Default export: an object of LiveView hooks.
 //
 // SalesChart – hover/focus tooltip and crosshair of the server-rendered SVG/HTML charts (no inline script, CSP-safe).
-//   The chart markup carries the data as JSON in `data-chart`; the tooltip is filled with textContent only.
+//   The chart markup carries the data as JSON in `data-chart`; the tooltip is filled with textContent only. With
+//   `data-day-event` a click (or Enter) on a period pushes that event with `{block: data-block, index}`.
 // AsoCounter – live character/byte counter of a listing field (the server renders the same numbers; this only
 //   keeps them current while typing).
 // SalesBoard – drag and drop of the dashboard blocks on /sales in the customise mode (`data-editing="true"`): a block
@@ -37,7 +38,15 @@ const SalesChart = {
         this.show(next)
       } else if (event.key === "Escape") {
         this.hide()
+      } else if (event.key === "Enter" && this.index !== null) {
+        this.pushDay(this.index)
       }
+    }
+    this.onClick = (event) => {
+      const rect = this.plot.getBoundingClientRect()
+      if (rect.width <= 0) return
+      const rel = Math.min(1, Math.max(0, (event.clientX - rect.left) / rect.width))
+      this.pushDay(this.indexAt(rel))
     }
     this.onFocus = () => { if (this.index === null && this.count() > 0) this.show(this.count() - 1) }
 
@@ -47,6 +56,13 @@ const SalesChart = {
     this.plot.addEventListener("keydown", this.onKey)
     this.plot.addEventListener("focus", this.onFocus)
     this.plot.addEventListener("blur", this.onLeave)
+    this.plot.addEventListener("click", this.onClick)
+  },
+
+  pushDay(index) {
+    const name = this.el.dataset.dayEvent
+    if (!name || index === null || index < 0 || index >= this.count()) return
+    this.pushEvent(name, {block: this.el.dataset.block, index})
   },
 
   updated() {
@@ -62,6 +78,7 @@ const SalesChart = {
     this.plot.removeEventListener("keydown", this.onKey)
     this.plot.removeEventListener("focus", this.onFocus)
     this.plot.removeEventListener("blur", this.onLeave)
+    this.plot.removeEventListener("click", this.onClick)
   },
 
   read() {

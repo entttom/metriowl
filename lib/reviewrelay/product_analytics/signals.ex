@@ -5,6 +5,7 @@ defmodule ReviewRelay.ProductAnalytics.Signals do
 
   * `app_summary/3` – usage figures of one app for app overviews (`/usage/apps/:id`, MCP, REST).
   * `release_usage/4` – usage before and after the first appearance of an app version (release analysis).
+  * `daily_active/5` – active installations per app and day (earnings per active user in the sales charts).
   * `feature_request_usage/3` – observed usage of the features linked to a feature request. The numbers describe
     what happened in the app; they do not prove that a request was the *reason* for any change (correlation, not
     causation) – callers must word them that way.
@@ -44,6 +45,42 @@ defmodule ReviewRelay.ProductAnalytics.Signals do
         }
     end
   end
+
+  @doc """
+  Active installations per app and UTC day, `%{{app_id, date} => count}`, of the accessible apps among `app_ids`
+  (`nil` = every accessible app). Days without analytics data are missing (never `0`); debug events never count.
+  """
+  @spec daily_active(Actor.t(), [String.t()] | nil, Date.t(), Date.t(), keyword()) :: %{
+          {String.t(), Date.t()} => non_neg_integer()
+        }
+  def daily_active(actor, app_ids, from, to, opts \\ [])
+
+  def daily_active(%Actor{} = actor, app_ids, %Date{} = from, %Date{} = to, opts) do
+    with %{} = ctx <- Query.ctx(actor, opts),
+         apps when apps != :none <- Query.scope(ctx, nil) do
+      raw_from = Retention.raw_from(ctx.today, Config.get(ctx.tenant_id))
+      base = Filters.parse(%{}, ctx.today)
+
+      Query.run(ctx, fn ->
+        known =
+          sql("SELECT DISTINCT app_id FROM pa_daily_rollups UNION SELECT DISTINCT app_id FROM pa_events", [])
+          |> Enum.map(& &1["app_id"])
+
+        allowed = Enum.filter(known, &((is_nil(apps) or &1 in apps) and (is_nil(app_ids) or &1 in app_ids)))
+
+        for app_id <- allowed,
+            row <- Metrics.daily_rows([app_id], %{base | from: from, to: to}, raw_from),
+            is_integer(row.active_installations) and row.active_installations > 0,
+            into: %{} do
+          {{app_id, row.date}, row.active_installations}
+        end
+      end)
+    else
+      _ -> %{}
+    end
+  end
+
+  def daily_active(_actor, _app_ids, _from, _to, _opts), do: %{}
 
   @doc "App versions seen by analytics with their first UTC day, newest first (at most `limit`, default 5)."
   def versions(%Actor{} = actor, app_id, opts \\ []) when is_binary(app_id) do

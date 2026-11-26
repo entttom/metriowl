@@ -12,7 +12,11 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
     load no data. The customise mode moves (drag and drop via the `SalesBoard` hook, or arrows), resizes, hides and
     configures blocks; every change is saved right away.
   * The figures load in the background (`assign_async`) and keep the previous render (dimmed) while a new filter set
-    loads. Money is rendered per currency and only for financial actors.
+    loads. Money is rendered per currency and only for financial actors; the filter "Amounts" (`amounts`) switches the
+    earnings charts to converted amounts (target currency of `ReviewRelay.Sales.Preferences`) or payouts.
+  * Chart blocks (`ReviewRelay.Sales.Charts`, `ReviewRelayWeb.SalesLive.ChartBlock`) can be added several times,
+    configured, removed and pinned to the overview; the legend hides series, a click on a period shows its details.
+    Hidden series, the chosen currency and the open detail are kept per block for the visit only.
   """
   use ReviewRelayWeb, :live_view
 
@@ -20,11 +24,11 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
 
   alias ReviewRelay.Actor
   alias ReviewRelay.Reviews.AppMerge
-  alias ReviewRelay.Sales.{Access, Combined, DashboardLayout, Dashboards, Metrics}
+  alias ReviewRelay.Sales.{Access, Charts, Combined, DashboardLayout, Dashboards, HomeViews, Metrics, Preferences}
   alias ReviewRelayWeb.I18n
-  alias ReviewRelayWeb.SalesLive.{Board, Sections, State}
+  alias ReviewRelayWeb.SalesLive.{Board, ChartBlock, Sections, State}
 
-  @fields [:range, :granularity, :compare, :apps, :store, :country, :platform, :currency, :kind, :activity]
+  @fields [:range, :granularity, :compare, :apps, :store, :country, :platform, :currency, :kind, :activity, :amounts]
 
   @impl true
   def mount(_params, _session, socket) do
@@ -48,8 +52,12 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
        board_layout: DashboardLayout.default(),
        editing: false,
        loaded: nil,
-       patched?: false
-     )}
+       patched?: false,
+       target: Preferences.target_currency(actor),
+       target_currencies: if(Access.financial?(actor), do: Preferences.currencies(), else: []),
+       chart_ui: %{}
+     )
+     |> assign_new(:charts, fn -> Phoenix.LiveView.AsyncResult.ok(%{}) end)}
   end
 
   @impl true
@@ -160,14 +168,124 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
       fn -> {:ok, %{combined: if(on?.("combined"), do: Combined.series(actor, filters))}} end,
       reset: false
     )
+    |> load_charts()
+  end
+
+  # Builds every open chart block in the background (also after a legend click or a currency switch).
+  defp load_charts(socket) do
+    actor = socket.assigns.current_actor
+    filters = socket.assigns.filters
+    target = socket.assigns.target
+    ui = socket.assigns.chart_ui
+
+    blocks =
+      Enum.filter(socket.assigns.board_layout, &(DashboardLayout.chart?(&1.id) and not &1.hidden and not &1.collapsed))
+
+    assign_async(
+      socket,
+      :charts,
+      fn ->
+        {:ok,
+         %{
+           charts:
+             Map.new(blocks, fn block ->
+               state = Map.get(ui, block.id, %{})
+
+               {block.id,
+                Charts.build(actor, filters, block.settings,
+                  target: target,
+                  currency: state[:currency],
+                  hidden: state[:hidden] || []
+                )}
+             end)
+         }}
+      end,
+      reset: false
+    )
+  end
+
+  defp chart_state(socket, id, fun) do
+    ui = Map.update(socket.assigns.chart_ui, id, fun.(%{}), fun)
+    assign(socket, chart_ui: ui)
   end
 
   # ------------------------------------------------------------------------------------------------ events: filters
 
   @impl true
   def handle_event("filter", params, socket) do
+    socket = maybe_set_target(socket, params["target"])
     query = State.form_query(params, socket.assigns.filters, socket.assigns.current_actor, apps: socket.assigns.apps)
     {:noreply, push_patch(socket, to: href(socket, query))}
+  end
+
+  # ------------------------------------------------------------------------------------------------ events: charts
+
+  def handle_event("chart_add", _params, socket) do
+    settings = %{"metric" => if(socket.assigns.financial?, do: "earnings", else: "downloads")}
+
+    case DashboardLayout.add_chart(socket.assigns.board_layout, settings, available(socket.assigns.stores)) do
+      {:ok, layout, _id} ->
+        {:noreply, change_layout(socket, layout)}
+
+      {:error, :limit} ->
+        {:noreply, put_flash(socket, :error, I18n.error_message(HomeViews.limit_error(), socket.assigns.locale))}
+    end
+  end
+
+  def handle_event("block_remove", %{"id" => id}, socket) do
+    {:noreply,
+     socket
+     |> assign(chart_ui: Map.delete(socket.assigns.chart_ui, id))
+     |> change_layout(DashboardLayout.remove(socket.assigns.board_layout, id))}
+  end
+
+  def handle_event("chart_pin", %{"id" => id}, socket) do
+    block = DashboardLayout.get(socket.assigns.board_layout, id)
+    period = socket.assigns.filters.period || 30
+    settings = Map.put(block.settings, "period", if(period in [7, 30, 90, 365], do: period, else: 30))
+
+    case HomeViews.pin_chart(socket.assigns.current_actor, settings, socket.assigns.locale) do
+      {:ok, _view} -> {:noreply, put_flash(socket, :info, dgettext("sales", "The chart is now on your overview."))}
+      {:error, error} -> {:noreply, put_flash(socket, :error, I18n.error_message(error, socket.assigns.locale))}
+    end
+  end
+
+  def handle_event("chart_toggle", %{"block" => id, "key" => key}, socket) when is_binary(key) do
+    socket =
+      chart_state(socket, id, fn state ->
+        hidden = state[:hidden] || []
+        hidden = if key in hidden, do: List.delete(hidden, key), else: [key | hidden]
+        Map.put(state, :hidden, hidden)
+      end)
+
+    {:noreply, load_charts(socket)}
+  end
+
+  def handle_event("chart_currency", %{"block" => id, "currency" => currency}, socket) when is_binary(currency) do
+    {:noreply, socket |> chart_state(id, &Map.put(&1, :currency, currency)) |> load_charts()}
+  end
+
+  def handle_event("chart_day", %{"block" => id, "index" => index}, socket) when is_integer(index) do
+    with %{ok?: true, result: charts} <- socket.assigns.charts,
+         %{buckets: buckets} <- Map.get(charts, id),
+         %{date: _} = bucket <- Enum.at(buckets, index) do
+      block = DashboardLayout.get(socket.assigns.board_layout, id)
+
+      detail =
+        Charts.detail(socket.assigns.current_actor, socket.assigns.filters, block.settings, bucket,
+          target: socket.assigns.target
+        )
+
+      {:noreply, chart_state(socket, id, &Map.put(&1, :detail, detail))}
+    else
+      _ -> {:noreply, socket}
+    end
+  end
+
+  def handle_event("chart_day", _params, socket), do: {:noreply, socket}
+
+  def handle_event("chart_day_close", %{"block" => id}, socket) do
+    {:noreply, chart_state(socket, id, &Map.delete(&1, :detail))}
   end
 
   # ------------------------------------------------------------------------------------------------ events: layout
@@ -191,11 +309,12 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
 
   def handle_event("block_show", %{"id" => id}, socket) do
     layout = socket.assigns.board_layout
-    # A block that comes back is put at the end of the visible blocks.
-    {shown, rest} = Enum.split_with(layout, &(&1.id == id))
-    {visible, hidden} = Enum.split_with(rest, &(not &1.hidden))
-    shown = Enum.map(shown, &%{&1 | hidden: false, collapsed: false})
-    {:noreply, change_layout(socket, visible ++ shown ++ hidden)}
+
+    if DashboardLayout.visible_count(layout, available(socket.assigns.stores)) >= DashboardLayout.max_visible() do
+      {:noreply, put_flash(socket, :error, I18n.error_message(HomeViews.limit_error(), socket.assigns.locale))}
+    else
+      show_block(socket, layout, id)
+    end
   end
 
   def handle_event("block_move", %{"id" => id, "dir" => dir}, socket) when dir in ["up", "down"] do
@@ -214,6 +333,7 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
   end
 
   def handle_event("layout_reset", _params, socket) do
+    socket = assign(socket, chart_ui: %{})
     {:noreply, change_layout(socket, DashboardLayout.default())}
   end
 
@@ -307,6 +427,27 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
     end
   end
 
+  defp show_block(socket, layout, id) do
+    # A block that comes back is put at the end of the visible blocks.
+    {shown, rest} = Enum.split_with(layout, &(&1.id == id))
+    {visible, hidden} = Enum.split_with(rest, &(not &1.hidden))
+    shown = Enum.map(shown, &%{&1 | hidden: false, collapsed: false})
+    {:noreply, change_layout(socket, visible ++ shown ++ hidden)}
+  end
+
+  defp maybe_set_target(socket, code) when is_binary(code) and code != "" do
+    if code != socket.assigns.target and code in socket.assigns.target_currencies do
+      case Preferences.set_personal_currency(socket.assigns.current_actor, code) do
+        {:ok, _} -> assign(socket, target: code)
+        {:error, _} -> socket
+      end
+    else
+      socket
+    end
+  end
+
+  defp maybe_set_target(socket, _code), do: socket
+
   defp source("preset:" <> key, socket), do: {{:preset, key}, Dashboards.preset_name(key, socket.assigns.locale)}
   defp source("template:" <> id, _socket), do: {{:template, id}, nil}
   defp source("copy:" <> id, _socket), do: {{:copy, id}, nil}
@@ -336,7 +477,7 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
           end
       end
 
-    load(socket, false)
+    socket |> load(false) |> load_charts()
   end
 
   defp href(socket, query) do
@@ -365,7 +506,9 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
   @impl true
   def render(assigns) do
     available = available(assigns.stores)
-    visible = Enum.filter(assigns.board_layout, &(&1.id in available and not &1.hidden))
+
+    visible =
+      Enum.filter(assigns.board_layout, &((&1.id in available or DashboardLayout.chart?(&1.id)) and not &1.hidden))
 
     assigns =
       assign(assigns,
@@ -430,6 +573,8 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
           currencies={@currencies}
           stores={@stores}
           fields={fields()}
+          target_currency={@target}
+          target_currencies={@target_currencies}
           query_extra={@query_extra}
           reset_query={%{"period" => "30"}}
         />
@@ -471,12 +616,17 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
                 editing={@editing}
                 first={block.id == @first_id}
                 last={block.id == @last_id}
+                financial={@financial?}
+                amounts={@filters.amounts}
+                pin={not is_nil(@dashboard)}
               >
                 <.block_content
                   block={block}
                   data={data}
                   breakdowns={@breakdowns}
                   combined={@combined}
+                  charts={@charts}
+                  chart_ui={@chart_ui}
                   filters={@filters}
                   locale={@locale}
                   financial={@financial?}
@@ -500,6 +650,8 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
   attr :data, :map, required: true
   attr :breakdowns, :any, required: true
   attr :combined, :any, required: true
+  attr :charts, :any, required: true
+  attr :chart_ui, :map, required: true
   attr :filters, :map, required: true
   attr :locale, :string, required: true
   attr :financial, :boolean, required: true
@@ -609,6 +761,22 @@ defmodule ReviewRelayWeb.SalesLive.Overview do
       financial={@financial}
       can_admin={@can_admin}
     />
+    """
+  end
+
+  defp block_content(%{block: %{id: "chart-" <> _}} = assigns) do
+    ~H"""
+    <.async_boundary :let={charts} result={@charts}>
+      <ChartBlock.chart_block
+        :if={Map.get(charts, @block.id)}
+        id={"sales-chart-#{@block.id}"}
+        block_id={@block.id}
+        data={Map.get(charts, @block.id)}
+        locale={@locale}
+        detail={@chart_ui |> Map.get(@block.id, %{}) |> Map.get(:detail)}
+      />
+      <p :if={!Map.get(charts, @block.id)} class="sxChartEmpty">{dgettext("sales", "Loading …")}</p>
+    </.async_boundary>
     """
   end
 

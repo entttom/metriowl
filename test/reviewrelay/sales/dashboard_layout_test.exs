@@ -82,4 +82,40 @@ defmodule ReviewRelay.Sales.DashboardLayoutTest do
 
     assert L.preset("nope") == nil
   end
+
+  describe "chart blocks and the overview scope" do
+    test "charts are added after the visible blocks, kept by normalize and removed" do
+      {:ok, layout, id} = L.add_chart(L.default(), %{"metric" => "earnings", "split" => "country", "top" => "10"})
+      assert L.chart?(id)
+      assert %{settings: %{"metric" => "earnings", "split" => "country", "top" => 10}} = L.get(layout, id)
+      assert L.normalize(Jason.decode!(L.encode(layout))) == layout
+      assert L.remove(layout, id) == L.default()
+      assert L.remove(layout, "kpis") == layout
+    end
+
+    test "unknown chart ids and fixed blocks of the other scope are dropped" do
+      layout = L.normalize([%{"id" => "chart-<x>"}, %{"id" => "earnings"}, %{"id" => "chart-ok1"}])
+      assert Enum.map(layout, & &1.id) == ["chart-ok1" | L.blocks()]
+
+      home = L.normalize([%{"id" => "apps"}, %{"id" => "goal"}], :home)
+      assert Enum.map(home, & &1.id) == ["goal" | L.blocks(:home) -- ["goal"]]
+    end
+
+    test "at most max_visible blocks are visible" do
+      layout =
+        Enum.reduce(1..3, L.default(), fn _, acc ->
+          {:ok, next, _id} = L.add_chart(acc, %{})
+          next
+        end)
+
+      assert L.visible_count(layout) == L.max_visible()
+      assert {:error, :limit} = L.add_chart(layout, %{})
+    end
+
+    test "chart blocks move among the visible blocks" do
+      {:ok, layout, id} = L.add_chart(L.default(), %{})
+      moved = L.move(layout, id, :up)
+      assert Enum.find_index(moved, &(&1.id == id)) == length(L.blocks()) - 1
+    end
+  end
 end

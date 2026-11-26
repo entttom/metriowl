@@ -14,14 +14,21 @@ section. Project root is the repo root (`AGENTS.md` still says `cd elixir`, igno
 ## Hard product rules (from the task, binding for every agent)
 
 1. Never show invented numbers. Missing data = "—"/empty state with an explanation, never `0`, never estimates.
-   No search volumes, no rankings, no competitor revenue.
+   No search volumes, no rankings, no competitor revenue. **Deliberate exceptions** (product decision 2026-11-26,
+   `docs/SALES_DASHBOARDS_CONCEPT.md`): the Google Play earnings of unsettled days are estimated from the customer
+   billing with the quote of the last settled months (`Sales.Earnings`), and the monthly goal shows a forecast
+   (`Sales.Goals.forecast/3`). Neither is labelled as an estimate in the UI; the definitions explain them once.
 2. Keep the vocabulary apart: **downloads** (first-time + re-downloads, units of app rows), **units sold**
    (paid-app and IAP units), **transactions** (report rows / purchases), **revenue/customer billing**
    (`customer_price × units`, includes taxes, shown only where useful and labelled), **proceeds**
    (`developer_proceeds × units`, after Apple commission/tax), **payouts** (Finance reports, fiscal month; actual bank
    payments are *not* available through the API – say so).
-3. **Currencies are never converted** (no invented FX rates). Money is always grouped per currency
-   (`%{"EUR" => Decimal, "USD" => Decimal}`) and formatted with `ReviewRelayWeb.Format.money/3`.
+3. **Currencies are never converted by default** (no invented FX rates). Money is always grouped per currency
+   (`%{"EUR" => Decimal, "USD" => Decimal}`) and formatted with `ReviewRelayWeb.Format.money/3`. **Exception:** the
+   earnings views convert on request (filter `amounts: "converted"` of a saved view) with the ECB reference rates of
+   the day (`Sales.FX`, table `exchange_rates`), and the monthly goal is always measured in the team's target
+   currency (`Sales.Preferences`). Reports, alerts, MCP and the CSV export stay per currency; amounts without a rate
+   are shown separately, never dropped.
 4. Dates: Apple report days are **Pacific time days**; store them as `Date` (`report_date`), never as datetimes.
    Show "Apple report days (PT)" in the UI footnote.
 5. Correlation is not causation. Wording in UI, insights and AI prompts: "coincides with", "in the same period" – never

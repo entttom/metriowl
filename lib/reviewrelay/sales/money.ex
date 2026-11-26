@@ -11,7 +11,8 @@ defmodule ReviewRelay.Sales.Money do
     with money". Do not mix the two: use `nil` when a source has not delivered the period at all.
   * Amounts are `Decimal`s. Floats from outside are converted via `Decimal.from_float/1`; strings are parsed.
   * Formatting stays in `ReviewRelayWeb.Format.money/3` (call it once per currency, never sum currencies).
-  * There is deliberately no function that adds amounts of different currencies.
+  * There is deliberately no function that adds amounts of different currencies. Conversion exists only in the
+    earnings views on request (`ReviewRelay.Sales.FX`, `ReviewRelay.Sales.Earnings.convert/3`).
   """
 
   @type currency :: String.t()

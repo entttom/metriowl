@@ -8,7 +8,7 @@ defmodule ReviewRelayWeb.SalesLive.Board do
   use ReviewRelayWeb, :html
 
   alias ReviewRelay.Sales.DashboardLayout
-  alias ReviewRelayWeb.SalesLive.State
+  alias ReviewRelayWeb.SalesLive.{ChartBlock, State}
 
   @doc "Title of a block (customise mode, collapsed bar, hidden list)."
   def block_title("kpis"), do: dgettext("sales", "Key figures")
@@ -21,6 +21,11 @@ defmodule ReviewRelayWeb.SalesLive.Board do
   def block_title("combined"), do: dgettext("sales", "Reviews and sales")
   def block_title("status"), do: dgettext("sales", "Data status")
   def block_title(other), do: other
+
+  @doc "Title of a block of a layout (chart blocks are named after their settings)."
+  def title_of(%{id: id, settings: settings}, titles \\ &block_title/1) do
+    if DashboardLayout.chart?(id), do: ChartBlock.title(settings), else: titles.(id)
+  end
 
   @doc "Label of a block setting value."
   def setting_label("view", "cards"), do: dgettext("sales", "Cards")
@@ -165,14 +170,18 @@ defmodule ReviewRelayWeb.SalesLive.Board do
 
   attr :layout, :list, required: true
   attr :available, :list, required: true
+  attr :titles, :any, default: &__MODULE__.block_title/1, doc: "block id -> title (fixed blocks)"
+  attr :id, :string, default: "sales-customize-panel"
+  attr :can_add_chart, :boolean, default: true
 
-  @doc "Shown in the customise mode: what can be done, the hidden blocks to add again, reset."
+  @doc "Shown in the customise mode: what can be done, the hidden blocks to add again, add a chart, reset."
   def customize_panel(assigns) do
-    hidden = Enum.filter(assigns.layout, &(&1.hidden and &1.id in assigns.available))
-    assigns = assign(assigns, hidden: hidden)
+    hidden = Enum.filter(assigns.layout, &(&1.hidden and (&1.id in assigns.available or DashboardLayout.chart?(&1.id))))
+    full? = DashboardLayout.visible_count(assigns.layout, assigns.available) >= DashboardLayout.max_visible()
+    assigns = assign(assigns, hidden: hidden, full?: full?)
 
     ~H"""
-    <div class="sxCustomize" id="sales-customize-panel" role="region" aria-label={dgettext("sales", "Customise")}>
+    <div class="sxCustomize" id={@id} role="region" aria-label={dgettext("sales", "Customise")}>
       <p class="sxCustomizeHint">
         {dgettext(
           "sales",
@@ -189,9 +198,23 @@ defmodule ReviewRelayWeb.SalesLive.Board do
           phx-click="block_show"
           phx-value-id={block.id}
           data-show-block={block.id}
+          disabled={@full?}
         >
-          + {block_title(block.id)}
+          + {title_of(block, @titles)}
         </button>
+        <button
+          :if={@can_add_chart}
+          type="button"
+          class="button sm"
+          phx-click="chart_add"
+          id={"#{@id}-add-chart"}
+          disabled={@full?}
+        >
+          <.icon name="trend" /> {dgettext("sales", "Add chart")}
+        </button>
+        <span :if={@full?} class="muted">
+          {dgettext("sales", "At most %{count} blocks can be shown at once.", count: DashboardLayout.max_visible())}
+        </span>
         <button
           type="button"
           class="button ghost sm sxPushEnd"
@@ -211,6 +234,12 @@ defmodule ReviewRelayWeb.SalesLive.Board do
   attr :editing, :boolean, default: false
   attr :first, :boolean, default: false
   attr :last, :boolean, default: false
+  attr :titles, :any, default: &__MODULE__.block_title/1, doc: "block id -> title (fixed blocks)"
+  attr :id_prefix, :string, default: "sales-block"
+  attr :financial, :boolean, default: false
+  attr :amounts, :string, default: nil
+  attr :home, :boolean, default: false, doc: "overview: chart blocks have a period setting"
+  attr :pin, :boolean, default: false, doc: "chart blocks offer \"Pin to overview\""
   slot :inner_block, required: true
 
   @doc """
@@ -218,16 +247,25 @@ defmodule ReviewRelayWeb.SalesLive.Board do
   settings and hide. A collapsed block renders only its title bar (its data is not loaded).
   """
   def block(assigns) do
+    chart? = DashboardLayout.chart?(assigns.block.id)
+
+    options =
+      if chart?,
+        do: ChartBlock.setting_options(assigns.block.settings, assigns.financial, assigns.amounts, assigns.home),
+        else: assigns.block.id |> DashboardLayout.settings_spec() |> Map.new(fn {k, {allowed, _}} -> {k, allowed} end)
+
     assigns =
       assign(assigns,
-        title: block_title(assigns.block.id),
-        spec: DashboardLayout.settings_spec(assigns.block.id)
+        title: title_of(assigns.block, assigns.titles),
+        chart?: chart?,
+        options: options,
+        current: Map.new(options, fn {key, _} -> {key, current_setting(assigns.block, key, chart?, assigns)} end)
       )
 
     ~H"""
     <div
       class={["sxBlock", @editing && "sxEditing"]}
-      id={"sales-block-#{@block.id}"}
+      id={"#{@id_prefix}-#{@block.id}"}
       data-block={@block.id}
       data-width={@block.width}
       data-collapsed={to_string(@block.collapsed)}
@@ -284,6 +322,17 @@ defmodule ReviewRelayWeb.SalesLive.Board do
             </button>
           </div>
           <button
+            :if={@chart? and @pin}
+            type="button"
+            class="button ghost sm"
+            phx-click="chart_pin"
+            phx-value-id={@block.id}
+            data-pin-block={@block.id}
+          >
+            <.icon name="dashboard" /> {dgettext("sales", "Pin to overview")}
+          </button>
+          <button
+            :if={!@chart?}
             type="button"
             class="button ghost sm"
             phx-click="block_hide"
@@ -292,23 +341,30 @@ defmodule ReviewRelayWeb.SalesLive.Board do
           >
             {dgettext("sales", "Hide")}
           </button>
+          <button
+            :if={@chart?}
+            type="button"
+            class="button ghost sm sxDanger"
+            phx-click="block_remove"
+            phx-value-id={@block.id}
+            data-remove-block={@block.id}
+            data-confirm={dgettext("sales", "Remove this chart?")}
+          >
+            {dgettext("sales", "Remove")}
+          </button>
         </div>
         <form
-          :if={@spec != %{}}
+          :if={@options != %{}}
           class="sxBlockSettings"
-          id={"sales-block-settings-#{@block.id}"}
+          id={"#{@id_prefix}-settings-#{@block.id}"}
           phx-change="block_setting"
         >
           <input type="hidden" name="block" value={@block.id} />
-          <label :for={{key, {allowed, _default}} <- Enum.sort_by(@spec, &setting_order/1)} class="sxField">
-            <span>{setting_name(key)}</span>
+          <label :for={{key, allowed} <- Enum.sort_by(@options, &setting_order/1)} class="sxField">
+            <span>{if @chart?, do: ChartBlock.setting_name(key), else: setting_name(key)}</span>
             <select name={key}>
-              <option
-                :for={value <- allowed}
-                value={value}
-                selected={DashboardLayout.setting(@block, key) == value}
-              >
-                {setting_label(key, value)}
+              <option :for={value <- allowed} value={value} selected={Map.get(@current, key) == value}>
+                {if @chart?, do: ChartBlock.setting_label(key, value), else: setting_label(key, value)}
               </option>
             </select>
           </label>
@@ -338,8 +394,23 @@ defmodule ReviewRelayWeb.SalesLive.Board do
     """
   end
 
-  defp setting_order({"view", _}), do: 0
-  defp setting_order({"sort", _}), do: 1
-  defp setting_order({"top", _}), do: 2
-  defp setting_order(_), do: 3
+  # The effective value of a setting: for charts the normalised spec (a split the measure does not support shows
+  # the one that is used).
+  defp current_setting(block, key, true, assigns) do
+    spec = ReviewRelay.Sales.Charts.spec(block.settings, assigns.financial, assigns.amounts)
+
+    case key do
+      key when key in ~w(releases rating ones) ->
+        if Map.fetch!(spec, String.to_existing_atom(key)), do: "on", else: "off"
+
+      key ->
+        Map.fetch!(spec, String.to_existing_atom(key))
+    end
+  end
+
+  defp current_setting(block, key, false, _assigns), do: DashboardLayout.setting(block, key)
+
+  @order ~w(view sort metric split display granularity period top compare releases rating ones)
+
+  defp setting_order({key, _}), do: Enum.find_index(@order, &(&1 == key)) || 99
 end

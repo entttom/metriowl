@@ -310,6 +310,34 @@ package (Kochbuch Pro, Haushaltsbuch Plus): purchases and refunds in EUR/CHF/GBP
 and country), monthly earnings lines and insights that fit the demo release notes (a purchase dip with more refunds after
 Kochbuch Pro 5.2.1, halved in-app purchases for Haushaltsbuch Plus). Nothing leaves the server.
 
+## Earnings, charts and the personal overview
+
+Concept and decisions: [SALES_DASHBOARDS_CONCEPT.md](SALES_DASHBOARDS_CONCEPT.md).
+
+* **Earnings** ("Einnahmen") are what you keep: App Store proceeds of the sold rows (before refunds) and, for Google
+  Play, the earnings report lines of the transaction day. Days of a month Google has not settled yet are estimated:
+  the customer billing of the sales report times the quote "net earnings ÷ charged amount" of the last three settled
+  months (per app and buyer country, falling back to app and currency, then currency, then a fixed 0.70). The real
+  figures replace the estimate when the earnings report arrives. **Refunds** are shown next to the earnings, never
+  subtracted.
+* **Amounts** (filter, stored per saved view): per currency (default, nothing converted), converted into the target
+  currency with the ECB reference rate of each day, or the actual payouts per month. The team's target currency is set
+  by admins under *Settings → Earnings goal & currency*; everyone can pick another one for themselves on `/sales`.
+  Exchange rates are fetched from the ECB every 6 hours (server-wide, table `exchange_rates`); an amount in a currency
+  without a rate is listed separately, never dropped. Reports, alerts, MCP and the CSV export stay per currency.
+* **Chart blocks** on `/sales`: add as many as you like (at most 12 blocks are visible at once), pick the measure
+  (earnings, refunds, units sold, downloads, installs, new/active/cancelled subscriptions, MRR, earnings per download or
+  per active user), the split (app, store, country, type, product), the display (stacked bars, lines, area, by
+  weekday), the interval, top 3/5/10 + rest, a comparison line (previous period or year) and layers (releases, average
+  rating, days with many 1-star reviews). A click on the legend hides a series, a click on a period opens its details
+  (by app, country and product plus the reviews of that period). The preset *Earnings* starts with "earnings per day by
+  app".
+* **The overview `/`** is personal: move, resize, collapse and hide its blocks, pin charts from `/sales`, switch the
+  money mode. Admins publish team templates and mark one as the start for new members. Financial actors get the
+  earnings (yesterday = the last day every store has reported, last 7 days, this month), the top apps by earnings and
+  the **monthly goal** with a forecast (average of the same weekday over the last 28 days, from 14 days of history).
+  Goals are set by admins for the team and optionally per app; a goal applies from its month until it is changed.
+
 ## Revenue & review intelligence
 
 Sales data is joined with reviews, ratings, incidents and release information:

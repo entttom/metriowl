@@ -2034,3 +2034,287 @@ msgstr "Zwei Schlüssel desselben Apple-Teams haben diese Apps doppelt angelegt,
 
 msgid "Merge duplicate apps"
 msgstr "Doppelte Apps zusammenführen"
+
+## Earnings views (charts, overview blocks, goals) – docs/SALES_DASHBOARDS_CONCEPT.md
+msgctxt "income"
+msgid "Earnings"
+msgstr "Einnahmen"
+
+msgid "Active subscriptions"
+msgstr "Aktive Abos"
+
+msgid "Cancelled subscriptions"
+msgstr "Gekündigte Abos"
+
+msgid "Monthly recurring revenue (MRR)"
+msgstr "Monatlich wiederkehrender Umsatz (MRR)"
+
+msgid "Earnings per download"
+msgstr "Einnahmen pro Download"
+
+msgid "Earnings per active user"
+msgstr "Einnahmen pro aktivem Nutzer"
+
+msgid "No split"
+msgstr "Keine Aufteilung"
+
+msgid "By app"
+msgstr "Nach App"
+
+msgid "By store"
+msgstr "Nach Store"
+
+msgid "By type"
+msgstr "Nach Art"
+
+msgid "By product"
+msgstr "Nach Produkt"
+
+msgid "Stacked bars"
+msgstr "Gestapelte Balken"
+
+msgid "Lines"
+msgstr "Linien"
+
+msgid "Area"
+msgstr "Fläche"
+
+msgid "By weekday"
+msgstr "Nach Wochentag"
+
+msgid "Split"
+msgstr "Aufteilung"
+
+msgid "Interval"
+msgstr "Takt"
+
+msgid "Comparison"
+msgstr "Vergleich"
+
+msgid "1-star spikes"
+msgstr "Häufungen von 1-Stern-Bewertungen"
+
+msgid "Like the filter"
+msgstr "Wie im Filter"
+
+msgid "Top %{count} + rest"
+msgstr "Top %{count} + Rest"
+
+msgid "On"
+msgstr "An"
+
+msgid "Off"
+msgstr "Aus"
+
+msgid "Last %{count} days"
+msgstr "Letzte %{count} Tage"
+
+msgid "Rest (%{count})"
+msgstr "Rest (%{count})"
+
+msgid "Rest"
+msgstr "Rest"
+
+msgid "Unknown"
+msgstr "Unbekannt"
+
+msgid "Unknown app"
+msgstr "Unbekannte App"
+
+msgid "App purchases"
+msgstr "App-Käufe"
+
+msgid "Refunds (below the line)"
+msgstr "Erstattungen (unter der Linie)"
+
+msgid "Average rating (1–5)"
+msgstr "Durchschnittliche Bewertung (1–5)"
+
+msgid "Release"
+msgstr "Release"
+
+msgid "Many 1-star reviews"
+msgstr "Viele 1-Stern-Bewertungen"
+
+msgid "Average per weekday"
+msgstr "Durchschnitt pro Wochentag"
+
+msgid "payouts"
+msgstr "Auszahlungen"
+
+msgid "vs. previous year"
+msgstr "ggü. Vorjahr"
+
+msgid "vs. previous period"
+msgstr "ggü. Vorzeitraum"
+
+msgid "No earnings in this period."
+msgstr "Keine Einnahmen in diesem Zeitraum."
+
+msgid "Chart. Arrow keys show the values of a period, Enter opens its details; the table below lists all values."
+msgstr "Diagramm. Pfeiltasten zeigen die Werte eines Zeitraums, Enter öffnet seine Details; die Tabelle darunter listet alle Werte."
+
+msgid "Total"
+msgstr "Gesamt"
+
+msgid "%{count} 1-star reviews"
+msgstr "%{count} 1-Stern-Bewertungen"
+
+msgid "Details of the period"
+msgstr "Details des Zeitraums"
+
+msgid "Close"
+msgstr "Schließen"
+
+msgid "No reviews in this period."
+msgstr "Keine Reviews in diesem Zeitraum."
+
+msgid "%{count} reviews, average %{avg} ★, %{ones} with 1 star"
+msgstr "%{count} Reviews, Durchschnitt %{avg} ★, %{ones} mit 1 Stern"
+
+msgid "Monthly goal"
+msgstr "Monatsziel"
+
+msgid "Top apps by earnings"
+msgstr "Top-Apps nach Einnahmen"
+
+msgid "No payouts imported yet."
+msgstr "Noch keine Auszahlungen importiert."
+
+msgid "%{amount} refunded"
+msgstr "%{amount} erstattet"
+
+msgid "Not converted: %{amounts}"
+msgstr "Nicht umgerechnet: %{amounts}"
+
+msgid "Payouts from the finance reports"
+msgstr "Auszahlungen laut Finanzberichten"
+
+msgid "Report days up to %{day}"
+msgstr "Berichtstage bis %{day}"
+
+msgid "Yesterday (%{day})"
+msgstr "Gestern (%{day})"
+
+msgid "Last 7 days"
+msgstr "Letzte 7 Tage"
+
+msgid "Payout %{month}"
+msgstr "Auszahlung %{month}"
+
+msgid "Year %{year} so far"
+msgstr "Jahr %{year} bisher"
+
+msgid "vs. a week earlier"
+msgstr "ggü. Vorwoche"
+
+msgid "vs. the 7 days before"
+msgstr "ggü. den 7 Tagen davor"
+
+msgid "vs. last month (same days)"
+msgstr "ggü. Vormonat (gleiche Tage)"
+
+msgid "vs. the month before"
+msgstr "ggü. Vormonat"
+
+msgid "Earnings per day, last 30 days"
+msgstr "Einnahmen pro Tag, letzte 30 Tage"
+
+msgid "Best day %{amount}"
+msgstr "Bester Tag %{amount}"
+
+msgid "Set goal"
+msgstr "Ziel festlegen"
+
+msgid "No goal set"
+msgstr "Kein Ziel festgelegt"
+
+msgid "Set a monthly earnings goal for the team; progress and forecast then show up here."
+msgstr "Lege ein monatliches Einnahmenziel für das Team fest; Fortschritt und Prognose erscheinen dann hier."
+
+msgid "An administrator can set a monthly earnings goal for the team."
+msgstr "Ein Administrator kann ein monatliches Einnahmenziel für das Team festlegen."
+
+msgid "Team"
+msgstr "Team"
+
+msgid "Forecast"
+msgstr "Prognose"
+
+msgid "Forecast about %{amount}"
+msgstr "Prognose etwa %{amount}"
+
+msgid "Add chart"
+msgstr "Diagramm hinzufügen"
+
+msgid "At most %{count} blocks can be shown at once."
+msgstr "Es können höchstens %{count} Blöcke gleichzeitig angezeigt werden."
+
+msgid "Pin to overview"
+msgstr "An Übersicht anheften"
+
+msgid "Remove this chart?"
+msgstr "Dieses Diagramm entfernen?"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "The chart is now on your overview."
+msgstr "Das Diagramm ist jetzt auf deiner Übersicht."
+
+msgid "Loading …"
+msgstr "Wird geladen …"
+
+msgid "Earnings goal"
+msgstr "Umsatzziel"
+
+msgid "Target currency saved."
+msgstr "Zielwährung gespeichert."
+
+msgid "Goal removed."
+msgstr "Ziel entfernt."
+
+msgid "Goal saved."
+msgstr "Ziel gespeichert."
+
+msgid "The team's monthly earnings goal and the currency converted amounts are shown in. Only people with financial access see goals and earnings."
+msgstr "Das monatliche Einnahmenziel des Teams und die Währung, in die Beträge umgerechnet werden. Ziele und Einnahmen sehen nur Personen mit Finanzzugriff."
+
+msgid "Target currency"
+msgstr "Zielwährung"
+
+msgid "Converted amounts and goals use this currency. Everyone can choose another one for themselves on the sales page."
+msgstr "Umgerechnete Beträge und Ziele verwenden diese Währung. Auf der Verkaufsseite kann jede Person für sich eine andere wählen."
+
+msgid "A goal applies from the chosen month on until it is changed; past months keep their goal. Leave the amount empty to remove it."
+msgstr "Ein Ziel gilt ab dem gewählten Monat, bis es geändert wird; vergangene Monate behalten ihr Ziel. Ein leerer Betrag entfernt es."
+
+msgid "From month"
+msgstr "Ab Monat"
+
+msgid "Team goal (%{currency})"
+msgstr "Team-Ziel (%{currency})"
+
+msgid "Currently %{amount}, set from %{month}"
+msgstr "Aktuell %{amount}, gültig ab %{month}"
+
+msgid "Save goal"
+msgstr "Ziel speichern"
+
+msgid "Goals per app (optional)"
+msgstr "Ziele pro App (optional)"
+
+msgid "No goal"
+msgstr "Kein Ziel"
+
+msgid "Amounts"
+msgstr "Beträge"
+
+msgid "Per currency"
+msgstr "Pro Währung"
+
+msgid "Converted into %{currency}"
+msgstr "Umgerechnet in %{currency}"
+
+msgid "Actual payouts (monthly)"
+msgstr "Tatsächliche Auszahlungen (monatlich)"

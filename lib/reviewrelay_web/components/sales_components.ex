@@ -133,7 +133,8 @@ defmodule ReviewRelayWeb.SalesComponents do
   defp tick_label(%{date: date}, :year, _locale), do: Integer.to_string(date.year)
   defp tick_label(%{date: date}, _other, locale), do: Format.short_date(date, locale)
 
-  defp month_label(date, locale) do
+  @doc "Month and year (`Nov 2026`)."
+  def month_label(date, locale) do
     names = if locale == "en", do: @months_en, else: @months_de
     "#{Enum.at(names, date.month - 1)} #{date.year}"
   end
@@ -743,7 +744,11 @@ defmodule ReviewRelayWeb.SalesComponents do
 
   attr :fields, :list,
     default: [:range, :granularity, :compare, :apps, :store, :country, :platform, :currency],
-    doc: "also `:kind` (product kind) and `:activity` (hide apps without activity), opt-in"
+    doc:
+      "also `:kind` (product kind), `:activity` (hide apps without activity) and `:amounts` (money per currency, converted or payouts), opt-in"
+
+  attr :target_currency, :string, default: "EUR", doc: "currency of converted amounts (field `:amounts`)"
+  attr :target_currencies, :list, default: [], doc: "currencies the target can be switched to (field `:amounts`)"
 
   attr :stores, :list,
     default: [],
@@ -871,6 +876,29 @@ defmodule ReviewRelayWeb.SalesComponents do
             <option :if={@financial} value="revenue" selected={Map.get(@filters, :activity) == "revenue"}>
               {dgettext("sales", "Only apps with revenue")}
             </option>
+          </select>
+        </label>
+        <label :if={:amounts in @fields and @financial} class="sxField">
+          <span>{dgettext("sales", "Amounts")}</span>
+          <select name="amounts">
+            <option value="">{dgettext("sales", "Per currency")}</option>
+            <option value="converted" selected={Map.get(@filters, :amounts) == "converted"}>
+              {dgettext("sales", "Converted into %{currency}", currency: @target_currency)}
+            </option>
+            <option value="payouts" selected={Map.get(@filters, :amounts) == "payouts"}>
+              {dgettext("sales", "Actual payouts (monthly)")}
+            </option>
+          </select>
+        </label>
+        <label
+          :if={
+            :amounts in @fields and @financial and Map.get(@filters, :amounts) == "converted" and @target_currencies != []
+          }
+          class="sxField"
+        >
+          <span>{dgettext("sales", "Target currency")}</span>
+          <select name="target">
+            <option :for={c <- @target_currencies} value={c} selected={c == @target_currency}>{c}</option>
           </select>
         </label>
         <label :if={:currency in @fields and @financial} class="sxField">

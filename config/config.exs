@@ -18,7 +18,12 @@ config :reviewrelay, Oban,
   plugins: [
     {Oban.Plugins.Pruner, max_age: 60 * 60 * 24},
     {Oban.Plugins.Lifeline, rescue_after: :timer.minutes(30)},
-    {Oban.Plugins.Cron, crontab: []}
+    # Server-wide jobs (not per tenant). Demo mode replaces this list in config/runtime.exs (no outbound traffic).
+    {Oban.Plugins.Cron,
+     crontab: [
+       # ECB euro reference rates (ReviewRelay.Sales.FX), every 6 hours.
+       {"17 */6 * * *", ReviewRelay.Workers.ExchangeRates}
+     ]}
   ]
 
 # These enable behaviors that will become the default in the next major
