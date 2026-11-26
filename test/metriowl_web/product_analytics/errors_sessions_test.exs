@@ -77,6 +77,11 @@ defmodule MetriOwlWeb.ProductAnalytics.ErrorsSessionsTest do
     html = render_async(view, 10_000)
     assert html =~ "paywall_shown" and html =~ "+30 s"
 
+    MetriOwl.ProductAnalytics.Maintenance.run(t.id)
+    {:ok, view, _html} = live(conn, "/usage?tab=export&app=#{app.id}")
+    html = render_async(view, 10_000)
+    assert html =~ "/api/usage/export/raw?" and html =~ "format=json"
+
     {:ok, result} = Tools.call("usage_errors", %{"appId" => app.id}, admin_actor(t))
     assert %{"groups" => [%{"errorType" => "DecodingError"} | _]} = result
     {:ok, result} = Tools.call("usage_sessions", %{"appId" => app.id, "sessionId" => session}, admin_actor(t))

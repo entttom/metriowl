@@ -12,7 +12,19 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Setup do
   alias MetriOwl.ProductAnalytics.Keys
   alias MetriOwlWeb.SettingsComponents
 
-  @platforms ~w(ios macos android)
+  @platforms ~w(ios macos android web other)
+  @web_repo "https://github.com/aptabase/aptabase-js"
+  # Other official Aptabase SDKs (not verified against MetriOwl): name, repository, key platform.
+  @other_sdks [
+    {"Electron", "https://github.com/aptabase/aptabase-electron"},
+    {"Tauri", "https://github.com/aptabase/tauri-plugin-aptabase"},
+    {"React Native", "https://github.com/aptabase/aptabase-react-native"},
+    {"Flutter", "https://github.com/aptabase/aptabase_flutter"},
+    {".NET MAUI", "https://github.com/aptabase/aptabase-maui"},
+    {"Unity", "https://github.com/aptabase/aptabase-unity"},
+    {"Unreal Engine", "https://github.com/aptabase/aptabase-unreal"},
+    {"NativeScript", "https://github.com/nstudio/nativescript-plugins/tree/main/packages/nativescript-aptabase"}
+  ]
   @swift_repo "https://github.com/aptabase/aptabase-swift"
   @kotlin_repo "https://github.com/aptabase/aptabase-kotlin"
 
@@ -46,12 +58,41 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Setup do
 
   defp key_platform("android"), do: "android"
   defp key_platform("macos"), do: "macos"
+  defp key_platform("web"), do: "web"
+  defp key_platform("other"), do: "other"
   defp key_platform(_), do: "ios"
 
   defp key_text(%{key: %{key: key}}), do: key
   defp key_text(_), do: "A-SH-…"
 
   # ------------------------------------------------------------------------------------------------ snippets
+
+  defp web_init(host, key) do
+    """
+    import { init, trackEvent } from "@aptabase/web";
+
+    init("#{key}", { host: "#{host}", appVersion: "1.0.0" });
+
+    trackEvent("page_view", { page: location.pathname });
+    """
+  end
+
+  defp web_installation do
+    """
+    // Optional: a random id per browser, so MetriOwl can count installations and retention.
+    const installationId = localStorage.getItem("installation_id") ?? crypto.randomUUID();
+    localStorage.setItem("installation_id", installationId);
+
+    trackEvent("signup_started", { installation_id: installationId });
+    """
+  end
+
+  defp generic_init(host, key) do
+    """
+    App key: #{key}
+    Host:    #{host}
+    """
+  end
 
   defp swift_package, do: ~s|.package(url: "#{@swift_repo}.git", from: "0.4.0")|
 
@@ -366,10 +407,19 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Setup do
       assign(assigns,
         key_value: key_text(assigns),
         tabs:
-          for {p, label} <- [{"ios", "iOS / iPadOS"}, {"macos", "macOS"}, {"android", "Android"}] do
+          for {p, label} <- [
+                {"ios", "iOS / iPadOS"},
+                {"macos", "macOS"},
+                {"android", "Android"},
+                {"web", "Web"},
+                {"other", dgettext("product_analytics", "Other SDKs")}
+              ] do
             %{key: p, label: label, href: "/usage/setup?platform=#{p}"}
           end,
         swift?: assigns.platform in ["ios", "macos"],
+        native?: assigns.platform in ["ios", "macos", "android"],
+        web_repo: @web_repo,
+        other_sdks: @other_sdks,
         swift_repo: @swift_repo,
         kotlin_repo: @kotlin_repo
       )
@@ -432,144 +482,230 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Setup do
           </p>
         </.step>
 
-        <.step n={2} id="setup-install" title={dgettext("product_analytics", "Add the SDK to the app")}>
-          <%= if @swift? do %>
+        <%= if !@native? do %>
+          <.web_steps :if={@platform == "web"} host={@host} key_value={@key_value} web_repo={@web_repo} />
+          <.other_steps :if={@platform == "other"} host={@host} key_value={@key_value} sdks={@other_sdks} />
+        <% else %>
+          <.step n={2} id="setup-install" title={dgettext("product_analytics", "Add the SDK to the app")}>
+            <%= if @swift? do %>
+              <p>
+                {dgettext("product_analytics", "Official SDK:")}
+                <a href={@swift_repo} target="_blank" rel="noopener noreferrer">aptabase-swift</a>
+                {dgettext(
+                  "product_analytics",
+                  "(MIT licence). In Xcode: File → Add Package Dependencies… and enter the URL, version 0.4.0 or later."
+                )}
+              </p>
+              <.code_block id="setup-spm-url" title={dgettext("product_analytics", "Package URL")} code={@swift_repo} />
+              <.code_block id="setup-spm" title="Package.swift" code={swift_package()} />
+            <% else %>
+              <p>
+                {dgettext("product_analytics", "Official SDK:")}
+                <a href={@kotlin_repo} target="_blank" rel="noopener noreferrer">aptabase-kotlin</a>
+                {dgettext(
+                  "product_analytics",
+                  "(MIT licence), distributed through JitPack. It needs the INTERNET permission, which it adds itself."
+                )}
+              </p>
+              <.code_block id="setup-gradle-repo" title="settings.gradle.kts" code={gradle_repo()} />
+              <.code_block id="setup-gradle-dep" title="app/build.gradle.kts" code={gradle_dependency()} />
+            <% end %>
+          </.step>
+
+          <.step n={3} id="setup-init" title={dgettext("product_analytics", "Initialise with this server")}>
+            <p class="fieldHint">{dgettext("product_analytics", "Host")}: <code class="admMono">{@host}</code></p>
+            <.code_block
+              :if={@swift?}
+              id="setup-init-swift"
+              title={if @platform == "macos", do: "MacApp.swift", else: "App.swift"}
+              code={swift_init(@host, @key_value, if(@platform == "macos", do: "MyMacApp", else: "MyApp"))}
+              note={
+                if @platform == "macos",
+                  do:
+                    dgettext(
+                      "product_analytics",
+                      "Sandboxed Mac apps need App Sandbox → Outgoing Connections (Client)."
+                    ),
+                  else: nil
+              }
+            />
+            <.code_block
+              :if={!@swift?}
+              id="setup-init-kotlin"
+              title="MyApplication.kt"
+              code={kotlin_init(@host, @key_value)}
+              note={
+                dgettext(
+                  "product_analytics",
+                  "Register the class in AndroidManifest.xml: <application android:name=\".MyApplication\" …>."
+                )
+              }
+            />
+          </.step>
+
+          <.step n={4} id="setup-installation" title={dgettext("product_analytics", "Installation id and events")}>
             <p>
-              {dgettext("product_analytics", "Official SDK:")}
-              <a href={@swift_repo} target="_blank" rel="noopener noreferrer">aptabase-swift</a>
               {dgettext(
                 "product_analytics",
-                "(MIT licence). In Xcode: File → Add Package Dependencies… and enter the URL, version 0.4.0 or later."
+                "Without an installation id MetriOwl only sees sessions. Generate a random id once, keep it out of backups and send it with every event through a small wrapper."
               )}
             </p>
-            <.code_block id="setup-spm-url" title={dgettext("product_analytics", "Package URL")} code={@swift_repo} />
-            <.code_block id="setup-spm" title="Package.swift" code={swift_package()} />
-          <% else %>
-            <p>
-              {dgettext("product_analytics", "Official SDK:")}
-              <a href={@kotlin_repo} target="_blank" rel="noopener noreferrer">aptabase-kotlin</a>
+            <.code_block :if={@swift?} id="setup-id-swift" title="InstallationID.swift" code={swift_installation_id()} />
+            <.code_block :if={@swift?} id="setup-wrapper-swift" title="Analytics.swift" code={swift_wrapper()} />
+            <.code_block :if={!@swift?} id="setup-id-kotlin" title="InstallationId.kt" code={kotlin_installation_id()} />
+            <.code_block :if={!@swift?} id="setup-wrapper-kotlin" title="Analytics.kt" code={kotlin_wrapper()} />
+            <p class="fieldHint">
               {dgettext(
                 "product_analytics",
-                "(MIT licence), distributed through JitPack. It needs the INTERNET permission, which it adds itself."
+                "Never send personal data (names, e-mail addresses, free text). At most 50 properties per event, strings up to 500 characters."
               )}
             </p>
-            <.code_block id="setup-gradle-repo" title="settings.gradle.kts" code={gradle_repo()} />
-            <.code_block id="setup-gradle-dep" title="app/build.gradle.kts" code={gradle_dependency()} />
-          <% end %>
-        </.step>
+          </.step>
 
-        <.step n={3} id="setup-init" title={dgettext("product_analytics", "Initialise with this server")}>
-          <p class="fieldHint">{dgettext("product_analytics", "Host")}: <code class="admMono">{@host}</code></p>
-          <.code_block
-            :if={@swift?}
-            id="setup-init-swift"
-            title={if @platform == "macos", do: "MacApp.swift", else: "App.swift"}
-            code={swift_init(@host, @key_value, if(@platform == "macos", do: "MyMacApp", else: "MyApp"))}
-            note={
-              if @platform == "macos",
-                do:
-                  dgettext(
-                    "product_analytics",
-                    "Sandboxed Mac apps need App Sandbox → Outgoing Connections (Client)."
-                  ),
-                else: nil
-            }
-          />
-          <.code_block
-            :if={!@swift?}
-            id="setup-init-kotlin"
-            title="MyApplication.kt"
-            code={kotlin_init(@host, @key_value)}
-            note={
-              dgettext(
+          <.step n={5} id="setup-features" title={dgettext("product_analytics", "Feature state (optional)")}>
+            <p>
+              {dgettext(
                 "product_analytics",
-                "Register the class in AndroidManifest.xml: <application android:name=\".MyApplication\" …>."
-              )
-            }
-          />
-        </.step>
+                "Report the complete state of your features as feature_state with 1 or 0 – on the first launch, after every change and at most once a day. Define the same keys under Settings → Product analytics → Features."
+              )}
+            </p>
+            <.code_block
+              :if={@swift?}
+              id="setup-state-swift"
+              title="FeatureStateReporter.swift"
+              code={swift_feature_state()}
+            />
+            <.code_block
+              :if={!@swift?}
+              id="setup-state-kotlin"
+              title="FeatureStateReporter.kt"
+              code={kotlin_feature_state()}
+            />
+          </.step>
 
-        <.step n={4} id="setup-installation" title={dgettext("product_analytics", "Installation id and events")}>
-          <p>
-            {dgettext(
-              "product_analytics",
-              "Without an installation id MetriOwl only sees sessions. Generate a random id once, keep it out of backups and send it with every event through a small wrapper."
-            )}
-          </p>
-          <.code_block :if={@swift?} id="setup-id-swift" title="InstallationID.swift" code={swift_installation_id()} />
-          <.code_block :if={@swift?} id="setup-wrapper-swift" title="Analytics.swift" code={swift_wrapper()} />
-          <.code_block :if={!@swift?} id="setup-id-kotlin" title="InstallationId.kt" code={kotlin_installation_id()} />
-          <.code_block :if={!@swift?} id="setup-wrapper-kotlin" title="Analytics.kt" code={kotlin_wrapper()} />
-          <p class="fieldHint">
-            {dgettext(
-              "product_analytics",
-              "Never send personal data (names, e-mail addresses, free text). At most 50 properties per event, strings up to 500 characters."
-            )}
-          </p>
-        </.step>
+          <.step n={6} id="setup-flags" title={dgettext("product_analytics", "Feature flags (optional)")}>
+            <p>
+              {dgettext(
+                "product_analytics",
+                "The SDKs have no flag API; read the flags you define under Settings → Product analytics → Feature flags with a plain request."
+              )}
+            </p>
+            <.code_block :if={@swift?} id="setup-flags-swift" title="Flags.swift" code={swift_flags(@host, @key_value)} />
+            <.code_block :if={!@swift?} id="setup-flags-kotlin" title="Flags.kt" code={kotlin_flags(@host, @key_value)} />
+          </.step>
 
-        <.step n={5} id="setup-features" title={dgettext("product_analytics", "Feature state (optional)")}>
-          <p>
-            {dgettext(
-              "product_analytics",
-              "Report the complete state of your features as feature_state with 1 or 0 – on the first launch, after every change and at most once a day. Define the same keys under Settings → Product analytics → Features."
-            )}
-          </p>
-          <.code_block :if={@swift?} id="setup-state-swift" title="FeatureStateReporter.swift" code={swift_feature_state()} />
-          <.code_block :if={!@swift?} id="setup-state-kotlin" title="FeatureStateReporter.kt" code={kotlin_feature_state()} />
-        </.step>
-
-        <.step n={6} id="setup-flags" title={dgettext("product_analytics", "Feature flags (optional)")}>
-          <p>
-            {dgettext(
-              "product_analytics",
-              "The SDKs have no flag API; read the flags you define under Settings → Product analytics → Feature flags with a plain request."
-            )}
-          </p>
-          <.code_block :if={@swift?} id="setup-flags-swift" title="Flags.swift" code={swift_flags(@host, @key_value)} />
-          <.code_block :if={!@swift?} id="setup-flags-kotlin" title="Flags.kt" code={kotlin_flags(@host, @key_value)} />
-        </.step>
-
-        <.step n={7} id="setup-check" title={dgettext("product_analytics", "Check that it works")}>
-          <ol class="paChecklist">
-            <li>
-              {dgettext("product_analytics", "Start a debug build and use the app for a moment.")}
-              {if @swift?,
-                do:
-                  dgettext(
-                    "product_analytics",
-                    "Debug builds send every 2 seconds, release builds every 60 seconds and when the app goes to the background."
-                  ),
-                else: dgettext("product_analytics", "The Android SDK sends every event immediately.")}
-            </li>
-            <li>
-              {dgettext("product_analytics", "Open the live view with “Include debug builds”:")}
-              <.link navigate="/usage?tab=live&debug=1">{dgettext("product_analytics", "Live view")}</.link>
-            </li>
-            <li>{dgettext("product_analytics", "In the overview, “Active installations” must show a number, not “—”.")}</li>
-            <li>
-              {if @swift?,
-                do:
-                  dgettext(
-                    "product_analytics",
-                    "Nothing arrives? Check the Xcode console for “Aptabase: Failed to send …” – it names the status code and reason."
-                  ),
-                else:
-                  dgettext(
-                    "product_analytics",
-                    "Nothing arrives? Check Logcat for “trackEvent failed with status code …”. Without network the Android SDK drops events; it has no retry."
-                  )}
-            </li>
-          </ol>
-          <p class="fieldHint">
-            {dgettext(
-              "product_analytics",
-              "Before release: mention the analytics in your privacy notice and the store disclosures (Apple App Privacy: product interaction; Google Play data safety: app interactions)."
-            )}
-          </p>
-        </.step>
+          <.step n={7} id="setup-check" title={dgettext("product_analytics", "Check that it works")}>
+            <ol class="paChecklist">
+              <li>
+                {dgettext("product_analytics", "Start a debug build and use the app for a moment.")}
+                {if @swift?,
+                  do:
+                    dgettext(
+                      "product_analytics",
+                      "Debug builds send every 2 seconds, release builds every 60 seconds and when the app goes to the background."
+                    ),
+                  else: dgettext("product_analytics", "The Android SDK sends every event immediately.")}
+              </li>
+              <li>
+                {dgettext("product_analytics", "Open the live view with “Include debug builds”:")}
+                <.link navigate="/usage?tab=live&debug=1">{dgettext("product_analytics", "Live view")}</.link>
+              </li>
+              <li>
+                {dgettext("product_analytics", "In the overview, “Active installations” must show a number, not “—”.")}
+              </li>
+              <li>
+                {if @swift?,
+                  do:
+                    dgettext(
+                      "product_analytics",
+                      "Nothing arrives? Check the Xcode console for “Aptabase: Failed to send …” – it names the status code and reason."
+                    ),
+                  else:
+                    dgettext(
+                      "product_analytics",
+                      "Nothing arrives? Check Logcat for “trackEvent failed with status code …”. Without network the Android SDK drops events; it has no retry."
+                    )}
+              </li>
+            </ol>
+            <p class="fieldHint">
+              {dgettext(
+                "product_analytics",
+                "Before release: mention the analytics in your privacy notice and the store disclosures (Apple App Privacy: product interaction; Google Play data safety: app interactions)."
+              )}
+            </p>
+          </.step>
+        <% end %>
       </div>
     </Layouts.app>
+    """
+  end
+
+  attr :host, :string, required: true
+  attr :key_value, :string, required: true
+  attr :web_repo, :string, required: true
+
+  defp web_steps(assigns) do
+    ~H"""
+    <.step n={2} id="setup-install" title={dgettext("product_analytics", "Add the SDK to the web app")}>
+      <p>
+        {dgettext("product_analytics", "Official SDK:")}
+        <a href={@web_repo} target="_blank" rel="noopener noreferrer">@aptabase/web</a>
+        {dgettext("product_analytics", "(MIT licence), for browsers, browser extensions and single-page apps.")}
+      </p>
+      <.code_block id="setup-npm" title={dgettext("product_analytics", "Terminal")} code="npm install @aptabase/web" />
+    </.step>
+    <.step n={3} id="setup-init" title={dgettext("product_analytics", "Initialise with this server")}>
+      <p class="fieldHint">{dgettext("product_analytics", "Host")}: <code class="admMono">{@host}</code></p>
+      <.code_block id="setup-init-web" title="main.js" code={web_init(@host, @key_value)} />
+      <p class="fieldHint">
+        {dgettext(
+          "product_analytics",
+          "MetriOwl answers the browser's CORS requests for every origin. Operating system and browser come from the User-Agent, which is not stored. Debug mode is on for localhost."
+        )}
+      </p>
+    </.step>
+    <.step n={4} id="setup-installation" title={dgettext("product_analytics", "Installation id (optional)")}>
+      <.code_block id="setup-installation-web" title="analytics.js" code={web_installation()} />
+      <p class="fieldHint">
+        {dgettext(
+          "product_analytics",
+          "Without it MetriOwl counts daily users (from a daily hash) and sessions, but no installations or retention. A stored id may need consent under the ePrivacy rules of your country."
+        )}
+      </p>
+    </.step>
+    <.step n={5} id="setup-check" title={dgettext("product_analytics", "Check that it works")}>
+      <p>
+        {dgettext("product_analytics", "Open the app on localhost and look at the live view for debug builds:")}
+        <.link navigate="/usage?tab=live&debug=only">{dgettext("product_analytics", "Live view")}</.link>
+      </p>
+    </.step>
+    """
+  end
+
+  attr :host, :string, required: true
+  attr :key_value, :string, required: true
+  attr :sdks, :list, required: true
+
+  defp other_steps(assigns) do
+    ~H"""
+    <.step n={2} id="setup-other" title={dgettext("product_analytics", "Use any Aptabase SDK")}>
+      <p>
+        {dgettext(
+          "product_analytics",
+          "MetriOwl speaks the Aptabase protocol, so the other official SDKs can send here too: initialise them with the app key and this server as host, as described in their guides. They were not tested with MetriOwl."
+        )}
+      </p>
+      <.code_block
+        id="setup-other-values"
+        title={dgettext("product_analytics", "Values")}
+        code={generic_init(@host, @key_value)}
+      />
+      <ul class="paChecklist">
+        <li :for={{name, url} <- @sdks}>
+          <a href={url} target="_blank" rel="noopener noreferrer">{name}</a>
+        </li>
+      </ul>
+    </.step>
     """
   end
 end

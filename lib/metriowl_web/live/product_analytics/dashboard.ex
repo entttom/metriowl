@@ -14,10 +14,10 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
   alias MetriOwl.Actor
   alias MetriOwl.ProductAnalytics.{Events, Features, Filters, Live, Metrics, Query, RetentionAnalysis}
   alias MetriOwl.ProductAnalytics.DashboardLayout
-  alias MetriOwlWeb.ProductAnalyticsLive.{ErrorsTab, SessionsTab}
+  alias MetriOwlWeb.ProductAnalyticsLive.{ErrorsTab, ExportTab, SessionsTab}
   alias MetriOwlWeb.SalesLive.Board
 
-  @tabs ~w(overview events sessions errors features retention live)
+  @tabs ~w(overview events sessions errors features retention live export)
   @live_refresh_ms 10_000
 
   @impl true
@@ -151,6 +151,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
     }
   end
 
+  defp fetch("export", actor, filters, _session, _params), do: ExportTab.fetch(actor, filters)
   defp fetch(tab, actor, filters, _session, _params), do: fetch(tab, actor, filters)
 
   defp fetch("events", actor, filters) do
@@ -269,7 +270,8 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
           {"errors", dgettext("product_analytics", "Errors")},
           {"features", dgettext("product_analytics", "Feature adoption")},
           {"retention", dgettext("product_analytics", "Retention")},
-          {"live", dgettext("product_analytics", "Live")}
+          {"live", dgettext("product_analytics", "Live")},
+          {"export", dgettext("product_analytics", "Export")}
         ] do
       %{key: key, label: label, href: href("/usage", query, tab_param(key))}
     end
@@ -282,6 +284,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
   defp export_kinds("live"), do: ~w(events)
   defp export_kinds("sessions"), do: ~w(events)
   defp export_kinds("errors"), do: ~w(errors)
+  defp export_kinds("export"), do: ~w(daily events countries)
 
   @impl true
   def render(assigns) do
@@ -369,6 +372,12 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
   defp tab(%{tab: "sessions", data: %{sessions: sessions}} = assigns) when not is_nil(sessions) do
     ~H"""
     <SessionsTab.render data={@data} filters={@filters} query={@query} locale={@locale} />
+    """
+  end
+
+  defp tab(%{tab: "export", data: %{months: months}} = assigns) when not is_nil(months) do
+    ~H"""
+    <ExportTab.render data={@data} filters={@filters} query={@query} locale={@locale} is_admin={@is_admin} />
     """
   end
 

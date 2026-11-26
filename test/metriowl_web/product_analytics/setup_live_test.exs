@@ -37,6 +37,18 @@ defmodule MetriOwlWeb.ProductAnalytics.SetupLiveTest do
     assert html =~ "/settings/usage#usage-keys"
   end
 
+  test "web and other SDKs", %{conn: conn, tenant: t, app: app} do
+    web = key_fixture(t, app, platform: "web")
+    conn = log_in_user(conn, t, TestTenants.admin(t))
+
+    {:ok, _view, html} = live(conn, "/usage/setup?platform=web")
+    assert html =~ "npm install @aptabase/web"
+    assert html =~ web.key
+
+    {:ok, _view, html} = live(conn, "/usage/setup?platform=other")
+    assert html =~ "aptabase_flutter" and html =~ "aptabase-maui"
+  end
+
   test "non-admins get the guide without keys", %{conn: conn, tenant: t, ios: ios} do
     viewer = user_fixture(t, %{role: "viewer"})
     {:ok, _view, html} = conn |> log_in_user(t, viewer) |> live("/usage/setup")
