@@ -10,8 +10,8 @@ defmodule MetriOwl.ProductAnalytics.ErrorReports do
   Error reports are **not** usage events and never land in `pa_events`. Each report is stored in `pa_errors`
   (`MetriOwl.ProductAnalytics.Error`): message (≤ 5000) and stack trace (≤ 10 000) cleaned by
   `MetriOwl.ProductAnalytics.PII`, grouped by a fingerprint of the type and the first five stack frames (addresses
-  and offsets removed). Unknown `severity`/`kind` values become `""`; a missing timestamp is the receive time, a
-  future one is clamped to now. Reports of debug builds follow `store_debug_events`.
+  and offsets removed). Unknown `severity`/`kind` values become `""`; a missing, future or more than 7 days old
+  timestamp becomes the receive time. Reports of debug builds follow `store_debug_events`.
 
   When an admin linked the app key to a *generic* telemetry source of the same app
   (`pa_app_keys.telemetry_integration_id`), the report additionally becomes an occurrence of a telemetry signal
@@ -174,8 +174,12 @@ defmodule MetriOwl.ProductAnalytics.ErrorReports do
 
   defp timestamp(value, now) when is_binary(value) do
     case DateTime.from_iso8601(value) do
-      {:ok, at, _offset} -> if DateTime.compare(at, now) == :gt, do: now, else: at
-      _ -> now
+      # Future timestamps and ones older than 7 days (wrong device clocks) become the receive time.
+      {:ok, at, _offset} ->
+        if DateTime.compare(at, now) == :gt or DateTime.diff(now, at) > 7 * 86_400, do: now, else: at
+
+      _ ->
+        now
     end
   end
 

@@ -235,7 +235,7 @@ defmodule MetriOwl.ProductAnalytics.Maintenance do
 
     events = if limit, do: delete_events(tenant_id, limit), else: 0
 
-    debug_events = delete_debug_events(tenant_id, today, settings, limit)
+    debug_events = delete_debug_events(tenant_id, today, settings, last_rolled_day)
 
     {sessions, installations, errors, salts} =
       SQL.run(tenant_id, fn ->
@@ -243,7 +243,8 @@ defmodule MetriOwl.ProductAnalytics.Maintenance do
         i = sql("DELETE FROM pa_installations WHERE last_seen_at < $1::date RETURNING 1", [raw_from]) |> length()
         e = SQL.affected(MetriOwl.Repo.query!("DELETE FROM pa_errors WHERE day < $1::date", [raw_from]))
         sql("DELETE FROM pa_rejections_daily WHERE day < $1::date", [Date.add(today, -90)])
-        {s, i, e, UserHash.purge(today)}
+        salts = if settings.user_hash_enabled, do: UserHash.purge(today), else: UserHash.purge_all()
+        {s, i, e, salts}
       end)
 
     aggregates =
@@ -276,16 +277,22 @@ defmodule MetriOwl.ProductAnalytics.Maintenance do
 
   # Debug builds may be kept shorter than release builds (`debug_raw_retention_days`, 0 = the same period); only
   # aggregated days are touched.
-  defp delete_debug_events(_tenant_id, _today, %{debug_raw_retention_days: 0}, _limit), do: 0
+  defp delete_debug_events(_tenant_id, _today, %{debug_raw_retention_days: 0}, _last_rolled), do: 0
   defp delete_debug_events(_tenant_id, _today, _settings, nil), do: 0
 
-  defp delete_debug_events(tenant_id, today, settings, limit) do
-    before = Enum.min([Date.add(today, 1 - settings.debug_raw_retention_days), limit], Date)
+  defp delete_debug_events(tenant_id, today, settings, last_rolled) do
+    # Never days that were not aggregated yet.
+    before = Enum.min([Date.add(today, 1 - settings.debug_raw_retention_days), Date.add(last_rolled, 1)], Date)
 
-    SQL.run(tenant_id, fn ->
-      "DELETE FROM pa_events WHERE id IN (SELECT id FROM pa_events WHERE is_debug AND day < $1::date LIMIT $2)"
-      |> MetriOwl.Repo.query!([before, @chunk])
-      |> SQL.affected()
+    Enum.reduce_while(1..@max_chunks, 0, fn _, total ->
+      n =
+        SQL.run(tenant_id, fn ->
+          "DELETE FROM pa_events WHERE id IN (SELECT id FROM pa_events WHERE is_debug AND day < $1::date LIMIT $2)"
+          |> MetriOwl.Repo.query!([before, @chunk])
+          |> SQL.affected()
+        end)
+
+      if n < @chunk, do: {:halt, total + n}, else: {:cont, total + n}
     end)
   end
 

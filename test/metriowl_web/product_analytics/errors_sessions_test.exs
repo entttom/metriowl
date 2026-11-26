@@ -82,6 +82,15 @@ defmodule MetriOwlWeb.ProductAnalytics.ErrorsSessionsTest do
     html = render_async(view, 10_000)
     assert html =~ "/api/usage/export/raw?" and html =~ "format=json"
 
+    # crafted parameters do not crash the LiveView
+    {:ok, view, _html} = live(conn, "/usage?tab=sessions&page[a]=1&app=#{app.id}")
+    assert render_async(view, 10_000) =~ "usage-sessions-head"
+    {:ok, view, _html} = live(conn, "/usage?app=#{app.id}")
+    render_async(view, 10_000)
+    render_hook(view, "block_move", %{"id" => "x", "dir" => "down"})
+    render_hook(view, "compare_events", %{"events" => %{"x" => "a", "0" => %{"y" => "1"}}})
+    assert Process.alive?(view.pid)
+
     {:ok, result} = Tools.call("usage_errors", %{"appId" => app.id}, admin_actor(t))
     assert %{"groups" => [%{"errorType" => "DecodingError"} | _]} = result
     {:ok, result} = Tools.call("usage_sessions", %{"appId" => app.id, "sessionId" => session}, admin_actor(t))

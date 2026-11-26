@@ -11,6 +11,7 @@ defmodule MetriOwl.ProductAnalytics.DashboardLayoutTest do
     assert hd(layout).id == "countries" and hd(layout).width == "full"
     assert length(layout) == length(DashboardLayout.ids())
     assert [_, %{id: "countries"} | _] = DashboardLayout.move(layout, "countries", "down")
+    assert DashboardLayout.move(layout, "unknown", "down") == layout
 
     layout = DashboardLayout.put_events(layout, ["a", "b", "a", ""])
     assert DashboardLayout.events(layout) == ["a", "b"]

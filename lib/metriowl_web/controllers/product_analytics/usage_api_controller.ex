@@ -14,6 +14,7 @@ defmodule MetriOwlWeb.API.V1.UsageController do
   | `GET /api/v1/usage/versions` | filters, `by=build` | breakdown by app version (or version and build) |
   | `GET /api/v1/usage/live` | `appId`, `debug` | last 30 minutes: active sessions, events per minute, recent sessions/events |
   | `GET /api/v1/usage/retention` | filters | cohorts and day 1/7/30 summary |
+  | `GET /api/v1/usage/series` | filters, `g` | buckets (hour/day/week/month) with users, sessions, events, installations |
   | `GET /api/v1/usage/breakdown` | filters, `by` (`country`, `region`, `browser`, `device`, `os`, `platform`, `version`, `build`) | breakdown |
   | `GET /api/v1/usage/sessions` | filters, `page` | past sessions, 50 per page |
   | `GET /api/v1/usage/sessions/:appId/:sessionId` | – | one session: events with gaps, error reports |
@@ -52,7 +53,7 @@ defmodule MetriOwlWeb.API.V1.UsageController do
       guard(Metrics.overview(actor, filters), fn ->
         %{
           top: Events.top(actor, filters),
-          series: if(filters.event, do: Events.series(actor, filters)),
+          series: if(filters.event, do: Events.series_buckets(actor, filters)),
           properties: if(filters.event, do: Events.properties(actor, filters)),
           numeric: if(filters.event, do: Events.numeric_properties(actor, filters))
         }
@@ -92,10 +93,20 @@ defmodule MetriOwlWeb.API.V1.UsageController do
     "build" => :app_build
   }
 
-  def breakdown(conn, params) do
-    dimension = Map.get(@breakdowns, params["by"], :app_version)
+  def breakdown(conn, %{"by" => by} = params) when is_map_key(@breakdowns, by) do
+    dimension = Map.fetch!(@breakdowns, by)
     read(conn, params, &guard(Metrics.overview(&1, &2), fn -> Metrics.breakdown(&1, &2, dimension) end))
   end
+
+  def breakdown(conn, _params) do
+    json_resp(conn, 400, %{
+      error: "invalid_by",
+      detail: "The query parameter by must be one of #{@breakdowns |> Map.keys() |> Enum.sort() |> Enum.join(", ")}."
+    })
+  end
+
+  @doc "Time series in the granularity `g` (hour, day, week, month; default from the range)."
+  def series(conn, params), do: read(conn, params, &guard(Metrics.overview(&1, &2), fn -> Metrics.series(&1, &2) end))
 
   def sessions(conn, params) do
     read(conn, params, fn actor, filters -> Sessions.list(actor, filters, page: page(params)) end)
@@ -137,8 +148,9 @@ defmodule MetriOwlWeb.API.V1.UsageController do
   end
 
   defp page(params) do
-    case Integer.parse(to_string(params["page"] || "1")) do
-      {n, ""} when n >= 1 and n <= 1000 -> n
+    case params["page"] do
+      n when is_integer(n) and n >= 1 and n <= 1000 -> n
+      s when is_binary(s) -> MetriOwlWeb.ProductAnalyticsLive.ErrorsTab.page(s)
       _ -> 1
     end
   end

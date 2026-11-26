@@ -273,7 +273,7 @@ defmodule MetriOwlWeb.ProductAnalytics.WebTest do
       refute csv =~ "install-"
 
       daily = build_conn() |> log_in_user(t, viewer) |> get("/api/usage/export?kind=daily&app=#{app.id}&range=7d")
-      assert response(daily, 200) =~ "date,active_installations"
+      assert response(daily, 200) =~ "date,users,active_installations"
       assert ["text/csv; charset=utf-8"] = get_resp_header(daily, "content-type")
 
       assert build_conn()

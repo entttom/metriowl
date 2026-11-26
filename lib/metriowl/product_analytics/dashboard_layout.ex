@@ -86,7 +86,7 @@ defmodule MetriOwl.ProductAnalytics.DashboardLayout do
     index = Enum.find_index(layout, &(&1.id == id))
     target = if dir == "up", do: index && index - 1, else: index && index + 1
 
-    if (index && target >= 0) and target < length(layout) do
+    if is_integer(index) and target >= 0 and target < length(layout) do
       a = Enum.at(layout, index)
       b = Enum.at(layout, target)
       layout |> List.replace_at(index, b) |> List.replace_at(target, a)

@@ -45,7 +45,7 @@ defmodule MetriOwlWeb.ProductAnalytics.ExportController do
 
     with %Actor{kind: :user} = actor <- conn.assigns[:current_actor],
          true <- MetriOwlWeb.RequestInfo.same_origin?(conn) do
-      filters = Filters.parse(params)
+      filters = MetriOwl.ProductAnalytics.Metrics.resolve(actor, Filters.parse(params))
       format = if params["format"] == "json", do: "json", else: "csv"
 
       case Export.raw_stream(actor, filters, format) do
@@ -113,7 +113,7 @@ defmodule MetriOwlWeb.ProductAnalytics.ExportController do
   defp raw_content_type(conn, _json), do: put_resp_content_type(conn, "application/x-ndjson", "utf-8")
 
   defp run(conn, actor, params, locale) do
-    filters = Filters.parse(params)
+    filters = MetriOwl.ProductAnalytics.Metrics.resolve(actor, Filters.parse(params))
     kind = to_string(params["kind"] || "daily")
 
     case Export.rows(actor, kind, filters) do

@@ -38,11 +38,12 @@ defmodule MetriOwl.ProductAnalytics.Export do
 
       _ ->
         [
-          ~w(date active_installations new_installations returning_installations sessions events source)
+          ~w(date users active_installations new_installations returning_installations sessions events source)
           | Enum.map(
               Metrics.daily(actor, filters),
               &[
                 &1.date,
+                &1.users,
                 &1.active_installations,
                 &1.new_installations,
                 &1.returning_installations,

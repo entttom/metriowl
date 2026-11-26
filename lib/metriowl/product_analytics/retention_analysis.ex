@@ -93,6 +93,8 @@ defmodule MetriOwl.ProductAnalytics.RetentionAnalysis do
 
   # Stored cohorts are per platform ("*" = all); a version filter cannot be applied to them.
   defp stored(_scope, %{version: version}, _from, _to) when is_binary(version), do: []
+  # Stored cohorts exclude debug builds: nothing to show for "only debug builds".
+  defp stored(_scope, %{debug_only: true}, _from, _to), do: []
 
   defp stored(scope, filters, from, to) do
     if Date.compare(from, to) == :gt do

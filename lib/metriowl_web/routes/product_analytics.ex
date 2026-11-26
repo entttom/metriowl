@@ -54,6 +54,7 @@ defmodule MetriOwlWeb.Routes.ProductAnalytics do
       get "/v1/usage/retention", MetriOwlWeb.API.V1.UsageController, :retention
       get "/v1/usage/live", MetriOwlWeb.API.V1.UsageController, :live
       get "/v1/usage/breakdown", MetriOwlWeb.API.V1.UsageController, :breakdown
+      get "/v1/usage/series", MetriOwlWeb.API.V1.UsageController, :series
       get "/v1/usage/sessions", MetriOwlWeb.API.V1.UsageController, :sessions
       get "/v1/usage/sessions/:app_id/:session_id", MetriOwlWeb.API.V1.UsageController, :session
       get "/v1/usage/errors", MetriOwlWeb.API.V1.UsageController, :errors

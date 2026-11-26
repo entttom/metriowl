@@ -772,7 +772,7 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
 
   @doc """
   Choices for the filters: app versions, OS names, platforms, devices, countries and browsers of the sessions of the
-  scope (newest activity first, at most 50 each) and event names of the last 90 days.
+  scope active in the last 90 days (newest activity first, at most 50 each) and event names of the last 90 days.
   """
   def dimension_values(actor, filters, opts \\ []) do
     with %{} = ctx <- Query.ctx(actor, opts),
@@ -782,22 +782,28 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
           sql(
             """
             SELECT 'version' AS dim, app_version AS value, MAX(last_event_at) AS last FROM pa_sessions
-            WHERE ($1::text[] IS NULL OR app_id = ANY($1::text[])) AND app_version <> '' GROUP BY 2
+            WHERE ($1::text[] IS NULL OR app_id = ANY($1::text[])) AND app_version <> ''
+              AND last_event_at >= now() - interval '90 days' GROUP BY 2
             UNION ALL
             SELECT 'os' AS dim, os_name AS value, MAX(last_event_at) AS last FROM pa_sessions
-            WHERE ($1::text[] IS NULL OR app_id = ANY($1::text[])) AND os_name <> '' GROUP BY 2
+            WHERE ($1::text[] IS NULL OR app_id = ANY($1::text[])) AND os_name <> ''
+              AND last_event_at >= now() - interval '90 days' GROUP BY 2
             UNION ALL
             SELECT 'platform' AS dim, platform AS value, MAX(last_event_at) AS last FROM pa_sessions
-            WHERE ($1::text[] IS NULL OR app_id = ANY($1::text[])) GROUP BY 2
+            WHERE ($1::text[] IS NULL OR app_id = ANY($1::text[])) AND last_event_at >= now() - interval '90 days'
+            GROUP BY 2
             UNION ALL
             SELECT 'device' AS dim, device_model AS value, MAX(last_event_at) AS last FROM pa_sessions
-            WHERE ($1::text[] IS NULL OR app_id = ANY($1::text[])) AND device_model <> '' GROUP BY 2
+            WHERE ($1::text[] IS NULL OR app_id = ANY($1::text[])) AND device_model <> ''
+              AND last_event_at >= now() - interval '90 days' GROUP BY 2
             UNION ALL
             SELECT 'country' AS dim, country_code AS value, MAX(last_event_at) AS last FROM pa_sessions
-            WHERE ($1::text[] IS NULL OR app_id = ANY($1::text[])) AND country_code <> '' GROUP BY 2
+            WHERE ($1::text[] IS NULL OR app_id = ANY($1::text[])) AND country_code <> ''
+              AND last_event_at >= now() - interval '90 days' GROUP BY 2
             UNION ALL
             SELECT 'browser' AS dim, engine_name AS value, MAX(last_event_at) AS last FROM pa_sessions
-            WHERE ($1::text[] IS NULL OR app_id = ANY($1::text[])) AND engine_name <> '' GROUP BY 2
+            WHERE ($1::text[] IS NULL OR app_id = ANY($1::text[])) AND engine_name <> ''
+              AND last_event_at >= now() - interval '90 days' GROUP BY 2
             UNION ALL
             SELECT 'event' AS dim, event_name AS value, MAX(day)::timestamp AS last FROM pa_daily_event_rollups
             WHERE ($1::text[] IS NULL OR app_id = ANY($1::text[])) AND day >= CURRENT_DATE - 90 GROUP BY 2

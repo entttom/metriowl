@@ -3,8 +3,8 @@ defmodule MetriOwl.ProductAnalytics.Live do
   Live view of the last 30 minutes (server receive time, so wrong device clocks do not hide events):
 
   * `snapshot/3` – sessions and users active in the last 5 minutes, sessions and events of the last 30 minutes,
-    events per minute, the 20 most recent sessions, the 30 most recent events and active users of the last hour by
-    country and region (only with GeoIP)
+    events per minute, the 20 most recent sessions, the 30 most recent events (all by server receive time) and active
+    users of the last hour by country and region (only with GeoIP; by the sessions' last client event time)
   * `session/4` – every event of one session (at most 500, oldest first) with its properties
 
   Session ids are shown shortened; installation ids are never shown. Same app permissions as every other read.

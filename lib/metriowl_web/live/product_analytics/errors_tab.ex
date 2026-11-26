@@ -44,12 +44,15 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.ErrorsTab do
     }
   end
 
-  defp page(value) do
-    case Integer.parse(to_string(value || "1")) do
+  @doc "A page number from a parameter (1 for anything else)."
+  def page(value) when is_binary(value) do
+    case Integer.parse(value) do
       {n, ""} when n >= 1 and n <= 1000 -> n
       _ -> 1
     end
   end
+
+  def page(_value), do: 1
 
   attr :data, :map, required: true
   attr :filters, :map, required: true

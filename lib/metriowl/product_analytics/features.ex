@@ -464,6 +464,9 @@ defmodule MetriOwl.ProductAnalytics.Features do
   """
   def trend(actor, filters, opts \\ [])
 
+  # The daily snapshots exclude debug builds.
+  def trend(_actor, %{debug_only: true}, _opts), do: []
+
   def trend(actor, %{app_id: app_id} = filters, opts) when is_binary(app_id) do
     with %{} = ctx <- Query.ctx(actor, opts),
          [_] = scope <- Query.scope(ctx, app_id) do

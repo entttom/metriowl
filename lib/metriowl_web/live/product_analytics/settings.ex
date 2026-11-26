@@ -219,10 +219,11 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Settings do
            :info,
            dgettext(
              "product_analytics",
-             "Deleted: %{events} events, %{sessions} sessions, %{installations} installation.",
+             "Deleted: %{events} events, %{sessions} sessions, %{installations} installation, %{errors} error reports.",
              events: counts.events,
              sessions: counts.sessions,
-             installations: counts.installations
+             installations: counts.installations,
+             errors: counts.errors
            )
          )}
 

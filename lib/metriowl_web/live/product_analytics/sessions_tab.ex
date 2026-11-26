@@ -15,11 +15,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.SessionsTab do
 
   @doc "Data of the tab."
   def fetch(actor, filters, session, params) do
-    page =
-      case Integer.parse(to_string(params["page"] || "1")) do
-        {n, ""} when n >= 1 -> n
-        _ -> 1
-      end
+    page = ErrorsTab.page(params["page"])
 
     list = Sessions.list(actor, filters, page: page)
 

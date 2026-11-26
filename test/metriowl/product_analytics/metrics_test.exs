@@ -100,6 +100,20 @@ defmodule MetriOwl.ProductAnalytics.MetricsTest do
     end
   end
 
+  describe "review round 1" do
+    test "debug builds are deleted after their own shorter period", %{tenant: t, app: app, key: key} do
+      {:ok, _} = Config.update(admin_actor(t), %{"raw_retention_days" => "90", "debug_raw_retention_days" => "7"})
+      time = at(20)
+      ingest!(key, [swift_event("dbg", at: time, debug: true)], now: DateTime.add(time, 60))
+      ingest!(key, [swift_event("rel", at: time)], now: DateTime.add(time, 60))
+
+      Maintenance.run(t.id, today: @today)
+      names = Events.top(admin_actor(t), filters(app, %{"range" => "30d", "debug" => "1"})) |> Enum.map(& &1.name)
+      assert "rel" in names
+      refute "dbg" in names
+    end
+  end
+
   describe "overview" do
     test "distinct active installations are not the sum of daily actives", %{admin: admin, app: app, key: key} do
       # two installations active on each of the last 3 days, one more only today

@@ -231,7 +231,7 @@ Tenant schema (`priv/repo/tenant_migrations/20261121120933_product_analytics.exs
 | `pa_errors` | error reports (see above); indexes `(app_id, day)`, `(app_id, fingerprint, day)`, `(app_id, session_id)` |
 | `pa_daily_salts` | salt of the daily user hash per app and UTC day, deleted after two days |
 | `pa_rejections_daily` | rejected requests/events per UTC day, app key and reason (90 days) |
-| `pa_dashboard_layouts` | personal overview layout per user (blocks, order, width, compared events) |
+| `pa_dashboard_layouts` | personal overview layout per user (blocks, order, width, compared events); deleted with the user (foreign key) |
 | `pa_installations` | one row per installation id (unique `app_id, installation_id`): first/last seen, first/current version, OS, `feature_state` (jsonb key → boolean), `feature_state_at` |
 | `pa_features` | feature definitions: `app_id` (NULL = all apps), `key`, `label`, `description`, `usage_events`, `feature_request_id`, `position` |
 | `pa_feature_flags` | flags: `app_id`, `key`, `value`, `environment` (`""`/`debug`/`release`), `description`, `enabled`; unique `(app_id, key, environment)` |
@@ -364,6 +364,7 @@ endpoint). Results are wrapped in `data`, keys are camelCase, days are ISO dates
 | `GET /api/v1/usage/versions` | filters, `by=build` | `[{value, activeInstallations, share, sessions, events}]` (per version, or version and build) |
 | `GET /api/v1/usage/live` | `appId`, `debug` | `{activeSessions, sessions, events, perMinute, recentSessions, recentEvents, windowMinutes}` |
 | `GET /api/v1/usage/retention` | filters | `{cohorts: [{day, size, d1, d7, d30, returned, small, source}], summary: {d1, d7, d30}, rawFrom}` |
+| `GET /api/v1/usage/series` | filters, `g` | buckets in the granularity: `[{date, periodEnd, complete, partial, users, sessions, events, activeInstallations, newInstallations, returningInstallations}]` |
 | `GET /api/v1/usage/breakdown` | filters, `by` (`country`, `region`, `browser`, `device`, `os`, `platform`, `version`, `build`) | `[{value, activeInstallations, share, sessions, events}]` |
 | `GET /api/v1/usage/sessions` | filters, `page` | `{sessions: [...], total, page, pages}` |
 | `GET /api/v1/usage/sessions/:appId/:sessionId` | – | `{session, events: [{name, eventAt, gapS, props, …}], errors}` |
@@ -417,7 +418,7 @@ them for other tokens. Arguments as the REST filters.
 | Raw data (events, sessions, inactive installations) | 180 days | 60–730 |
 | Daily aggregates | 0 = keep | 0 or 365–3650 days |
 | Feature state validity | 30 days | 1–365 |
-| Raw data of debug builds | 0 (= as release builds) | 0 or 7–730 |
+| Raw data of debug builds | 0 (= as release builds) | 0 or 7–730 (only aggregated days are deleted) |
 | Error reports per day | 10 000 | 100–1 000 000 |
 | Daily user hash | on | on/off (off deletes the salts) |
 | GeoIP | off | on/off (server: `METRIOWL_GEOIP=country` default, `city`, `off`) |

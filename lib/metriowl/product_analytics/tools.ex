@@ -182,6 +182,11 @@ defmodule MetriOwl.ProductAnalytics.Tools do
           until: filters.to,
           daily:
             Enum.map(Metrics.daily(actor, filters), &Map.take(&1, [:date, :active_installations, :new_installations])),
+          series:
+            Enum.map(
+              Metrics.series(actor, filters),
+              &Map.take(&1, [:date, :users, :sessions, :events, :active_installations, :new_installations])
+            ),
           note: "Distinct installations per window; daily values must not be summed."
         }
     end
@@ -191,7 +196,7 @@ defmodule MetriOwl.ProductAnalytics.Tools do
     if Metrics.overview(actor, filters) do
       %{
         top: Events.top(actor, filters, limit: 50),
-        series: if(filters.event, do: Events.series(actor, filters)),
+        series: if(filters.event, do: Events.series_buckets(actor, filters)),
         properties: if(filters.event, do: Events.properties(actor, filters)),
         numeric: if(filters.event, do: Events.numeric_properties(actor, filters))
       }
@@ -271,8 +276,9 @@ defmodule MetriOwl.ProductAnalytics.Tools do
   defp run(name, actor, filters, _args), do: run(name, actor, filters)
 
   defp page(args) do
-    case Integer.parse(to_string(args["page"] || "1")) do
-      {n, ""} when n >= 1 and n <= 1000 -> n
+    case args["page"] do
+      n when is_integer(n) and n >= 1 and n <= 1000 -> n
+      s when is_binary(s) -> MetriOwlWeb.ProductAnalyticsLive.ErrorsTab.page(s)
       _ -> 1
     end
   end

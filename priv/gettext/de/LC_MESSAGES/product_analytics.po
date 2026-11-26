@@ -1418,3 +1418,6 @@ msgstr "GeoIP ist auf diesem Server abgeschaltet (METRIOWL_GEOIP=off); nur Länd
 
 msgid "Country (and with METRIOWL_GEOIP=city the region) from the sender's IP address with the local DB-IP Lite database; only the result is stored. Declare “coarse location” in your App Store and Google Play privacy details when this is on."
 msgstr "Land (und mit METRIOWL_GEOIP=city die Region) aus der IP-Adresse des Absenders mit der lokalen DB-IP-Lite-Datenbank; gespeichert wird nur das Ergebnis. Gib bei eingeschalteter Funktion in den Datenschutzangaben von App Store und Google Play „ungefährer Standort“ an."
+
+msgid "Deleted: %{events} events, %{sessions} sessions, %{installations} installation, %{errors} error reports."
+msgstr "Gelöscht: %{events} Ereignisse, %{sessions} Sitzungen, %{installations} Installation, %{errors} Fehlerberichte."
