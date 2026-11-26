@@ -1,4 +1,4 @@
-defmodule ReviewRelay.Repo.TenantMigrations.FixIncidentReopenTrigger do
+defmodule MetriOwl.Repo.TenantMigrations.FixIncidentReopenTrigger do
   @moduledoc "make_interval(hours => …) needs an integer; the SLA hour columns are bigint."
   use Ecto.Migration
 
@@ -6,7 +6,7 @@ defmodule ReviewRelay.Repo.TenantMigrations.FixIncidentReopenTrigger do
     s = ~s("#{prefix()}")
 
     execute("""
-    CREATE OR REPLACE FUNCTION #{s}.rr_incident_github_closed_reopen_reviews() RETURNS trigger AS $$
+    CREATE OR REPLACE FUNCTION #{s}.mo_incident_github_closed_reopen_reviews() RETURNS trigger AS $$
     BEGIN
       UPDATE #{s}.reviews AS r
       SET status = 'new',

@@ -235,7 +235,7 @@
     "global": false,
     "strategy": "context"
   },
-  "repo": "Elixir.ReviewRelay.Repo",
+  "repo": "Elixir.MetriOwl.Repo",
   "schema": null,
   "table": "followup_campaign_reviews",
   "temporal": null

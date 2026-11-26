@@ -1,4 +1,4 @@
-defmodule ReviewRelay.Repo.Migrations.DemoStatistics do
+defmodule MetriOwl.Repo.Migrations.DemoStatistics do
   @moduledoc """
   Updates resources based on their most recent snapshots.
 

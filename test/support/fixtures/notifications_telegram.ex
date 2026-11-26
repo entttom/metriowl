@@ -1,8 +1,8 @@
-defmodule ReviewRelay.Fixtures.NotificationsTelegram do
+defmodule MetriOwl.Fixtures.NotificationsTelegram do
   @moduledoc "Telegram bots/targets, a Bot API double and fakes of other areas' contract modules for Telegram tests."
 
-  alias ReviewRelay.Fixtures
-  alias ReviewRelay.Notifications.{TelegramBot, TelegramTarget}
+  alias MetriOwl.Fixtures
+  alias MetriOwl.Notifications.{TelegramBot, TelegramTarget}
 
   @token "123456:ABCDEFGHIJKLMNOPQRSTUVWXYZ"
 
@@ -18,9 +18,9 @@ defmodule ReviewRelay.Fixtures.NotificationsTelegram do
       Map.merge(
         %{
           name: "Bot #{Fixtures.unique()}",
-          username: "reviewrelay_test_bot",
-          token_encrypted: ReviewRelay.Crypto.encrypt_secret(tenant.id, token),
-          webhook_secret_encrypted: ReviewRelay.Crypto.encrypt_secret(tenant.id, "secret"),
+          username: "metriowl_test_bot",
+          token_encrypted: MetriOwl.Crypto.encrypt_secret(tenant.id, token),
+          webhook_secret_encrypted: MetriOwl.Crypto.encrypt_secret(tenant.id, "secret"),
           enabled: true
         },
         Map.delete(attrs, :token)
@@ -43,7 +43,7 @@ defmodule ReviewRelay.Fixtures.NotificationsTelegram do
   def stub_telegram(pid \\ self(), responder \\ fn _method, _payload -> :default end) do
     counter = :counters.new(1, [])
 
-    Req.Test.stub(ReviewRelay.ExternalHTTP, fn conn ->
+    Req.Test.stub(MetriOwl.ExternalHTTP, fn conn ->
       {:ok, body, conn} = Plug.Conn.read_body(conn)
       method = conn.request_path |> String.split("/") |> List.last()
       payload = if body == "", do: %{}, else: Jason.decode!(body)
@@ -105,29 +105,29 @@ defmodule ReviewRelay.Fixtures.NotificationsTelegram do
 
   @doc "Installs the fake contract modules (and clears them on exit). `config` keys: :gate, :stale, :publish."
   def fake_contracts(config \\ %{}) do
-    Application.put_env(:reviewrelay, :telegram_test_fakes, Map.merge(%{pid: self(), gate: "pass", stale: nil}, config))
+    Application.put_env(:metriowl, :telegram_test_fakes, Map.merge(%{pid: self(), gate: "pass", stale: nil}, config))
 
     for {module, fake} <- [
-          {ReviewRelay.AI.Drafts, __MODULE__.FakeDrafts},
-          {ReviewRelay.Reviews.Publishing, __MODULE__.FakePublishing},
-          {ReviewRelay.Reviews.QualityGate, __MODULE__.FakeQualityGate},
-          {ReviewRelay.Reviews.Collaboration, __MODULE__.FakeCollaboration},
-          {ReviewRelay.Reviews.Poller, __MODULE__.FakePoller},
-          {ReviewRelay.AI.OpenAI, __MODULE__.FakeOpenAI}
+          {MetriOwl.AI.Drafts, __MODULE__.FakeDrafts},
+          {MetriOwl.Reviews.Publishing, __MODULE__.FakePublishing},
+          {MetriOwl.Reviews.QualityGate, __MODULE__.FakeQualityGate},
+          {MetriOwl.Reviews.Collaboration, __MODULE__.FakeCollaboration},
+          {MetriOwl.Reviews.Poller, __MODULE__.FakePoller},
+          {MetriOwl.AI.OpenAI, __MODULE__.FakeOpenAI}
         ],
-        do: ReviewRelay.Notifications.Ext.put_override(module, fake)
+        do: MetriOwl.Notifications.Ext.put_override(module, fake)
 
     ExUnit.Callbacks.on_exit(fn ->
-      ReviewRelay.Notifications.Ext.clear_overrides()
-      Application.delete_env(:reviewrelay, :telegram_test_fakes)
+      MetriOwl.Notifications.Ext.clear_overrides()
+      Application.delete_env(:metriowl, :telegram_test_fakes)
     end)
   end
 
-  def fake_config, do: Application.fetch_env!(:reviewrelay, :telegram_test_fakes)
+  def fake_config, do: Application.fetch_env!(:metriowl, :telegram_test_fakes)
 
   defmodule FakeDrafts do
     @moduledoc false
-    alias ReviewRelay.Fixtures.NotificationsTelegram, as: Fakes
+    alias MetriOwl.Fixtures.NotificationsTelegram, as: Fakes
 
     def generate(_tenant_id, review, opts) do
       send(Fakes.fake_config().pid, {:generate, review.id, opts})
@@ -140,9 +140,9 @@ defmodule ReviewRelay.Fixtures.NotificationsTelegram do
 
   defmodule FakePublishing do
     @moduledoc false
-    alias ReviewRelay.Fixtures.NotificationsTelegram, as: Fakes
+    alias MetriOwl.Fixtures.NotificationsTelegram, as: Fakes
 
-    # Same result shape as `ReviewRelay.Reviews.Publishing.publish_draft/5`: `state` is the review status,
+    # Same result shape as `MetriOwl.Reviews.Publishing.publish_draft/5`: `state` is the review status,
     # `store_state` the store's response state.
     def publish_draft(_tenant_id, actor, review_id, draft_id, opts) do
       send(Fakes.fake_config().pid, {:publish, actor, review_id, draft_id, opts})
@@ -154,14 +154,14 @@ defmodule ReviewRelay.Fixtures.NotificationsTelegram do
       )
     end
 
-    # `ReviewRelay.Reviews.Publishing.publish/5` (feedback shape).
+    # `MetriOwl.Reviews.Publishing.publish/5` (feedback shape).
     def publish(_tenant_id, actor, review_id, draft_id, opts) do
       send(Fakes.fake_config().pid, {:publish, actor, review_id, draft_id, opts})
 
       Map.get(
         Fakes.fake_config(),
         :publish_feedback,
-        ReviewRelay.Reviews.Feedback.ok(
+        MetriOwl.Reviews.Feedback.ok(
           {"Antwort Version 2 wurde veröffentlicht.", "Response version 2 was published."},
           data: %{state: "published", store_state: "PUBLISHED", response_id: "resp-1"}
         )
@@ -171,7 +171,7 @@ defmodule ReviewRelay.Fixtures.NotificationsTelegram do
 
   defmodule FakeQualityGate do
     @moduledoc false
-    alias ReviewRelay.Fixtures.NotificationsTelegram, as: Fakes
+    alias MetriOwl.Fixtures.NotificationsTelegram, as: Fakes
 
     def run(_tenant_id, _review, _draft, _opts),
       do:
@@ -185,7 +185,7 @@ defmodule ReviewRelay.Fixtures.NotificationsTelegram do
 
   defmodule FakeCollaboration do
     @moduledoc false
-    alias ReviewRelay.Fixtures.NotificationsTelegram, as: Fakes
+    alias MetriOwl.Fixtures.NotificationsTelegram, as: Fakes
     def draft_stale_reason(_tenant_id, _review, _draft), do: Fakes.fake_config().stale
     def next_draft_version(_tenant_id, _review_id), do: 1
     def user_can_work_on_review?(_tenant_id, _user, _review), do: true
@@ -193,7 +193,7 @@ defmodule ReviewRelay.Fixtures.NotificationsTelegram do
 
   defmodule FakePoller do
     @moduledoc false
-    alias ReviewRelay.Fixtures.NotificationsTelegram, as: Fakes
+    alias MetriOwl.Fixtures.NotificationsTelegram, as: Fakes
 
     def poll_tenant(tenant_id, _opts) do
       send(Fakes.fake_config().pid, {:poll_tenant, tenant_id})

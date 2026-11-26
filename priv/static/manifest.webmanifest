@@ -1,6 +1,6 @@
 {
-  "name": "ReviewRelay",
-  "short_name": "ReviewRelay",
+  "name": "MetriOwl",
+  "short_name": "MetriOwl",
   "description": "Self-hosted App Store & Google Play review and product-feedback workspace",
   "lang": "en",
   "start_url": "/",

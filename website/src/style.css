@@ -1,4 +1,4 @@
-/* ReviewRelay website. Palette and theme model mirror the app (assets/css/tokens.css):
+/* MetriOwl website. Palette and theme model mirror the app (assets/css/tokens.css):
    <html data-theme="light|dark"> wins, otherwise prefers-color-scheme. */
 
 :root {

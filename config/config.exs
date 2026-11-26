@@ -8,12 +8,12 @@
 import Config
 
 # Oban (open source). Queue limits mirror the semaphores of src/worker.ts (delivery 4, processing 3); one job per
-# tenant and loop (unique per tenant) keeps tenants fair. ReviewRelay.Workers.Scheduler enqueues the per-tenant jobs
+# tenant and loop (unique per tenant) keeps tenants fair. MetriOwl.Workers.Scheduler enqueues the per-tenant jobs
 # at the cadences of the Node.js worker (delivery 15 s, processing 60 s, store poll when due).
-config :reviewrelay, Oban,
+config :metriowl, Oban,
   engine: Oban.Engines.Basic,
   notifier: Oban.Notifiers.Postgres,
-  repo: ReviewRelay.Repo,
+  repo: MetriOwl.Repo,
   queues: [delivery: 4, processing: 3, polling: 3, sales: 2, default: 5, maintenance: 2],
   plugins: [
     {Oban.Plugins.Pruner, max_age: 60 * 60 * 24},
@@ -21,8 +21,8 @@ config :reviewrelay, Oban,
     # Server-wide jobs (not per tenant). Demo mode replaces this list in config/runtime.exs (no outbound traffic).
     {Oban.Plugins.Cron,
      crontab: [
-       # ECB euro reference rates (ReviewRelay.Sales.FX), every 6 hours.
-       {"17 */6 * * *", ReviewRelay.Workers.ExchangeRates}
+       # ECB euro reference rates (MetriOwl.Sales.FX), every 6 hours.
+       {"17 */6 * * *", MetriOwl.Workers.ExchangeRates}
      ]}
   ]
 
@@ -73,34 +73,34 @@ config :spark,
     "Ash.Domain": [section_order: [:resources, :policies, :authorization, :domain, :execution]]
   ]
 
-config :reviewrelay,
+config :metriowl,
   ash_domains: [
-    ReviewRelay.Control,
-    ReviewRelay.Accounts,
-    ReviewRelay.Reviews,
-    ReviewRelay.Notifications,
-    ReviewRelay.AI,
-    ReviewRelay.Intelligence,
-    ReviewRelay.Insights,
-    ReviewRelay.Sales,
-    ReviewRelay.ASO,
-    ReviewRelay.ProductAnalytics,
-    ReviewRelay.Settings,
-    ReviewRelay.Public
+    MetriOwl.Control,
+    MetriOwl.Accounts,
+    MetriOwl.Reviews,
+    MetriOwl.Notifications,
+    MetriOwl.AI,
+    MetriOwl.Intelligence,
+    MetriOwl.Insights,
+    MetriOwl.Sales,
+    MetriOwl.ASO,
+    MetriOwl.ProductAnalytics,
+    MetriOwl.Settings,
+    MetriOwl.Public
   ],
-  namespace: ReviewRelay,
-  ecto_repos: [ReviewRelay.Repo],
+  namespace: MetriOwl,
+  ecto_repos: [MetriOwl.Repo],
   generators: [timestamp_type: :utc_datetime]
 
 # Configure the endpoint
-config :reviewrelay, ReviewRelayWeb.Endpoint,
+config :metriowl, MetriOwlWeb.Endpoint,
   url: [host: "localhost"],
   adapter: Bandit.PhoenixAdapter,
   render_errors: [
-    formats: [html: ReviewRelayWeb.ErrorHTML, json: ReviewRelayWeb.ErrorJSON],
+    formats: [html: MetriOwlWeb.ErrorHTML, json: MetriOwlWeb.ErrorJSON],
     layout: false
   ],
-  pubsub_server: ReviewRelay.PubSub,
+  pubsub_server: MetriOwl.PubSub,
   live_view: [signing_salt: "D8r8ECoJ"]
 
 # Configure LiveView
@@ -115,18 +115,18 @@ config :phoenix_live_view,
 #
 # For production it's recommended to configure a different adapter
 # at the `config/runtime.exs`.
-config :reviewrelay, ReviewRelay.Mailer, adapter: Swoosh.Adapters.Local
+config :metriowl, MetriOwl.Mailer, adapter: Swoosh.Adapters.Local
 
 # Configure esbuild (the version is required)
 config :esbuild,
   version: "0.25.4",
-  reviewrelay: [
+  metriowl: [
     args:
       ~w(js/app.js --bundle --target=es2022 --outdir=../priv/static/assets/js --external:/fonts/* --external:/images/* --alias:@=.),
     cd: Path.expand("../assets", __DIR__),
     env: %{"NODE_PATH" => [Path.expand("../deps", __DIR__), Mix.Project.build_path()]}
   ],
-  reviewrelay_css: [
+  metriowl_css: [
     args: ~w(css/app.css --bundle --outdir=../priv/static/assets/css --loader:.svg=dataurl),
     cd: Path.expand("../assets", __DIR__)
   ]
@@ -136,8 +136,8 @@ config :logger, :default_formatter,
   format: "$time $metadata[$level] $message\n",
   metadata: [:request_id]
 
-# German is the default UI language (cookie reviewrelay_locale switches to English).
-config :reviewrelay, ReviewRelayWeb.Gettext, default_locale: "de", locales: ~w(de en)
+# German is the default UI language (cookie metriowl_locale switches to English).
+config :metriowl, MetriOwlWeb.Gettext, default_locale: "de", locales: ~w(de en)
 
 # Use Jason for JSON parsing in Phoenix
 config :phoenix, :json_library, Jason

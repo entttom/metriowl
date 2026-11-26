@@ -241,7 +241,7 @@
     "global": false,
     "strategy": "context"
   },
-  "repo": "Elixir.ReviewRelay.Repo",
+  "repo": "Elixir.MetriOwl.Repo",
   "schema": null,
   "table": "knowledge_edges",
   "temporal": null

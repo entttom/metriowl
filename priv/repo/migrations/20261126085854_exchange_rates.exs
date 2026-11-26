@@ -1,7 +1,7 @@
-defmodule ReviewRelay.Repo.Migrations.ExchangeRates do
+defmodule MetriOwl.Repo.Migrations.ExchangeRates do
   @moduledoc """
   Server-wide ECB euro reference rates (`exchange_rates`: date, currency → units of the currency per 1 EUR), used
-  by `ReviewRelay.Sales.FX` for the optional conversion of sales money into one target currency. New table only, no
+  by `MetriOwl.Sales.FX` for the optional conversion of sales money into one target currency. New table only, no
   SQLite counterpart.
 
   Generated with `mix ash_postgres.generate_migrations --name exchange_rates`.

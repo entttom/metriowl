@@ -21,8 +21,8 @@ msgstr "%{days} Berichtstage im Rückstand"
 msgid "%{shown} of %{total} insights"
 msgstr "%{shown} von %{total} Insights"
 
-msgid "(role Finance, Admin or Account Holder): finance reports with earnings per fiscal month. In ReviewRelay they are only visible to admins and people you authorise below."
-msgstr "(Rolle Finanzen, Admin oder Account Holder): Finanzberichte mit den Verdiensten je Geschäftsmonat. In ReviewRelay sehen sie nur Admins und Personen, die du unten freigibst."
+msgid "(role Finance, Admin or Account Holder): finance reports with earnings per fiscal month. In MetriOwl they are only visible to admins and people you authorise below."
+msgstr "(Rolle Finanzen, Admin oder Account Holder): Finanzberichte mit den Verdiensten je Geschäftsmonat. In MetriOwl sehen sie nur Admins und Personen, die du unten freigibst."
 
 msgid "(role Sales or Finance): downloads, units, subscriptions and Analytics reports can be read. No amounts are shown to people without financial access."
 msgstr "(Rolle Vertrieb oder Finanzen): Downloads, Einheiten, Abos und Analytics-Berichte können gelesen werden. Personen ohne Finanzzugriff sehen keine Beträge."
@@ -579,8 +579,8 @@ msgstr "Wie belastbar der Vergleich ist (Stichprobe, vollständige Tage, überla
 msgid "How the ratios are calculated"
 msgstr "So werden die Quoten berechnet"
 
-msgid "Import Apple sales, subscription, analytics and finance reports. ReviewRelay only reads; the only write at Apple is the optional request for Analytics reports."
-msgstr "Importiert Apple-Verkaufs-, Abo-, Analytics- und Finanzberichte. ReviewRelay liest nur; die einzige Schreibaktion bei Apple ist die optionale Anfrage der Analytics-Berichte."
+msgid "Import Apple sales, subscription, analytics and finance reports. MetriOwl only reads; the only write at Apple is the optional request for Analytics reports."
+msgstr "Importiert Apple-Verkaufs-, Abo-, Analytics- und Finanzberichte. MetriOwl liest nur; die einzige Schreibaktion bei Apple ist die optionale Anfrage der Analytics-Berichte."
 
 msgid "Import enabled"
 msgstr "Import aktiv"
@@ -1281,8 +1281,8 @@ msgstr "Wochenbericht"
 msgid "Weekly reports appear on Mondays once the data through Sunday is imported; monthly reports from the 5th of the month. Without imported data no report is created."
 msgstr "Wochenberichte erscheinen montags, sobald die Daten bis Sonntag importiert sind; Monatsberichte ab dem 5. des Monats. Ohne importierte Daten wird kein Bericht erstellt."
 
-msgid "When ReviewRelay notifies about sales and download changes. Rules look at stored insights, never at raw data."
-msgstr "Wann ReviewRelay über Veränderungen bei Verkäufen und Downloads benachrichtigt. Regeln prüfen gespeicherte Insights, nie Rohdaten."
+msgid "When MetriOwl notifies about sales and download changes. Rules look at stored insights, never at raw data."
+msgstr "Wann MetriOwl über Veränderungen bei Verkäufen und Downloads benachrichtigt. Regeln prüfen gespeicherte Insights, nie Rohdaten."
 
 msgid "Who may see proceeds, revenue and payouts. Admins always can; other people only with an explicit grant."
 msgstr "Wer Erlöse, Umsatz und Auszahlungen sehen darf. Admins immer; andere Personen nur mit ausdrücklicher Freigabe."
@@ -1575,14 +1575,14 @@ msgstr "Play Console: „Finanzdaten ansehen“ – laut Google-Dokumentation, b
 msgid "Play Console: Download bulk reports (according to Google's documentation, please verify)."
 msgstr "Play Console: „Berichte herunterladen“ – laut Google-Dokumentation, bitte prüfen."
 
-msgid "Import sales, subscription, analytics and finance reports of the App Store and Google Play. ReviewRelay only reads; the only write at Apple is the optional request for Analytics reports, Google Play is never written to."
-msgstr "Importiert Verkaufs-, Abonnement-, Analytics- und Finanzberichte von App Store und Google Play. ReviewRelay liest nur; die einzige Schreibaktion bei Apple ist die optionale Anforderung der Analytics-Berichte, bei Google Play wird nie geschrieben."
+msgid "Import sales, subscription, analytics and finance reports of the App Store and Google Play. MetriOwl only reads; the only write at Apple is the optional request for Analytics reports, Google Play is never written to."
+msgstr "Importiert Verkaufs-, Abonnement-, Analytics- und Finanzberichte von App Store und Google Play. MetriOwl liest nur; die einzige Schreibaktion bei Apple ist die optionale Anforderung der Analytics-Berichte, bei Google Play wird nie geschrieben."
 
 msgid "Google Play: bucket and permissions"
 msgstr "Google Play: Bucket und Berechtigungen"
 
-msgid "Google offers no sales API. The Play Console writes report files into a Cloud Storage bucket of your developer account; ReviewRelay reads them (read only)."
-msgstr "Google bietet keine Verkaufs-API. Die Play Console legt Berichtsdateien in einem Cloud-Storage-Bucket deines Entwicklerkontos ab; ReviewRelay liest sie (nur lesend)."
+msgid "Google offers no sales API. The Play Console writes report files into a Cloud Storage bucket of your developer account; MetriOwl reads them (read only)."
+msgstr "Google bietet keine Verkaufs-API. Die Play Console legt Berichtsdateien in einem Cloud-Storage-Bucket deines Entwicklerkontos ab; MetriOwl liest sie (nur lesend)."
 
 msgid "Open the Play Console, go to Download reports and copy the Cloud Storage URI. The bucket ID looks like pubsite_prod_rev_01234567890987654321; pasting the whole gs:// address is fine."
 msgstr "Öffne die Play Console, gehe zu „Berichte herunterladen“ und kopiere den Cloud-Storage-URI. Die Bucket-ID sieht aus wie pubsite_prod_rev_01234567890987654321; die ganze gs://-Adresse einzufügen ist in Ordnung."
@@ -1656,8 +1656,8 @@ msgstr "Importierte Monate / fehlende Monate"
 msgid "Hints on the access check"
 msgstr "Hinweise zur Zugriffsprüfung"
 
-msgid "Google writes one report file per month that it updates daily; ReviewRelay only downloads new or changed files."
-msgstr "Google legt eine Berichtsdatei je Monat ab und aktualisiert sie täglich; ReviewRelay lädt nur neue oder geänderte Dateien."
+msgid "Google writes one report file per month that it updates daily; MetriOwl only downloads new or changed files."
+msgstr "Google legt eine Berichtsdatei je Monat ab und aktualisiert sie täglich; MetriOwl lädt nur neue oder geänderte Dateien."
 
 msgid "Google Play files are monthly: every month touched by the period is downloaded and imported again, replacing its figures."
 msgstr "Google-Play-Dateien sind monatlich: Jeder vom Zeitraum berührte Monat wird erneut geladen und importiert und ersetzt seine Zahlen."
@@ -1791,14 +1791,14 @@ msgstr "Erster Import steht aus"
 msgid "In the Play Console under Users and permissions, give the service account of this account the permissions View financial data and Download bulk reports, at account level (not only for single apps)."
 msgstr "Gib dem Service-Account dieses Kontos in der Play Console unter „Nutzer und Berechtigungen“ die Berechtigungen „Finanzdaten ansehen“ und „Berichte herunterladen“ – auf Kontoebene, nicht nur für einzelne Apps."
 
-msgid "Paste the bucket ID below and connect. ReviewRelay then checks which reports it can read."
-msgstr "Füge unten die Bucket-ID ein und verbinde. ReviewRelay prüft dann, welche Berichte lesbar sind."
+msgid "Paste the bucket ID below and connect. MetriOwl then checks which reports it can read."
+msgstr "Füge unten die Bucket-ID ein und verbinde. MetriOwl prüft dann, welche Berichte lesbar sind."
 
 msgid "What should be imported?"
 msgstr "Was soll importiert werden?"
 
-msgid "The last import failed. ReviewRelay tries again with the next sync pass."
-msgstr "Der letzte Import ist fehlgeschlagen. ReviewRelay versucht es beim nächsten Durchlauf erneut."
+msgid "The last import failed. MetriOwl tries again with the next sync pass."
+msgstr "Der letzte Import ist fehlgeschlagen. MetriOwl versucht es beim nächsten Durchlauf erneut."
 
 msgid "Advanced"
 msgstr "Erweitert"

@@ -1,10 +1,10 @@
-defmodule ReviewRelay.ReviewsFixtures do
+defmodule MetriOwl.ReviewsFixtures do
   @moduledoc "Test data helpers of the Reviews area (labels, drafts, connections, access rows, raw lookups)."
 
   require Ash.Query
 
-  alias ReviewRelay.Fixtures
-  alias ReviewRelay.Tenancy
+  alias MetriOwl.Fixtures
+  alias MetriOwl.Tenancy
 
   def sys(tenant), do: Tenancy.system_opts(tenant.id)
 
@@ -13,7 +13,7 @@ defmodule ReviewRelay.ReviewsFixtures do
     n = Fixtures.unique()
     attrs = Map.merge(%{name: "Label #{n}", slug: "label-#{n}"}, Map.new(attrs))
     {enabled, create_attrs} = Map.pop(attrs, :enabled, true)
-    label = Fixtures.create!(tenant, ReviewRelay.AI.ReviewLabel, create_attrs)
+    label = Fixtures.create!(tenant, MetriOwl.AI.ReviewLabel, create_attrs)
 
     if enabled,
       do: label,
@@ -23,7 +23,7 @@ defmodule ReviewRelay.ReviewsFixtures do
   def draft_fixture(tenant, review, attrs \\ %{}) do
     Fixtures.create!(
       tenant,
-      ReviewRelay.Reviews.ReviewDraft,
+      MetriOwl.Reviews.ReviewDraft,
       Map.merge(
         %{review_id: review.id, body: "Danke für dein Feedback!", status: "draft", version_number: 1, source: "ai_web"},
         Map.new(attrs)
@@ -32,20 +32,20 @@ defmodule ReviewRelay.ReviewsFixtures do
   end
 
   def grant_app(tenant, user, app) do
-    Fixtures.create!(tenant, ReviewRelay.Accounts.UserAppAccess, %{user_id: user.id, app_id: app.id})
+    Fixtures.create!(tenant, MetriOwl.Accounts.UserAppAccess, %{user_id: user.id, app_id: app.id})
   end
 
   def asc_connection_fixture(tenant, attrs \\ %{}) do
     Fixtures.create!(
       tenant,
-      ReviewRelay.Reviews.AppStoreConnection,
+      MetriOwl.Reviews.AppStoreConnection,
       Map.merge(
         %{
           name: "ASC",
           key_type: "team",
           issuer_id: "issuer",
           key_id: "KEY123",
-          private_key_encrypted: ReviewRelay.Crypto.encrypt_secret(tenant.id, ec_private_key_pem()),
+          private_key_encrypted: MetriOwl.Crypto.encrypt_secret(tenant.id, ec_private_key_pem()),
           enabled: true
         },
         Map.new(attrs)
@@ -62,11 +62,11 @@ defmodule ReviewRelay.ReviewsFixtures do
 
     Fixtures.create!(
       tenant,
-      ReviewRelay.Reviews.GooglePlayConnection,
+      MetriOwl.Reviews.GooglePlayConnection,
       Map.merge(
         %{
           name: "GP",
-          service_account_encrypted: ReviewRelay.Crypto.encrypt_secret(tenant.id, Jason.encode!(account)),
+          service_account_encrypted: MetriOwl.Crypto.encrypt_secret(tenant.id, Jason.encode!(account)),
           enabled: true
         },
         Map.new(attrs)
@@ -78,7 +78,7 @@ defmodule ReviewRelay.ReviewsFixtures do
   def apple_app_fixture(tenant, attrs \\ %{}) do
     connection = asc_connection_fixture(tenant)
 
-    ReviewRelay.Fixtures.app_fixture(
+    MetriOwl.Fixtures.app_fixture(
       tenant,
       Map.merge(%{connection_id: connection.id, apple_id: "#{System.unique_integer([:positive])}"}, Map.new(attrs))
     )
@@ -89,7 +89,7 @@ defmodule ReviewRelay.ReviewsFixtures do
   `apple-resp-1` and the given store `state`, sends `{:apple_publish, body}` to `test_pid`. Other requests get 404.
   """
   def stub_apple_publish(state \\ "PUBLISHED", test_pid \\ self()) do
-    Req.Test.stub(ReviewRelay.ExternalHTTP, fn conn ->
+    Req.Test.stub(MetriOwl.ExternalHTTP, fn conn ->
       if conn.method == "POST" and conn.request_path == "/v1/customerReviewResponses" do
         {:ok, body, conn} = Plug.Conn.read_body(conn)
         send(test_pid, {:apple_publish, Jason.decode!(body)})
@@ -114,7 +114,7 @@ defmodule ReviewRelay.ReviewsFixtures do
   def reload(tenant, record), do: Ash.get!(record.__struct__, record.id, sys(tenant))
 
   def audit_exists?(tenant, event, entity_id, extra \\ []) do
-    ReviewRelay.Accounts.AuditLog
+    MetriOwl.Accounts.AuditLog
     |> Ash.Query.filter(event == ^event and entity_id == ^entity_id)
     |> then(fn q ->
       case extra[:user_id] do
@@ -128,14 +128,14 @@ defmodule ReviewRelay.ReviewsFixtures do
   def all(tenant, resource), do: Ash.read!(resource, sys(tenant))
 
   @doc """
-  Stubs `ReviewRelay.ExternalHTTP` for the Google Play app discovery: the OAuth token endpoint (each token request
+  Stubs `MetriOwl.ExternalHTTP` for the Google Play app discovery: the OAuth token endpoint (each token request
   sends `{:google_token_scope, scope}` to the test process) and `apps:search`. `search` gets the `pageToken`
   (nil on the first page) and returns `{status, body_map}`. Other hosts answer 404 and send `{:unexpected, url}`.
   """
   def stub_google_discovery(search) when is_function(search, 1) do
     test_pid = self()
 
-    Req.Test.stub(ReviewRelay.ExternalHTTP, fn conn ->
+    Req.Test.stub(MetriOwl.ExternalHTTP, fn conn ->
       cond do
         conn.host == "oauth2.googleapis.com" and conn.request_path == "/token" ->
           {:ok, body, conn} = Plug.Conn.read_body(conn)
@@ -163,10 +163,10 @@ defmodule ReviewRelay.ReviewsFixtures do
   def play_app(package, name), do: %{name: "apps/#{package}", packageName: package, displayName: name}
 end
 
-defmodule ReviewRelay.ReviewsFakes do
+defmodule MetriOwl.ReviewsFakes do
   @moduledoc """
   Stand-ins for contracts of other areas that are still stubs in the Reviews worktree. Tests install them with
-  `ReviewRelay.ReviewsFakes.install/1` (they are resolved through `ReviewRelay.Reviews.Deps`).
+  `MetriOwl.ReviewsFakes.install/1` (they are resolved through `MetriOwl.Reviews.Deps`).
   """
 
   defmodule Drafts do
@@ -234,8 +234,8 @@ defmodule ReviewRelay.ReviewsFakes do
 
   def install(overrides \\ []) do
     defaults = [ai_drafts: Drafts, openai: OpenAI, notifications: Notifications, delivery: Delivery]
-    Application.put_env(:reviewrelay, ReviewRelay.Reviews.Deps, Keyword.merge(defaults, overrides))
-    ExUnit.Callbacks.on_exit(fn -> Application.delete_env(:reviewrelay, ReviewRelay.Reviews.Deps) end)
+    Application.put_env(:metriowl, MetriOwl.Reviews.Deps, Keyword.merge(defaults, overrides))
+    ExUnit.Callbacks.on_exit(fn -> Application.delete_env(:metriowl, MetriOwl.Reviews.Deps) end)
     :ok
   end
 end

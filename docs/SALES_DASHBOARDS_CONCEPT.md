@@ -156,7 +156,7 @@ zwei Mandanten. Am Ende README und Website.
 * Definition von MRR aus den Apple-Abo-Berichten (aktive Abos × auf einen Monat umgelegter Anteil) und was Google dazu
   liefert.
 * Wem die Speicherung der Übersicht-Ansichten gehört (Bereich `reviews`, dem `/` gehört, oder Fundament) und wie die
-  Sales-Blöcke über eine Schnittstellenfunktion von `ReviewRelay.Sales` in die Übersicht kommen.
+  Sales-Blöcke über eine Schnittstellenfunktion von `MetriOwl.Sales` in die Übersicht kommen.
 
 ## 14. Umsetzung
 
@@ -164,9 +164,9 @@ zwei Mandanten. Am Ende README und Website.
 |---|---|
 | Kurse | `Sales.ExchangeRate` (Tabelle `exchange_rates`, öffentliches Schema), `Sales.FX`, `Sales.FX.Fetch`, `Sales.FX.Parser`, `Workers.ExchangeRates` (Cron alle 6 Stunden) |
 | Einnahmen, Hochrechnung | `Sales.Earnings`, `Sales.ChartQuery` |
-| Diagramme | `Sales.Charts`, `ReviewRelayWeb.SalesLive.ChartBlock`, Hook `SalesChart` (Klick/Enter öffnet das Tagesdetail) |
+| Diagramme | `Sales.Charts`, `MetriOwlWeb.SalesLive.ChartBlock`, Hook `SalesChart` (Klick/Enter öffnet das Tagesdetail) |
 | Block-System | `Sales.DashboardLayout` (Scopes `:sales` und `:home`, Diagramm-Blöcke `chart-…`, höchstens 12 sichtbar) |
-| Übersicht | `Sales.HomeViews` (`sales_dashboards` mit `scope: "home"`, `default_template`), `Sales.Home`, `ReviewRelayWeb.SalesLive.HomeBlocks`, `ReviewRelayWeb.DashboardLive` |
+| Übersicht | `Sales.HomeViews` (`sales_dashboards` mit `scope: "home"`, `default_template`), `Sales.Home`, `MetriOwlWeb.SalesLive.HomeBlocks`, `MetriOwlWeb.DashboardLive` |
 | Zielwährung, Ziel | `Sales.SalesPreference`, `Sales.Preferences`, `Sales.SalesGoal`, `Sales.Goals`, Seite `/settings/sales/goals` |
 | Aktive Nutzer | `ProductAnalytics.Signals.daily_active/5` |
 

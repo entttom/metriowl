@@ -8,7 +8,7 @@
 .rdBackDetail::before{content:"·";margin-right:6px}
 
 /* ---------------------------------------------------------------------------------------------- store accounts */
-/* /stores, /stores/:store/:id, /stores/new and the "Stores" section of an app (ReviewRelayWeb.StoresLive.*). */
+/* /stores, /stores/:store/:id, /stores/new and the "Stores" section of an app (MetriOwlWeb.StoresLive.*). */
 
 .stMark{display:inline-grid;place-items:center;flex:none;width:20px;height:20px;border-radius:var(--radius-pill);font-size:12px;font-weight:var(--weight-bold);line-height:1;background:var(--neutral-bg);color:var(--muted)}
 .stMark-ok{background:var(--good-bg);color:var(--good)}

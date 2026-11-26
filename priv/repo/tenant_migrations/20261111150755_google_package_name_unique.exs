@@ -1,4 +1,4 @@
-defmodule ReviewRelay.Repo.TenantMigrations.GooglePackageNameUnique do
+defmodule MetriOwl.Repo.TenantMigrations.GooglePackageNameUnique do
   @moduledoc """
   One Google Play package name per tenant (`apps_google_package_name_unique`): a unique index on
   `lower(google_package_name)` for rows with a package name (`NULL` and `''` from imported data mean "none", so they

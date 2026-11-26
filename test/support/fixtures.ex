@@ -1,10 +1,10 @@
-defmodule ReviewRelay.Fixtures do
+defmodule MetriOwl.Fixtures do
   @moduledoc """
-  Test data helpers. All functions take the tenant (`%ReviewRelay.Control.Tenant{}`) first and write as the system
+  Test data helpers. All functions take the tenant (`%MetriOwl.Control.Tenant{}`) first and write as the system
   actor. Areas may add their own fixture modules under `test/support/fixtures/<area>.ex`.
   """
 
-  alias ReviewRelay.Tenancy
+  alias MetriOwl.Tenancy
 
   def unique, do: System.unique_integer([:positive])
 
@@ -23,7 +23,7 @@ defmodule ReviewRelay.Fixtures do
           username: "user#{n}",
           display_name: "User #{n}",
           email: "user#{n}@example.test",
-          password_hash: ReviewRelay.Auth.Passwords.hash(ReviewRelay.TestTenants.password()),
+          password_hash: MetriOwl.Auth.Passwords.hash(MetriOwl.TestTenants.password()),
           role: "editor",
           access_all_apps: true,
           enabled: true
@@ -31,8 +31,8 @@ defmodule ReviewRelay.Fixtures do
         Map.new(attrs)
       )
 
-    user = create!(tenant, ReviewRelay.Accounts.User, attrs)
-    if user.email, do: {:ok, _} = ReviewRelay.LoginDirectory.upsert(tenant.id, user.id, user.email, user.enabled)
+    user = create!(tenant, MetriOwl.Accounts.User, attrs)
+    if user.email, do: {:ok, _} = MetriOwl.LoginDirectory.upsert(tenant.id, user.id, user.email, user.enabled)
     user
   end
 
@@ -41,7 +41,7 @@ defmodule ReviewRelay.Fixtures do
 
     create!(
       tenant,
-      ReviewRelay.Reviews.App,
+      MetriOwl.Reviews.App,
       Map.merge(%{name: "App #{n}", bundle_id: "com.example.app#{n}", enabled: true}, Map.new(attrs))
     )
   end
@@ -51,7 +51,7 @@ defmodule ReviewRelay.Fixtures do
 
     create!(
       tenant,
-      ReviewRelay.Reviews.Review,
+      MetriOwl.Reviews.Review,
       Map.merge(
         %{
           app_id: app.id,
@@ -70,7 +70,7 @@ defmodule ReviewRelay.Fixtures do
   end
 
   @doc "Actor for a tenant user."
-  def actor(tenant, user), do: ReviewRelay.Auth.Access.actor_for_user(tenant, user)
+  def actor(tenant, user), do: MetriOwl.Auth.Access.actor_for_user(tenant, user)
 
   @doc "Ash options for acting as a user in their tenant."
   def as(tenant, user), do: Tenancy.opts(actor(tenant, user))

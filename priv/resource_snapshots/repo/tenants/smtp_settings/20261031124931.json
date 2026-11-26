@@ -86,7 +86,7 @@
     },
     {
       "allow_nil?": false,
-      "default": "\"ReviewRelay\"",
+      "default": "\"MetriOwl\"",
       "generated?": false,
       "precision": null,
       "primary_key?": false,
@@ -155,7 +155,7 @@
     "global": false,
     "strategy": "context"
   },
-  "repo": "Elixir.ReviewRelay.Repo",
+  "repo": "Elixir.MetriOwl.Repo",
   "schema": null,
   "table": "smtp_settings",
   "temporal": null

@@ -81,7 +81,7 @@ function focusElement(selector, {ifNeeded = false} = {}) {
 
 // Step a link inside data-return-scope left from (sessionStorage, per tab): coming back – via the setup return bar,
 // the browser's back button or the navigation – lands on that step again instead of the top of the page.
-const RETURN_KEY = "rr:setupReturn"
+const RETURN_KEY = "mo:setupReturn"
 const RETURN_TTL_MS = 60 * 60 * 1000
 
 function takeReturnStep() {
@@ -189,7 +189,7 @@ const BackupButton = {
         stepUp.querySelectorAll("input").forEach((input) => { input.value = "" })
         const blob = await response.blob()
         const disposition = response.headers.get("content-disposition") || ""
-        const filename = disposition.match(/filename="([^"]+)"/)?.[1] || "reviewrelay-backup.rvbk"
+        const filename = disposition.match(/filename="([^"]+)"/)?.[1] || "metriowl-backup.mobk"
         const url = URL.createObjectURL(blob)
         const anchor = document.createElement("a")
         anchor.href = url

@@ -7,25 +7,25 @@
 
 
 /* ---- Bits: stars, status, priority, SLA ---- */
-.rrStars{display:inline-flex;gap:1px;line-height:1;font-size:12px;letter-spacing:0;white-space:nowrap;flex:none}
-.rrStars .on{color:var(--star,#e5a00d)}
-.rrStars .off{color:var(--line-strong)}
-.rrStars-lg{font-size:20px;gap:2px}
-.rrStars-r1 .on,.rrStars-r2 .on{color:var(--bad)}
+.moStars{display:inline-flex;gap:1px;line-height:1;font-size:12px;letter-spacing:0;white-space:nowrap;flex:none}
+.moStars .on{color:var(--star,#e5a00d)}
+.moStars .off{color:var(--line-strong)}
+.moStars-lg{font-size:20px;gap:2px}
+.moStars-r1 .on,.moStars-r2 .on{color:var(--bad)}
 
 
-.rrPriority{display:inline-flex;align-items:center;gap:5px;font-size:var(--text-xs,11.5px);font-weight:650;color:var(--muted-strong);white-space:nowrap}
-.rrPriorityBars{display:inline-flex;align-items:flex-end;gap:1.5px;height:11px}
-.rrPriorityBars i{display:block;width:3px;border-radius:1px;background:var(--line-strong)}
-.rrPriorityBars i:nth-child(1){height:5px}.rrPriorityBars i:nth-child(2){height:8px}.rrPriorityBars i:nth-child(3){height:11px}
-.rrPriority-normal .rrPriorityBars i:nth-child(-n+2),.rrPriority-low .rrPriorityBars i:nth-child(1){background:var(--muted)}
-.rrPriority-high{color:var(--warn)}.rrPriority-high .rrPriorityBars i{background:var(--warn)}
-.rrPriority-urgent{color:var(--bad)}.rrPriority-urgent .rrPriorityBars i{background:var(--bad)}
+.moPriority{display:inline-flex;align-items:center;gap:5px;font-size:var(--text-xs,11.5px);font-weight:650;color:var(--muted-strong);white-space:nowrap}
+.moPriorityBars{display:inline-flex;align-items:flex-end;gap:1.5px;height:11px}
+.moPriorityBars i{display:block;width:3px;border-radius:1px;background:var(--line-strong)}
+.moPriorityBars i:nth-child(1){height:5px}.moPriorityBars i:nth-child(2){height:8px}.moPriorityBars i:nth-child(3){height:11px}
+.moPriority-normal .moPriorityBars i:nth-child(-n+2),.moPriority-low .moPriorityBars i:nth-child(1){background:var(--muted)}
+.moPriority-high{color:var(--warn)}.moPriority-high .moPriorityBars i{background:var(--warn)}
+.moPriority-urgent{color:var(--bad)}.moPriority-urgent .moPriorityBars i{background:var(--bad)}
 
-.rrSla{display:inline-flex;align-items:center;gap:5px;font-size:var(--text-sm,12.5px);font-weight:600;color:var(--muted-strong);white-space:nowrap}
-.rrSlaIcon{font-size:12px;opacity:.85}
-.rrSla-warn{color:var(--warn)}
-.rrSla-bad{color:var(--bad)}
+.moSla{display:inline-flex;align-items:center;gap:5px;font-size:var(--text-sm,12.5px);font-weight:600;color:var(--muted-strong);white-space:nowrap}
+.moSlaIcon{font-size:12px;opacity:.85}
+.moSla-warn{color:var(--warn)}
+.moSla-bad{color:var(--bad)}
 
 /* ---- /reviews work queue table ---- */
 .card.rqTableCard{padding:0;overflow:visible}
@@ -49,7 +49,7 @@
 .rqRow:focus-within{background:var(--hover,var(--panel2))}
 .rqMain{min-width:0}
 .rqHeadline{display:flex;align-items:baseline;gap:8px;min-width:0}
-.rqHeadline .rrStars{position:relative;top:1px}
+.rqHeadline .moStars{position:relative;top:1px}
 .rqTitle{min-width:0;color:var(--text);font-weight:650;font-size:var(--text-base,14px);line-height:1.4;text-decoration:none;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
 .rqTitle:hover{color:var(--accent);text-decoration:underline;text-underline-offset:2px}
 .rqTitle:focus-visible{outline:none;border-radius:4px;box-shadow:0 0 0 3px var(--focus)}
@@ -103,7 +103,7 @@
 /* ---- /reviews bulk bar ----
    Without JS the bar is always visible and submits the ticked rows (inputs use form="rqBulk").
    With scripting it only appears once something is selected (no flash: pure CSS, no hydration needed). */
-.rqBulkBar{position:sticky;bottom:12px;z-index:var(--z-sticky,10);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:12px 0 0;padding:8px 10px 8px 14px;border:1px solid var(--line-strong);border-radius:var(--radius-lg,12px);background:var(--panel);box-shadow:var(--shadow-lg);animation:rr-pop var(--dur) var(--ease-out)}
+.rqBulkBar{position:sticky;bottom:12px;z-index:var(--z-sticky,10);display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:12px 0 0;padding:8px 10px 8px 14px;border:1px solid var(--line-strong);border-radius:var(--radius-lg,12px);background:var(--panel);box-shadow:var(--shadow-lg);animation:mo-pop var(--dur) var(--ease-out)}
 @media (scripting:enabled){
   .reviewsPage:not(:has(.rqSelectInput[name="ids"]:checked)) .rqBulkBar{display:none}
   .rqBulkStatic{display:none}

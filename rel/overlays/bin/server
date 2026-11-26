@@ -2,5 +2,5 @@
 # Container entrypoint: migrate the public schema and every tenant schema, then start the app.
 set -eu
 cd -P -- "$(dirname -- "$0")"
-./reviewrelay eval "ReviewRelay.Release.migrate()"
-PHX_SERVER=true exec ./reviewrelay start
+./metriowl eval "MetriOwl.Release.migrate()"
+PHX_SERVER=true exec ./metriowl start

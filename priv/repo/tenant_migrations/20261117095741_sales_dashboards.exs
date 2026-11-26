@@ -1,6 +1,6 @@
-defmodule ReviewRelay.Repo.TenantMigrations.SalesDashboards do
+defmodule MetriOwl.Repo.TenantMigrations.SalesDashboards do
   @moduledoc """
-  Saved dashboards of `/sales` (`ReviewRelay.Sales.SalesDashboard`): personal dashboards (`user_id` set) and team
+  Saved dashboards of `/sales` (`MetriOwl.Sales.SalesDashboard`): personal dashboards (`user_id` set) and team
   templates (`user_id` NULL) with their filters and block layout as JSON text. A new table without a counterpart in
   the SQLite schema of the Node.js version, so the SQLite import is not affected.
 

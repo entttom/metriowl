@@ -1,8 +1,8 @@
-defmodule ReviewRelay.Repo.Migrations.AppMergeFunction do
+defmodule MetriOwl.Repo.Migrations.AppMergeFunction do
   @moduledoc """
-  `rr_merge_app_rows(schema, source_id, target_id, skip_tables)`: rewrites `app_id` from the source to the target app
+  `mo_merge_app_rows(schema, source_id, target_id, skip_tables)`: rewrites `app_id` from the source to the target app
   in every table of a tenant schema with a single-column foreign key to `apps` (except `skip_tables`), for
-  `ReviewRelay.Reviews.AppMerge`. A source row that would collide with a target row under a unique index containing
+  `MetriOwl.Reviews.AppMerge`. A source row that would collide with a target row under a unique index containing
   that column is deleted first (the target's row wins; partial indexes only count rows matching their predicate,
   NULLS NOT DISTINCT indexes compare NULLs as equal). Raises for an expression unique index on such a table. Returns
   `{"table": moved_rows}` for the tables with moved rows. Built in SQL so no identifiers are spliced in Elixir.
@@ -11,7 +11,7 @@ defmodule ReviewRelay.Repo.Migrations.AppMergeFunction do
 
   def up do
     execute("""
-    CREATE OR REPLACE FUNCTION public.rr_merge_app_rows(schema_name text, source_id text, target_id text,
+    CREATE OR REPLACE FUNCTION public.mo_merge_app_rows(schema_name text, source_id text, target_id text,
                                                         skip_tables text[]) RETURNS jsonb AS $$
     DECLARE
       apps_oid oid;
@@ -89,5 +89,5 @@ defmodule ReviewRelay.Repo.Migrations.AppMergeFunction do
   end
 
   def down,
-    do: execute("DROP FUNCTION IF EXISTS public.rr_merge_app_rows(text, text, text, text[])")
+    do: execute("DROP FUNCTION IF EXISTS public.mo_merge_app_rows(text, text, text, text[])")
 end

@@ -1,4 +1,4 @@
-# ReviewRelay – technical reference
+# MetriOwl – technical reference
 
 Self-hosted, multi-tenant workspace for App Store and Google Play reviews and product feedback, built on Elixir. Public
 interfaces: REST `/api/v1`, MCP `/api/mcp` (API token or OAuth 2.1 sign-in of AI apps, see `docs/MCP.md`), telemetry ingest, Aptabase-compatible product analytics ingest
@@ -11,7 +11,7 @@ earlier Node.js version lives in the separate repository `reviewrelay-node`.) St
 | Domain | Ash 3 with AshPostgres; every authorization rule is an Ash policy |
 | Database | PostgreSQL 17, **one schema per tenant** (`tenant_<id>`), server data in `public` |
 | Background work | Oban (open source) + a per-tenant scheduler; Telegram long polling as one process per bot |
-| Outbound HTTP | one module (`ReviewRelay.ExternalHTTP`) with SSRF protection and DNS/IP pinning |
+| Outbound HTTP | one module (`MetriOwl.ExternalHTTP`) with SSRF protection and DNS/IP pinning |
 | Passwords / login | Argon2id, passkeys (WebAuthn), TOTP, OIDC, API tokens |
 
 History of the port from the Node version (finished; parity is no longer a goal): [`PORTING.md`](../PORTING.md). Rules for contributors:
@@ -25,41 +25,41 @@ docker compose up --build
 
 Open http://localhost:3100. On a fresh database `/setup` creates the first server administrator; the server admin
 then creates tenants under `/server/tenants`. `GET /api/health` answers `200` with
-`{"ok":true,"service":"reviewrelay","controlDb":"ok",…}`.
+`{"ok":true,"service":"metriowl","controlDb":"ok",…}`.
 
 The compose file runs two services, `app` (this application, port 3100) and `postgres:17`, with the volumes
-`postgres-data` and `reviewrelay-data` (generated secrets and support hand-off attachments in `/data`).
+`postgres-data` and `metriowl-data` (generated secrets and support hand-off attachments in `/data`).
 
 For production put a TLS-terminating reverse proxy in front and set the public URL:
 
 ```bash
-REVIEWRELAY_BASE_URL=https://app.reviewrelay.org docker compose up -d
+METRIOWL_BASE_URL=https://app.metriowl.com docker compose up -d
 ```
 
 With an `https://` base URL the app uses `__Host-` cookies, redirects HTTP to HTTPS and sends HSTS.
 
 ## Configuration
 
-Product settings use the prefix `REVIEWRELAY_` only.
+Product settings use the prefix `METRIOWL_` only.
 
 | Variable | Meaning |
 |---|---|
-| `DATABASE_URL` | Postgres URL, e.g. `ecto://user:pass@host/reviewrelay` (required in production) |
-| `REVIEWRELAY_BASE_URL` | public URL (links, cookies, passkey origin, OIDC redirect, HTTPS enforcement) |
-| `REVIEWRELAY_DATA_DIR` | data directory (default `/data`): generated secrets, hand-off attachments |
+| `DATABASE_URL` | Postgres URL, e.g. `ecto://user:pass@host/metriowl` (required in production) |
+| `METRIOWL_BASE_URL` | public URL (links, cookies, passkey origin, OIDC redirect, HTTPS enforcement) |
+| `METRIOWL_DATA_DIR` | data directory (default `/data`): generated secrets, hand-off attachments |
 | `APP_ENCRYPTION_KEY` | 64 hex characters; master key for encrypted secrets (generated into the data dir if unset) |
 | `SESSION_SECRET` | ≥ 24 characters; signs sessions and handles (generated into the data dir if unset) |
 | `SECRET_KEY_BASE` | optional; otherwise derived from `SESSION_SECRET` |
-| `REVIEWRELAY_TRUSTED_PROXY_HOPS` | reverse proxies in front of the app (client IP for throttles); `0` without proxy |
-| `REVIEWRELAY_CLIENT_IP_HEADER` | header with the client IP set by your proxy (e.g. `cf-connecting-ip`) |
-| `REVIEWRELAY_CSP` | `off` disables the page CSP (emergency switch; a baseline CSP stays) |
-| `REVIEWRELAY_TENANT_ID` | limit all background work to one tenant (debugging) |
-| `REVIEWRELAY_WEBAUTHN_ORIGIN`, `REVIEWRELAY_WEBAUTHN_RP_ID` | override the passkey origin / RP ID |
-| `REVIEWRELAY_DEMO_MODE` | `1` turns on the public demo mode (see below) |
-| `REVIEWRELAY_DEMO_POOL_SIZE`, `REVIEWRELAY_DEMO_MAX_SANDBOXES` | demo mode: sandboxes kept ready (default 3) and in use at most (default 100) |
-| `REVIEWRELAY_DEMO_SANDBOX_HOURS`, `REVIEWRELAY_DEMO_IDLE_HOURS` | demo mode: sandbox lifetime (default 24) and deletion after inactivity (default 3) |
-| `REVIEWRELAY_DEMO_STARTS_PER_IP_HOUR` | demo mode: demo starts per client IP and hour (default 5) |
-| `REVIEWRELAY_API_RATE_LIMIT`, `REVIEWRELAY_API_RATE_LIMIT_IP` | machine API requests per minute per token/secret (default 120) and per client IP (default 300) |
+| `METRIOWL_TRUSTED_PROXY_HOPS` | reverse proxies in front of the app (client IP for throttles); `0` without proxy |
+| `METRIOWL_CLIENT_IP_HEADER` | header with the client IP set by your proxy (e.g. `cf-connecting-ip`) |
+| `METRIOWL_CSP` | `off` disables the page CSP (emergency switch; a baseline CSP stays) |
+| `METRIOWL_TENANT_ID` | limit all background work to one tenant (debugging) |
+| `METRIOWL_WEBAUTHN_ORIGIN`, `METRIOWL_WEBAUTHN_RP_ID` | override the passkey origin / RP ID |
+| `METRIOWL_DEMO_MODE` | `1` turns on the public demo mode (see below) |
+| `METRIOWL_DEMO_POOL_SIZE`, `METRIOWL_DEMO_MAX_SANDBOXES` | demo mode: sandboxes kept ready (default 3) and in use at most (default 100) |
+| `METRIOWL_DEMO_SANDBOX_HOURS`, `METRIOWL_DEMO_IDLE_HOURS` | demo mode: sandbox lifetime (default 24) and deletion after inactivity (default 3) |
+| `METRIOWL_DEMO_STARTS_PER_IP_HOUR` | demo mode: demo starts per client IP and hour (default 5) |
+| `METRIOWL_API_RATE_LIMIT`, `METRIOWL_API_RATE_LIMIT_IP` | machine API requests per minute per token/secret (default 120) and per client IP (default 300) |
 | `POLL_INTERVAL_SECONDS` | default store poll interval before one is saved under `/runtime` (≥ 60) |
 | `ALLOW_PRIVATE_INTEGRATION_URLS`, `ALLOW_INSECURE_INTEGRATION_URLS`, `ALLOW_CUSTOM_SMTP_PORTS` | operator overrides for integration targets |
 | `EXTERNAL_HTTP_TIMEOUT_MS` | timeout for outbound requests (default 15000) |
@@ -74,7 +74,7 @@ Requirements: Elixir ≥ 1.18 / OTP ≥ 27, PostgreSQL 17 on `localhost:5432` (p
 
 ```bash
 mix setup                     # deps, database, migrations, assets
-mix reviewrelay.demo_seed     # optional: demo tenant with sample data
+mix metriowl.demo_seed     # optional: demo tenant with sample data
 mix phx.server                # http://localhost:3100
 ```
 
@@ -94,21 +94,21 @@ the public schema and every tenant schema.
 
 ## Demo
 
-`mix reviewrelay.demo_seed [--force]` creates the tenant "Demo Workspace" (slug `demo`) with three apps, about 200
+`mix metriowl.demo_seed [--force]` creates the tenant "Demo Workspace" (slug `demo`) with three apps, about 200
 reviews in four languages over the last 90 days and data for every page (drafts, approvals, quality gate, notes,
 incidents, feature requests, insights, knowledge graph, executive briefs, synthetic Apple sales/analytics/finance data, sales insights and
 reports, ASO listings, suggestions and keyword ideas …). Accounts: `server-admin@demo.test`,
 `admin@demo.test`, `editor@demo.test`, `viewer@demo.test`; password from `DEMO_PASSWORD` or the local default in
-`ReviewRelay.DemoSeed` (never logged).
+`MetriOwl.DemoSeed` (never logged).
 
-**Demo mode** (`REVIEWRELAY_DEMO_MODE=1`, for a public demo website):
+**Demo mode** (`METRIOWL_DEMO_MODE=1`, for a public demo website):
 
 * **Own sandbox per visitor**: `/demo` (and the login page) has a "Start your own demo" button. Every visitor gets
   an own tenant with the full demo data, signed in as its admin, and can switch to editor or viewer or reset it from
   the banner on every page. Sandboxes are kept ready in a pool and deleted after 24 hours or 3 hours without
   activity. Link to it from your website with `https://<host>/demo?utm_source=website`.
 * **Demo AI, never real money**: drafts, translations, classification, quality gate and analyst answers come from a
-  simulated demo AI (`ReviewRelay.AI.DemoResponder`). No AI provider is called, no key is used, nothing is billed;
+  simulated demo AI (`MetriOwl.AI.DemoResponder`). No AI provider is called, no key is used, nothing is billed;
   saving own providers or server keys is refused.
 * **Statistics** (`/server/demo-stats`, real server admins only): visitors, time spent (visible tab), bounce rate,
   funnel, pages, actions, sources (`utm_*`, referrer host), devices and languages. Counted on the server per sandbox,
@@ -122,12 +122,12 @@ Never enable it on a real installation.
 ## Sales analytics and ASO-Light
 
 Apple sales, subscription, finance and analytics reports are imported per tenant by the Oban worker
-`ReviewRelay.Workers.SalesSync` (queue `sales`, enqueued about every 30 minutes by the scheduler, not in demo mode),
-normalised into the tenant tables `sales_*`, and evaluated by `ReviewRelay.Sales.*` (metrics, insights, reports, alerts).
-ASO-Light (`ReviewRelay.ASO.*`, tables `aso_*`) reads store listings once a day (read only) and uses the existing AI
-infrastructure for suggestions. No new environment variables or dependencies; `config :reviewrelay,
+`MetriOwl.Workers.SalesSync` (queue `sales`, enqueued about every 30 minutes by the scheduler, not in demo mode),
+normalised into the tenant tables `sales_*`, and evaluated by `MetriOwl.Sales.*` (metrics, insights, reports, alerts).
+ASO-Light (`MetriOwl.ASO.*`, tables `aso_*`) reads store listings once a day (read only) and uses the existing AI
+infrastructure for suggestions. No new environment variables or dependencies; `config :metriowl,
 :sales_finance_regions` selects the Apple finance region codes (default `ZZ`). Financial columns are protected by Ash field
-policies and by `ReviewRelay.Actor.financial?/1` (admins and users with a `sales_financial_access` grant). Setup,
+policies and by `MetriOwl.Actor.financial?/1` (admins and users with a `sales_financial_access` grant). Setup,
 permissions, metric definitions, import behaviour and limitations: [`docs/SALES.md`](SALES.md); developer contract and
 data model: [`docs/inventory/sales.md`](inventory/sales.md).
 
@@ -136,65 +136,31 @@ data model: [`docs/inventory/sales.md`](inventory/sales.md).
 Usage events of the tenants' own apps arrive from the official Aptabase SDKs (Swift, Kotlin) at `POST /api/v0/event`
 and `/api/v0/events` with a public per-app key (`A-SH-…`, header `App-Key`); handled errors of the Swift SDK at
 `/api/v0/error` become telemetry signals. Raw events, sessions and installations live in the tenant tables `pa_*`; the
-key → tenant lookup is the server table `public.pa_key_directory`. `ReviewRelay.Workers.ProductAnalyticsMaintenance`
+key → tenant lookup is the server table `public.pa_key_directory`. `MetriOwl.Workers.ProductAnalyticsMaintenance`
 (queue `maintenance`, hourly per tenant via the scheduler) writes daily aggregates, feature snapshots and retention
 cohorts and deletes raw data after the retention period (default 180 days, aggregates kept). Pages `/usage`,
 `/usage/apps/:id`, `/settings/usage`; REST `GET /api/v1/usage/*` (scope `usage:read`); MCP tools `usage_*`. No new
-environment variables, services or dependencies. Rate limits of the ingest are set with `config :reviewrelay,
-ReviewRelayWeb.Plugs.MachineRateLimit, ingest_ip: …, ingest_key: …`. Documentation: [`PRODUCT_ANALYTICS.md`](PRODUCT_ANALYTICS.md),
+environment variables, services or dependencies. Rate limits of the ingest are set with `config :metriowl,
+MetriOwlWeb.Plugs.MachineRateLimit, ingest_ip: …, ingest_key: …`. Documentation: [`PRODUCT_ANALYTICS.md`](PRODUCT_ANALYTICS.md),
 SDK guides [`PRODUCT_ANALYTICS_SDK.md`](PRODUCT_ANALYTICS_SDK.md), privacy
 [`PRODUCT_ANALYTICS_PRIVACY.md`](PRODUCT_ANALYTICS_PRIVACY.md), developer contract
 [`inventory/product_analytics.md`](inventory/product_analytics.md).
 
 ## Backups and recovery
 
-ReviewRelay uses its own encrypted formats (`ReviewRelay.Settings.BackupFormat`):
+MetriOwl uses its own encrypted formats (`MetriOwl.Settings.BackupFormat`):
 
-* **Tenant backup (RVBK1)** — download under *Settings → Backups* (admin + step-up + passphrase ≥ 16 characters) or
+* **Tenant backup (MOBK1)** — download under *Settings → Backups* (admin + step-up + passphrase ≥ 16 characters) or
   to WebDAV/S3 (daily/weekly/monthly objects). Content: a logical export of every table of the tenant schema
   (JSON Lines, one consistent snapshot), gzip, AES-256-GCM; the key is derived from the passphrase with
   PBKDF2-SHA256 (600 000 iterations), the format name is authenticated data.
-* **Server recovery kit (RVSRK1)** — export under *Server → Security* (server step-up + passphrase): control tables,
+* **Server recovery kit (MOSRK1)** — export under *Server → Security* (server step-up + passphrase): control tables,
   the master key (`APP_ENCRYPTION_KEY`) and its fingerprint; never the session secret.
 * **Restore drill** — restores the latest backup into a scratch schema and compares row counts (weekly, and on
   demand).
 
 Restore commands (release, inside the container): see `bin/restore-tenant`, `bin/restore-server` and
 `bin/db-check` (documented in PORTING.md, section Settings).
-
-## Migration from the Node.js version
-
-`mix reviewrelay.import_sqlite` (in a release: `bin/import-sqlite`) copies the complete data directory of the
-Node.js version into PostgreSQL: the control database (`*control.db`) and every tenant database
-(`tenants/<tenant_id>.db`). The SQLite files are opened read-only.
-
-```
-# development / from the source tree
-DATABASE_URL=ecto://… mix ecto.migrate
-DATABASE_URL=ecto://… mix reviewrelay.import_sqlite --data-dir /path/to/node/data
-
-# release / container (both versions stopped, a copy of the Node.js data directory mounted, e.g. at /import)
-bin/migrate
-bin/import-sqlite --data-dir /import
-```
-
-* **Keys.** Secrets of the Node.js version are encrypted with its master key. The import reads it from
-  `<data-dir>/*encryption.key` (or `REVIEWRELAY_IMPORT_SOURCE_KEY` / `--source-key` when the Node.js installation used
-  `APP_ENCRYPTION_KEY` from the environment), decrypts every `v2t.`/`v2c.` value and encrypts it again with this
-  installation's `APP_ENCRYPTION_KEY`; with the same key the values are copied unchanged. The login directory is
-  rebuilt with the current key. The session secret is not imported: everyone signs in once after the migration.
-* **Passwords.** The scrypt hashes of the Node.js version keep working (verified by a small Rust NIF); after the
-  first successful password sign-in they are replaced by Argon2id. Share-link passwords of evidence packs keep
-  working too.
-* **Ids and data.** Tenant ids and all primary keys are kept, so links and API tokens stay valid. Each tenant is
-  imported in one transaction with its triggers disabled, so imported rows are stored exactly as they were; a new
-  tenant is only enabled after its data is complete.
-* **Idempotent and checked.** Rows are inserted with `ON CONFLICT DO NOTHING`, so running the import again after an
-  interruption completes it and otherwise changes nothing. At the end it prints the row count of every table
-  (SQLite vs. PostgreSQL; for the shared control tables the imported rows) and fails on any difference. Import into
-  a freshly migrated database and run it before ReviewRelay is used: rows written by the running application
-  afterwards show up as differences in a later run.
-* Sessions, backups (`RRBK3`/`RRSRK3`) and the runtime settings file of the Node.js version are not imported.
 
 ## Security notes
 
@@ -213,7 +179,7 @@ bin/import-sqlite --data-dir /import
 ## Resource usage and benchmark (2026-10-31)
 
 Both versions as native production builds on the same machine (Apple M4, macOS 27, PostgreSQL 17 local), each
-with its own demo data set (Node: `npm run demo:seed`, Elixir: `mix reviewrelay.demo_seed`, ~200 reviews). Memory
+with its own demo data set (Node: `npm run demo:seed`, Elixir: `mix metriowl.demo_seed`, ~200 reviews). Memory
 is the macOS *physical footprint* (includes compressed pages; plain RSS is misleading under memory compression),
 measured 60 s after start and one warm-up request per page. Load: ApacheBench, 1500 requests, keep-alive.
 
@@ -236,7 +202,7 @@ measured 60 s after start and one warm-up request per page. Load: ApacheBench, 1
 ¹ With `RELEASE_DISTRIBUTION=none` (set in the Docker image; the app needs no Erlang distribution). With
 distribution enabled the release waited ~11 s for the macOS hostname lookup of the Erlang node.
 ² The Elixir machine API is rate-limited (120 requests/min per token by default); for the measurement the limit was
-raised with `REVIEWRELAY_API_RATE_LIMIT`. Node reads its in-process SQLite file per request, Elixir authenticates the
+raised with `METRIOWL_API_RATE_LIMIT`. Node reads its in-process SQLite file per request, Elixir authenticates the
 token, user and tenant in PostgreSQL and evaluates Ash policies on every call.
 
 Notes:

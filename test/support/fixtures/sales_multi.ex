@@ -1,13 +1,13 @@
-defmodule ReviewRelay.SalesMultiFixtures do
+defmodule MetriOwl.SalesMultiFixtures do
   @moduledoc """
   Fixtures for the tests of the two-store (App Store + Google Play) read model: an app that is in both stores, an
   Apple and a Google Play source, hand-countable daily rows and install statistics. Complements
-  `ReviewRelay.SalesIntelFixtures` (same `today/0`).
+  `MetriOwl.SalesIntelFixtures` (same `today/0`).
   """
 
-  import ReviewRelay.Fixtures, only: [app_fixture: 2]
+  import MetriOwl.Fixtures, only: [app_fixture: 2]
 
-  alias ReviewRelay.{Fixtures, Repo, SalesFixtures, SalesIntelFixtures, Tenancy}
+  alias MetriOwl.{Fixtures, Repo, SalesFixtures, SalesIntelFixtures, Tenancy}
 
   @bucket "pubsite_prod_rev_01234567890987654321"
 

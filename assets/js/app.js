@@ -1,8 +1,8 @@
-// ReviewRelay / ReviewRelay – LiveView client.
+// MetriOwl / MetriOwl – LiveView client.
 import "phoenix_html"
 import {Socket} from "phoenix"
 import {LiveSocket} from "phoenix_live_view"
-import {hooks as colocatedHooks} from "phoenix-colocated/reviewrelay"
+import {hooks as colocatedHooks} from "phoenix-colocated/metriowl"
 import topbar from "../vendor/topbar"
 import core, {registerServiceWorker} from "./hooks/core"
 import auth from "./hooks/auth"
@@ -34,7 +34,7 @@ window.addEventListener("phx:page-loading-stop", _info => topbar.hide())
 // scroll positions, setup step) must not be restored for the next one.
 if (/^\/(login|server\/login|demo)(\/|$)/.test(window.location.pathname)) {
   try {
-    Object.keys(window.sessionStorage).filter((key) => key.startsWith("reviewrelay.") || key.startsWith("rr:")).forEach((key) => window.sessionStorage.removeItem(key))
+    Object.keys(window.sessionStorage).filter((key) => key.startsWith("metriowl.") || key.startsWith("mo:")).forEach((key) => window.sessionStorage.removeItem(key))
   } catch {
     // storage unavailable: nothing was remembered
   }

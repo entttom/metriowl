@@ -83,7 +83,7 @@
     "global": null,
     "strategy": null
   },
-  "repo": "Elixir.ReviewRelay.Repo",
+  "repo": "Elixir.MetriOwl.Repo",
   "schema": null,
   "table": "pa_key_directory",
   "temporal": null

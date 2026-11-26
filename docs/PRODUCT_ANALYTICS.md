@@ -1,15 +1,15 @@
 # Product analytics
 
-ReviewRelay receives usage events from your own iOS, iPadOS, macOS and Android apps and shows how they are actually
+MetriOwl receives usage events from your own iOS, iPadOS, macOS and Android apps and shows how they are actually
 used – active installations, sessions, events, feature adoption and retention – next to reviews, downloads and revenue.
 
 * **Aptabase-compatible ingestion.** The official, unmodified [Aptabase SDKs](https://github.com/aptabase) for Swift
-  and Kotlin send to ReviewRelay; no Aptabase server, no third-party service, no extra database or message broker.
+  and Kotlin send to MetriOwl; no Aptabase server, no third-party service, no extra database or message broker.
 * **Aptabase feature set on top:** live view with session details, statistics of numeric properties (sum, average,
   median, min, max), breakdown by build number, Aptabase-compatible feature flags (`GET /api/v0/feature-flags`) and a
   raw event export for admins – plus what Aptabase does not have: installation counts, feature adoption, retention
   cohorts and release analysis together with reviews and sales.
-* **Part of ReviewRelay.** Same login, tenants, roles and app permissions, same PostgreSQL, same Oban. Pages under
+* **Part of MetriOwl.** Same login, tenants, roles and app permissions, same PostgreSQL, same Oban. Pages under
   **Product analytics** (`/usage`), admin settings under **Settings → Product analytics** (`/settings/usage`), REST
   under `/api/v1/usage/*`, MCP tools `usage_*`.
 * **Privacy by design.** No IP address, no User-Agent, no geo lookup, no advertising or account ids are stored. An
@@ -29,11 +29,11 @@ Related documents:
 1. **Settings → Product analytics → App keys:** choose the app and the platform (iOS/iPadOS, macOS, Android) and
    create a key. Copy it (`A-SH-…`).
 2. Add the official Aptabase SDK to the app and initialise it with the key and **this server as host**
-   (`InitOptions(host: "https://reviewrelay.example.com")`). The in-app guide **Product analytics → Add the SDK**
+   (`InitOptions(host: "https://metriowl.example.com")`). The in-app guide **Product analytics → Add the SDK**
    (`/usage/setup`) walks through every step per platform (iOS/iPadOS, macOS, Android) with your host and – for
    admins – the real key, ready to copy. It is linked from the empty dashboard, the dashboard header and the settings.
 3. Optional but recommended: generate a random installation id in the app and send it as `installation_id` property
-   (see the SDK guide). Without it ReviewRelay cannot count installations or compute retention.
+   (see the SDK guide). Without it MetriOwl cannot count installations or compute retention.
 4. Optional: define the app's features (**Settings → Product analytics → Features**) and send a `feature_state` event
    with their current state.
 5. Open **Product analytics** – the first events appear within seconds (the Swift SDK sends every 60 s in release
@@ -66,7 +66,7 @@ MCP usage_* tools                ──┘   (one Query.ctx per actor: tenant + 
 **Why these decisions**
 
 * *Own protocol implementation instead of an Aptabase server.* The SDKs only need the HTTP contract (two endpoints,
-  one header, a JSON shape). Implementing it in ReviewRelay keeps one deployment, one database and one permission
+  one header, a JSON shape). Implementing it in MetriOwl keeps one deployment, one database and one permission
   model, and avoids the AGPL-licensed Aptabase server (see *Licences*).
 * *Key → tenant directory in `public`.* The Aptabase key format `A-SH-<random>` has no room for a tenant, and the SDKs
   only accept keys with exactly three dash-separated parts. A server-wide table maps the sha256 of the key to its
@@ -103,10 +103,10 @@ Checked against the source code (not only the README) of `aptabase-swift` (commi
 | Retry | status ≥ 500 and network errors (queue in memory, lost when the app is killed); < 500 dropped | never |
 | Errors | `POST /api/v0/error`, one object per request (`ErrorReport`) | – |
 
-ReviewRelay accepts what both SDKs send:
+MetriOwl accepts what both SDKs send:
 
 * `POST /api/v0/event` (object) and `POST /api/v0/events` (array of ≤ 25 events; one object is accepted too).
-* Validation per event (`ReviewRelay.ProductAnalytics.Payload`): `eventName` 1–60 characters; `timestamp` ISO 8601,
+* Validation per event (`MetriOwl.ProductAnalytics.Payload`): `eventName` 1–60 characters; `timestamp` ISO 8601,
   at most 10 minutes in the future and 7 days in the past; `sessionId` 1–64 characters `[A-Za-z0-9_-]` (or an
   integer); system props truncated to the Aptabase limits (osName 30, osVersion 100, locale 10, appVersion 50,
   appBuildNumber 20, sdkVersion 40, deviceModel 100); `props` an object (or a JSON string of one), ≤ 50 entries,
@@ -131,11 +131,11 @@ ReviewRelay accepts what both SDKs send:
 | 429 | `rate_limited`, `quota_exceeded` | per-IP / per-key rate limit (with `Retry-After`), daily event quota of the workspace |
 
 The Swift SDK drops events on any status below 500 (it does not retry 4xx, including 429), the Kotlin SDK never
-retries. Rejections are therefore final on the device, and ReviewRelay never answers 5xx for client errors.
+retries. Rejections are therefore final on the device, and MetriOwl never answers 5xx for client errors.
 
-**Deduplication.** The Aptabase protocol has no event id. A Swift batch that reached ReviewRelay but whose response was
+**Deduplication.** The Aptabase protocol has no event id. A Swift batch that reached MetriOwl but whose response was
 lost (timeout) is sent again and stored twice; identical events within the same second are legitimate (two taps), so
-ReviewRelay does **not** deduplicate. In practice duplicates need a network failure after the server committed the
+MetriOwl does **not** deduplicate. In practice duplicates need a network failure after the server committed the
 request; they affect event counts, not installation or session counts (distinct values). Feature states and
 installation data are idempotent (last state by client timestamp wins; first/last seen use `LEAST`/`GREATEST`).
 
@@ -158,7 +158,7 @@ anyone with the public key: never store secrets in them.
 
 ### Error reports (`/api/v0/error`)
 
-The Swift SDK sends handled errors (`trackError`) to `/api/v0/error`, one report per request. ReviewRelay keeps them
+The Swift SDK sends handled errors (`trackError`) to `/api/v0/error`, one report per request. MetriOwl keeps them
 apart from usage events and reuses the existing crash/telemetry infrastructure: an admin links the app key to a
 *generic* telemetry source of the same app (**Settings → Product analytics → App keys → Edit**). Each report becomes
 an occurrence of a telemetry signal (`kind` `crash` for fatal reports, otherwise `error`; grouped by error type and a
@@ -176,7 +176,7 @@ error reporting.
 * **A key is not a secret.** It is embedded in the app binary and can be extracted by anyone. It only authorises
   sending usage events (and error reports) of its own app. It is never accepted by the dashboard, the REST API, MCP or
   any other endpoint, and it reveals no data.
-* **Limit of the protection:** anyone who knows a key can send fabricated events for that app. ReviewRelay limits the
+* **Limit of the protection:** anyone who knows a key can send fabricated events for that app. MetriOwl limits the
   damage – validation, size limits, per-IP and per-key rate limits, a daily quota per workspace, a cap on events per
   session, debug separation – but cannot tell real from fabricated events. If a key is abused, rotate it with a short
   grace period and ship an app update.
@@ -185,9 +185,9 @@ Limits (all configurable):
 
 | Limit | Default | Where |
 |---|---|---|
-| Body size | 128 KB | `ReviewRelayWeb.Plugs.EarlyBodyLimit` |
+| Body size | 128 KB | `MetriOwlWeb.Plugs.EarlyBodyLimit` |
 | Events per request | 25 | `Ingest.max_batch/0` (as Aptabase) |
-| Requests per minute per client IP | 600 | `config :reviewrelay, ReviewRelayWeb.Plugs.MachineRateLimit, ingest_ip:` |
+| Requests per minute per client IP | 600 | `config :metriowl, MetriOwlWeb.Plugs.MachineRateLimit, ingest_ip:` |
 | Requests per minute per app key | 6000 | `… ingest_key:` |
 | Events per day per workspace (per node) | 1 000 000 | Settings → Product analytics |
 | Events per session | 5000 | Settings → Product analytics |
@@ -198,7 +198,7 @@ The per-IP limit is deliberately higher than for the REST API because many phone
 
 Tenant schema (`priv/repo/tenant_migrations/20261121120933_product_analytics.exs`, flags
 `20261121145135_product_analytics_flags.exs`), all with Ash resources in
-`lib/reviewrelay/product_analytics/`:
+`lib/metriowl/product_analytics/`:
 
 | Table | Purpose |
 |---|---|
@@ -217,7 +217,7 @@ Tenant schema (`priv/repo/tenant_migrations/20261121120933_product_analytics.exs
 Public schema (`priv/repo/migrations/20261121120944_product_analytics.exs`): `pa_key_directory` (`key_hash` → `tenant_id`,
 `key_id`; deleted with the tenant).
 
-Apps remain the ReviewRelay apps (`apps`): deleting an app deletes its analytics rows (foreign keys `ON DELETE CASCADE`).
+Apps remain the MetriOwl apps (`apps`): deleting an app deletes its analytics rows (foreign keys `ON DELETE CASCADE`).
 The existing tables `feature_adoption_snapshots` (feature requests in reviews) and the telemetry tables
 (`telemetry_integrations`, `telemetry_signals`) are unchanged and not used for usage events.
 
@@ -279,21 +279,21 @@ that installation. Features are defined per app (or for all apps) by admins; key
 as “reported but not defined yet”. Feature requests can be linked to a feature; the feature request list then shows the
 observed usage, worded as observation, not as cause.
 
-## Connections with the rest of ReviewRelay
+## Connections with the rest of MetriOwl
 
-* **App overview** (`/usage/apps/:id`): rating and reviews (`ReviewRelay.Public.API.analytics/1`), downloads and
-  proceeds of 30 days (`ReviewRelay.Sales.Metrics.overview/3`, money only for financial users), active installations,
+* **App overview** (`/usage/apps/:id`): rating and reviews (`MetriOwl.Public.API.analytics/1`), downloads and
+  proceeds of 30 days (`MetriOwl.Sales.Metrics.overview/3`, money only for financial users), active installations,
   sessions and feature adoption.
 * **Release analysis** on the app overview: for the five newest versions (store releases and versions first seen by
   analytics) 14 days before/after the first day the version appeared: daily active installations, events per day,
-  reviews, rating and downloads (`ReviewRelay.Sales.ReleaseImpact.compare/3`), the version's share of active
+  reviews, rating and downloads (`MetriOwl.Sales.ReleaseImpact.compare/3`), the version's share of active
   installations, events seen for the first time, and the most frequent review topics before → after
-  (`ReviewRelay.Reviews.Labels.label_counts/4`). The wording says “coincides with”, never “caused by”.
+  (`MetriOwl.Reviews.Labels.label_counts/4`). The wording says “coincides with”, never “caused by”.
 * **Feature requests** (`/feedback?tab=features`): linked features show their activation and 30-day usage
-  (`ReviewRelay.ProductAnalytics.Signals.feature_request_usage_map/3`).
+  (`MetriOwl.ProductAnalytics.Signals.feature_request_usage_map/3`).
 * **Telemetry**: error reports become telemetry signals (see above).
 
-Other areas call only `ReviewRelay.ProductAnalytics.Signals` (and the MCP server `ReviewRelay.ProductAnalytics.Tools`).
+Other areas call only `MetriOwl.ProductAnalytics.Signals` (and the MCP server `MetriOwl.ProductAnalytics.Tools`).
 
 ## Permissions and tenancy
 
@@ -304,12 +304,12 @@ Other areas call only `ReviewRelay.ProductAnalytics.Signals` (and the MCP server
   accessible ones. API tokens need the scope `usage:read` (MCP: `analytics:read` + `usage:read`).
 * Ingestion never creates tenants, users or apps: a key must have been created by an admin of an existing, enabled
   workspace.
-* Tests with two tenants and restricted app access: `test/reviewrelay/product_analytics/`,
-  `test/reviewrelay_web/product_analytics/`.
+* Tests with two tenants and restricted app access: `test/metriowl/product_analytics/`,
+  `test/metriowl_web/product_analytics/`.
 
 ## REST API
 
-Bearer token with scope `usage:read` and `X-ReviewRelay-Tenant: <slug>` (same authentication as every `/api/v1`
+Bearer token with scope `usage:read` and `X-MetriOwl-Tenant: <slug>` (same authentication as every `/api/v1`
 endpoint). Results are wrapped in `data`, keys are camelCase, days are ISO dates.
 
 | Endpoint | Query | Result |
@@ -328,8 +328,8 @@ Filters: `appId`, `range` (`1d`, `7d`, `30d` default, `90d`, `180d`, `365d`, `cu
 `404 {"error":"not_found"}`.
 
 ```bash
-curl -H "Authorization: Bearer rr_…" -H "X-ReviewRelay-Tenant: acme" \
-  "https://reviewrelay.example.com/api/v1/usage/overview?appId=…&range=7d"
+curl -H "Authorization: Bearer mo_…" -H "X-MetriOwl-Tenant: acme" \
+  "https://metriowl.example.com/api/v1/usage/overview?appId=…&range=7d"
 ```
 
 ## MCP tools
@@ -350,8 +350,8 @@ them for other tokens. Arguments as the REST filters.
 
 ## Retention, deletion and background work
 
-`ReviewRelay.Workers.ProductAnalyticsMaintenance` runs hourly per tenant (queue `maintenance`, scheduled by
-`ReviewRelay.Workers.Scheduler`, also in demo mode – it never leaves the server):
+`MetriOwl.Workers.ProductAnalyticsMaintenance` runs hourly per tenant (queue `maintenance`, scheduled by
+`MetriOwl.Workers.Scheduler`, also in demo mode – it never leaves the server):
 
 1. revoke keys whose rotation grace period is over; remove directory rows of deleted keys
 2. recompute the daily aggregates of every day that is not final (two days back for late events of the in-memory SDK
@@ -380,27 +380,27 @@ the natural next steps are monthly partitions of `pa_events` and reading long ra
 ## Deployment
 
 Nothing new to operate: no environment variables, services or dependencies. `mix ash_postgres.migrate` and
-`mix ash_postgres.migrate --tenants` (or the release's `ReviewRelay.Release.migrate/0`) create the tables. A reverse
+`mix ash_postgres.migrate --tenants` (or the release's `MetriOwl.Release.migrate/0`) create the tables. A reverse
 proxy must forward `POST /api/v0/*` like the other `/api` routes and must not strip the `App-Key` header; set `RemoteIP`/`X-Forwarded-For` handling as for the rest of the app so the per-IP limit sees client addresses.
 The ingestion endpoints send no CORS headers (native SDKs only; the Aptabase web SDK is not supported).
 
 ## Licences
 
-| Component | Licence | Use in ReviewRelay |
+| Component | Licence | Use in MetriOwl |
 |---|---|---|
-| `aptabase-swift` | MIT | used by app developers in their apps, unchanged; ReviewRelay contains no SDK code |
+| `aptabase-swift` | MIT | used by app developers in their apps, unchanged; MetriOwl contains no SDK code |
 | `aptabase-kotlin` | MIT | as above |
-| Aptabase server (`aptabase/aptabase`) | AGPL-3.0 | **not used**; no code taken. Its source was read only to understand the HTTP contract (endpoint paths, batch size, response semantics); the implementation in ReviewRelay is independent |
-| ReviewRelay | Elastic License 2.0 | – |
+| Aptabase server (`aptabase/aptabase`) | AGPL-3.0 | **not used**; no code taken. Its source was read only to understand the HTTP contract (endpoint paths, batch size, response semantics); the implementation in MetriOwl is independent |
+| MetriOwl | Elastic License 2.0 | – |
 
 Implementing a compatible HTTP interface (paths, header name, JSON field names) does not copy protected expression of
-the AGPL server, and MIT-licensed SDKs in third-party apps impose no obligations on ReviewRelay. Apps that ship an SDK
+the AGPL server, and MIT-licensed SDKs in third-party apps impose no obligations on MetriOwl. Apps that ship an SDK
 must include its MIT notice (usually done by the package manager's licence listing). Not legal advice; review with your
 counsel if in doubt.
 
 ## Compared with the Aptabase server
 
-| Aptabase | ReviewRelay |
+| Aptabase | MetriOwl |
 |---|---|
 | event ingestion, batch ingestion, error reports | yes (error reports become telemetry signals) |
 | feature flags endpoint | yes, plus build-specific values; unknown key answers 404 instead of an empty 200 |
@@ -408,7 +408,7 @@ counsel if in doubt.
 | countries and regions (GeoIP) | **no, deliberately** – IP addresses are not used for analytics |
 | “daily users” from a hash of IP address, User-Agent and a daily salt | **no, deliberately** – installations are counted only with the app's own random installation id |
 | web SDK (CORS, browser parsing from the User-Agent) | no (native apps only) |
-| accounts, app sharing by e-mail, billing | replaced by ReviewRelay users, roles, app access and tenants |
+| accounts, app sharing by e-mail, billing | replaced by MetriOwl users, roles, app access and tenants |
 
 ## Known limitations
 

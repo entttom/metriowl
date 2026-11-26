@@ -1,12 +1,12 @@
 # Product analytics – technical privacy documentation
 
-This document describes what the product analytics of ReviewRelay receives, stores and deletes, so that app publishers
+This document describes what the product analytics of MetriOwl receives, stores and deletes, so that app publishers
 can assess their obligations and fill in the store disclosures. It is a technical description, **not legal advice**.
 Whether a particular use needs consent, a privacy notice update or a data processing agreement depends on the app, its
 users and the applicable law (e.g. GDPR, ePrivacy/TTDSG rules on access to terminal equipment) and must be assessed by
 the publisher.
 
-Roles: the operator of a ReviewRelay installation processes the data for the app publisher (the tenant). ReviewRelay is
+Roles: the operator of a MetriOwl installation processes the data for the app publisher (the tenant). MetriOwl is
 self-hosted; no data is sent to Aptabase or any other third party by the analytics feature.
 
 ## 1. Data transmitted by the app
@@ -35,8 +35,8 @@ Transport metadata that reaches the server but is **not stored** by the analytic
 | User-Agent header (Swift: `iOS/26.1 de`) | ignored |
 | App key | used to find the app; stored as reference to the key row, not per event |
 
-ReviewRelay performs **no** geo-IP lookup, no fingerprinting, no cross-app or cross-device linking, and stores no
-advertising id, vendor id, account id, e-mail address or name. It does not combine analytics data with ReviewRelay
+MetriOwl performs **no** geo-IP lookup, no fingerprinting, no cross-app or cross-device linking, and stores no
+advertising id, vendor id, account id, e-mail address or name. It does not combine analytics data with MetriOwl
 user accounts (the reviewers of store reviews are a separate data set and never linked to installation ids).
 
 Error reports (`/api/v0/error`, Swift `trackError`, only if enabled by an admin): error type, error message (≤ 1000
@@ -79,7 +79,7 @@ data with timestamps and device details is not automatically anonymous.
 Aggregates with small counts (e.g. one installation on one version on one day) can still relate to a single
 installation; they contain no identifiers but are not guaranteed to be anonymous in every case.
 
-Data of each tenant lives in its own PostgreSQL schema; backups of ReviewRelay include the analytics tables (encrypted
+Data of each tenant lives in its own PostgreSQL schema; backups of MetriOwl include the analytics tables (encrypted
 with the backup key).
 
 Raw export: admins can download the raw events of a range including session and installation ids (CSV/JSON Lines);
@@ -98,7 +98,7 @@ Feature flag values are readable by anyone with the public app key and must not 
 ## 6. Security
 
 Transport over HTTPS (configure TLS at the proxy). The app key is public and grants only write access for its app;
-reading requires a ReviewRelay login or an API token with `usage:read`, limited to the apps the user may access. Rate
+reading requires a MetriOwl login or an API token with `usage:read`, limited to the apps the user may access. Rate
 limits, size limits and quotas limit abuse; fabricated events with a known key cannot be fully prevented.
 
 ## 7. Apple App Store – App Privacy (“nutrition label”) and privacy manifest
@@ -118,7 +118,7 @@ Privacy manifest (`PrivacyInfo.xcprivacy`): the Aptabase Swift SDK ships its own
 `NSPrivacyCollectedDataTypeProductInteraction` (not linked, not tracking, purpose analytics) and `NSPrivacyTracking =
 false`. If you send an installation id, add `NSPrivacyCollectedDataTypeDeviceID` (not linked, not tracking, purpose
 `NSPrivacyCollectedDataTypePurposeAnalytics`) to your app's manifest. No tracking domains are needed (no tracking), and
-the ReviewRelay host must not be listed under `NSPrivacyTrackingDomains`. The code in the SDK guide uses
+the MetriOwl host must not be listed under `NSPrivacyTrackingDomains`. The code in the SDK guide uses
 `FileManager`/`UserDefaults` (required-reason API category `NSPrivacyAccessedAPICategoryUserDefaults`, reason `CA92.1`
 for UserDefaults access of your own app) – declare it if your manifest does not already.
 
@@ -128,7 +128,7 @@ App Tracking Transparency (ATT) is **not** required: no tracking in Apple's sens
 
 | Question | Suggested answer |
 |---|---|
-| Does your app collect or share user data? | **Collects**: yes; **shares**: no (the data goes to your own server; ReviewRelay as your processor is not “sharing” in Google's definition when it processes on your behalf) |
+| Does your app collect or share user data? | **Collects**: yes; **shares**: no (the data goes to your own server; MetriOwl as your processor is not “sharing” in Google's definition when it processes on your behalf) |
 | Data types | **App activity → App interactions** (events); **App info and performance → Diagnostics** only if you send error reports (not available in the Kotlin SDK); **Device or other IDs** if you send an installation id |
 | Is data processed ephemerally? | No |
 | Is collection required or optional? | depends on your app; optional if users can turn analytics off |
@@ -143,7 +143,7 @@ and does not access the advertising id.
 
 1. Decide whether analytics needs consent in your markets; if so, start the SDK or send events only after consent
    (the wrapper in the SDK guide has a switch).
-2. Mention the analytics (purpose, data, retention, your ReviewRelay host as processor/operator) in the app's privacy
+2. Mention the analytics (purpose, data, retention, your MetriOwl host as processor/operator) in the app's privacy
    notice.
 3. Keep custom properties free of personal data (no names, e-mail addresses, free text, precise location).
 4. Set the retention periods to what you need.

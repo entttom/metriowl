@@ -1,4 +1,4 @@
-defmodule ReviewRelay.ProductAnalyticsFixtures do
+defmodule MetriOwl.ProductAnalyticsFixtures do
   @moduledoc """
   Fixtures of the product analytics area: app keys and realistic event payloads of the official Aptabase SDKs.
 
@@ -8,10 +8,10 @@ defmodule ReviewRelay.ProductAnalyticsFixtures do
   id, `osName` always `Android`, `sdkVersion` `aptabase-kotlin@0.1.0`).
   """
 
-  alias ReviewRelay.ProductAnalytics.Keys
+  alias MetriOwl.ProductAnalytics.Keys
 
   def admin_actor(tenant) do
-    ReviewRelay.Fixtures.actor(tenant, ReviewRelay.TestTenants.admin(tenant))
+    MetriOwl.Fixtures.actor(tenant, MetriOwl.TestTenants.admin(tenant))
   end
 
   def key_fixture(tenant, app, attrs \\ %{}) do
@@ -70,7 +70,7 @@ defmodule ReviewRelay.ProductAnalyticsFixtures do
 
   @doc "Ingests events directly (bypassing HTTP)."
   def ingest!(key, events, opts \\ []) do
-    {:ok, result} = ReviewRelay.ProductAnalytics.Ingest.ingest(key.key, events, opts)
+    {:ok, result} = MetriOwl.ProductAnalytics.Ingest.ingest(key.key, events, opts)
     result
   end
 

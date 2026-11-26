@@ -1,4 +1,4 @@
-defmodule ReviewRelay.Repo.TenantMigrations.InitialSchema do
+defmodule MetriOwl.Repo.TenantMigrations.InitialSchema do
   @moduledoc """
   Updates resources based on their most recent snapshots.
 
@@ -3524,7 +3524,7 @@ defmodule ReviewRelay.Repo.TenantMigrations.InitialSchema do
       add :secure, :boolean, null: false, default: false
       add :username, :text
       add :password_encrypted, :text
-      add :from_name, :text, null: false, default: "ReviewRelay"
+      add :from_name, :text, null: false, default: "MetriOwl"
       add :from_email, :text, null: false
       add :base_url, :text
 

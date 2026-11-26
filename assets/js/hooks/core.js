@@ -31,10 +31,10 @@ const Preferences = {
       if (!button) return
       const {pref, value} = button.dataset
       if (pref === "locale") {
-        setCookie("reviewrelay_locale", value)
+        setCookie("metriowl_locale", value)
         window.location.reload()
       } else if (pref === "theme") {
-        setCookie("reviewrelay_theme", value)
+        setCookie("metriowl_theme", value)
         document.documentElement.dataset.theme = value
         applyThemeColor(value)
         document.querySelectorAll("button[data-pref=theme]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === value)))
@@ -43,9 +43,9 @@ const Preferences = {
     this.el.addEventListener("change", (event) => {
       const select = event.target.closest("select[data-pref]")
       if (!select) return
-      if (select.dataset.pref === "locale") { setCookie("reviewrelay_locale", select.value); window.location.reload() }
+      if (select.dataset.pref === "locale") { setCookie("metriowl_locale", select.value); window.location.reload() }
       if (select.dataset.pref === "theme") {
-        setCookie("reviewrelay_theme", select.value)
+        setCookie("metriowl_theme", select.value)
         document.documentElement.dataset.theme = select.value
         applyThemeColor(select.value)
         document.querySelectorAll("button[data-pref=theme]").forEach((b) => b.setAttribute("aria-pressed", String(b.dataset.value === select.value)))

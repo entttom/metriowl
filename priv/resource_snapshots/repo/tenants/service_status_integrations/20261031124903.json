@@ -152,7 +152,7 @@
     "global": false,
     "strategy": "context"
   },
-  "repo": "Elixir.ReviewRelay.Repo",
+  "repo": "Elixir.MetriOwl.Repo",
   "schema": null,
   "table": "service_status_integrations",
   "temporal": null

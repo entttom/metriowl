@@ -1,4 +1,4 @@
-defmodule ReviewRelay.Repo.TenantMigrations.ProductAnalytics do
+defmodule MetriOwl.Repo.TenantMigrations.ProductAnalytics do
   @moduledoc """
   Product analytics (area `product_analytics`): app keys, settings, raw events, sessions, installations, feature
   definitions and the daily aggregates (`docs/PRODUCT_ANALYTICS.md`). New tables only; none has a counterpart in the

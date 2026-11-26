@@ -1,4 +1,4 @@
-defmodule ReviewRelay.DataCase do
+defmodule MetriOwl.DataCase do
   @moduledoc """
   This module defines the setup for tests requiring
   access to the application's data layer.
@@ -10,7 +10,7 @@ defmodule ReviewRelay.DataCase do
   we enable the SQL sandbox, so changes done to the database
   are reverted at the end of every test. If you are using
   PostgreSQL, you can even run database tests asynchronously
-  by setting `use ReviewRelay.DataCase, async: true`, although
+  by setting `use MetriOwl.DataCase, async: true`, although
   this option is not recommended for other databases.
   """
 
@@ -18,19 +18,19 @@ defmodule ReviewRelay.DataCase do
 
   using do
     quote do
-      alias ReviewRelay.Repo
+      alias MetriOwl.Repo
 
       import Ecto
       import Ecto.Changeset
       import Ecto.Query
-      import ReviewRelay.DataCase
-      import ReviewRelay.Fixtures
-      alias ReviewRelay.TestTenants
+      import MetriOwl.DataCase
+      import MetriOwl.Fixtures
+      alias MetriOwl.TestTenants
     end
   end
 
   setup tags do
-    ReviewRelay.DataCase.setup_sandbox(tags)
+    MetriOwl.DataCase.setup_sandbox(tags)
     :ok
   end
 
@@ -38,7 +38,7 @@ defmodule ReviewRelay.DataCase do
   Sets up the sandbox based on the test tags.
   """
   def setup_sandbox(tags) do
-    pid = Ecto.Adapters.SQL.Sandbox.start_owner!(ReviewRelay.Repo, shared: not tags[:async])
+    pid = Ecto.Adapters.SQL.Sandbox.start_owner!(MetriOwl.Repo, shared: not tags[:async])
     on_exit(fn -> Ecto.Adapters.SQL.Sandbox.stop_owner(pid) end)
   end
 

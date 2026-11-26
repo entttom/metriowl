@@ -1,11 +1,11 @@
 # Sales analytics, revenue intelligence and ASO-Light
 
-ReviewRelay combines your reviews with the commercial performance of your apps: downloads, units sold, in-app
+MetriOwl combines your reviews with the commercial performance of your apps: downloads, units sold, in-app
 purchases, subscriptions, proceeds and payouts from App Store Connect, **installs, purchases and earnings from the
 Google Play Console reports**, the product-page funnel (impressions, product page views, conversion), automatic
 performance insights, periodic reports and a lightweight store listing optimiser (ASO-Light). App Store and Google
 Play are shown **together but never merged where their definitions differ** (see *App Store and Google Play
-together*). Everything runs inside ReviewRelay: same login, same tenants, same roles, same notification channels, same
+together*). Everything runs inside MetriOwl: same login, same tenants, same roles, same notification channels, same
 AI provider settings and budget, no paid analytics or ASO subscription.
 
 Developer contract and architecture: [`docs/inventory/sales.md`](inventory/sales.md). Technical reference:
@@ -23,7 +23,7 @@ Developer contract and architecture: [`docs/inventory/sales.md`](inventory/sales
 | **ASO** (`/aso`, `/aso/apps/:id`) | store listing view per locale, rule-based analysis, AI suggestions to review, keyword ideas from reviews, localisations, conversion before/after listing changes |
 | **Settings → Stores → Sales data** (`/settings/sales`) | connect App Store Connect and Google Play sources, access check per report type (Google: with the missing Play Console permission), sync status, manual refresh, analytics request (Apple), financial access, alert rules |
 
-The existing ReviewRelay features are unchanged. The public demo (`REVIEWRELAY_DEMO_MODE=1`) contains synthetic sales,
+The existing MetriOwl features are unchanged. The public demo (`METRIOWL_DEMO_MODE=1`) contains synthetic sales,
 analytics, ASO data, insights and notifications and never contacts Apple, Google or an AI provider.
 
 ## Connecting Apple sales data
@@ -32,14 +32,14 @@ Sales data uses the same App Store Connect API as the review sync, with its own 
 
 1. **Create an API key** in App Store Connect → *Users and Access* → *Integrations* → *App Store Connect API*. A *team*
    key needs the Account Holder or Admin role to be created. Give the key the access it needs (table below).
-2. **Add the key in ReviewRelay** under *Settings → Stores → App Store Connect* if you have not done so already. You can
+2. **Add the key in MetriOwl** under *Settings → Stores → App Store Connect* if you have not done so already. You can
    use the existing connection of your review sync if its key has sufficient access, or add a second connection with a
    dedicated reporting key (recommended: a *Finance* or *Sales* key for reports, kept separate from a more privileged
    key). Keys are stored encrypted per tenant (AES-256-GCM) and never shown again.
 3. **Find your vendor number** in App Store Connect → *Payments and Financial Reports* (or *Sales and Trends*, top left).
 4. **Connect the source** under *Settings → Stores → Sales data*, form *Connect an App Store source*: pick the connection, enter the vendor number,
    choose which data to import and run **Check access**. The check tells you per report type whether the key may read it.
-5. ReviewRelay starts importing in the background. The status card shows the progress, the last successful sync and
+5. MetriOwl starts importing in the background. The status card shows the progress, the last successful sync and
    problems in plain language.
 
 ### Required permissions
@@ -70,9 +70,9 @@ belongs to the app at Apple, not to the key, so it only has to be created once p
 
 * **History.** Apple keeps *daily* sales reports for one year. The first import therefore loads up to 365 days, newest
   first, so recent data appears first. Finance reports are loaded per fiscal month, analytics reports from the first
-  available instance. Older data cannot be fetched from Apple; ReviewRelay keeps what it has imported.
+  available instance. Older data cannot be fetched from Apple; MetriOwl keeps what it has imported.
 * **Ongoing sync.** About every 30 minutes the worker checks what is due. Apple publishes the previous day's report in the
-  morning Pacific time; ReviewRelay retries until it appears.
+  morning Pacific time; MetriOwl retries until it appears.
 * **Corrections.** The last 7 days are re-fetched on every pass. If Apple changed a report (checksum differs), the day
   is replaced atomically (never added on top), the import revision is increased and the daily aggregates are rebuilt.
   Analytics instances with a newer processing date replace older ones for the same dates.
@@ -97,7 +97,7 @@ belongs to the app at Apple, not to the key, so it only has to be created once p
 
 ## Metrics: what the numbers mean
 
-ReviewRelay keeps these terms apart on purpose.
+MetriOwl keeps these terms apart on purpose.
 
 | Term | Meaning | Source |
 |---|---|---|
@@ -113,7 +113,7 @@ ReviewRelay keeps these terms apart on purpose.
 | **Product page views** | times the product page was viewed | Analytics Reports |
 | **Conversion rate (Apple)** | total downloads and pre-orders ÷ unique device impressions | Apple definition |
 
-ReviewRelay computes conversion figures from the *Standard* analytics rows. Unique counts cannot be added across source
+MetriOwl computes conversion figures from the *Standard* analytics rows. Unique counts cannot be added across source
 types, so every derived ratio is labelled with its exact formula (for example *first-time downloads ÷ product page
 views*) and is **not** claimed to be identical to the number in App Store Connect. The footnote on each page names the
 data it is based on and the last complete Apple report day.
@@ -132,7 +132,7 @@ data it is based on and the last complete Apple report day.
 Google Play data is imported as a **second source of the same module**: it lands in the same tables as the Apple data
 (`platform: "android"`, `store: "google_play"`) and is kept apart from Apple wherever the semantics differ. Google offers
 no sales API like Apple's; the Play Console writes **bulk reports as files into a Cloud Storage bucket** that belongs to
-your developer account, and ReviewRelay reads those files (read only, nothing is ever written to Google).
+your developer account, and MetriOwl reads those files (read only, nothing is ever written to Google).
 
 ### Setup
 
@@ -141,7 +141,7 @@ your developer account, and ReviewRelay reads those files (read only, nothing is
 2. **Use the service account of your Google Play connection** (*Settings → Stores → Google Play*, the one the review sync
    uses). In the Play Console under *Users and permissions* the service account's e-mail address must be invited with the
    **account-level** permissions below. An app-level grant is not enough for the bulk-report bucket (UNVERIFIED, but the
-   usual reason for a `403`). ReviewRelay requests only the OAuth scope `devstorage.read_only`.
+   usual reason for a `403`). MetriOwl requests only the OAuth scope `devstorage.read_only`.
 3. **Connect the source** (`Sales.Sources.connect/2` with `store: "google_play"`, the Google Play connection and the bucket
    ID) and run **Check access**: the check lists one object per report type and tells you per type whether it is
    readable (`ok`), permitted but still empty (`empty`), or missing a permission (`forbidden`, with the name of the
@@ -210,7 +210,7 @@ Buyer city, state and postal code are never read or stored. Order numbers are on
 * **Time zones.** Orders carry `Order Charged Date` in **UTC** (documented by Google); Apple's report days are Pacific
   days. Install statistics use the day of the report, documented by Google as Pacific time (UNVERIFIED). Dates are
   stored as they are; nothing is shifted. When Apple and Google are shown together, the day axes differ by up to a day.
-* The Play Console keeps the history since the account's start in the bucket (UNVERIFIED); ReviewRelay imports from
+* The Play Console keeps the history since the account's start in the bucket (UNVERIFIED); MetriOwl imports from
   `history_from` (default 24 months) and keeps what it has imported.
 * Rate limits and errors: `429` pauses the source until the limit resets, `5xx` retries on the next pass, `401`/`403`
   set the source to *needs attention* with the missing permission named, `404` on the bucket means a wrong bucket ID.
@@ -380,9 +380,9 @@ ASO-Light helps you improve your store listings with the data you have; it is de
 * **Listings.** Apple: name, subtitle, description, keywords, promotional text, what's new and URLs per locale are read
   with the App Store Connect API (read only; needs a key with App Manager/Admin/Developer access). Google Play: title,
   short and full description are read through the Play Developer API by opening an edit and deleting it again — an edit is
-  **never committed**. If the API role is missing you can enter or paste the texts manually. ReviewRelay never changes
+  **never committed**. If the API role is missing you can enter or paste the texts manually. MetriOwl never changes
   store listings.
-* **History.** Every change of a listing is stored as a snapshot. ReviewRelay knows when it *observed* a change, not when
+* **History.** Every change of a listing is stored as a snapshot. MetriOwl knows when it *observed* a change, not when
   it was published.
 * **Rule-based analysis (no AI needed).** Character and byte limits per store and field (Apple keywords: 100 bytes),
   empty fields, keyword-field waste (spaces, duplicates, plural forms, words already in title/subtitle), repetition,
@@ -466,7 +466,7 @@ Defaults (editable): revenue drop 20 %, download change 30 %, conversion 15 %, p
 * **Two stores on one day axis.** Apple report days are Pacific days, Google orders are UTC days and the install
   statistics use the day of the report (time zone UNVERIFIED); nothing is shifted, so a combined day axis can be off by a
   day. Combined figures are only complete for days that **every** store has imported.
-* **No combined "new users".** Apple downloads and Google user installs are different measures; ReviewRelay does not add
+* **No combined "new users".** Apple downloads and Google user installs are different measures; MetriOwl does not add
   them or put them in one ranking. Customer billing, units sold, transactions and refunds are the combined measures.
 * **Google earnings are not netted.** The sign convention of the fee and tax lines is unverified, so the payout view lists
   the lines per transaction type exactly as reported and computes no net amount.
@@ -478,7 +478,7 @@ Defaults (editable): revenue drop 20 %, download change 30 %, conversion 15 %, p
   report request.
 * Actual bank transfers are not exposed by Apple's API; the payout view shows the earnings of each fiscal month. The
   region used for finance reports defaults to `ZZ` (consolidated) and can be configured with
-  `config :reviewrelay, :sales_finance_regions`.
+  `config :metriowl, :sales_finance_regions`.
 * Analytics reports: rows withheld by Apple (privacy thresholds) are absent; platform version, app version, pre-order flag
   and campaign are not kept; unique counts are not additive and are only used where they are not collapsed.
 * The column layout of Apple's subscription state and event reports follows Apple's documentation; unknown extra columns

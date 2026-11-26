@@ -110,7 +110,7 @@
     "global": false,
     "strategy": "context"
   },
-  "repo": "Elixir.ReviewRelay.Repo",
+  "repo": "Elixir.MetriOwl.Repo",
   "schema": null,
   "table": "oidc_states",
   "temporal": null

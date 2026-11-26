@@ -9,5 +9,3 @@ assets/node_modules
 docs
 test
 *.md
-native/*/target
-priv/native

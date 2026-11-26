@@ -1,4 +1,4 @@
-// Static site generator for reviewrelay.org (no dependencies).
+// Static site generator for metriowl.com (no dependencies).
 //   node website/build.mjs   ->   website/public  (deploy this folder to Cloudflare Pages)
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
@@ -225,7 +225,7 @@ ${ogImage ? `<meta property="og:image" content="${ogImage}">\n<meta name="twitte
         <a class="btn btn-ghost" href="#screens">${esc(t.hero.secondary)}</a>
       </div>
       <p class="note">${esc(t.hero.note)}</p>
-      ${hero ? `<div class="hero-shot">${frame(picture(lang, hero, { eager: true, alt: t.hero.alt }), "app.reviewrelay.org")}</div>` : ""}
+      ${hero ? `<div class="hero-shot">${frame(picture(lang, hero, { eager: true, alt: t.hero.alt }), "app.metriowl.com")}</div>` : ""}
     </div>
   </section>
 
@@ -332,7 +332,7 @@ function rootPage() {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>ReviewRelay</title>
+<title>MetriOwl</title>
 <meta name="description" content="${esc(copy.en.description)}">
 <meta name="color-scheme" content="light dark">
 <link rel="canonical" href="${site.origin}/">
@@ -347,7 +347,7 @@ function rootPage() {
 <body class="choose">
 <main class="choose-box">
   ${logo}
-  <h1>ReviewRelay</h1>
+  <h1>MetriOwl</h1>
   <p>${esc(copy.en.hero.title)}</p>
   <p lang="de">${esc(copy.de.hero.title)}</p>
   <div class="actions actions-center">
@@ -389,7 +389,7 @@ async function main() {
 
   await writeFile(
     path.join(out, "404.html"),
-    rootPage().replace("<title>ReviewRelay</title>", "<title>404 – ReviewRelay</title>"),
+    rootPage().replace("<title>MetriOwl</title>", "<title>404 – MetriOwl</title>"),
   );
   await writeFile(path.join(out, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${site.origin}/sitemap.xml\n`);
   const urls = ["/", "/de/", "/en/"].map((p) => `  <url><loc>${site.origin}${p}</loc></url>`).join("\n");

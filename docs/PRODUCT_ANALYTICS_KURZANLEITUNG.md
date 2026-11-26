@@ -13,7 +13,7 @@ SDK-Anleitungen: [`PRODUCT_ANALYTICS_SDK.md`](PRODUCT_ANALYTICS_SDK.md), Datensc
    (`/usage/setup`) führt Schritt für Schritt durch iOS/iPadOS, macOS und Android – mit deinem Host und dem echten
    Schlüssel zum Kopieren.
 3. **Installationskennung (empfohlen):** Die App erzeugt einmalig eine zufällige UUID, speichert sie lokal (ohne Backup)
-   und sendet sie bei jedem Ereignis als Eigenschaft `installation_id`. Ohne sie zeigt ReviewRelay nur Sitzungen –
+   und sendet sie bei jedem Ereignis als Eigenschaft `installation_id`. Ohne sie zeigt MetriOwl nur Sitzungen –
    aktive Installationen und Retention sind dann „nicht verfügbar“.
 4. **Funktionen festlegen (optional):** *Einstellungen → Nutzungsanalyse → Funktionen* – Schlüssel wie im
    `feature_state`-Ereignis (z. B. `absences`) und die Nutzungsereignisse (z. B. `absence_created`). Die App meldet den

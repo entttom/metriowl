@@ -1,20 +1,20 @@
 # KI-Zugriff über MCP
 
 Über den MCP-Endpunkt `POST /api/mcp` lesen KI-Apps wie Claude (claude.ai, Claude-Apps, Claude Code), ChatGPT oder
-Codex ReviewRelay: Reviews suchen, Product Health, Incidents, Executive Briefs, Wissensgraph, Nutzungsanalyse und
+Codex MetriOwl: Reviews suchen, Product Health, Incidents, Executive Briefs, Wissensgraph, Nutzungsanalyse und
 interne Notizen anlegen. Die App arbeitet immer mit den Rechten des Nutzers, nie mit mehr.
 
-Code: `ReviewRelayWeb.MCPController` (Endpunkt), `ReviewRelay.Public.MCP` (Werkzeuge),
-`ReviewRelay.Auth.OAuth` (Anmeldeserver), `ReviewRelayWeb.OAuthController` (öffentliche OAuth-Endpunkte),
-`ReviewRelayWeb.AuthLive.OAuthConsent` (Zustimmungsseite). Tests: `test/reviewrelay_web/auth/oauth_test.exs`,
-`test/reviewrelay_web/public/mcp_test.exs`.
+Code: `MetriOwlWeb.MCPController` (Endpunkt), `MetriOwl.Public.MCP` (Werkzeuge),
+`MetriOwl.Auth.OAuth` (Anmeldeserver), `MetriOwlWeb.OAuthController` (öffentliche OAuth-Endpunkte),
+`MetriOwlWeb.AuthLive.OAuthConsent` (Zustimmungsseite). Tests: `test/metriowl_web/auth/oauth_test.exs`,
+`test/metriowl_web/public/mcp_test.exs`.
 
 ## 1. Zwei Wege zum Verbinden
 
 | Weg | Für | Zugangsdaten |
 |---|---|---|
-| **Anmeldung (OAuth 2.1)** | claude.ai, Claude-Apps, ChatGPT, auch Claude Code und Codex | Die App öffnet ReviewRelay, der Nutzer meldet sich an und stimmt zu. Kurzlebiges Zugriffstoken (`rr_mcp_at_…`, 1 Stunde) und rotierendes Erneuerungstoken. Kein Mandanten-Header nötig. |
-| **API-Token** | Skripte, Claude Code, Codex | Token aus Einstellungen → API & Webhooks → Öffentliche API mit Scope `analytics:read`, dazu Header `X-ReviewRelay-Tenant: <slug>`. |
+| **Anmeldung (OAuth 2.1)** | claude.ai, Claude-Apps, ChatGPT, auch Claude Code und Codex | Die App öffnet MetriOwl, der Nutzer meldet sich an und stimmt zu. Kurzlebiges Zugriffstoken (`mo_mcp_at_…`, 1 Stunde) und rotierendes Erneuerungstoken. Kein Mandanten-Header nötig. |
+| **API-Token** | Skripte, Claude Code, Codex | Token aus Einstellungen → API & Webhooks → Öffentliche API mit Scope `analytics:read`, dazu Header `X-MetriOwl-Tenant: <slug>`. |
 
 ### Freischalten (nur für die Anmeldung)
 
@@ -26,8 +26,8 @@ seinem eigenen Konto verbinden. **Ausschalten trennt sofort alle Apps des Arbeit
 
 1. In der App einen eigenen Konnektor (MCP-Server) mit der Adresse `https://<domain>/api/mcp` anlegen. Die Adresse
    steht zum Kopieren unter Einstellungen → API & Webhooks → KI-Apps (MCP).
-2. Die App öffnet ReviewRelay im Browser. Anmelden (mit 2FA, Passkey oder SSO wie gewohnt).
-3. Auf „App mit ReviewRelay verbinden“ auswählen, was die App lesen darf, und „Verbinden erlauben“. Liegt die
+2. Die App öffnet MetriOwl im Browser. Anmelden (mit 2FA, Passkey oder SSO wie gewohnt).
+3. Auf „App mit MetriOwl verbinden“ auswählen, was die App lesen darf, und „Verbinden erlauben“. Liegt die
    Anmeldung länger als 10 Minuten zurück, wird das Passwort oder ein 2FA-Code verlangt.
 
 Nur erlauben, wenn man das Verbinden gerade selbst gestartet hat. Die Seite nennt den Namen der App und den Host,
@@ -37,11 +37,11 @@ an den die Antwort geht.
 
 ```bash
 # Anmeldung im Browser (ohne Header): Claude Code erkennt die Anmeldung am 401 und startet sie über /mcp.
-claude mcp add --transport http reviewrelay https://<domain>/api/mcp
+claude mcp add --transport http metriowl https://<domain>/api/mcp
 
 # Oder mit API-Token:
-claude mcp add --transport http reviewrelay https://<domain>/api/mcp \
-  --header "Authorization: Bearer rr_…" --header "X-ReviewRelay-Tenant: <slug>"
+claude mcp add --transport http metriowl https://<domain>/api/mcp \
+  --header "Authorization: Bearer mo_…" --header "X-MetriOwl-Tenant: <slug>"
 ```
 
 Andere Clients (z. B. Codex) tragen die Adresse als HTTP-MCP-Server ein und melden sich entweder per Browser an
@@ -131,14 +131,14 @@ Rechtsberatung). Der Schalter je Arbeitsbereich ist die Stelle, an der das entsc
 | `POST /api/oauth/register` · `POST /api/oauth/token` · `POST /api/oauth/revoke` | OAuth (DCR, Token, Widerruf) |
 | `GET /oauth/authorize` · `/oauth/consent` | Anmeldung und Zustimmung (Browser) |
 
-- Der Aussteller ist die Endpoint-URL (`BASE_URL`), z. B. `https://app.reviewrelay.org`. Sie muss exakt der Adresse
+- Der Aussteller ist die Endpoint-URL (`BASE_URL`), z. B. `https://app.metriowl.com`. Sie muss exakt der Adresse
   entsprechen, die Nutzer in der App eintragen, und auf Port 443 liegen. Hinter einem Proxy müssen `/.well-known/oauth-*`,
   `/oauth/*` und `/api/oauth/*` zur App durchgereicht werden.
-- Einstellungen und Standardwerte: `ReviewRelay.Auth.OAuth.Config` (`config :reviewrelay, ReviewRelay.Auth.OAuth, …`).
+- Einstellungen und Standardwerte: `MetriOwl.Auth.OAuth.Config` (`config :metriowl, MetriOwl.Auth.OAuth, …`).
 - Tabellen (Schema `public`): `oauth_clients`, `oauth_authorization_requests`, `oauth_grants`,
   `oauth_authorization_codes`, `oauth_access_tokens`, `oauth_refresh_tokens`, `oauth_tenant_settings`
   (Migration `20261121151707_mcp_oauth`). Aufräumen läuft nebenbei an den öffentlichen Endpunkten
-  (`ReviewRelay.Auth.OAuth.purge/0`).
+  (`MetriOwl.Auth.OAuth.purge/0`).
 
 ## 7. Noch nicht geprüft
 

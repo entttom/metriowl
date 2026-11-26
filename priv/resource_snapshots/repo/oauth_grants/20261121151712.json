@@ -316,7 +316,7 @@
     "global": null,
     "strategy": null
   },
-  "repo": "Elixir.ReviewRelay.Repo",
+  "repo": "Elixir.MetriOwl.Repo",
   "schema": null,
   "table": "oauth_grants",
   "temporal": null

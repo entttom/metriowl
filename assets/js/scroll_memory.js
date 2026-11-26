@@ -6,7 +6,7 @@
 // The restore waits for the final URL: a bare /reviews, for example, first opens and then patches itself to the
 // remembered list view, and it retries until the page is tall enough (lists that render a moment later).
 
-const KEY = "rr:scrollMemory"
+const KEY = "mo:scrollMemory"
 const MAX_ENTRIES = 40
 const TTL_MS = 60 * 60 * 1000
 const PENDING_MS = 5000

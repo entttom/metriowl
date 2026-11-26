@@ -1,26 +1,26 @@
-defmodule ReviewRelay.PublicFixtures do
+defmodule MetriOwl.PublicFixtures do
   @moduledoc """
   Test helpers of the Public area: real `api_tokens` rows plus an authenticator that implements the documented
-  contract of `ReviewRelay.Auth.ApiTokens.authenticate/2` (port of `withApiAuth` in `src/lib/api-tokens.ts`), so the
+  contract of `MetriOwl.Auth.ApiTokens.authenticate/2` (port of `withApiAuth` in `src/lib/api-tokens.ts`), so the
   REST/MCP controllers are tested end to end before the Auth area lands. Contract modules of other areas are
   replaced per test with `put_contracts/1`.
   """
   import Plug.Conn
 
-  alias ReviewRelay.Fixtures
+  alias MetriOwl.Fixtures
 
-  @doc "Creates an API token for `user` and returns the raw token (`rr_…`)."
+  @doc "Creates an API token for `user` and returns the raw token (`mo_…`)."
   def api_token(tenant, user, scopes, attrs \\ %{}) do
-    raw = "rr_" <> ReviewRelay.Crypto.random_token(32)
+    raw = "mo_" <> MetriOwl.Crypto.random_token(32)
 
     Fixtures.create!(
       tenant,
-      ReviewRelay.Accounts.ApiToken,
+      MetriOwl.Accounts.ApiToken,
       Map.merge(
         %{
           user_id: user.id,
           name: "token #{Fixtures.unique()}",
-          token_hash: ReviewRelay.Crypto.sha256_hex(raw),
+          token_hash: MetriOwl.Crypto.sha256_hex(raw),
           token_prefix: String.slice(raw, 0, 12),
           scopes_json: Jason.encode!(scopes),
           enabled: true
@@ -36,31 +36,31 @@ defmodule ReviewRelay.PublicFixtures do
   def api_headers(conn, tenant, token) do
     conn
     |> put_req_header("authorization", "Bearer " <> token)
-    |> put_req_header("x-reviewrelay-tenant", to_string(tenant.slug))
+    |> put_req_header("x-metriowl-tenant", to_string(tenant.slug))
   end
 
   @doc "Replaces contract modules for the current test (restored on exit)."
   def put_contracts(map) do
-    previous = Application.get_env(:reviewrelay, :public_contracts)
-    Application.put_env(:reviewrelay, :public_contracts, Map.merge(%{api_authenticator: __MODULE__.TestApiAuth}, map))
+    previous = Application.get_env(:metriowl, :public_contracts)
+    Application.put_env(:metriowl, :public_contracts, Map.merge(%{api_authenticator: __MODULE__.TestApiAuth}, map))
 
     ExUnit.Callbacks.on_exit(fn ->
       if previous,
-        do: Application.put_env(:reviewrelay, :public_contracts, previous),
-        else: Application.delete_env(:reviewrelay, :public_contracts)
+        do: Application.put_env(:metriowl, :public_contracts, previous),
+        else: Application.delete_env(:metriowl, :public_contracts)
     end)
   end
 
   defmodule TestApiAuth do
-    @moduledoc "Contract implementation of `ReviewRelay.Auth.ApiTokens.authenticate/2` for tests."
+    @moduledoc "Contract implementation of `MetriOwl.Auth.ApiTokens.authenticate/2` for tests."
     require Ash.Query
 
     def authenticate(headers, scope) do
-      with slug when slug != "" <- header(headers, "x-reviewrelay-tenant") |> String.trim() |> String.downcase(),
-           {:ok, %{enabled: true} = tenant} <- ReviewRelay.Tenants.get_by_slug(slug),
+      with slug when slug != "" <- header(headers, "x-metriowl-tenant") |> String.trim() |> String.downcase(),
+           {:ok, %{enabled: true} = tenant} <- MetriOwl.Tenants.get_by_slug(slug),
            [_, raw] <- Regex.run(~r/^Bearer\s+(.+)$/i, header(headers, "authorization")),
            %{} = token <- find_token(tenant.id, raw),
-           %{enabled: true} = user <- Ash.get!(ReviewRelay.Accounts.User, token.user_id, opts(tenant.id)),
+           %{enabled: true} = user <- Ash.get!(MetriOwl.Accounts.User, token.user_id, opts(tenant.id)),
            true <- is_nil(token.revoked_at),
            true <- is_nil(token.expires_at) or DateTime.compare(token.expires_at, DateTime.utc_now()) == :gt,
            {:ok, scopes} when is_list(scopes) <- Jason.decode(token.scopes_json),
@@ -68,7 +68,7 @@ defmodule ReviewRelay.PublicFixtures do
         token |> Ash.Changeset.for_update(:update, %{last_used_at: DateTime.utc_now()}) |> Ash.update!(opts(tenant.id))
 
         actor =
-          ReviewRelay.Auth.Access.actor_for_user(tenant, user, kind: :api_token, scopes: scopes, token_id: token.id)
+          MetriOwl.Auth.Access.actor_for_user(tenant, user, kind: :api_token, scopes: scopes, token_id: token.id)
 
         {:ok, actor}
       else
@@ -77,14 +77,14 @@ defmodule ReviewRelay.PublicFixtures do
     end
 
     defp find_token(tenant_id, raw) do
-      hash = ReviewRelay.Crypto.sha256_hex(raw)
+      hash = MetriOwl.Crypto.sha256_hex(raw)
 
-      ReviewRelay.Accounts.ApiToken
+      MetriOwl.Accounts.ApiToken
       |> Ash.Query.filter(token_hash == ^hash and enabled == true)
       |> Ash.read_one!(opts(tenant_id))
     end
 
-    defp opts(tenant_id), do: ReviewRelay.Tenancy.system_opts(tenant_id)
+    defp opts(tenant_id), do: MetriOwl.Tenancy.system_opts(tenant_id)
 
     defp header(headers, name) do
       Enum.find_value(headers, "", fn {k, v} -> if String.downcase(k) == name, do: v end)

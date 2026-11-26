@@ -1,4 +1,4 @@
-defmodule ReviewRelay.Repo.TenantMigrations.TenantTriggers do
+defmodule MetriOwl.Repo.TenantMigrations.TenantTriggers do
   @moduledoc """
   Ports the SQLite triggers of the Node.js version (src/lib/db/triggers.ts) to PL/pgSQL.
 
@@ -11,7 +11,7 @@ defmodule ReviewRelay.Repo.TenantMigrations.TenantTriggers do
     s = ~s("#{prefix()}")
 
     execute("""
-    CREATE OR REPLACE FUNCTION #{s}.rr_reviews_auto_edit_version() RETURNS trigger AS $$
+    CREATE OR REPLACE FUNCTION #{s}.mo_reviews_auto_edit_version() RETURNS trigger AS $$
     BEGIN
       NEW.edit_version := OLD.edit_version + 1;
       RETURN NEW;
@@ -24,11 +24,11 @@ defmodule ReviewRelay.Repo.TenantMigrations.TenantTriggers do
     BEFORE UPDATE OF status, snoozed_until, assigned_user_id, published_response_body, published_response_state
     ON #{s}.reviews
     FOR EACH ROW WHEN (NEW.edit_version = OLD.edit_version)
-    EXECUTE FUNCTION #{s}.rr_reviews_auto_edit_version()
+    EXECUTE FUNCTION #{s}.mo_reviews_auto_edit_version()
     """)
 
     execute("""
-    CREATE OR REPLACE FUNCTION #{s}.rr_review_drafts_before_insert() RETURNS trigger AS $$
+    CREATE OR REPLACE FUNCTION #{s}.mo_review_drafts_before_insert() RETURNS trigger AS $$
     BEGIN
       IF NEW.status NOT IN ('manual_input', 'consumed') AND NEW.version_number = 1 THEN
         SELECT COALESCE(MAX(version_number), 0) + 1 INTO NEW.version_number
@@ -50,11 +50,11 @@ defmodule ReviewRelay.Repo.TenantMigrations.TenantTriggers do
     execute("""
     CREATE TRIGGER review_drafts_auto_version_and_source
     BEFORE INSERT ON #{s}.review_drafts
-    FOR EACH ROW EXECUTE FUNCTION #{s}.rr_review_drafts_before_insert()
+    FOR EACH ROW EXECUTE FUNCTION #{s}.mo_review_drafts_before_insert()
     """)
 
     execute("""
-    CREATE OR REPLACE FUNCTION #{s}.rr_incident_github_closed_reopen_reviews() RETURNS trigger AS $$
+    CREATE OR REPLACE FUNCTION #{s}.mo_incident_github_closed_reopen_reviews() RETURNS trigger AS $$
     BEGIN
       UPDATE #{s}.reviews AS r
       SET status = 'new',
@@ -82,7 +82,7 @@ defmodule ReviewRelay.Repo.TenantMigrations.TenantTriggers do
     CREATE TRIGGER incident_github_closed_reopen_reviews
     AFTER UPDATE OF github_state ON #{s}.incidents
     FOR EACH ROW WHEN (NEW.github_state = 'closed' AND COALESCE(OLD.github_state, '') <> 'closed')
-    EXECUTE FUNCTION #{s}.rr_incident_github_closed_reopen_reviews()
+    EXECUTE FUNCTION #{s}.mo_incident_github_closed_reopen_reviews()
     """)
   end
 
@@ -91,8 +91,8 @@ defmodule ReviewRelay.Repo.TenantMigrations.TenantTriggers do
     execute("DROP TRIGGER IF EXISTS incident_github_closed_reopen_reviews ON #{s}.incidents")
     execute("DROP TRIGGER IF EXISTS review_drafts_auto_version_and_source ON #{s}.review_drafts")
     execute("DROP TRIGGER IF EXISTS reviews_auto_edit_version ON #{s}.reviews")
-    execute("DROP FUNCTION IF EXISTS #{s}.rr_incident_github_closed_reopen_reviews()")
-    execute("DROP FUNCTION IF EXISTS #{s}.rr_review_drafts_before_insert()")
-    execute("DROP FUNCTION IF EXISTS #{s}.rr_reviews_auto_edit_version()")
+    execute("DROP FUNCTION IF EXISTS #{s}.mo_incident_github_closed_reopen_reviews()")
+    execute("DROP FUNCTION IF EXISTS #{s}.mo_review_drafts_before_insert()")
+    execute("DROP FUNCTION IF EXISTS #{s}.mo_reviews_auto_edit_version()")
   end
 end

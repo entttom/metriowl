@@ -1,4 +1,4 @@
-defmodule ReviewRelay.Repo.TenantMigrations.SalesGooglePlay do
+defmodule MetriOwl.Repo.TenantMigrations.SalesGooglePlay do
   @moduledoc """
   Google Play as a second sales source (additive, no data is lost):
 

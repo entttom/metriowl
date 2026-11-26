@@ -1,9 +1,9 @@
-defmodule ReviewRelay.MixProject do
+defmodule MetriOwl.MixProject do
   use Mix.Project
 
   def project do
     [
-      app: :reviewrelay,
+      app: :metriowl,
       version: "1.0.0",
       elixir: "~> 1.18",
       package: [licenses: ["Elastic-2.0"]],
@@ -22,7 +22,7 @@ defmodule ReviewRelay.MixProject do
   # Type `mix help compile.app` for more information.
   def application do
     [
-      mod: {ReviewRelay.Application, []},
+      mod: {MetriOwl.Application, []},
       extra_applications: [:logger, :runtime_tools]
     ]
   end
@@ -76,8 +76,6 @@ defmodule ReviewRelay.MixProject do
       {:gen_smtp, "~> 1.3"},
       {:web_push_elixir, "~> 0.8.0"},
       {:hammer, "~> 7.5"},
-      {:exqlite, "~> 0.43.0"},
-      {:rustler, "~> 0.38.0", runtime: false},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:sobelow, "~> 0.18.1", only: [:dev, :test], runtime: false}
     ]
@@ -96,10 +94,10 @@ defmodule ReviewRelay.MixProject do
       "ecto.reset": ["ecto.drop", "ecto.setup"],
       test: ["ash.setup --quiet", "test"],
       "assets.setup": ["esbuild.install --if-missing"],
-      "assets.build": ["compile", "esbuild reviewrelay", "esbuild reviewrelay_css"],
+      "assets.build": ["compile", "esbuild metriowl", "esbuild metriowl_css"],
       "assets.deploy": [
-        "esbuild reviewrelay --minify",
-        "esbuild reviewrelay_css --minify",
+        "esbuild metriowl --minify",
+        "esbuild metriowl_css --minify",
         "phx.digest"
       ],
       precommit: [

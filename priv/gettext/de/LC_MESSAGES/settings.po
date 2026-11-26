@@ -102,8 +102,8 @@ msgstr "Alle Schritte · %{count} optional offen"
 msgid "All tenants"
 msgstr "Alle Mandanten"
 
-msgid "Always back up reviewrelay-encryption.key (or keep a server recovery kit) together with the database. Without it, stored credentials cannot be decrypted after a restore."
-msgstr "Sichere reviewrelay-encryption.key (oder ein Server-Recovery-Kit) immer zusammen mit der Datenbank. Ohne diesen Schlüssel lassen sich gespeicherte Zugangsdaten nach einer Wiederherstellung nicht entschlüsseln."
+msgid "Always back up metriowl-encryption.key (or keep a server recovery kit) together with the database. Without it, stored credentials cannot be decrypted after a restore."
+msgstr "Sichere metriowl-encryption.key (oder ein Server-Recovery-Kit) immer zusammen mit der Datenbank. Ohne diesen Schlüssel lassen sich gespeicherte Zugangsdaten nach einer Wiederherstellung nicht entschlüsseln."
 
 msgid "Analytics"
 msgstr "Auswertung"
@@ -162,8 +162,8 @@ msgstr "Zurück zur Einrichtung"
 msgid "Backed up externally"
 msgstr "Extern gesichert"
 
-msgid "Backs up ReviewRelay encrypted to WebDAV or S3-compatible storage. Keep the backup passphrase outside ReviewRelay."
-msgstr "Sichert ReviewRelay verschlüsselt in WebDAV oder S3-kompatiblen Speicher. Bewahre die Backup-Passphrase außerhalb von ReviewRelay auf."
+msgid "Backs up MetriOwl encrypted to WebDAV or S3-compatible storage. Keep the backup passphrase outside MetriOwl."
+msgstr "Sichert MetriOwl verschlüsselt in WebDAV oder S3-kompatiblen Speicher. Bewahre die Backup-Passphrase außerhalb von MetriOwl auf."
 
 msgid "Backup error"
 msgstr "Backup-Fehler"
@@ -234,8 +234,8 @@ msgstr "Konfiguriert"
 msgid "Confirm with your password or 2FA code"
 msgstr "Bestätige mit deinem Passwort oder 2FA-Code"
 
-msgid "Connect ReviewRelay through a GitHub App to create issues from reviews – no personal tokens required."
-msgstr "Verbinde ReviewRelay über eine GitHub App, um aus Reviews Issues zu erstellen – ganz ohne persönliche Tokens."
+msgid "Connect MetriOwl through a GitHub App to create issues from reviews – no personal tokens required."
+msgstr "Verbinde MetriOwl über eine GitHub App, um aus Reviews Issues zu erstellen – ganz ohne persönliche Tokens."
 
 msgid "Connect Sentry, Firebase Crashlytics or a compatible source. Matching technical signals are linked to reviews."
 msgstr "Verbinde Sentry, Firebase Crashlytics oder eine kompatible Quelle. Passende technische Signale werden Reviews zugeordnet."
@@ -270,7 +270,7 @@ msgstr "Weiter"
 msgid "Continue setup"
 msgstr "Einrichtung fortsetzen"
 
-msgid "Controls how often ReviewRelay checks for new reviews."
+msgid "Controls how often MetriOwl checks for new reviews."
 msgstr "Legt fest, wie häufig neue Bewertungen geprüft werden."
 
 msgid "Copied"
@@ -285,8 +285,8 @@ msgstr "Kopieren nicht möglich – bitte manuell markieren."
 msgid "Copy sign-in details (without password)"
 msgstr "Anmeldedaten kopieren (ohne Passwort)"
 
-msgid "Copy this secret now. ReviewRelay stores only its hash."
-msgstr "Kopiere dieses Secret jetzt. ReviewRelay speichert nur seinen Hash."
+msgid "Copy this secret now. MetriOwl stores only its hash."
+msgstr "Kopiere dieses Secret jetzt. MetriOwl speichert nur seinen Hash."
 
 msgid "Crash signals help link reviews to technical errors faster."
 msgstr "Crash-Signale helfen, Reviews zu technischen Fehlern schneller zuzuordnen."
@@ -390,8 +390,8 @@ msgstr "Ziel bearbeiten"
 msgid "Editor"
 msgstr "Bearbeiter"
 
-msgid "Editors respond to and publish reviews, viewers can only look. ReviewRelay sends no invitation emails – you set an initial password and share it securely."
-msgstr "Bearbeiter beantworten und veröffentlichen Reviews, Leser sehen nur zu. ReviewRelay verschickt keine Einladungs-E-Mails – du legst ein Startpasswort fest und teilst es sicher."
+msgid "Editors respond to and publish reviews, viewers can only look. MetriOwl sends no invitation emails – you set an initial password and share it securely."
+msgstr "Bearbeiter beantworten und veröffentlichen Reviews, Leser sehen nur zu. MetriOwl verschickt keine Einladungs-E-Mails – du legst ein Startpasswort fest und teilst es sicher."
 
 msgid "Email & push active"
 msgstr "E-Mail & Push aktiv"
@@ -697,7 +697,7 @@ msgid "Only 2–50 lowercase letters, digits or hyphens."
 msgstr "Nur 2–50 Kleinbuchstaben, Ziffern oder Bindestriche."
 
 msgid "Only used to tell connections apart."
-msgstr "Nur zur Unterscheidung in ReviewRelay."
+msgstr "Nur zur Unterscheidung in MetriOwl."
 
 msgid "Open"
 msgstr "Öffnen"
@@ -726,8 +726,8 @@ msgstr "Andere kompatible Quelle"
 msgid "Package name"
 msgstr "Package-Name"
 
-msgid "Pass these sign-in details on to the administrator. On first sign-in, ReviewRelay guides them through the setup step by step."
-msgstr "Gib dem Administrator diese Anmeldedaten weiter. Beim ersten Login führt ReviewRelay ihn Schritt für Schritt durch die Einrichtung."
+msgid "Pass these sign-in details on to the administrator. On first sign-in, MetriOwl guides them through the setup step by step."
+msgstr "Gib dem Administrator diese Anmeldedaten weiter. Beim ersten Login führt MetriOwl ihn Schritt für Schritt durch die Einrichtung."
 
 msgid "Passed"
 msgstr "Bestanden"
@@ -828,8 +828,8 @@ msgstr "Vorfälle lesen"
 msgid "Read reviews"
 msgstr "Reviews lesen"
 
-msgid "Really remove the GitHub App credentials from ReviewRelay? Issue creation will stop working."
-msgstr "GitHub-App-Zugangsdaten wirklich aus ReviewRelay entfernen? Issue-Erstellung funktioniert danach nicht mehr."
+msgid "Really remove the GitHub App credentials from MetriOwl? Issue creation will stop working."
+msgstr "GitHub-App-Zugangsdaten wirklich aus MetriOwl entfernen? Issue-Erstellung funktioniert danach nicht mehr."
 
 msgid "Recalculate analytics"
 msgstr "Auswertungen neu berechnen"
@@ -852,8 +852,8 @@ msgstr "Release Notes werden aus App Store Connect und Google Play gelesen; die 
 msgid "Remove connection"
 msgstr "Verbindung entfernen"
 
-msgid "Remove connection from ReviewRelay"
-msgstr "Verbindung aus ReviewRelay entfernen"
+msgid "Remove connection from MetriOwl"
+msgstr "Verbindung aus MetriOwl entfernen"
 
 msgid "Remove stored template"
 msgstr "Gespeicherte Vorlage entfernen"
@@ -885,26 +885,26 @@ msgstr "Ergebnis"
 msgid "Resume"
 msgstr "Wieder aufnehmen"
 
-msgid "ReviewRelay creates a dedicated GitHub App for this workspace using GitHub's App Manifest. The private key is transferred automatically and stored encrypted."
-msgstr "ReviewRelay erstellt über GitHubs App-Manifest eine eigene GitHub App für diesen Arbeitsbereich. Der private Schlüssel wird automatisch übernommen und verschlüsselt gespeichert."
+msgid "MetriOwl creates a dedicated GitHub App for this workspace using GitHub's App Manifest. The private key is transferred automatically and stored encrypted."
+msgstr "MetriOwl erstellt über GitHubs App-Manifest eine eigene GitHub App für diesen Arbeitsbereich. Der private Schlüssel wird automatisch übernommen und verschlüsselt gespeichert."
 
-msgid "ReviewRelay generates these server-wide keys itself. Their contents are never shown."
-msgstr "ReviewRelay erzeugt diese serverweiten Schlüssel selbst. Ihre Inhalte werden nie angezeigt."
+msgid "MetriOwl generates these server-wide keys itself. Their contents are never shown."
+msgstr "MetriOwl erzeugt diese serverweiten Schlüssel selbst. Ihre Inhalte werden nie angezeigt."
 
-msgid "ReviewRelay guides you through the setup when you first sign in."
-msgstr "Beim ersten Login führt dich ReviewRelay durch die Einrichtung."
+msgid "MetriOwl guides you through the setup when you first sign in."
+msgstr "Beim ersten Login führt dich MetriOwl durch die Einrichtung."
 
-msgid "ReviewRelay is up and running."
-msgstr "ReviewRelay läuft."
+msgid "MetriOwl is up and running."
+msgstr "MetriOwl läuft."
 
-msgid "ReviewRelay reads reviews straight from App Store Connect or Google Play and publishes your responses there."
-msgstr "ReviewRelay liest Reviews direkt aus App Store Connect oder Google Play und veröffentlicht dort deine Antworten."
+msgid "MetriOwl reads reviews straight from App Store Connect or Google Play and publishes your responses there."
+msgstr "MetriOwl liest Reviews direkt aus App Store Connect oder Google Play und veröffentlicht dort deine Antworten."
 
-msgid "ReviewRelay sends a POST with the review data here."
-msgstr "ReviewRelay sendet hierhin einen POST mit den Review-Daten."
+msgid "MetriOwl sends a POST with the review data here."
+msgstr "MetriOwl sendet hierhin einen POST mit den Review-Daten."
 
-msgid "ReviewRelay – access to the “%{name}” workspace"
-msgstr "ReviewRelay – Zugang zum Arbeitsbereich „%{name}“"
+msgid "MetriOwl – access to the “%{name}” workspace"
+msgstr "MetriOwl – Zugang zum Arbeitsbereich „%{name}“"
 
 msgid "Review poll"
 msgstr "Review-Abfrage"
@@ -1167,8 +1167,8 @@ msgstr "Vorlagen"
 msgid "Tenants"
 msgstr "Mandanten"
 
-msgid "Test a repository below to confirm that ReviewRelay can access it."
-msgstr "Teste unten ein Repository, um zu prüfen, ob ReviewRelay Zugriff darauf hat."
+msgid "Test a repository below to confirm that MetriOwl can access it."
+msgstr "Teste unten ein Repository, um zu prüfen, ob MetriOwl Zugriff darauf hat."
 
 msgid "Test connection"
 msgstr "Verbindung testen"
@@ -1194,8 +1194,8 @@ msgstr "Der Administrator wird beim ersten Login durch die Einrichtung geführt"
 msgid "The audio file is larger than 25 MB."
 msgstr "Die Audiodatei ist größer als 25 MB."
 
-msgid "The background worker checks for new reviews %{interval}. On the very first fetch ReviewRelay records the current state – from then on every new review lands in the work queue."
-msgstr "Der Hintergrunddienst prüft %{interval} auf neue Reviews. Beim allerersten Abruf merkt sich ReviewRelay den aktuellen Stand – ab dann landet jede neue Review in der Arbeitsliste."
+msgid "The background worker checks for new reviews %{interval}. On the very first fetch MetriOwl records the current state – from then on every new review lands in the work queue."
+msgstr "Der Hintergrunddienst prüft %{interval} auf neue Reviews. Beim allerersten Abruf merkt sich MetriOwl den aktuellen Stand – ab dann landet jede neue Review in der Arbeitsliste."
 
 msgid "The backup could not be created."
 msgstr "Die Sicherung konnte nicht erstellt werden."
@@ -1215,8 +1215,8 @@ msgstr "Die Verbindung %{names} konnte nicht getestet werden."
 msgid "The connection is tested with Apple right away."
 msgstr "Die Verbindung wird sofort bei Apple getestet."
 
-msgid "The essential setup is complete. The optional steps make ReviewRelay even more useful – do them whenever it suits you."
-msgstr "Die Grundeinrichtung ist abgeschlossen. Die optionalen Schritte machen ReviewRelay noch hilfreicher – erledige sie, wann es passt."
+msgid "The essential setup is complete. The optional steps make MetriOwl even more useful – do them whenever it suits you."
+msgstr "Die Grundeinrichtung ist abgeschlossen. Die optionalen Schritte machen MetriOwl noch hilfreicher – erledige sie, wann es passt."
 
 msgid "The last fetch failed."
 msgstr "Der letzte Abruf ist fehlgeschlagen."
@@ -1224,8 +1224,8 @@ msgstr "Der letzte Abruf ist fehlgeschlagen."
 msgid "The password you just set. For security reasons it is not shown again – share it separately through a secure channel."
 msgstr "Das Passwort, das du eben vergeben hast. Es wird aus Sicherheitsgründen nicht erneut angezeigt – übermittle es getrennt über einen sicheren Kanal."
 
-msgid "The private key is never shown in the browser; ReviewRelay uses short-lived installation tokens."
-msgstr "Der private Schlüssel wird nie im Browser angezeigt; ReviewRelay nutzt kurzlebige Installation-Tokens."
+msgid "The private key is never shown in the browser; MetriOwl uses short-lived installation tokens."
+msgstr "Der private Schlüssel wird nie im Browser angezeigt; MetriOwl nutzt kurzlebige Installation-Tokens."
 
 msgid "Then valid for 10 minutes in this session."
 msgstr "Gilt danach 10 Minuten für diese Sitzung."
@@ -1278,8 +1278,8 @@ msgstr "Als Nächstes"
 msgid "Upload a short audio file; the recognized text is shown right here."
 msgstr "Lade eine kurze Audiodatei hoch; der erkannte Text wird direkt hier angezeigt."
 
-msgid "Use in ReviewRelay"
-msgstr "Verwendung in ReviewRelay"
+msgid "Use in MetriOwl"
+msgstr "Verwendung in MetriOwl"
 
 msgid "Verifies that a backup can be restored and read successfully."
 msgstr "Prüft, ob ein Backup technisch wiederhergestellt und gelesen werden kann."
@@ -1305,14 +1305,14 @@ msgstr "WebDAV-Benutzername"
 msgid "Welcome"
 msgstr "Willkommen"
 
-msgid "Welcome to ReviewRelay, %{name}"
-msgstr "Willkommen bei ReviewRelay, %{name}"
+msgid "Welcome to MetriOwl, %{name}"
+msgstr "Willkommen bei MetriOwl, %{name}"
 
 msgid "Welcome to the team, %{name}"
 msgstr "Willkommen im Team, %{name}"
 
-msgid "When reached, ReviewRelay pauses AI calls until the end of the month. Blank = no limit."
-msgstr "Bei Erreichen pausiert ReviewRelay KI-Aufrufe bis Monatsende. Leer = kein Limit."
+msgid "When reached, MetriOwl pauses AI calls until the end of the month. Blank = no limit."
+msgstr "Bei Erreichen pausiert MetriOwl KI-Aufrufe bis Monatsende. Leer = kein Limit."
 
 msgid "With an OpenAI key you get response drafts, classification and translations at the click of a button."
 msgstr "Mit einem OpenAI-Schlüssel entstehen Antwortentwürfe, Klassifizierung und Übersetzungen auf Knopfdruck."
@@ -1323,8 +1323,8 @@ msgstr "Mit einer Integration legt das Team aus einem Review direkt ein Ticket a
 msgid "Without AI you keep writing responses yourself."
 msgstr "Ohne KI schreibst du Antworten weiterhin selbst."
 
-msgid "Without a status source ReviewRelay only detects outages from the reviews themselves."
-msgstr "Ohne Statusquelle erkennt ReviewRelay Ausfälle nur aus den Reviews selbst."
+msgid "Without a status source MetriOwl only detects outages from the reviews themselves."
+msgstr "Ohne Statusquelle erkennt MetriOwl Ausfälle nur aus den Reviews selbst."
 
 msgid "Work queue"
 msgstr "Arbeitsliste"
@@ -1508,8 +1508,8 @@ msgstr "Änderungen am Server werden bei jeder Aktion bestätigt."
 msgid "Setup token"
 msgstr "Einrichtungs-Token"
 
-msgid "The value of REVIEWRELAY_SETUP_TOKEN from the server configuration."
-msgstr "Der Wert von REVIEWRELAY_SETUP_TOKEN aus der Serverkonfiguration."
+msgid "The value of METRIOWL_SETUP_TOKEN from the server configuration."
+msgstr "Der Wert von METRIOWL_SETUP_TOKEN aus der Serverkonfiguration."
 
 ## Store key guide (StoreKeyGuide, onboarding store step)
 
@@ -1537,14 +1537,14 @@ msgstr "App Store Connect: „Users and Access“, Tab „Integrations“, Berei
 msgid "Generate a Team Key"
 msgstr "Team Key erstellen"
 
-msgid "On the “Team Keys” tab click “+” (or “Generate API Key”). Enter a name such as ReviewRelay, choose the access “Customer Support” and click “Generate”."
-msgstr "Klicke im Tab „Team Keys“ auf „+“ (oder „Generate API Key“). Gib einen Namen wie ReviewRelay ein, wähle als Zugriff (Access) „Customer Support“ und klicke auf „Generate“."
+msgid "On the “Team Keys” tab click “+” (or “Generate API Key”). Enter a name such as MetriOwl, choose the access “Customer Support” and click “Generate”."
+msgstr "Klicke im Tab „Team Keys“ auf „+“ (oder „Generate API Key“). Gib einen Namen wie MetriOwl ein, wähle als Zugriff (Access) „Customer Support“ und klicke auf „Generate“."
 
-msgid "For reviews “Customer Support” is enough: with it ReviewRelay can read reviews and publish responses. If you also want sales figures and statistics, choose “Sales” instead (payouts need “Finance”). Creating the key itself still requires the Account Holder or Admin role."
-msgstr "Für Reviews reicht „Customer Support“: Damit kann ReviewRelay Rezensionen lesen und Antworten veröffentlichen. Willst du auch Verkaufszahlen und Statistik, wähle stattdessen „Sales“ (Auszahlungen brauchen „Finance“). Zum Erstellen des Schlüssels selbst brauchst du weiterhin die Rolle Account Holder oder Admin."
+msgid "For reviews “Customer Support” is enough: with it MetriOwl can read reviews and publish responses. If you also want sales figures and statistics, choose “Sales” instead (payouts need “Finance”). Creating the key itself still requires the Account Holder or Admin role."
+msgstr "Für Reviews reicht „Customer Support“: Damit kann MetriOwl Rezensionen lesen und Antworten veröffentlichen. Willst du auch Verkaufszahlen und Statistik, wähle stattdessen „Sales“ (Auszahlungen brauchen „Finance“). Zum Erstellen des Schlüssels selbst brauchst du weiterhin die Rolle Account Holder oder Admin."
 
-msgid "Dialog “Generate API Key” with the name ReviewRelay and the access “Customer Support” highlighted."
-msgstr "Dialog „Generate API Key“ mit dem Namen ReviewRelay und dem hervorgehobenen Zugriff „Customer Support“."
+msgid "Dialog “Generate API Key” with the name MetriOwl and the access “Customer Support” highlighted."
+msgstr "Dialog „Generate API Key“ mit dem Namen MetriOwl und dem hervorgehobenen Zugriff „Customer Support“."
 
 msgid "Copy the Issuer ID"
 msgstr "Issuer ID kopieren"
@@ -1567,14 +1567,14 @@ msgstr "Apple bietet den Download nur ein einziges Mal an. Bewahre die Datei sic
 msgid "Tip: the file name AuthKey_<Key ID>.p8 contains the Key ID as well."
 msgstr "Tipp: Auch der Dateiname AuthKey_<Key ID>.p8 enthält die Key ID."
 
-msgid "Key list with the row ReviewRelay: Key ID 2X9R4HXF34 and the link “Download API Key” are highlighted; the download is called AuthKey_2X9R4HXF34.p8."
-msgstr "Schlüsselliste mit der Zeile ReviewRelay: Key ID 2X9R4HXF34 und der Link „Download API Key“ sind hervorgehoben; die heruntergeladene Datei heißt AuthKey_2X9R4HXF34.p8."
+msgid "Key list with the row MetriOwl: Key ID 2X9R4HXF34 and the link “Download API Key” are highlighted; the download is called AuthKey_2X9R4HXF34.p8."
+msgstr "Schlüsselliste mit der Zeile MetriOwl: Key ID 2X9R4HXF34 und der Link „Download API Key“ sind hervorgehoben; die heruntergeladene Datei heißt AuthKey_2X9R4HXF34.p8."
 
 msgid "Enter everything here"
 msgstr "Alles hier eintragen"
 
-msgid "Key type “Team API Key”, the Key ID, the Issuer ID and the .p8 file (or its pasted contents) – then “%{button}”. ReviewRelay checks the key with Apple right away."
-msgstr "Key-Typ „Team API Key“, die Key ID, die Issuer ID und die .p8-Datei (oder ihr eingefügter Inhalt) – dann „%{button}“. ReviewRelay prüft den Schlüssel sofort bei Apple."
+msgid "Key type “Team API Key”, the Key ID, the Issuer ID and the .p8 file (or its pasted contents) – then “%{button}”. MetriOwl checks the key with Apple right away."
+msgstr "Key-Typ „Team API Key“, die Key ID, die Issuer ID und die .p8-Datei (oder ihr eingefügter Inhalt) – dann „%{button}“. MetriOwl prüft den Schlüssel sofort bei Apple."
 
 msgid "Mapping: Issuer ID to the Issuer ID field, Key ID to the Key ID field, AuthKey file to the private key field."
 msgstr "Zuordnung: Issuer ID ins Feld Issuer ID, Key ID ins Feld Key ID, AuthKey-Datei ins Feld für den privaten Schlüssel."
@@ -1594,8 +1594,8 @@ msgstr "Dauert etwa 5 Minuten. Du brauchst ein (kostenloses) Google-Cloud-Projek
 msgid "Enable the Google Play API"
 msgstr "Google-Play-API aktivieren"
 
-msgid "Open the Google Cloud Console, select a project at the top (or create one, e.g. “reviewrelay”) and enable the “Google Play Android Developer API”."
-msgstr "Öffne die Google Cloud Console, wähle oben ein Projekt (oder lege eines an, z. B. „reviewrelay“) und aktiviere die „Google Play Android Developer API“."
+msgid "Open the Google Cloud Console, select a project at the top (or create one, e.g. “metriowl”) and enable the “Google Play Android Developer API”."
+msgstr "Öffne die Google Cloud Console, wähle oben ein Projekt (oder lege eines an, z. B. „metriowl“) und aktiviere die „Google Play Android Developer API“."
 
 msgid "Open the API in Google Cloud"
 msgstr "API in Google Cloud öffnen"
@@ -1606,20 +1606,20 @@ msgstr "Google-Cloud-API-Bibliothek: „Google Play Android Developer API“ mit
 msgid "Create a service account"
 msgstr "Service-Account anlegen"
 
-msgid "Under “IAM & Admin” → “Service Accounts” click “+ Create service account”. Enter a name such as reviewrelay and click “Create and continue”. Skip the optional roles and finish with “Done” – the permissions are granted in the Play Console."
-msgstr "Klicke unter „IAM & Admin“ (IAM und Verwaltung) → „Service Accounts“ (Dienstkonten) auf „+ Create service account“. Gib einen Namen wie reviewrelay ein und klicke auf „Create and continue“. Die optionalen Rollen überspringst du und schließt mit „Done“ ab – die Berechtigungen vergibst du in der Play Console."
+msgid "Under “IAM & Admin” → “Service Accounts” click “+ Create service account”. Enter a name such as metriowl and click “Create and continue”. Skip the optional roles and finish with “Done” – the permissions are granted in the Play Console."
+msgstr "Klicke unter „IAM & Admin“ (IAM und Verwaltung) → „Service Accounts“ (Dienstkonten) auf „+ Create service account“. Gib einen Namen wie metriowl ein und klicke auf „Create and continue“. Die optionalen Rollen überspringst du und schließt mit „Done“ ab – die Berechtigungen vergibst du in der Play Console."
 
 msgid "Open service accounts"
 msgstr "Dienstkonten öffnen"
 
-msgid "Form “Create service account” with the name reviewrelay; the email address ending in iam.gserviceaccount.com is highlighted."
-msgstr "Formular „Create service account“ mit dem Namen reviewrelay; die E-Mail-Adresse mit der Endung iam.gserviceaccount.com ist hervorgehoben."
+msgid "Form “Create service account” with the name metriowl; the email address ending in iam.gserviceaccount.com is highlighted."
+msgstr "Formular „Create service account“ mit dem Namen metriowl; die E-Mail-Adresse mit der Endung iam.gserviceaccount.com ist hervorgehoben."
 
 msgid "Create a JSON key"
 msgstr "JSON-Schlüssel erstellen"
 
-msgid "Open the new service account, switch to the “Keys” tab and choose “Add key” → “Create new key” → “JSON” → “Create”. Your browser downloads a .json file – that is the file ReviewRelay needs."
-msgstr "Öffne den neuen Service-Account, wechsle in den Tab „Keys“ (Schlüssel) und wähle „Add key“ → „Create new key“ → „JSON“ → „Create“. Dein Browser lädt eine .json-Datei herunter – genau die braucht ReviewRelay."
+msgid "Open the new service account, switch to the “Keys” tab and choose “Add key” → “Create new key” → “JSON” → “Create”. Your browser downloads a .json file – that is the file MetriOwl needs."
+msgstr "Öffne den neuen Service-Account, wechsle in den Tab „Keys“ (Schlüssel) und wähle „Add key“ → „Create new key“ → „JSON“ → „Create“. Dein Browser lädt eine .json-Datei herunter – genau die braucht MetriOwl."
 
 msgid "Google says key creation is disabled? Then an organization policy blocks it (iam.disableServiceAccountKeyCreation) – an organization admin has to allow it for this project."
 msgstr "Google meldet, dass das Erstellen von Schlüsseln deaktiviert ist? Dann blockiert eine Organisationsrichtlinie es (iam.disableServiceAccountKeyCreation) – ein Admin eurer Organisation muss es für dieses Projekt erlauben."
@@ -1651,8 +1651,8 @@ msgstr "Öffne die heruntergeladene .json-Datei in einem Texteditor, kopiere den
 msgid "In the next step you add your Android app by its package name."
 msgstr "Im nächsten Schritt fügst du deine Android-App über ihren Paketnamen hinzu."
 
-msgid "After connecting, ReviewRelay loads the apps this service account can access, and you choose which ones to take over."
-msgstr "Nach dem Verbinden lädt ReviewRelay die Apps, auf die dieser Service-Account Zugriff hat, und du wählst aus, welche übernommen werden."
+msgid "After connecting, MetriOwl loads the apps this service account can access, and you choose which ones to take over."
+msgstr "Nach dem Verbinden lädt MetriOwl die Apps, auf die dieser Service-Account Zugriff hat, und du wählst aus, welche übernommen werden."
 
 msgid "Contents of the JSON file with type, client_email and private_key – the whole file is copied."
 msgstr "Inhalt der JSON-Datei mit type, client_email und private_key – kopiert wird die ganze Datei."
@@ -1707,10 +1707,10 @@ msgstr "Alle Pflichtschritte erledigt"
 msgid "Every step is done or skipped. You can change any of them at any time with “Manage”."
 msgstr "Alle Schritte sind erledigt oder übersprungen. Über „Verwalten“ kannst du jeden davon jederzeit anpassen."
 
-msgid "The required steps are done and ReviewRelay is running. One optional step is left – do it whenever it suits you."
-msgid_plural "The required steps are done and ReviewRelay is running. %{count} optional steps are left – do them whenever it suits you."
-msgstr[0] "Die Pflichtschritte sind erledigt und ReviewRelay läuft. Ein optionaler Schritt ist noch offen – erledige ihn, wann es dir passt."
-msgstr[1] "Die Pflichtschritte sind erledigt und ReviewRelay läuft. %{count} optionale Schritte sind noch offen – erledige sie, wann es dir passt."
+msgid "The required steps are done and MetriOwl is running. One optional step is left – do it whenever it suits you."
+msgid_plural "The required steps are done and MetriOwl is running. %{count} optional steps are left – do them whenever it suits you."
+msgstr[0] "Die Pflichtschritte sind erledigt und MetriOwl läuft. Ein optionaler Schritt ist noch offen – erledige ihn, wann es dir passt."
+msgstr[1] "Die Pflichtschritte sind erledigt und MetriOwl läuft. %{count} optionale Schritte sind noch offen – erledige sie, wann es dir passt."
 
 msgid "Still open · 1 optional step"
 msgid_plural "Still open · %{count} optional steps"
@@ -1728,8 +1728,8 @@ msgstr "Details ansehen, verwalten oder wieder aufnehmen"
 msgid "Step-by-step guide: connect GitHub"
 msgstr "Schritt-für-Schritt-Anleitung: GitHub verbinden"
 
-msgid "Takes about 3 minutes. You need a GitHub account and, for repositories of an organization, owner rights there. No personal token is needed: ReviewRelay creates its own GitHub App. The illustrations are schematic."
-msgstr "Dauert etwa 3 Minuten. Du brauchst ein GitHub-Konto und für Repositories einer Organisation dort Owner-Rechte. Ein persönliches Token ist nicht nötig: ReviewRelay legt eine eigene GitHub App an. Die Abbildungen sind schematisch."
+msgid "Takes about 3 minutes. You need a GitHub account and, for repositories of an organization, owner rights there. No personal token is needed: MetriOwl creates its own GitHub App. The illustrations are schematic."
+msgstr "Dauert etwa 3 Minuten. Du brauchst ein GitHub-Konto und für Repositories einer Organisation dort Owner-Rechte. Ein persönliches Token ist nicht nötig: MetriOwl legt eine eigene GitHub App an. Die Abbildungen sind schematisch."
 
 msgid "GitHub Docs: apps from a manifest"
 msgstr "GitHub-Doku: Apps aus einem Manifest"
@@ -1737,29 +1737,29 @@ msgstr "GitHub-Doku: Apps aus einem Manifest"
 msgid "Confirm and create the GitHub App"
 msgstr "Bestätigen und GitHub App erstellen"
 
-msgid "Below, confirm with your password or 2FA code and click “Create GitHub App”. ReviewRelay then sends you to GitHub with everything filled in – name, callback address and the single permission “Issues: Read & Write”."
-msgstr "Bestätige unten mit deinem Passwort oder 2FA-Code und klicke auf „GitHub App erstellen“. ReviewRelay schickt dich dann mit allem Nötigen vorausgefüllt zu GitHub – Name, Rücksprungadresse und die einzige Berechtigung „Issues: Read & Write“."
+msgid "Below, confirm with your password or 2FA code and click “Create GitHub App”. MetriOwl then sends you to GitHub with everything filled in – name, callback address and the single permission “Issues: Read & Write”."
+msgstr "Bestätige unten mit deinem Passwort oder 2FA-Code und klicke auf „GitHub App erstellen“. MetriOwl schickt dich dann mit allem Nötigen vorausgefüllt zu GitHub – Name, Rücksprungadresse und die einzige Berechtigung „Issues: Read & Write“."
 
-msgid "ReviewRelay GitHub page: password confirmation, then the button “Create GitHub App” highlighted."
-msgstr "GitHub-Seite in ReviewRelay: Passwortbestätigung, danach der hervorgehobene Button „GitHub App erstellen“."
+msgid "MetriOwl GitHub page: password confirmation, then the button “Create GitHub App” highlighted."
+msgstr "GitHub-Seite in MetriOwl: Passwortbestätigung, danach der hervorgehobene Button „GitHub App erstellen“."
 
 msgid "Create the app on GitHub"
 msgstr "App auf GitHub anlegen"
 
-msgid "GitHub shows the prepared app (sign in first if needed). Keep the suggested name ReviewRelay-… – or change it if GitHub reports it as taken – and click “Create GitHub App”. ReviewRelay receives the app’s key automatically and stores it encrypted."
-msgstr "GitHub zeigt die vorbereitete App (melde dich dort vorher an, falls nötig). Behalte den vorgeschlagenen Namen ReviewRelay-… – oder ändere ihn, falls GitHub ihn als vergeben meldet – und klicke auf „Create GitHub App“. ReviewRelay erhält den Schlüssel der App automatisch und speichert ihn verschlüsselt."
+msgid "GitHub shows the prepared app (sign in first if needed). Keep the suggested name MetriOwl-… – or change it if GitHub reports it as taken – and click “Create GitHub App”. MetriOwl receives the app’s key automatically and stores it encrypted."
+msgstr "GitHub zeigt die vorbereitete App (melde dich dort vorher an, falls nötig). Behalte den vorgeschlagenen Namen MetriOwl-… – oder ändere ihn, falls GitHub ihn als vergeben meldet – und klicke auf „Create GitHub App“. MetriOwl erhält den Schlüssel der App automatisch und speichert ihn verschlüsselt."
 
 msgid "The app belongs to your personal GitHub account. That is fine for organizations too: in the next step you install it there."
 msgstr "Die App gehört zu deinem persönlichen GitHub-Konto. Für Organisationen ist das trotzdem richtig: Im nächsten Schritt installierst du sie dort."
 
-msgid "GitHub page “Create GitHub App” with the name ReviewRelay-1a2b3c4d and the create button highlighted."
-msgstr "GitHub-Seite „Create GitHub App“ mit dem Namen ReviewRelay-1a2b3c4d und hervorgehobenem Erstellen-Button."
+msgid "GitHub page “Create GitHub App” with the name MetriOwl-1a2b3c4d and the create button highlighted."
+msgstr "GitHub-Seite „Create GitHub App“ mit dem Namen MetriOwl-1a2b3c4d und hervorgehobenem Erstellen-Button."
 
 msgid "Install it and choose repositories"
 msgstr "Installieren und Repositories auswählen"
 
-msgid "GitHub continues with “Install ReviewRelay-…”. Choose the account or organization the repositories belong to, select “Only select repositories” and pick the repositories issues should go to. Then click “Install”."
-msgstr "GitHub macht mit „Install ReviewRelay-…“ weiter. Wähle das Konto oder die Organisation, zu der die Repositories gehören, dann „Only select repositories“ und die Repositories, in denen Issues landen sollen. Klicke anschließend auf „Install“."
+msgid "GitHub continues with “Install MetriOwl-…”. Choose the account or organization the repositories belong to, select “Only select repositories” and pick the repositories issues should go to. Then click “Install”."
+msgstr "GitHub macht mit „Install MetriOwl-…“ weiter. Wähle das Konto oder die Organisation, zu der die Repositories gehören, dann „Only select repositories“ und die Repositories, in denen Issues landen sollen. Klicke anschließend auf „Install“."
 
 msgid "Not an owner of the organization? GitHub then sends an installation request to the owners – the connection works once one of them approves it."
 msgstr "Du bist kein Owner der Organisation? Dann schickt GitHub eine Installationsanfrage an die Owner – die Verbindung funktioniert, sobald jemand davon sie bestätigt."
@@ -1773,11 +1773,11 @@ msgstr "GitHub-Installationsseite: Organisation your-org, „Only select reposit
 msgid "Test a repository"
 msgstr "Repository testen"
 
-msgid "GitHub sends you back here. Under “Test repository” enter a repository as owner/repository and click “Test connection” – ReviewRelay checks that it can create issues there."
-msgstr "GitHub schickt dich hierher zurück. Gib unter „Repository testen“ ein Repository im Format owner/repository ein und klicke auf „Verbindung testen“ – ReviewRelay prüft, ob es dort Issues anlegen kann."
+msgid "GitHub sends you back here. Under “Test repository” enter a repository as owner/repository and click “Test connection” – MetriOwl checks that it can create issues there."
+msgstr "GitHub schickt dich hierher zurück. Gib unter „Repository testen“ ein Repository im Format owner/repository ein und klicke auf „Verbindung testen“ – MetriOwl prüft, ob es dort Issues anlegen kann."
 
-msgid "ReviewRelay GitHub page: notice “GitHub installation completed”, repository your-org/your-app entered and the test button highlighted."
-msgstr "GitHub-Seite in ReviewRelay: Hinweis „GitHub-Installation abgeschlossen“, Repository your-org/your-app eingetragen und Test-Button hervorgehoben."
+msgid "MetriOwl GitHub page: notice “GitHub installation completed”, repository your-org/your-app entered and the test button highlighted."
+msgstr "GitHub-Seite in MetriOwl: Hinweis „GitHub-Installation abgeschlossen“, Repository your-org/your-app eingetragen und Test-Button hervorgehoben."
 
 msgid "Assign the repository to your apps"
 msgstr "Repository deinen Apps zuordnen"
@@ -1794,8 +1794,8 @@ msgstr "Installierte GitHub Apps"
 msgid "GitHub Docs: change repository access"
 msgstr "GitHub-Doku: Repository-Zugriff ändern"
 
-msgid "ReviewRelay app settings with the field “GitHub repository” filled in and highlighted."
-msgstr "App-Einstellungen in ReviewRelay mit ausgefülltem, hervorgehobenem Feld „GitHub-Repository“."
+msgid "MetriOwl app settings with the field “GitHub repository” filled in and highlighted."
+msgstr "App-Einstellungen in MetriOwl mit ausgefülltem, hervorgehobenem Feld „GitHub-Repository“."
 
 ## Repository picker (SettingsComponents.repo_picker)
 
@@ -1885,7 +1885,7 @@ msgid "The current secret stops working as soon as you save."
 msgstr "Das bisherige Secret funktioniert ab dem Speichern nicht mehr."
 
 msgid "Optional: to load your apps from Google Play instead of entering each package name, also enable the “Google Play Developer Reporting API” in the same project."
-msgstr "Optional: Damit ReviewRelay deine Apps von Google Play laden kann, statt dass du jeden Package-Namen eingibst, aktiviere im selben Projekt auch die „Google Play Developer Reporting API“."
+msgstr "Optional: Damit MetriOwl deine Apps von Google Play laden kann, statt dass du jeden Package-Namen eingibst, aktiviere im selben Projekt auch die „Google Play Developer Reporting API“."
 
 msgid "Open the Reporting API in Google Cloud"
 msgstr "Reporting API in Google Cloud öffnen"

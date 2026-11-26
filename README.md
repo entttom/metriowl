@@ -1,19 +1,19 @@
 <div align="center">
 
-<img src="website/src/favicon.svg" width="72" height="72" alt="ReviewRelay logo">
+<img src="website/src/favicon.svg" width="72" height="72" alt="MetriOwl logo">
 
-# ReviewRelay
+# MetriOwl
 
 **Turn app reviews into replies, decisions and roadmap.**
 
-ReviewRelay brings App Store and Google Play reviews and customer feedback into one self-hosted workspace.
+MetriOwl brings App Store and Google Play reviews and customer feedback into one self-hosted workspace.
 AI writes the drafts, your team approves them, and the insights land straight with product.
 
-[Live demo](https://demo.reviewrelay.org/demo?utm_source=github) · [Website](https://reviewrelay.org) · [Deutsch](README.de.md)
+[Live demo](https://demo.metriowl.com/demo?utm_source=github) · [Website](https://metriowl.com) · [Deutsch](README.de.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en-dashboard-dark.jpg">
-  <img src="docs/screenshots/en-dashboard-light.jpg" alt="ReviewRelay overview with open reviews, approvals and active issues" width="900">
+  <img src="docs/screenshots/en-dashboard-light.jpg" alt="MetriOwl overview with open reviews, approvals and active issues" width="900">
 </picture>
 
 </div>
@@ -23,7 +23,7 @@ AI writes the drafts, your team approves them, and the insights land straight wi
 No installation and no sign-up: the **live demo** gives you your own workspace with sample data — three apps,
 around 200 reviews, drafts, approvals, incidents and analytics, plus sales for the App Store and Google Play, product analytics and store listings.
 
-**[Start your own demo →](https://demo.reviewrelay.org/demo?utm_source=github)**
+**[Start your own demo →](https://demo.metriowl.com/demo?utm_source=github)**
 
 - Only you see what you do there, and you can switch between admin, editor and viewer.
 - The AI is simulated, so no AI provider is called and nothing costs money.
@@ -40,7 +40,7 @@ around 200 reviews, drafts, approvals, incidents and analytics, plus sales for t
 | **Feedback beyond the stores** | Collect customer feedback and turn it into feature requests and follow-ups. |
 | **Insights and trends** | Trends, recurring topics and an analyst you can ask questions about your reviews. |
 | **Sales and revenue** | Downloads, installs, in-app purchases, subscriptions, proceeds and payouts from App Store Connect **and Google Play** side by side and next to your reviews. Personal dashboards you arrange yourself with configurable charts (for example earnings per day by app), amounts per currency or converted with daily ECB rates, a monthly earnings goal with forecast, filters that are remembered across devices, automatic insights and weekly/monthly reports. The overview page is personal too: arrange its blocks and see yesterday's earnings at a glance. [Details](docs/SALES.md) |
-| **Product analytics** | How your apps are really used: active installations, sessions, events, feature adoption and retention, received from the official Aptabase SDKs (Swift, Kotlin) by ReviewRelay itself – no analytics service, no extra database. [Details](docs/PRODUCT_ANALYTICS.md) |
+| **Product analytics** | How your apps are really used: active installations, sessions, events, feature adoption and retention, received from the official Aptabase SDKs (Swift, Kotlin) by MetriOwl itself – no analytics service, no extra database. [Details](docs/PRODUCT_ANALYTICS.md) |
 | **ASO-Light** | Analyse your store listings, get reviewable AI suggestions and keyword ideas from reviews, check localisations and conversion. No paid ASO service needed. |
 | **Incidents** | Recurring problems are grouped, rated by severity and tracked against deadlines. |
 | **Notifications** | Slack, Microsoft Teams, Telegram, email and push, plus hand-off links for support. Three urgency classes keep the noise down: reports arrive as one digest, push and Telegram send at most six notes an hour before they collapse into a summary, and you can mute single apps. |
@@ -94,7 +94,7 @@ Light and dark mode, German and English.
 
 ## Your data stays with you
 
-ReviewRelay runs on your own server, as one container plus a PostgreSQL database. Every team (tenant) has its own
+MetriOwl runs on your own server, as one container plus a PostgreSQL database. Every team (tenant) has its own
 separated data, secrets are encrypted with your own key, and you decide what the AI gets to see and what it may cost.
 Sign-in works with passkeys, authenticator apps or your own identity provider.
 
@@ -109,7 +109,7 @@ docker compose up --build
 Open <http://localhost:3100>. On the first visit a short setup creates the first administrator, then you add your
 team and your apps.
 
-For a public installation, put a reverse proxy with HTTPS in front and set `REVIEWRELAY_BASE_URL` to your address.
+For a public installation, put a reverse proxy with HTTPS in front and set `METRIOWL_BASE_URL` to your address.
 
 ## More
 
@@ -118,18 +118,18 @@ For a public installation, put a reverse proxy with HTTPS in front and set `REVI
 - [AI access via MCP](docs/MCP.md): connecting Claude, ChatGPT and Codex, scopes, tools
 - [Technical reference](docs/TECHNICAL.md): configuration, development, backups, demo mode settings
 - [Contributor rules](AGENTS.md) and the [history of the port](PORTING.md) from the Node version
-- Running your own public demo: set `REVIEWRELAY_DEMO_MODE=1` on a separate instance (never on a real installation)
+- Running your own public demo: set `METRIOWL_DEMO_MODE=1` on a separate instance (never on a real installation)
 
 ## License
 
-ReviewRelay is source-available under the [Elastic License 2.0](LICENSE) (ELv2).
+MetriOwl is source-available under the [Elastic License 2.0](LICENSE) (ELv2).
 
 In short (the [license text](LICENSE) is authoritative):
 
-- You may use, copy, modify and self-host ReviewRelay, including commercially inside your own company or organization.
-- You may **not** provide ReviewRelay to third parties as a hosted or managed service (SaaS) that gives them access to a substantial set of its features.
+- You may use, copy, modify and self-host MetriOwl, including commercially inside your own company or organization.
+- You may **not** provide MetriOwl to third parties as a hosted or managed service (SaaS) that gives them access to a substantial set of its features.
 - You may not remove or obscure licensing, copyright or other notices, and modified copies must carry a prominent notice that they were modified.
 
 For other licensing arrangements, contact the copyright holder.
 
-© 2026 ReviewRelay
+© 2026 MetriOwl

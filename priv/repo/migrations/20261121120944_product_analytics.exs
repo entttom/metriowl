@@ -1,4 +1,4 @@
-defmodule ReviewRelay.Repo.Migrations.ProductAnalytics do
+defmodule MetriOwl.Repo.Migrations.ProductAnalytics do
   @moduledoc """
   Server-wide directory of product analytics app keys (`pa_key_directory`: sha256 of the key → tenant, key row), used
   by the Aptabase-compatible ingestion endpoint to find the tenant of an `App-Key`. New table only.

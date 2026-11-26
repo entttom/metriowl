@@ -1,4 +1,4 @@
-# Auftrag: ReviewRelay nach Elixir / Phoenix / Ash portieren
+# Auftrag: MetriOwl nach Elixir / Phoenix / Ash portieren
 
 > **Historisches Dokument.** Die Portierung ist abgeschlossen; Parität zur Node-Version ist kein Ziel mehr. Maßgeblich
 > ist die Elixir-App selbst, neue Funktionen und bewusste Abweichungen sind erlaubt (siehe [`AGENTS.md`](../AGENTS.md)).
@@ -13,7 +13,7 @@
 > - `mix compile --warnings-as-errors`, `mix format --check-formatted`, `mix credo --strict`, `mix sobelow` und
 >   `mix test` laufen grün.
 > - `docker compose -f elixir/docker-compose.yaml up` startet App und Postgres. `/api/health` antwortet mit 200.
-> - Der Import `mix reviewrelay.import_sqlite` übernimmt die Demo-Daten aus `npm run demo:seed` vollständig, und die
+> - Der Import `mix metriowl.import_sqlite` übernimmt die Demo-Daten aus `npm run demo:seed` vollständig, und die
 >   Login- und Review-Abläufe funktionieren danach.
 
 Arbeite so lange, bis alle Bedingungen erfüllt sind. Halte den Fortschritt laufend in `elixir/PORTING.md` fest, damit
@@ -70,14 +70,14 @@ Alternative und begründe das in `elixir/PORTING.md` unter „Abweichungen“.
 ## 3. Kompatibilität, die erhalten bleiben muss
 
 1. **Verschlüsselte Secrets** (`src/lib/crypto.ts`):
-   - Schlüssel: `HMAC-SHA256(APP_ENCRYPTION_KEY, "reviewrelay:tenant:<id>")` für Mandanten,
-     `"reviewrelay:control"` für den Server.
+   - Schlüssel: `HMAC-SHA256(APP_ENCRYPTION_KEY, "metriowl:tenant:<id>")` für Mandanten,
+     `"metriowl:control"` für den Server.
    - Verfahren: AES-256-GCM.
    - Format: `v2t.<iv>.<tag>.<ciphertext>` bzw. `v2c.…`, alles in base64url.
    - Importierte Secrets müssen ohne Neueingabe entschlüsselbar sein.
 2. **Passwort-Hashes:** Siehe oben. Die Hashes werden übernommen, kein Passwort-Reset nötig.
-3. **Webhook-Signaturen:** Die Header `X-ReviewRelay-Event`, `X-ReviewRelay-Signature: sha256=<hex HMAC des Bodys>`
-   und `X-ReviewRelay-Delivery` bleiben, ebenso Retry und Backoff (5 Versuche, 2^n Minuten, maximal 6 h).
+3. **Webhook-Signaturen:** Die Header `X-MetriOwl-Event`, `X-MetriOwl-Signature: sha256=<hex HMAC des Bodys>`
+   und `X-MetriOwl-Delivery` bleiben, ebenso Retry und Backoff (5 Versuche, 2^n Minuten, maximal 6 h).
 4. **Öffentliche Schnittstellen**, gleich in Pfad, Auth, Scopes und JSON-Form:
    - REST-API `/api/v1/*`
    - MCP-Endpunkt `/api/mcp` (JSON-RPC 2.0, Tool-Scopes)
@@ -85,9 +85,9 @@ Alternative und begründe das in `elixir/PORTING.md` unter „Abweichungen“.
    - Slack-/Teams-Callbacks
    - öffentliche Handoff- und Evidence-Links
    - API-Tokens bleiben gültig
-5. **Umgebungsvariablen:** Alle `REVIEWRELAY_*`- und `APP_*`-Variablen aus README und Dockerfile behalten ihre
-   Bedeutung, zum Beispiel `REVIEWRELAY_BASE_URL`, `REVIEWRELAY_DATA_DIR`, `REVIEWRELAY_TRUSTED_PROXY_HOPS`,
-   `REVIEWRELAY_CLIENT_IP_HEADER`, `REVIEWRELAY_CSP` und `APP_ENCRYPTION_KEY`. Neu hinzu kommt `DATABASE_URL`.
+5. **Umgebungsvariablen:** Alle `METRIOWL_*`- und `APP_*`-Variablen aus README und Dockerfile behalten ihre
+   Bedeutung, zum Beispiel `METRIOWL_BASE_URL`, `METRIOWL_DATA_DIR`, `METRIOWL_TRUSTED_PROXY_HOPS`,
+   `METRIOWL_CLIENT_IP_HEADER`, `METRIOWL_CSP` und `APP_ENCRYPTION_KEY`. Neu hinzu kommt `DATABASE_URL`.
 6. **Sessions müssen nicht kompatibel sein.** Nach der Umstellung melden sich alle einmal neu an.
 7. **Backups:**
    - Neu: ein eigenes, verschlüsseltes Format pro Mandant (Schema-Dump) und ein Server-Recovery-Kit, dokumentiert in
@@ -170,7 +170,7 @@ Oban-Worker und Tests. Danach setzt er die Matrixzeilen auf ✅. Vorschlag für 
 ### Phase 3: Integration (seriell)
 
 - Worker-Takte wie heute einplanen (Zustellung alle 15 s, Verarbeitung alle 60 s, Store-Poll nach Fälligkeit)
-- den Mix-Task `mix reviewrelay.import_sqlite --data-dir <pfad>` schreiben:
+- den Mix-Task `mix metriowl.import_sqlite --data-dir <pfad>` schreiben:
   - liest Control-DB und alle Mandanten-DBs mit `exqlite`
   - ist idempotent
   - prüft am Ende die Zeilenzahlen pro Tabelle
@@ -190,7 +190,7 @@ Oban-Worker und Tests. Danach setzt er die Matrixzeilen auf ✅. Vorschlag für 
    mix deps.get && mix compile --warnings-as-errors && mix format --check-formatted
    mix credo --strict && mix sobelow --exit && mix test
    ```
-2. In einem Scratch-Ordner `npm run demo:seed` ausführen, dann `mix reviewrelay.import_sqlite`. Danach mit den
+2. In einem Scratch-Ordner `npm run demo:seed` ausführen, dann `mix metriowl.import_sqlite`. Danach mit den
    Demo-Zugangsdaten aus `src/scripts/demo-seed.ts` einloggen (nur lokal, die Werte nicht in Logs oder Chat ausgeben).
 3. Im Browser prüfen: Review öffnen, KI-Entwurf mit gemocktem OpenAI erstellen, Antwort veröffentlichen gegen einen
    gemockten Store.

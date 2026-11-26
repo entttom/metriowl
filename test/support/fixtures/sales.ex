@@ -1,13 +1,13 @@
-defmodule ReviewRelay.SalesFixtures do
+defmodule MetriOwl.SalesFixtures do
   @moduledoc """
   Test data helpers of the sales and ASO areas. Every function takes the tenant first and writes as the system actor
-  (like `ReviewRelay.Fixtures`); read with `actor/2` + `ReviewRelay.Tenancy.opts/1` to test policies.
+  (like `MetriOwl.Fixtures`); read with `actor/2` + `MetriOwl.Tenancy.opts/1` to test policies.
 
   Other sales areas may add their own `test/support/fixtures/sales_*.ex` files; the base objects live here.
   """
 
-  alias ReviewRelay.Auth.Access
-  alias ReviewRelay.{Fixtures, Tenancy}
+  alias MetriOwl.Auth.Access
+  alias MetriOwl.{Fixtures, Tenancy}
 
   @base_date ~D[2026-01-01]
 
@@ -26,7 +26,7 @@ defmodule ReviewRelay.SalesFixtures do
         Map.merge(%{role: role, access_all_apps: is_nil(apps)}, Map.new(opts))
       )
 
-    for app <- apps || [], do: ReviewRelay.ReviewsFixtures.grant_app(tenant, user, app)
+    for app <- apps || [], do: MetriOwl.ReviewsFixtures.grant_app(tenant, user, app)
     user
   end
 
@@ -35,7 +35,7 @@ defmodule ReviewRelay.SalesFixtures do
 
   @doc "Gives a (non-admin) user explicit financial access (row in `sales_financial_access`)."
   def grant_financial_fixture(tenant, user, granted_by \\ nil) do
-    Fixtures.create!(tenant, ReviewRelay.Sales.SalesFinancialAccess, %{user_id: user.id, granted_by: granted_by})
+    Fixtures.create!(tenant, MetriOwl.Sales.SalesFinancialAccess, %{user_id: user.id, granted_by: granted_by})
   end
 
   # ------------------------------------------------------------------------------------------------ sales
@@ -45,7 +45,7 @@ defmodule ReviewRelay.SalesFixtures do
 
     Fixtures.create!(
       tenant,
-      ReviewRelay.Sales.SalesSource,
+      MetriOwl.Sales.SalesSource,
       Map.merge(
         %{store: "apple", name: "Source #{n}", vendor_number: String.pad_leading("#{n}", 8, "8"), status: "ok"},
         Map.new(attrs)
@@ -58,7 +58,7 @@ defmodule ReviewRelay.SalesFixtures do
 
     Fixtures.create!(
       tenant,
-      ReviewRelay.Sales.SalesImport,
+      MetriOwl.Sales.SalesImport,
       Map.merge(
         %{
           source_id: source.id,
@@ -80,7 +80,7 @@ defmodule ReviewRelay.SalesFixtures do
 
     Fixtures.create!(
       tenant,
-      ReviewRelay.Sales.SalesFact,
+      MetriOwl.Sales.SalesFact,
       Map.merge(
         %{
           source_id: source.id,
@@ -108,7 +108,7 @@ defmodule ReviewRelay.SalesFixtures do
   def daily_fixture(tenant, source, app, attrs \\ %{}) do
     Fixtures.create!(
       tenant,
-      ReviewRelay.Sales.SalesDaily,
+      MetriOwl.Sales.SalesDaily,
       Map.merge(
         %{
           source_id: source.id,
@@ -135,7 +135,7 @@ defmodule ReviewRelay.SalesFixtures do
 
     Fixtures.create!(
       tenant,
-      ReviewRelay.Sales.SalesEngagement,
+      MetriOwl.Sales.SalesEngagement,
       Map.merge(
         %{
           source_id: source.id,
@@ -158,7 +158,7 @@ defmodule ReviewRelay.SalesFixtures do
 
     Fixtures.create!(
       tenant,
-      ReviewRelay.Sales.SalesFinanceLine,
+      MetriOwl.Sales.SalesFinanceLine,
       Map.merge(
         %{
           source_id: source.id,
@@ -185,7 +185,7 @@ defmodule ReviewRelay.SalesFixtures do
 
     Fixtures.create!(
       tenant,
-      ReviewRelay.Sales.SalesSubscriptionEvent,
+      MetriOwl.Sales.SalesSubscriptionEvent,
       Map.merge(
         %{
           source_id: source.id,
@@ -207,7 +207,7 @@ defmodule ReviewRelay.SalesFixtures do
 
     Fixtures.create!(
       tenant,
-      ReviewRelay.Sales.SalesInsight,
+      MetriOwl.Sales.SalesInsight,
       Map.merge(
         %{
           insight_key: "insight-#{n}",
@@ -230,7 +230,7 @@ defmodule ReviewRelay.SalesFixtures do
   def alert_rule_fixture(tenant, attrs \\ %{}) do
     Fixtures.create!(
       tenant,
-      ReviewRelay.Sales.SalesAlertRule,
+      MetriOwl.Sales.SalesAlertRule,
       Map.merge(%{kind: "revenue_drop", threshold_pct: Decimal.new("20")}, Map.new(attrs))
     )
   end
@@ -238,7 +238,7 @@ defmodule ReviewRelay.SalesFixtures do
   def report_fixture(tenant, app, attrs \\ %{}) do
     Fixtures.create!(
       tenant,
-      ReviewRelay.Sales.SalesReport,
+      MetriOwl.Sales.SalesReport,
       Map.merge(
         %{
           kind: "weekly",
@@ -256,7 +256,7 @@ defmodule ReviewRelay.SalesFixtures do
   def product_fixture(tenant, source, app, attrs \\ %{}) do
     Fixtures.create!(
       tenant,
-      ReviewRelay.Sales.SalesProduct,
+      MetriOwl.Sales.SalesProduct,
       Map.merge(
         %{source_id: source.id, app_id: app && app.id, sku: "PROD-#{Fixtures.unique()}", kind: "app"},
         Map.new(attrs)
@@ -269,7 +269,7 @@ defmodule ReviewRelay.SalesFixtures do
   def listing_fixture(tenant, app, attrs \\ %{}) do
     Fixtures.create!(
       tenant,
-      ReviewRelay.ASO.AsoListing,
+      MetriOwl.ASO.AsoListing,
       Map.merge(
         %{
           app_id: app.id,
@@ -289,7 +289,7 @@ defmodule ReviewRelay.SalesFixtures do
   def suggestion_fixture(tenant, app, attrs \\ %{}) do
     Fixtures.create!(
       tenant,
-      ReviewRelay.ASO.AsoSuggestion,
+      MetriOwl.ASO.AsoSuggestion,
       Map.merge(
         %{
           app_id: app.id,
@@ -308,7 +308,7 @@ defmodule ReviewRelay.SalesFixtures do
   def keyword_idea_fixture(tenant, app, attrs \\ %{}) do
     Fixtures.create!(
       tenant,
-      ReviewRelay.ASO.AsoKeywordIdea,
+      MetriOwl.ASO.AsoKeywordIdea,
       Map.merge(
         %{
           app_id: app.id,

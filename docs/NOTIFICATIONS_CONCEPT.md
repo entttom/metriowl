@@ -29,7 +29,7 @@ Nur die letzte Meldung verlangt etwas vom Nutzer. Die anderen 66 sind Routineber
    Push einschaltet, bekommt Push für alle 11 Typen.
 6. **Keine Drosselung außer bei Sales.** `Sales.Alerts` hat ein `flood_cap` (5 pro Stunde, Rest als
    Sammelmeldung). Für alle anderen Quellen und für Push gibt es keine Obergrenze.
-7. **Push stapelt sich.** `WebPush` setzt `tag: "reviewrelay-<id>"`, also bekommt jede Meldung ihren eigenen
+7. **Push stapelt sich.** `WebPush` setzt `tag: "metriowl-<id>"`, also bekommt jede Meldung ihren eigenen
    Push-Eintrag. Der Browser fasst nichts zusammen.
 8. **Unpassender Text bei der Sync-Störung.** Die Störung nutzt die Insight-Vorlage („Aussagekraft: hoch. Das ist
    ein zeitliches Zusammentreffen, keine bewiesene Ursache.“). Das passt nicht zu einem fehlgeschlagenen Abruf, und
@@ -110,7 +110,7 @@ Typen:
   aber nie zurückgehalten. Was über das Budget geht, bleibt im Posteingang (`push_status: "skipped"` mit Hinweis
   „Push-Limit erreicht“). Beim ersten Überschreiten in der Stunde kommt sofort ein einziger Sammel-Push: „3 weitere
   Benachrichtigungen warten im Posteingang.“ Weitere Überschreitungen in derselben Stunde bleiben still.
-* **Push-Tag pro Typ statt pro Meldung** (`reviewrelay-<type>`): Neue Meldungen ersetzen ältere Meldungen desselben
+* **Push-Tag pro Typ statt pro Meldung** (`metriowl-<type>`): Neue Meldungen ersetzen ältere Meldungen desselben
   Typs in der Mitteilungszentrale, statt sich zu stapeln. Ausnahme: Klasse „Handeln“ behält eigene Tags.
 * **Duplikate unterdrücken:** Ein `group_key` (z. B. `report:weekly:2026-11-02`) existiert pro Nutzer höchstens
   einmal. Zusätzlich gilt mit `dedupe: true` die 24-Stunden-Sperre für gleiche `type`, `app_id`, `title` und `body`;

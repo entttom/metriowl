@@ -1,9 +1,9 @@
 #!/bin/sh
-# Restores an encrypted tenant backup (RVBK1) into the tenant's schema and rebuilds its login directory.
-#   REVIEWRELAY_BACKUP_PASSPHRASE='…' bin/restore-tenant /path/backup.rvbk --confirm-restore [--tenant <tenant-id>]
-# Stop ReviewRelay first. A safety copy of the current tenant data is written to <data dir>/restore-safety/.
+# Restores an encrypted tenant backup (MOBK1) into the tenant's schema and rebuilds its login directory.
+#   METRIOWL_BACKUP_PASSPHRASE='…' bin/restore-tenant /path/backup.mobk --confirm-restore [--tenant <tenant-id>]
+# Stop MetriOwl first. A safety copy of the current tenant data is written to <data dir>/restore-safety/.
 set -eu
 cd -P -- "$(dirname -- "$0")"
-REVIEWRELAY_RELEASE_ARGV="$(printf '%s\n' "$@")"
-export REVIEWRELAY_RELEASE_ARGV
-exec ./reviewrelay eval "ReviewRelay.Release.cli(:restore_tenant)"
+METRIOWL_RELEASE_ARGV="$(printf '%s\n' "$@")"
+export METRIOWL_RELEASE_ARGV
+exec ./metriowl eval "MetriOwl.Release.cli(:restore_tenant)"

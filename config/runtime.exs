@@ -2,21 +2,21 @@ import Config
 
 # Runtime configuration for all environments (also `mix release`).
 #
-# Product settings use the REVIEWRELAY_ prefix (meanings as in the Node.js version). New: DATABASE_URL.
+# Product settings use the METRIOWL_ prefix (meanings as in the Node.js version). New: DATABASE_URL.
 
 app_env = fn name ->
-  case System.get_env("REVIEWRELAY_" <> name) do
+  case System.get_env("METRIOWL_" <> name) do
     nil -> nil
     "" -> nil
     value -> value
   end
 end
 
-# Public demo mode (ReviewRelay.DemoMode): no outbound traffic, demo AI instead of AI providers, guarded
-# account/server actions, an own sandbox per visitor (ReviewRelay.DemoMode.Sandbox, maintained every minute), anonymous
+# Public demo mode (MetriOwl.DemoMode): no outbound traffic, demo AI instead of AI providers, guarded
+# account/server actions, an own sandbox per visitor (MetriOwl.DemoMode.Sandbox, maintained every minute), anonymous
 # visitor statistics and a nightly reset of the shared demo workspace at 03:30 UTC.
-demo_mode = String.downcase(System.get_env("REVIEWRELAY_DEMO_MODE") || "") in ~w(1 true yes on)
-config :reviewrelay, :demo_mode, demo_mode
+demo_mode = String.downcase(System.get_env("METRIOWL_DEMO_MODE") || "") in ~w(1 true yes on)
+config :metriowl, :demo_mode, demo_mode
 
 demo_sandbox =
   [
@@ -31,32 +31,32 @@ demo_sandbox =
     {key, value} -> [{key, value |> String.trim() |> String.to_integer() |> max(0)}]
   end)
 
-if demo_sandbox != [], do: config(:reviewrelay, :demo_sandbox, demo_sandbox)
+if demo_sandbox != [], do: config(:metriowl, :demo_sandbox, demo_sandbox)
 
 if demo_mode and config_env() != :test do
-  config :reviewrelay, Oban,
+  config :metriowl, Oban,
     plugins: [
       {Oban.Plugins.Pruner, max_age: 60 * 60 * 24},
       {Oban.Plugins.Lifeline, rescue_after: :timer.minutes(30)},
       {Oban.Plugins.Cron,
        crontab: [
-         {"30 3 * * *", ReviewRelay.Workers.DemoReset},
-         {"* * * * *", ReviewRelay.Workers.DemoSandboxes}
+         {"30 3 * * *", MetriOwl.Workers.DemoReset},
+         {"* * * * *", MetriOwl.Workers.DemoSandboxes}
        ]}
     ]
 end
 
 if System.get_env("PHX_SERVER") do
-  config :reviewrelay, ReviewRelayWeb.Endpoint, server: true
+  config :metriowl, MetriOwlWeb.Endpoint, server: true
 end
 
 port = String.to_integer(System.get_env("PORT") || "3100")
-config :reviewrelay, ReviewRelayWeb.Endpoint, http: [port: port]
+config :metriowl, MetriOwlWeb.Endpoint, http: [port: port]
 
 if url = System.get_env("DATABASE_URL") do
   maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
 
-  config :reviewrelay, ReviewRelay.Repo,
+  config :metriowl, MetriOwl.Repo,
     url: url,
     pool_size: String.to_integer(System.get_env("POOL_SIZE") || "10"),
     socket_options: maybe_ipv6
@@ -70,7 +70,7 @@ api_limits =
     {key, value} -> [{key, value |> String.trim() |> String.to_integer() |> max(1)}]
   end)
 
-if api_limits != [], do: config(:reviewrelay, ReviewRelayWeb.Plugs.MachineRateLimit, api_limits)
+if api_limits != [], do: config(:metriowl, MetriOwlWeb.Plugs.MachineRateLimit, api_limits)
 
 if config_env() != :test do
   data_dir =
@@ -81,21 +81,21 @@ if config_env() != :test do
   File.chmod(data_dir, 0o700)
 
   # Environment values win; otherwise generated once into the data directory (src/lib/runtime-secrets.ts).
-  session_secret = ReviewRelay.RuntimeSecrets.session_secret(data_dir)
-  encryption_key_hex = ReviewRelay.RuntimeSecrets.encryption_key_hex(data_dir)
+  session_secret = MetriOwl.RuntimeSecrets.session_secret(data_dir)
+  encryption_key_hex = MetriOwl.RuntimeSecrets.encryption_key_hex(data_dir)
 
   secret_key_base =
     System.get_env("SECRET_KEY_BASE") ||
-      Base.encode16(:crypto.mac(:hmac, :sha512, session_secret, "reviewrelay:phoenix-secret-key-base"),
+      Base.encode16(:crypto.mac(:hmac, :sha512, session_secret, "metriowl:phoenix-secret-key-base"),
         case: :lower
       )
 
-  config :reviewrelay,
+  config :metriowl,
     data_dir: data_dir,
     session_secret: session_secret,
     encryption_key: Base.decode16!(encryption_key_hex, case: :mixed)
 
-  config :reviewrelay, ReviewRelayWeb.Endpoint, secret_key_base: secret_key_base
+  config :metriowl, MetriOwlWeb.Endpoint, secret_key_base: secret_key_base
 
   config :ash,
     keyset_signing_secret: :crypto.mac(:hmac, :sha256, secret_key_base, "ash keyset signing")
@@ -111,7 +111,7 @@ if config_env() == :prod do
   base_url = app_env.("BASE_URL")
   uri = if base_url, do: URI.parse(base_url), else: %URI{host: System.get_env("PHX_HOST") || "localhost"}
 
-  config :reviewrelay, ReviewRelayWeb.Endpoint,
+  config :metriowl, MetriOwlWeb.Endpoint,
     url: [host: uri.host, port: uri.port || 443, scheme: uri.scheme || "https"],
     http: [ip: {0, 0, 0, 0, 0, 0, 0, 0}, port: port]
 end

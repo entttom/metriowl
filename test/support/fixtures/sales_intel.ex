@@ -1,11 +1,11 @@
-defmodule ReviewRelay.SalesIntelFixtures do
+defmodule MetriOwl.SalesIntelFixtures do
   @moduledoc """
   Bulk fixtures for the metrics, insight, report and export tests of the intelligence agent: whole day series are
   inserted with `Repo.insert_all` (an Ash create per row would make the 60 to 90 day series of the insight tests
-  slow). Complements `ReviewRelay.SalesFixtures`.
+  slow). Complements `MetriOwl.SalesFixtures`.
   """
 
-  alias ReviewRelay.{Fixtures, Repo, SalesFixtures, Tenancy}
+  alias MetriOwl.{Fixtures, Repo, SalesFixtures, Tenancy}
 
   @today ~D[2026-11-04]
 
@@ -16,7 +16,7 @@ defmodule ReviewRelay.SalesIntelFixtures do
   def filters(overrides \\ %{}) do
     %{from: Date.add(@today, -30), to: Date.add(@today, -1), granularity: :day, compare: :none}
     |> Map.merge(Map.new(overrides))
-    |> ReviewRelay.Sales.Filters.normalize_filters(today: @today)
+    |> MetriOwl.Sales.Filters.normalize_filters(today: @today)
   end
 
   @doc "A source that is current: synced through yesterday, history from `history_days` days back."
@@ -149,7 +149,7 @@ defmodule ReviewRelay.SalesIntelFixtures do
   def release!(tenant, app, version, date, attrs \\ %{}) do
     Fixtures.create!(
       tenant,
-      ReviewRelay.Reviews.ReleaseNote,
+      MetriOwl.Reviews.ReleaseNote,
       Map.merge(
         %{
           app_id: app.id,

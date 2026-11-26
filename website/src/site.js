@@ -13,7 +13,7 @@
       var next = effective() === "dark" ? "light" : "dark";
       root.setAttribute("data-theme", next);
       try {
-        localStorage.setItem("rr-theme", next);
+        localStorage.setItem("mo-theme", next);
       } catch (e) {}
     });
   }
@@ -22,7 +22,7 @@
   document.querySelectorAll("a[hreflang]").forEach(function (a) {
     a.addEventListener("click", function () {
       try {
-        localStorage.setItem("rr-lang", a.getAttribute("hreflang"));
+        localStorage.setItem("mo-lang", a.getAttribute("hreflang"));
       } catch (e) {}
     });
   });

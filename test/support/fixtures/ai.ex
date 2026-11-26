@@ -1,10 +1,10 @@
-defmodule ReviewRelay.Fixtures.AI do
+defmodule MetriOwl.Fixtures.AI do
   @moduledoc "Test helpers of the AI area: OpenAI settings, prices, budget and a stubbed Responses API."
 
-  import ReviewRelay.Fixtures, only: [create!: 3]
+  import MetriOwl.Fixtures, only: [create!: 3]
 
-  alias ReviewRelay.AI.{AIModelPrice, AIPrivacySetting, Budget, OpenaiSetting}
-  alias ReviewRelay.Tenancy
+  alias MetriOwl.AI.{AIModelPrice, AIPrivacySetting, Budget, OpenaiSetting}
+  alias MetriOwl.Tenancy
 
   @api_key "sk-test-0123456789abcdefghij"
 
@@ -25,7 +25,7 @@ defmodule ReviewRelay.Fixtures.AI do
   end
 
   defp encrypt(tenant_id, value) do
-    {:ok, ReviewRelay.Crypto.encrypt_secret(tenant_id, value)}
+    {:ok, MetriOwl.Crypto.encrypt_secret(tenant_id, value)}
   end
 
   @doc "Sets a model price (USD per 1M tokens)."
@@ -55,7 +55,7 @@ defmodule ReviewRelay.Fixtures.AI do
   def audit_events(tenant, event) do
     require Ash.Query
 
-    ReviewRelay.Accounts.AuditLog
+    MetriOwl.Accounts.AuditLog
     |> Ash.Query.filter(event == ^event)
     |> Ash.Query.sort(created_at: :asc)
     |> Ash.read!(Tenancy.system_opts(tenant.id))
@@ -73,7 +73,7 @@ defmodule ReviewRelay.Fixtures.AI do
   def stub_openai(responder, usage \\ %{"input_tokens" => 100, "output_tokens" => 50, "total_tokens" => 150}) do
     test = self()
 
-    Req.Test.stub(ReviewRelay.ExternalHTTP, fn conn ->
+    Req.Test.stub(MetriOwl.ExternalHTTP, fn conn ->
       {:ok, raw, conn} = Plug.Conn.read_body(conn)
       body = if raw == "", do: %{}, else: Jason.decode!(raw)
 

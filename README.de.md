@@ -1,19 +1,19 @@
 <div align="center">
 
-<img src="website/src/favicon.svg" width="72" height="72" alt="ReviewRelay Logo">
+<img src="website/src/favicon.svg" width="72" height="72" alt="MetriOwl Logo">
 
-# ReviewRelay
+# MetriOwl
 
 **App-Reviews in Antworten, Entscheidungen und Roadmap verwandeln.**
 
-ReviewRelay bündelt App-Store- und Google-Play-Reviews sowie Kundenfeedback in einem selbst gehosteten Arbeitsbereich.
+MetriOwl bündelt App-Store- und Google-Play-Reviews sowie Kundenfeedback in einem selbst gehosteten Arbeitsbereich.
 Die KI schreibt Entwürfe, Ihr Team gibt frei, und die Erkenntnisse landen direkt beim Produkt.
 
-[Live-Demo](https://demo.reviewrelay.org/demo?utm_source=github) · [Website](https://reviewrelay.org/de/) · [English](README.md)
+[Live-Demo](https://demo.metriowl.com/demo?utm_source=github) · [Website](https://metriowl.com/de/) · [English](README.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/de-dashboard-dark.jpg">
-  <img src="docs/screenshots/de-dashboard-light.jpg" alt="ReviewRelay Übersicht mit offenen Reviews, Freigaben und aktiven Problemen" width="900">
+  <img src="docs/screenshots/de-dashboard-light.jpg" alt="MetriOwl Übersicht mit offenen Reviews, Freigaben und aktiven Problemen" width="900">
 </picture>
 
 </div>
@@ -23,14 +23,14 @@ Die KI schreibt Entwürfe, Ihr Team gibt frei, und die Erkenntnisse landen direk
 Ohne Installation und ohne Anmeldung: Die **Live-Demo** gibt Ihnen einen eigenen Arbeitsbereich mit Beispieldaten – drei
 Apps, rund 200 Reviews, Entwürfe, Freigaben, Incidents und Auswertungen, dazu Verkäufe für App Store und Google Play, Nutzungsanalyse und Store-Einträge.
 
-**[Eigene Demo starten →](https://demo.reviewrelay.org/demo?utm_source=github)**
+**[Eigene Demo starten →](https://demo.metriowl.com/demo?utm_source=github)**
 
 - Nur Sie sehen, was Sie dort tun, und Sie können zwischen Admin, Editor und Viewer wechseln.
 - Die KI ist simuliert: Es wird kein KI-Anbieter aufgerufen und nichts kostet Geld.
 - Stores, E-Mail, Push, Telegram und Webhooks werden nie kontaktiert.
 - Ihre Demo wird nach 24 Stunden (oder ein paar Stunden ohne Aktivität) gelöscht. Zurücksetzen geht jederzeit.
 
-## Was ReviewRelay kann
+## Was MetriOwl kann
 
 | | |
 |---|---|
@@ -40,7 +40,7 @@ Apps, rund 200 Reviews, Entwürfe, Freigaben, Incidents und Auswertungen, dazu V
 | **Feedback jenseits der Stores** | Kundenfeedback sammeln und in Feature-Wünsche und Aufgaben überführen. |
 | **Erkenntnisse und Trends** | Trends, wiederkehrende Themen und ein Analyst, dem Sie Fragen zu Ihren Reviews stellen. |
 | **Verkäufe und Umsatz** | Downloads, Installationen, In-App-Käufe, Abos, Erlöse und Auszahlungen aus App Store Connect **und Google Play** nebeneinander und neben Ihren Reviews. Persönliche Dashboards, die Sie selbst anordnen, geräteübergreifend gemerkte Filter, automatische Auffälligkeiten und Wochen-/Monatsberichte. [Details](docs/SALES.md) (englisch) |
-| **Nutzungsanalyse** | Wie Ihre Apps wirklich genutzt werden: aktive Installationen, Sitzungen, Ereignisse, Feature Adoption und Retention, empfangen von den offiziellen Aptabase-SDKs (Swift, Kotlin) direkt durch ReviewRelay – ohne Analytics-Dienst und ohne zusätzliche Datenbank. [Kurzanleitung](docs/PRODUCT_ANALYTICS_KURZANLEITUNG.md) · [Details](docs/PRODUCT_ANALYTICS.md) (englisch) |
+| **Nutzungsanalyse** | Wie Ihre Apps wirklich genutzt werden: aktive Installationen, Sitzungen, Ereignisse, Feature Adoption und Retention, empfangen von den offiziellen Aptabase-SDKs (Swift, Kotlin) direkt durch MetriOwl – ohne Analytics-Dienst und ohne zusätzliche Datenbank. [Kurzanleitung](docs/PRODUCT_ANALYTICS_KURZANLEITUNG.md) · [Details](docs/PRODUCT_ANALYTICS.md) (englisch) |
 | **ASO-Light** | Store-Einträge analysieren, prüfbare KI-Vorschläge und Keyword-Ideen aus Reviews, Lokalisierungen und Conversion prüfen. Ohne kostenpflichtigen ASO-Dienst. |
 | **Incidents** | Wiederkehrende Probleme werden gebündelt, nach Schwere bewertet und gegen Fristen verfolgt. |
 | **Benachrichtigungen** | Slack, Microsoft Teams, Telegram, E-Mail und Push, dazu Übergabelinks für den Support. Drei Dringlichkeitsklassen halten den Lärm klein: Berichte kommen als eine Sammelmeldung, Push und Telegram senden höchstens sechs Hinweise pro Stunde und fassen danach zusammen, einzelne Apps lassen sich stummschalten. |
@@ -94,7 +94,7 @@ Hell und dunkel, Deutsch und Englisch.
 
 ## Ihre Daten bleiben bei Ihnen
 
-ReviewRelay läuft auf Ihrem eigenen Server, als ein Container plus PostgreSQL-Datenbank. Jedes Team (Mandant) hat
+MetriOwl läuft auf Ihrem eigenen Server, als ein Container plus PostgreSQL-Datenbank. Jedes Team (Mandant) hat
 getrennte Daten, Zugangsdaten sind mit Ihrem eigenen Schlüssel verschlüsselt, und Sie bestimmen, was die KI sehen darf
 und was sie kosten darf. Die Anmeldung funktioniert mit Passkeys, Authenticator-Apps oder Ihrem eigenen Identitätsanbieter.
 
@@ -110,7 +110,7 @@ docker compose up --build
 fügen Sie Ihr Team und Ihre Apps hinzu.
 
 Für eine öffentliche Installation setzen Sie einen Reverse-Proxy mit HTTPS davor und tragen Ihre Adresse in
-`REVIEWRELAY_BASE_URL` ein.
+`METRIOWL_BASE_URL` ein.
 
 ## Mehr
 
@@ -119,18 +119,18 @@ Für eine öffentliche Installation setzen Sie einen Reverse-Proxy mit HTTPS dav
 - [KI-Zugriff über MCP](docs/MCP.md): Claude, ChatGPT und Codex verbinden, Berechtigungen, Werkzeuge
 - [Technische Referenz](docs/TECHNICAL.md) (englisch): Konfiguration, Entwicklung, Backups, Einstellungen des Demo-Modus
 - [Regeln für Mitwirkende](AGENTS.md) und die [Geschichte der Portierung](PORTING.md) aus der Node-Version
-- Eigene öffentliche Demo betreiben: `REVIEWRELAY_DEMO_MODE=1` auf einer separaten Instanz setzen (nie bei einer echten Installation)
+- Eigene öffentliche Demo betreiben: `METRIOWL_DEMO_MODE=1` auf einer separaten Instanz setzen (nie bei einer echten Installation)
 
 ## Lizenz
 
-ReviewRelay ist unter der [Elastic License 2.0](LICENSE) (ELv2) quelloffen einsehbar (source-available).
+MetriOwl ist unter der [Elastic License 2.0](LICENSE) (ELv2) quelloffen einsehbar (source-available).
 
 Kurz gefasst (maßgeblich ist der [Lizenztext](LICENSE)):
 
-- Sie dürfen ReviewRelay nutzen, kopieren, ändern und selbst betreiben, auch kommerziell im eigenen Unternehmen oder in der eigenen Organisation.
-- Sie dürfen ReviewRelay Dritten **nicht** als gehosteten oder verwalteten Dienst (SaaS) bereitstellen, der ihnen Zugriff auf einen wesentlichen Teil der Funktionen gibt.
+- Sie dürfen MetriOwl nutzen, kopieren, ändern und selbst betreiben, auch kommerziell im eigenen Unternehmen oder in der eigenen Organisation.
+- Sie dürfen MetriOwl Dritten **nicht** als gehosteten oder verwalteten Dienst (SaaS) bereitstellen, der ihnen Zugriff auf einen wesentlichen Teil der Funktionen gibt.
 - Lizenz-, Urheberrechts- und andere Hinweise dürfen nicht entfernt oder unkenntlich gemacht werden, und geänderte Kopien müssen deutlich als geändert gekennzeichnet sein.
 
 Für andere Lizenzvereinbarungen wenden Sie sich an den Rechteinhaber.
 
-© 2026 ReviewRelay
+© 2026 MetriOwl

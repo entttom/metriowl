@@ -1,5 +1,5 @@
 /* ==========================================================================
-   ReviewRelay UI primitives — REFERENCE (read this before writing markup)
+   MetriOwl UI primitives — REFERENCE (read this before writing markup)
    ==========================================================================
    Tokens live in styles/tokens.css. Never hard-code colors; use var(--…).
    Key tokens: surfaces --bg --panel --panel2 --panel3 --hover; lines --line
@@ -539,7 +539,7 @@ td > .emptyState{min-height:120px}
   border-radius:var(--radius-lg);
   background:var(--panel);
   box-shadow:var(--shadow-lg);
-  animation:rr-pop var(--dur) var(--ease-out);
+  animation:mo-pop var(--dur) var(--ease-out);
 }
 .menuPanel.left{left:0;right:auto}
 .menuItem,.menuPanel > a,.menuPanel > form > button,.reviewsPageActionMenu > a{
@@ -613,12 +613,12 @@ td > .emptyState{min-height:120px}
   inset:0;
   transform:translateX(-100%);
   background:linear-gradient(90deg,transparent,var(--skeleton-shine),transparent);
-  animation:rr-shimmer 1.4s ease-in-out infinite;
+  animation:mo-shimmer 1.4s ease-in-out infinite;
 }
 .skeleton.text{height:12px;margin:6px 0}
 .skeleton.title{height:24px;width:min(320px,70%)}
 .skeleton.block{height:112px;border-radius:var(--radius-xl)}
-@keyframes rr-shimmer{100%{transform:translateX(100%)}}
+@keyframes mo-shimmer{100%{transform:translateX(100%)}}
 
 /* ------------------------------------------------- Global feedback layers */
 /* Toast-style flash message (FlashMessage.tsx) */
@@ -637,7 +637,7 @@ td > .emptyState{min-height:120px}
   border-radius:var(--radius-xl);
   background:var(--panel);
   box-shadow:var(--shadow-xl);
-  animation:rr-toast-in var(--dur-slow) var(--ease-out);
+  animation:mo-toast-in var(--dur-slow) var(--ease-out);
 }
 .flash::before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--muted)}
 .flash.success::before{background:var(--success)}
@@ -654,10 +654,10 @@ td > .emptyState{min-height:120px}
 .flashClose:hover{background:var(--hover);color:var(--text)}
 .flashClose svg{width:14px;height:14px}
 .flashProgress{position:absolute;left:12px;right:12px;bottom:0;height:2px;overflow:hidden;border-radius:2px}
-.flashProgress::after{content:"";position:absolute;inset:0;background:currentColor;opacity:.35;transform-origin:left;animation:rr-countdown linear forwards;animation-duration:inherit}
+.flashProgress::after{content:"";position:absolute;inset:0;background:currentColor;opacity:.35;transform-origin:left;animation:mo-countdown linear forwards;animation-duration:inherit}
 .flash.success .flashProgress{color:var(--success)}
-@keyframes rr-toast-in{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
-@keyframes rr-countdown{from{transform:scaleX(1)}to{transform:scaleX(0)}}
+@keyframes mo-toast-in{from{transform:translateY(-8px);opacity:0}to{transform:none;opacity:1}}
+@keyframes mo-countdown{from{transform:scaleX(1)}to{transform:scaleX(0)}}
 
 /* Connectivity banner (NetworkStatus.tsx) */
 .networkBanner{
@@ -677,7 +677,7 @@ td > .emptyState{min-height:120px}
   box-shadow:var(--shadow-lg);
   font-size:13px;
   transform:translateX(-50%);
-  animation:rr-banner-in var(--dur-slow) var(--ease-out);
+  animation:mo-banner-in var(--dur-slow) var(--ease-out);
 }
 .networkBanner strong{white-space:nowrap}
 .networkBanner > span{color:var(--text-secondary)}
@@ -688,7 +688,7 @@ td > .emptyState{min-height:120px}
 .networkBanner.online{border-color:var(--success-line);background:var(--success-bg)}
 .networkBanner.online strong{color:var(--success)}
 .networkBanner.online .networkDot{background:var(--success)}
-@keyframes rr-banner-in{from{transform:translate(-50%,8px);opacity:0}to{transform:translateX(-50%);opacity:1}}
+@keyframes mo-banner-in{from{transform:translate(-50%,8px);opacity:0}to{transform:translateX(-50%);opacity:1}}
 
 
 /* ------------------------------------- Shared primitives (components/ui) */

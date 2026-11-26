@@ -1,11 +1,11 @@
-defmodule ReviewRelay.SalesGoogleFixtures do
+defmodule MetriOwl.SalesGoogleFixtures do
   @moduledoc """
   Test helpers of the Google Play sales import: report samples (CSV, ZIP built in memory with `:zip.create/3`,
   UTF-16LE installs files), a Google Play connection/app/source setup and a `Req.Test` stub for the Cloud Storage
   bucket (OAuth token, object listing with paging, media download) that records requests.
   """
 
-  alias ReviewRelay.{Fixtures, ReviewsFixtures, SalesFixtures}
+  alias MetriOwl.{Fixtures, ReviewsFixtures, SalesFixtures}
 
   @bucket "pubsite_prod_rev_01234567890987654321"
   @package "com.example.pulse"
@@ -373,7 +373,7 @@ defmodule ReviewRelay.SalesGoogleFixtures do
   def delete_object(bucket, name), do: Agent.update(bucket, &%{&1 | objects: Map.delete(&1.objects, name)})
 
   @doc """
-  Stubs `ReviewRelay.ExternalHTTP` for oauth2.googleapis.com and storage.googleapis.com, served from `bucket`.
+  Stubs `MetriOwl.ExternalHTTP` for oauth2.googleapis.com and storage.googleapis.com, served from `bucket`.
 
   Every request is sent to the test process as `{:gcs, request}` with `%{kind: :token | :list | :download | :other,
   method:, host:, path:, query:, auth:, prefix:, object:, assertion:}`. Options: `:page_size` (listing page size, default
@@ -384,7 +384,7 @@ defmodule ReviewRelay.SalesGoogleFixtures do
   def stub_bucket(bucket, opts \\ []) do
     pid = self()
 
-    Req.Test.stub(ReviewRelay.ExternalHTTP, fn conn ->
+    Req.Test.stub(MetriOwl.ExternalHTTP, fn conn ->
       conn = Plug.Parsers.call(conn, Plug.Parsers.init(parsers: [:urlencoded], pass: ["*/*"]))
       request = request(conn)
       send(pid, {:gcs, request})

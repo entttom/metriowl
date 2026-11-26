@@ -429,8 +429,8 @@ msgstr "Keine Mitarbeiter-Rangliste – die Werte dienen zur Beurteilung des Rev
 msgid "Not checked yet"
 msgstr "Noch nicht geprüft"
 
-msgid "Once a known issue is marked fixed, ReviewRelay checks whether it is reported again."
-msgstr "Sobald ein bekanntes Problem als behoben markiert ist, prüft ReviewRelay, ob es erneut gemeldet wird."
+msgid "Once a known issue is marked fixed, MetriOwl checks whether it is reported again."
+msgstr "Sobald ein bekanntes Problem als behoben markiert ist, prüft MetriOwl, ob es erneut gemeldet wird."
 
 msgid "Once reviews have been synchronized, metrics, charts and detected trends will appear here."
 msgstr "Sobald Reviews synchronisiert wurden, erscheinen hier Kennzahlen, Verläufe und erkannte Auffälligkeiten."

@@ -1,7 +1,7 @@
-defmodule ReviewRelay.SettingsFixtures do
+defmodule MetriOwl.SettingsFixtures do
   @moduledoc "Test helpers of the Settings area."
 
-  alias ReviewRelay.Tenancy
+  alias MetriOwl.Tenancy
 
   @doc """
   Compiles the tenant migrations once per test VM without the 5 s call timeout of AshPostgres' compile cache
@@ -29,9 +29,9 @@ defmodule ReviewRelay.SettingsFixtures do
   end
 
   def app_store_connection_fixture(tenant, attrs \\ %{}) do
-    ReviewRelay.Fixtures.create!(
+    MetriOwl.Fixtures.create!(
       tenant,
-      ReviewRelay.Reviews.AppStoreConnection,
+      MetriOwl.Reviews.AppStoreConnection,
       Map.merge(
         %{name: "ASC", key_type: "team", key_id: "KEY", private_key_encrypted: "x", enabled: true},
         Map.new(attrs)
@@ -40,21 +40,21 @@ defmodule ReviewRelay.SettingsFixtures do
   end
 
   def google_play_connection_fixture(tenant, attrs \\ %{}) do
-    ReviewRelay.Fixtures.create!(
+    MetriOwl.Fixtures.create!(
       tenant,
-      ReviewRelay.Reviews.GooglePlayConnection,
+      MetriOwl.Reviews.GooglePlayConnection,
       Map.merge(%{name: "Play", service_account_encrypted: "enc", enabled: true}, Map.new(attrs))
     )
   end
 
   def admin_actor(tenant) do
-    admin = ReviewRelay.TestTenants.admin(tenant)
-    ReviewRelay.Auth.Access.actor_for_user(tenant, admin)
+    admin = MetriOwl.TestTenants.admin(tenant)
+    MetriOwl.Auth.Access.actor_for_user(tenant, admin)
   end
 
-  @doc "Runs a JSON stub for `ReviewRelay.ExternalHTTP`."
+  @doc "Runs a JSON stub for `MetriOwl.ExternalHTTP`."
   def stub_json(fun) do
-    Req.Test.stub(ReviewRelay.ExternalHTTP, fn conn ->
+    Req.Test.stub(MetriOwl.ExternalHTTP, fn conn ->
       {status, body} = fun.(conn)
       conn |> Plug.Conn.put_resp_content_type("application/json") |> Plug.Conn.send_resp(status, Jason.encode!(body))
     end)
@@ -63,20 +63,20 @@ defmodule ReviewRelay.SettingsFixtures do
   def opts(tenant), do: Tenancy.system_opts(tenant.id)
 end
 
-defmodule ReviewRelay.SettingsFixtures.StepUpOk do
+defmodule MetriOwl.SettingsFixtures.StepUpOk do
   @moduledoc "Step-up stand-in for tests (the Auth area owns the real implementation)."
   def active?(_actor), do: false
   def verify(_actor, %{"stepUpPassword" => "correct-password"}, _ip), do: :ok
   def verify(_actor, _params, _ip), do: {:error, :invalid}
 end
 
-defmodule ReviewRelay.SettingsFixtures.StepUpActive do
+defmodule MetriOwl.SettingsFixtures.StepUpActive do
   @moduledoc "Step-up window always active (tests)."
   def active?(_actor), do: true
   def verify(_actor, _params, _ip), do: :ok
 end
 
-defmodule ReviewRelay.SettingsFixtures.Contracts do
+defmodule MetriOwl.SettingsFixtures.Contracts do
   @moduledoc "Stand-ins for other areas' functions used by the diagnostics and onboarding pages."
   def appstore_test(_tenant_id, _connection_id), do: {:ok, %{name: "Demo App"}}
   def openai_test(_tenant_id), do: {:ok, %{model: "gpt-test", text: "pong"}}

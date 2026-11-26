@@ -1,19 +1,19 @@
-# ReviewRelay (Elixir) with PostgreSQL 17.
+# MetriOwl (Elixir) with PostgreSQL 17.
 #   docker compose -f elixir/docker-compose.yaml up --build
-# Secrets (APP_ENCRYPTION_KEY, SESSION_SECRET) are generated once into the reviewrelay-data volume when not set.
-# Behind a TLS reverse proxy set REVIEWRELAY_BASE_URL=https://reviews.example.com (enables __Host- cookies).
+# Secrets (APP_ENCRYPTION_KEY, SESSION_SECRET) are generated once into the metriowl-data volume when not set.
+# Behind a TLS reverse proxy set METRIOWL_BASE_URL=https://reviews.example.com (enables __Host- cookies).
 services:
   postgres:
     image: postgres:17
     restart: unless-stopped
     environment:
-      POSTGRES_USER: reviewrelay
-      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-reviewrelay}
-      POSTGRES_DB: reviewrelay
+      POSTGRES_USER: metriowl
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-metriowl}
+      POSTGRES_DB: metriowl
     volumes:
       - postgres-data:/var/lib/postgresql/data
     healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U reviewrelay -d reviewrelay"]
+      test: ["CMD-SHELL", "pg_isready -U metriowl -d metriowl"]
       interval: 5s
       timeout: 5s
       retries: 20
@@ -26,20 +26,20 @@ services:
       postgres:
         condition: service_healthy
     environment:
-      DATABASE_URL: ecto://reviewrelay:${POSTGRES_PASSWORD:-reviewrelay}@postgres/reviewrelay
-      REVIEWRELAY_BASE_URL: ${REVIEWRELAY_BASE_URL:-http://localhost:3100}
-      REVIEWRELAY_TRUSTED_PROXY_HOPS: ${REVIEWRELAY_TRUSTED_PROXY_HOPS:-1}
+      DATABASE_URL: ecto://metriowl:${POSTGRES_PASSWORD:-metriowl}@postgres/metriowl
+      METRIOWL_BASE_URL: ${METRIOWL_BASE_URL:-http://localhost:3100}
+      METRIOWL_TRUSTED_PROXY_HOPS: ${METRIOWL_TRUSTED_PROXY_HOPS:-1}
       # Peers allowed to set X-Forwarded-* (comma-separated CIDRs; empty = private and loopback ranges).
-      REVIEWRELAY_TRUSTED_PROXIES: ${REVIEWRELAY_TRUSTED_PROXIES:-}
+      METRIOWL_TRUSTED_PROXIES: ${METRIOWL_TRUSTED_PROXIES:-}
       # Optional: the first-run form at /setup then requires this token.
-      REVIEWRELAY_SETUP_TOKEN: ${REVIEWRELAY_SETUP_TOKEN:-}
+      METRIOWL_SETUP_TOKEN: ${METRIOWL_SETUP_TOKEN:-}
       APP_ENCRYPTION_KEY: ${APP_ENCRYPTION_KEY:-}
       SESSION_SECRET: ${SESSION_SECRET:-}
     ports:
-      - "${REVIEWRELAY_PORT:-3100}:3100"
+      - "${METRIOWL_PORT:-3100}:3100"
     volumes:
-      - reviewrelay-data:/data
+      - metriowl-data:/data
 
 volumes:
   postgres-data:
-  reviewrelay-data:
+  metriowl-data:

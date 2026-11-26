@@ -4,13 +4,13 @@
 // BulkPageToggle   – "select all on this page" checkbox of the work queue (ReviewBulkSelection.tsx)
 // BulkBar          – live selection count / clear button of the bulk bar
 // ComposerText     – response composer textarea: counter, "composer:load" (draft → editor), clear after save
-// OfflineComposer  – offline queue for manual drafts and notes (IndexedDB "reviewrelay-offline", POST /api/offline/sync)
+// OfflineComposer  – offline queue for manual drafts and notes (IndexedDB "metriowl-offline", POST /api/offline/sync)
 // MentionTextarea  – @mention suggestions in internal notes (MentionTextarea.tsx)
 // InboxZeroKeys    – single-key shortcuts of the focus mode (InboxZeroKeys.tsx)
 // ReviewListMemory – remembers the work-queue view (scope, app, filters, page) per tab; a bare /reviews reopens it
 // ReviewListBack   – "back to the list" in the review workspace opens the remembered view and names it
 
-const DB_NAME = "reviewrelay-offline"
+const DB_NAME = "metriowl-offline"
 const DB_VERSION = 1
 const STORE = "operations"
 
@@ -70,7 +70,7 @@ function rowBoxes(formId) {
 }
 
 function syncBulk(formId) {
-  document.dispatchEvent(new CustomEvent("reviewrelay:bulk-selection", {detail: {formId}}))
+  document.dispatchEvent(new CustomEvent("metriowl:bulk-selection", {detail: {formId}}))
 }
 
 const BulkPageToggle = {
@@ -88,13 +88,13 @@ const BulkPageToggle = {
     })
     this.onSelection = () => this.update()
     this.onChange = (event) => { if (event.target?.getAttribute?.("form") === formId) syncBulk(formId) }
-    document.addEventListener("reviewrelay:bulk-selection", this.onSelection)
+    document.addEventListener("metriowl:bulk-selection", this.onSelection)
     document.addEventListener("change", this.onChange)
     this.update()
   },
   updated() { this.update() },
   destroyed() {
-    document.removeEventListener("reviewrelay:bulk-selection", this.onSelection)
+    document.removeEventListener("metriowl:bulk-selection", this.onSelection)
     document.removeEventListener("change", this.onChange)
   },
 }
@@ -129,11 +129,11 @@ const BulkBar = {
     this.el.addEventListener("change", () => this.update())
     this.el.addEventListener("submit", () => this.el.querySelectorAll("details[open]").forEach((menu) => { menu.open = false }))
     this.onSelection = () => this.update()
-    document.addEventListener("reviewrelay:bulk-selection", this.onSelection)
+    document.addEventListener("metriowl:bulk-selection", this.onSelection)
     this.update()
   },
   updated() { this.update() },
-  destroyed() { document.removeEventListener("reviewrelay:bulk-selection", this.onSelection) },
+  destroyed() { document.removeEventListener("metriowl:bulk-selection", this.onSelection) },
 }
 
 const ComposerText = {
@@ -327,7 +327,7 @@ const OfflineComposer = {
           el("div", {style: "min-width:0;flex:1"}, [
             el("strong", {text: conflict ? t("Konflikt", "Conflict") : t("Synchronisationsfehler", "Synchronization error")}),
             el("p", {text: conflict
-              ? t("Der Review wurde inzwischen geändert. ReviewRelay überschreibt den neueren Serverstand nicht.", "The review changed in the meantime. ReviewRelay will not overwrite the newer server state.")
+              ? t("Der Review wurde inzwischen geändert. MetriOwl überschreibt den neueren Serverstand nicht.", "The review changed in the meantime. MetriOwl will not overwrite the newer server state.")
               : (row.lastError || t("Synchronisation fehlgeschlagen.", "Synchronization failed."))}),
             el("div", {class: "offlineLocalCopy"}, [el("small", {text: t("Lokale Kopie", "Local copy")}), el("pre", {text: row.body})]),
           ]),
@@ -384,7 +384,7 @@ const OfflineComposer = {
       await this.refresh()
       show(type === "note"
         ? (de ? "Notiz offline gespeichert. Sie wird bei der nächsten Verbindung synchronisiert; @Mentions werden erst dann versendet." : "Note saved offline. It will sync when connectivity returns; @mentions are sent only after synchronization.")
-        : (de ? "Offline gespeichert. ReviewRelay synchronisiert den Entwurf automatisch, sobald wieder eine Verbindung besteht." : "Saved offline. ReviewRelay will synchronize the draft automatically when connectivity returns."))
+        : (de ? "Offline gespeichert. MetriOwl synchronisiert den Entwurf automatisch, sobald wieder eine Verbindung besteht." : "Saved offline. MetriOwl will synchronize the draft automatically when connectivity returns."))
     }
 
     this.el.addEventListener("submit", this.onSubmit, true)
@@ -503,7 +503,7 @@ const P8File = {
   },
 }
 
-const LIST_VIEW_KEY = "reviewrelay.reviews.listView"
+const LIST_VIEW_KEY = "metriowl.reviews.listView"
 
 function readListView() {
   try {

@@ -177,7 +177,7 @@
     "global": null,
     "strategy": null
   },
-  "repo": "Elixir.ReviewRelay.Repo",
+  "repo": "Elixir.MetriOwl.Repo",
   "schema": null,
   "table": "control_audit_log",
   "temporal": null

@@ -1,10 +1,10 @@
-defmodule ReviewRelay.SalesAppleFixtures do
+defmodule MetriOwl.SalesAppleFixtures do
   @moduledoc """
   Test helpers of the Apple sales import: realistic report samples (tab separated, gzip with `:zlib.gzip/1`), an App
   Store Connect connection/app/source setup and a `Req.Test` stub that serves reports by path and records requests.
   """
 
-  alias ReviewRelay.{Fixtures, ReviewsFixtures, SalesFixtures}
+  alias MetriOwl.{Fixtures, ReviewsFixtures, SalesFixtures}
 
   @sales_headers [
     "Provider",
@@ -434,7 +434,7 @@ defmodule ReviewRelay.SalesAppleFixtures do
           %{
             connection_id: connection.id,
             status: "new",
-            history_from: Date.add(ReviewRelay.Sales.Filters.pacific_today(), -10)
+            history_from: Date.add(MetriOwl.Sales.Filters.pacific_today(), -10)
           },
           Map.new(source_attrs)
         )
@@ -444,13 +444,13 @@ defmodule ReviewRelay.SalesAppleFixtures do
   end
 
   @doc """
-  Stubs `ReviewRelay.ExternalHTTP` for api.appstoreconnect.apple.com. `handler` is called with a map
+  Stubs `MetriOwl.ExternalHTTP` for api.appstoreconnect.apple.com. `handler` is called with a map
   `%{method:, path:, query: %{}, host:, auth: bearer token | nil, body: decoded JSON | nil}` and returns
   `{:report, tsv}` (200, gzip), `{:plain, tsv}` (200, uncompressed), `{:json, status, map}`, `{:status, status}`,
   `{:status, status, headers}` or `{:raw, status, body, headers}`. Every request is sent to `pid` as `{:apple, request}`.
   """
   def stub_apple(handler, pid \\ self()) do
-    Req.Test.stub(ReviewRelay.ExternalHTTP, fn conn ->
+    Req.Test.stub(MetriOwl.ExternalHTTP, fn conn ->
       conn = Plug.Parsers.call(conn, Plug.Parsers.init(parsers: [:json], json_decoder: Jason, pass: ["*/*"]))
 
       request = %{

@@ -1,4 +1,4 @@
-defmodule ReviewRelayWeb.ConnCase do
+defmodule MetriOwlWeb.ConnCase do
   @moduledoc """
   This module defines the test case to be used by
   tests that require setting up a connection.
@@ -11,33 +11,33 @@ defmodule ReviewRelayWeb.ConnCase do
   we enable the SQL sandbox, so changes done to the database
   are reverted at the end of every test. If you are using
   PostgreSQL, you can even run database tests asynchronously
-  by setting `use ReviewRelayWeb.ConnCase, async: true`, although
+  by setting `use MetriOwlWeb.ConnCase, async: true`, although
   this option is not recommended for other databases.
   """
 
   use ExUnit.CaseTemplate
 
-  alias ReviewRelay.Auth.Session
+  alias MetriOwl.Auth.Session
 
   using do
     quote do
       # The default endpoint for testing
-      @endpoint ReviewRelayWeb.Endpoint
+      @endpoint MetriOwlWeb.Endpoint
 
-      use ReviewRelayWeb, :verified_routes
+      use MetriOwlWeb, :verified_routes
 
       # Import conveniences for testing with connections
       import Plug.Conn
       import Phoenix.ConnTest
       import Phoenix.LiveViewTest
-      import ReviewRelayWeb.ConnCase
-      import ReviewRelay.Fixtures
-      alias ReviewRelay.TestTenants
+      import MetriOwlWeb.ConnCase
+      import MetriOwl.Fixtures
+      alias MetriOwl.TestTenants
     end
   end
 
   setup tags do
-    ReviewRelay.DataCase.setup_sandbox(tags)
+    MetriOwl.DataCase.setup_sandbox(tags)
     {:ok, conn: Phoenix.ConnTest.build_conn()}
   end
 
@@ -47,19 +47,19 @@ defmodule ReviewRelayWeb.ConnCase do
 
     conn
     |> Phoenix.ConnTest.init_test_session(%{})
-    |> Plug.Conn.put_session("rr_session", session)
+    |> Plug.Conn.put_session("mo_session", session)
     |> Plug.Conn.put_session(:live_socket_id, Session.live_socket_id(session))
   end
 
   @doc """
   Opens the 10-minute step-up window for the tenant session of `conn` (as a successful inline confirmation would),
-  for tests of actions behind `ReviewRelay.Auth.StepUp` (security review finding 4).
+  for tests of actions behind `MetriOwl.Auth.StepUp` (security review finding 4).
   """
   def with_step_up(conn) do
-    %{"tenant_id" => tenant_id, "user_id" => user_id, "jti" => jti} = Plug.Conn.get_session(conn, "rr_session")
+    %{"tenant_id" => tenant_id, "user_id" => user_id, "jti" => jti} = Plug.Conn.get_session(conn, "mo_session")
 
     :ok =
-      ReviewRelay.Auth.StepUp.start_window(%ReviewRelay.Actor{
+      MetriOwl.Auth.StepUp.start_window(%MetriOwl.Actor{
         kind: :user,
         tenant_id: tenant_id,
         user_id: user_id,
@@ -75,6 +75,6 @@ defmodule ReviewRelayWeb.ConnCase do
 
     conn
     |> Phoenix.ConnTest.init_test_session(%{})
-    |> Plug.Conn.put_session("rr_session", session)
+    |> Plug.Conn.put_session("mo_session", session)
   end
 end

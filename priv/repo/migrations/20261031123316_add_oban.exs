@@ -1,4 +1,4 @@
-defmodule ReviewRelay.Repo.Migrations.AddOban do
+defmodule MetriOwl.Repo.Migrations.AddOban do
   use Ecto.Migration
 
   def up, do: Oban.Migration.up()

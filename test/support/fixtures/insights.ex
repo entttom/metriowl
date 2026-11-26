@@ -1,8 +1,8 @@
-defmodule ReviewRelay.InsightsFixtures do
+defmodule MetriOwl.InsightsFixtures do
   @moduledoc "Test data of the Insights area: raw tenant rows (mirrors the SQL fixtures of review-regression-test.ts)."
 
-  alias ReviewRelay.Insights.SQL
-  alias ReviewRelay.Repo
+  alias MetriOwl.Insights.SQL
+  alias MetriOwl.Repo
 
   @doc "Runs a SQL statement inside the tenant schema."
   def sql!(tenant, statement, params \\ []) do
@@ -19,7 +19,7 @@ defmodule ReviewRelay.InsightsFixtures do
 
   @doc "App row with a fixed id."
   def app!(tenant, id, name, attrs \\ %{}) do
-    ReviewRelay.Fixtures.app_fixture(tenant, Map.merge(%{id: id, name: name}, attrs))
+    MetriOwl.Fixtures.app_fixture(tenant, Map.merge(%{id: id, name: name}, attrs))
   end
 
   @doc "Review row; `at` (naive) sets apple_created_at/created_at/updated_at."
@@ -80,17 +80,17 @@ defmodule ReviewRelay.InsightsFixtures do
 
   @doc "A viewer restricted to the given apps, with its actor."
   def restricted_actor(tenant, app_ids, role \\ "viewer") do
-    user = ReviewRelay.Fixtures.user_fixture(tenant, role: role, access_all_apps: false)
+    user = MetriOwl.Fixtures.user_fixture(tenant, role: role, access_all_apps: false)
 
     for app_id <- app_ids do
-      ReviewRelay.Fixtures.create!(tenant, ReviewRelay.Accounts.UserAppAccess, %{user_id: user.id, app_id: app_id})
+      MetriOwl.Fixtures.create!(tenant, MetriOwl.Accounts.UserAppAccess, %{user_id: user.id, app_id: app_id})
     end
 
-    {user, ReviewRelay.Fixtures.actor(tenant, user)}
+    {user, MetriOwl.Fixtures.actor(tenant, user)}
   end
 
   @doc "Admin actor of the tenant."
   def admin_actor(tenant) do
-    ReviewRelay.Fixtures.actor(tenant, ReviewRelay.TestTenants.admin(tenant))
+    MetriOwl.Fixtures.actor(tenant, MetriOwl.TestTenants.admin(tenant))
   end
 end

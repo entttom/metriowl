@@ -179,7 +179,7 @@
     "global": null,
     "strategy": null
   },
-  "repo": "Elixir.ReviewRelay.Repo",
+  "repo": "Elixir.MetriOwl.Repo",
   "schema": null,
   "table": "oauth_authorization_requests",
   "temporal": null

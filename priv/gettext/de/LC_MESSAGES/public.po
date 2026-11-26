@@ -126,5 +126,5 @@ msgstr "Anfrage zu groß."
 msgid "Invalid or too large request."
 msgstr "Anfrage ungültig oder zu groß."
 
-msgid "Read-only ReviewRelay evidence pack · Automated hypotheses and correlations are not established facts."
-msgstr "Schreibgeschütztes ReviewRelay-Evidence-Pack · Automatisch erzeugte Hypothesen und Korrelationen sind keine gesicherten Fakten."
+msgid "Read-only MetriOwl evidence pack · Automated hypotheses and correlations are not established facts."
+msgstr "Schreibgeschütztes MetriOwl-Evidence-Pack · Automatisch erzeugte Hypothesen und Korrelationen sind keine gesicherten Fakten."

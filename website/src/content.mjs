@@ -2,14 +2,14 @@
 // Keep claims to what the product does (see README.md and PORTING.md).
 
 export const site = {
-  name: "ReviewRelay",
-  origin: "https://reviewrelay.org",
-  appUrl: "https://app.reviewrelay.org",
+  name: "MetriOwl",
+  origin: "https://metriowl.com",
+  appUrl: "https://app.metriowl.com",
   // Primary call to action. Point this at a contact form or demo URL once there is one.
-  ctaHref: "https://app.reviewrelay.org",
+  ctaHref: "https://app.metriowl.com",
   // Public demo (demo mode of the app, own sandbox per visitor). Needs its own instance with
-  // REVIEWRELAY_DEMO_MODE=1; keep demoLive false until that host answers, then flip it to true.
-  demoUrl: "https://demo.reviewrelay.org/demo?utm_source=website",
+  // METRIOWL_DEMO_MODE=1; keep demoLive false until that host answers, then flip it to true.
+  demoUrl: "https://demo.metriowl.com/demo?utm_source=website",
   demoLive: true,
   year: 2026,
 };
@@ -46,9 +46,9 @@ export const copy = {
     lang: "de",
     locale: "de_AT",
     path: "/de/",
-    title: "ReviewRelay – App-Reviews in Antworten, Entscheidungen und Roadmap verwandeln",
+    title: "MetriOwl – App-Reviews in Antworten, Entscheidungen und Roadmap verwandeln",
     description:
-      "ReviewRelay ist der selbst gehostete Arbeitsbereich für App-Store- und Google-Play-Reviews sowie Kundenfeedback: KI-Entwürfe, Freigaben, Qualitätsprüfung, Verkäufe, Nutzungsanalyse und Erkenntnisse für das Produktteam.",
+      "MetriOwl ist der selbst gehostete Arbeitsbereich für App-Store- und Google-Play-Reviews sowie Kundenfeedback: KI-Entwürfe, Freigaben, Qualitätsprüfung, Verkäufe, Nutzungsanalyse und Erkenntnisse für das Produktteam.",
     nav: {
       features: "Funktionen",
       screens: "Ansichten",
@@ -65,12 +65,12 @@ export const copy = {
       eyebrow: "Für App-Teams mit Verantwortung",
       title: "App-Reviews in Antworten, Entscheidungen und Roadmap verwandeln.",
       lead:
-        "ReviewRelay bündelt App-Store- und Google-Play-Reviews sowie Kundenfeedback in einem selbst gehosteten Arbeitsbereich. Die KI schreibt Entwürfe, Ihr Team gibt frei, und die Erkenntnisse landen direkt beim Produkt.",
+        "MetriOwl bündelt App-Store- und Google-Play-Reviews sowie Kundenfeedback in einem selbst gehosteten Arbeitsbereich. Die KI schreibt Entwürfe, Ihr Team gibt frei, und die Erkenntnisse landen direkt beim Produkt.",
       primary: "Anmelden",
       secondary: "Ansichten ansehen",
       demoPrimary: "Live-Demo starten",
       note: "Selbst gehostet · Mehrmandantenfähig · Deutsch und Englisch",
-      alt: "ReviewRelay Arbeitsbereich mit Review-Liste und Entwurf",
+      alt: "MetriOwl Arbeitsbereich mit Review-Liste und Entwurf",
     },
     works: {
       label: "Verbindet sich mit",
@@ -161,7 +161,7 @@ export const copy = {
     security: {
       eyebrow: "Sicherheit und Betrieb",
       title: "Ihre Daten bleiben bei Ihnen.",
-      lead: "ReviewRelay läuft auf Ihrem Server. Sie entscheiden, was die KI zu sehen bekommt und was sie kosten darf.",
+      lead: "MetriOwl läuft auf Ihrem Server. Sie entscheiden, was die KI zu sehen bekommt und was sie kosten darf.",
       items: [
         { icon: "layers", title: "Getrennte Mandanten", text: "Jeder Mandant hat ein eigenes PostgreSQL-Schema. Richtlinien prüfen jeden Zugriff." },
         { icon: "key", title: "Moderne Anmeldung", text: "Passkeys, TOTP und OIDC. Passwörter mit Argon2id, sensible Aktionen mit erneuter Bestätigung." },
@@ -192,12 +192,12 @@ export const copy = {
           a: "Mit Docker Compose: eine App und PostgreSQL 17. Beim ersten Aufruf legt der Einrichtungsassistent den ersten Administrator an, danach lassen sich Mandanten und Apps hinzufügen.",
         },
         {
-          q: "Unter welcher Lizenz steht ReviewRelay?",
-          a: "Unter der Elastic License 2.0. Sie dürfen ReviewRelay im eigenen Unternehmen oder privat frei nutzen, anpassen und selbst betreiben, auch kommerziell. Nicht erlaubt ist, es Dritten als gehosteten oder verwalteten Dienst (SaaS) anzubieten. Für andere Vereinbarungen sprechen Sie uns an.",
+          q: "Unter welcher Lizenz steht MetriOwl?",
+          a: "Unter der Elastic License 2.0. Sie dürfen MetriOwl im eigenen Unternehmen oder privat frei nutzen, anpassen und selbst betreiben, auch kommerziell. Nicht erlaubt ist, es Dritten als gehosteten oder verwalteten Dienst (SaaS) anzubieten. Für andere Vereinbarungen sprechen Sie uns an.",
         },
         {
           q: "Lassen sich Verkäufe und Nutzung meiner Apps auswerten?",
-          a: "Ja. Verkäufe und Umsatz kommen aus App Store Connect und der Google Play Console, die Nutzung Ihrer Apps empfängt ReviewRelay selbst über die offiziellen Aptabase-SDKs für Swift und Kotlin. Dabei werden weder IP-Adressen noch User-Agents oder Werbe-IDs gespeichert.",
+          a: "Ja. Verkäufe und Umsatz kommen aus App Store Connect und der Google Play Console, die Nutzung Ihrer Apps empfängt MetriOwl selbst über die offiziellen Aptabase-SDKs für Swift und Kotlin. Dabei werden weder IP-Adressen noch User-Agents oder Werbe-IDs gespeichert.",
         },
         {
           q: "Kann ich KI-Apps wie Claude oder ChatGPT anbinden?",
@@ -238,9 +238,9 @@ export const copy = {
     lang: "en",
     locale: "en_US",
     path: "/en/",
-    title: "ReviewRelay – Turn app reviews into replies, decisions and roadmap",
+    title: "MetriOwl – Turn app reviews into replies, decisions and roadmap",
     description:
-      "ReviewRelay is the self-hosted workspace for App Store and Google Play reviews and customer feedback: AI drafts, approvals, a quality gate, sales, product analytics and insights for your product team.",
+      "MetriOwl is the self-hosted workspace for App Store and Google Play reviews and customer feedback: AI drafts, approvals, a quality gate, sales, product analytics and insights for your product team.",
     nav: {
       features: "Features",
       screens: "Screens",
@@ -257,12 +257,12 @@ export const copy = {
       eyebrow: "For app teams that answer to users",
       title: "Turn app reviews into replies, decisions and roadmap.",
       lead:
-        "ReviewRelay brings App Store and Google Play reviews and customer feedback into one self-hosted workspace. AI writes the drafts, your team approves them, and the insights land straight with product.",
+        "MetriOwl brings App Store and Google Play reviews and customer feedback into one self-hosted workspace. AI writes the drafts, your team approves them, and the insights land straight with product.",
       primary: "Sign in",
       secondary: "See the screens",
       demoPrimary: "Start the live demo",
       note: "Self-hosted · Multi-tenant · German and English",
-      alt: "ReviewRelay workspace showing the review list and a draft",
+      alt: "MetriOwl workspace showing the review list and a draft",
     },
     works: {
       label: "Connects with",
@@ -353,7 +353,7 @@ export const copy = {
     security: {
       eyebrow: "Security and operations",
       title: "Your data stays with you.",
-      lead: "ReviewRelay runs on your own server. You decide what the AI gets to see and what it may cost.",
+      lead: "MetriOwl runs on your own server. You decide what the AI gets to see and what it may cost.",
       items: [
         { icon: "layers", title: "Separated tenants", text: "Every tenant has its own PostgreSQL schema. Policies check every access." },
         { icon: "key", title: "Modern sign-in", text: "Passkeys, TOTP and OIDC. Passwords hashed with Argon2id, sensitive actions need a fresh confirmation." },
@@ -384,12 +384,12 @@ export const copy = {
           a: "With Docker Compose: one app and PostgreSQL 17. On first visit the setup wizard creates the first administrator, after which you can add tenants and apps.",
         },
         {
-          q: "Which license does ReviewRelay use?",
-          a: "The Elastic License 2.0. You may use, modify and self-host ReviewRelay freely inside your own company or for yourself, including commercially. You may not offer it to third parties as a hosted or managed service (SaaS). For any other arrangement, get in touch.",
+          q: "Which license does MetriOwl use?",
+          a: "The Elastic License 2.0. You may use, modify and self-host MetriOwl freely inside your own company or for yourself, including commercially. You may not offer it to third parties as a hosted or managed service (SaaS). For any other arrangement, get in touch.",
         },
         {
           q: "Can I analyse sales and usage of my apps?",
-          a: "Yes. Sales and revenue come from App Store Connect and the Google Play Console, and ReviewRelay receives the usage of your apps itself through the official Aptabase SDKs for Swift and Kotlin. No IP addresses, user agents or advertising IDs are stored.",
+          a: "Yes. Sales and revenue come from App Store Connect and the Google Play Console, and MetriOwl receives the usage of your apps itself through the official Aptabase SDKs for Swift and Kotlin. No IP addresses, user agents or advertising IDs are stored.",
         },
         {
           q: "Can I connect AI apps such as Claude or ChatGPT?",
@@ -439,7 +439,7 @@ export const legal = {
   zip: "1210",
   city: "Wien",
   country: { de: "Österreich", en: "Austria" },
-  email: "reviewrelay@entner.org",
+  email: "metriowl@entner.org",
   // Optional extra lines for the Impressum, e.g. "UID-Nr.: ATU…" or the professional chamber.
   extra: { de: [], en: [] },
   updated: { de: "1. November 2026", en: "1 November 2026" },
@@ -456,7 +456,7 @@ export const legalCopy = {
         { h: "Kontakt", p: [] },
         {
           h: "Grundlegende Richtung",
-          p: ["Information über das Produkt ReviewRelay, einen selbst gehosteten Arbeitsbereich für App-Reviews und Kundenfeedback."],
+          p: ["Information über das Produkt MetriOwl, einen selbst gehosteten Arbeitsbereich für App-Reviews und Kundenfeedback."],
         },
         {
           h: "Haftung für Inhalte und Links",
@@ -491,7 +491,7 @@ export const legalCopy = {
         },
         {
           h: "Verweis auf die Anwendung",
-          p: ["Links führen zur Anwendung unter app.reviewrelay.org. Für die dortige Verarbeitung von Daten gelten die Hinweise der jeweiligen Betreiber der Instanz."],
+          p: ["Links führen zur Anwendung unter app.metriowl.com. Für die dortige Verarbeitung von Daten gelten die Hinweise der jeweiligen Betreiber der Instanz."],
         },
         {
           h: "Ihre Rechte",
@@ -514,7 +514,7 @@ export const legalCopy = {
         { h: "Contact", p: [] },
         {
           h: "Editorial focus",
-          p: ["Information about ReviewRelay, a self-hosted workspace for app reviews and customer feedback."],
+          p: ["Information about MetriOwl, a self-hosted workspace for app reviews and customer feedback."],
         },
         {
           h: "Liability for content and links",
@@ -549,7 +549,7 @@ export const legalCopy = {
         },
         {
           h: "Link to the application",
-          p: ["Links lead to the application at app.reviewrelay.org. Processing there is governed by the notices of the respective instance operator."],
+          p: ["Links lead to the application at app.metriowl.com. Processing there is governed by the notices of the respective instance operator."],
         },
         {
           h: "Your rights",

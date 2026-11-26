@@ -1,8 +1,8 @@
-defmodule ReviewRelayDev.VendorMock do
+defmodule MetriOwlDev.VendorMock do
   @moduledoc """
   Development-only stand-in for the OpenAI Responses API, App Store Connect and the Google Play report bucket, used for local end-to-end checks
-  in the browser (`REVIEWRELAY_DEV_MOCK_VENDORS=1 mix phx.server`, see `dev/e2e_setup.exs`). Compiled only in the dev
-  environment (`elixirc_paths(:dev)`); every outbound request goes through `ReviewRelay.ExternalHTTP`, which sends it
+  in the browser (`METRIOWL_DEV_MOCK_VENDORS=1 mix phx.server`, see `dev/e2e_setup.exs`). Compiled only in the dev
+  environment (`elixirc_paths(:dev)`); every outbound request goes through `MetriOwl.ExternalHTTP`, which sends it
   to this plug instead of the network when `:external_http_plug` is configured.
   """
   import Plug.Conn
@@ -48,7 +48,7 @@ defmodule ReviewRelayDev.VendorMock do
     })
   end
 
-  # --- Sales and Trends, Finance and Analytics Reports (sales area; `ReviewRelay.Sales.Apple.*`) -----------------------
+  # --- Sales and Trends, Finance and Analytics Reports (sales area; `MetriOwl.Sales.Apple.*`) -----------------------
 
   def call(%Plug.Conn{host: "api.appstoreconnect.apple.com", method: "GET", request_path: "/v1/salesReports"} = conn, _) do
     conn = fetch_query_params(conn)
@@ -248,7 +248,7 @@ defmodule ReviewRelayDev.VendorMock do
     end
   end
 
-  defp google_package, do: System.get_env("REVIEWRELAY_DEV_GOOGLE_PACKAGE") || "com.example.mock"
+  defp google_package, do: System.get_env("METRIOWL_DEV_GOOGLE_PACKAGE") || "com.example.mock"
 
   # Three months of deterministic sample reports (orders until yesterday, UTC). Every object is built once per day and
   # cached, so its MD5 stays stable and the sync does not download it again on every pass.
@@ -342,9 +342,9 @@ defmodule ReviewRelayDev.VendorMock do
     conn |> put_resp_content_type("application/a-gzip") |> send_resp(200, :zlib.gzip(tsv))
   end
 
-  # Deterministic sample reports (the numbers depend on the day only). The app is `REVIEWRELAY_DEV_APPLE_ID`
+  # Deterministic sample reports (the numbers depend on the day only). The app is `METRIOWL_DEV_APPLE_ID`
   # (default 1500000001): give an app that Apple ID to see matched data.
-  defp apple_id, do: System.get_env("REVIEWRELAY_DEV_APPLE_ID") || "1500000001"
+  defp apple_id, do: System.get_env("METRIOWL_DEV_APPLE_ID") || "1500000001"
 
   defp mock_sales_report("SUBSCRIPTION_EVENT", date) do
     header =

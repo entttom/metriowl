@@ -1,4 +1,4 @@
 ExUnit.start(exclude: [:external])
-ReviewRelay.SettingsFixtures.warm_tenant_migrations!()
-ReviewRelay.TestTenants.ensure!()
-Ecto.Adapters.SQL.Sandbox.mode(ReviewRelay.Repo, :manual)
+MetriOwl.SettingsFixtures.warm_tenant_migrations!()
+MetriOwl.TestTenants.ensure!()
+Ecto.Adapters.SQL.Sandbox.mode(MetriOwl.Repo, :manual)

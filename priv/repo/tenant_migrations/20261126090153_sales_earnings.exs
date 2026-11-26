@@ -1,4 +1,4 @@
-defmodule ReviewRelay.Repo.TenantMigrations.SalesEarnings do
+defmodule MetriOwl.Repo.TenantMigrations.SalesEarnings do
   @moduledoc """
   Earnings views (`docs/SALES_DASHBOARDS_CONCEPT.md`): the team's monthly earnings goals (`sales_goals`), the target
   currency of converted amounts per team and user (`sales_preferences`), and the scope (`sales` or `home`) plus the

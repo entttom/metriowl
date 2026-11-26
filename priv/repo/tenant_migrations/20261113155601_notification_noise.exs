@@ -1,4 +1,4 @@
-defmodule ReviewRelay.Repo.TenantMigrations.NotificationNoise do
+defmodule MetriOwl.Repo.TenantMigrations.NotificationNoise do
   @moduledoc """
   Less notification noise (docs/NOTIFICATIONS_CONCEPT.md):
 

@@ -10,7 +10,7 @@
 const TEXTS = {
   de: {
     secureTitle: "Sichere Verbindung erforderlich",
-    secureText: "Browser-Benachrichtigungen funktionieren nur, wenn ReviewRelay über eine HTTPS-Adresse geöffnet wird.",
+    secureText: "Browser-Benachrichtigungen funktionieren nur, wenn MetriOwl über eine HTTPS-Adresse geöffnet wird.",
     unsupported: "Dieser Browser unterstützt Browser-Benachrichtigungen nicht.",
     notConfigured: "Browser-Benachrichtigungen wurden von der Administration noch nicht eingerichtet.",
     rotated: "Browser-Push wurde neu eingerichtet. Bitte aktiviere Benachrichtigungen auf diesem Gerät erneut.",
@@ -30,7 +30,7 @@ const TEXTS = {
   },
   en: {
     secureTitle: "Secure connection required",
-    secureText: "Browser notifications only work when ReviewRelay is opened over an HTTPS address.",
+    secureText: "Browser notifications only work when MetriOwl is opened over an HTTPS address.",
     unsupported: "This browser does not support browser notifications.",
     notConfigured: "Browser notifications have not been configured by an administrator yet.",
     rotated: "Browser push was reconfigured. Please enable notifications on this device again.",

@@ -396,8 +396,8 @@ msgstr "Zurücksetzen"
 msgid "Review %{n}"
 msgstr "Review %{n}"
 
-msgid "ReviewRelay reads your listings and shows advice. You apply changes yourself in App Store Connect or the Google Play Console. There are no search volumes or rankings here – only rules and what customers write in reviews."
-msgstr "ReviewRelay liest deine Listings und zeigt Hinweise. Änderungen setzt du selbst in App Store Connect oder der Google Play Console um. Hier gibt es keine Suchvolumen oder Rankings – nur Regeln und das, was Kunden in Reviews schreiben."
+msgid "MetriOwl reads your listings and shows advice. You apply changes yourself in App Store Connect or the Google Play Console. There are no search volumes or rankings here – only rules and what customers write in reviews."
+msgstr "MetriOwl liest deine Listings und zeigt Hinweise. Änderungen setzt du selbst in App Store Connect oder der Google Play Console um. Hier gibt es keine Suchvolumen oder Rankings – nur Regeln und das, was Kunden in Reviews schreiben."
 
 msgid "Rule checks against store limits and best practice. The score is the sum of rule penalties, not a forecast of rankings or downloads."
 msgstr "Regelprüfung gegen Store-Limits und bewährte Praxis. Der Score ist die Summe der Regel-Abzüge, keine Prognose für Rankings oder Downloads."
@@ -504,11 +504,11 @@ msgstr "Die KI übersetzt von einer Sprache in eine andere. Das Ergebnis ist ein
 msgid "The action failed."
 msgstr "Die Aktion ist fehlgeschlagen."
 
-msgid "The funnel before and after a change that ReviewRelay saw in the listing."
-msgstr "Der Funnel vor und nach einer Änderung, die ReviewRelay im Listing gesehen hat."
+msgid "The funnel before and after a change that MetriOwl saw in the listing."
+msgstr "Der Funnel vor und nach einer Änderung, die MetriOwl im Listing gesehen hat."
 
-msgid "The listing as ReviewRelay last read it. Read only: nothing is changed in the store."
-msgstr "Das Listing, wie ReviewRelay es zuletzt gelesen hat. Nur lesend: Im Store wird nichts verändert."
+msgid "The listing as MetriOwl last read it. Read only: nothing is changed in the store."
+msgstr "Das Listing, wie MetriOwl es zuletzt gelesen hat. Nur lesend: Im Store wird nichts verändert."
 
 msgid "This needs recorded listing changes and Apple Analytics reports for the days around them."
 msgstr "Dafür braucht es erfasste Listing-Änderungen und Apple-Analytics-Berichte für die Tage darum herum."
@@ -540,8 +540,8 @@ msgstr "Verstößt gegen Regeln"
 msgid "Warning"
 msgstr "Warnung"
 
-msgid "We only know when ReviewRelay saw a change, not when it was published in the store."
-msgstr "Wir wissen nur, wann ReviewRelay eine Änderung gesehen hat, nicht wann sie im Store veröffentlicht wurde."
+msgid "We only know when MetriOwl saw a change, not when it was published in the store."
+msgstr "Wir wissen nur, wann MetriOwl eine Änderung gesehen hat, nicht wann sie im Store veröffentlicht wurde."
 
 msgid "Weak"
 msgstr "Schwach"
@@ -591,5 +591,5 @@ msgstr "Store"
 msgid "— not filled"
 msgstr "— nicht ausgefüllt"
 
-msgid "“Accept” only means: you will apply the text yourself in App Store Connect or the Play Console. ReviewRelay never changes your store listing."
-msgstr "„Übernehmen“ bedeutet nur: Du setzt den Text selbst in App Store Connect oder der Play Console um. ReviewRelay ändert deinen Store-Eintrag nie."
+msgid "“Accept” only means: you will apply the text yourself in App Store Connect or the Play Console. MetriOwl never changes your store listing."
+msgstr "„Übernehmen“ bedeutet nur: Du setzt den Text selbst in App Store Connect oder der Play Console um. MetriOwl ändert deinen Store-Eintrag nie."

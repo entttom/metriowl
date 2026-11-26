@@ -1020,8 +1020,8 @@ msgstr "Für diese Plattform gibt es noch keinen aktiven Schlüssel."
 msgid "Use the official Aptabase SDK unchanged and set this server as host. The step-by-step guide with installation, installation id, feature state and flags for iOS, macOS and Android is on the page “Add the SDK”."
 msgstr "Verwende das offizielle Aptabase-SDK unverändert und trage diesen Server als Host ein. Die Schritt-für-Schritt-Anleitung mit Installation, Installationskennung, Funktionsstatus und Flags für iOS, macOS und Android steht auf der Seite „SDK einbinden“."
 
-msgid "Without an installation id ReviewRelay only sees sessions. Generate a random id once, keep it out of backups and send it with every event through a small wrapper."
-msgstr "Ohne Installationskennung sieht ReviewRelay nur Sitzungen. Erzeuge einmalig eine zufällige Kennung, halte sie aus Backups heraus und sende sie über einen kleinen Wrapper mit jedem Ereignis."
+msgid "Without an installation id MetriOwl only sees sessions. Generate a random id once, keep it out of backups and send it with every event through a small wrapper."
+msgstr "Ohne Installationskennung sieht MetriOwl nur Sitzungen. Erzeuge einmalig eine zufällige Kennung, halte sie aus Backups heraus und sende sie über einen kleinen Wrapper mit jedem Ereignis."
 
 msgid "Your app sends usage events with the official, unmodified Aptabase SDK – Swift for iPhone, iPad and Mac, Kotlin for Android. You only set this server as host. Every step below can be copied."
 msgstr "Deine App sendet Nutzungsereignisse mit dem offiziellen, unveränderten Aptabase-SDK – Swift für iPhone, iPad und Mac, Kotlin für Android. Du trägst nur diesen Server als Host ein. Jeder Schritt lässt sich kopieren."

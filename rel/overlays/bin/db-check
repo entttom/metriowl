@@ -3,6 +3,6 @@
 # consistency of the login directory. Prints one JSON report per scope; exits with 1 when something is wrong.
 set -eu
 cd -P -- "$(dirname -- "$0")"
-REVIEWRELAY_RELEASE_ARGV=""
-export REVIEWRELAY_RELEASE_ARGV
-exec ./reviewrelay eval "ReviewRelay.Release.cli(:check)"
+METRIOWL_RELEASE_ARGV=""
+export METRIOWL_RELEASE_ARGV
+exec ./metriowl eval "MetriOwl.Release.cli(:check)"

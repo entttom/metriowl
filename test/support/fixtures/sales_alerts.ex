@@ -1,13 +1,13 @@
-defmodule ReviewRelay.SalesAlertFixtures do
+defmodule MetriOwl.SalesAlertFixtures do
   @moduledoc """
-  Test data of the sales alert and report delivery tests (notifications area). Builds on `ReviewRelay.SalesFixtures`
-  and `ReviewRelay.Fixtures.Notifications`; everything is written as the system actor.
+  Test data of the sales alert and report delivery tests (notifications area). Builds on `MetriOwl.SalesFixtures`
+  and `MetriOwl.Fixtures.Notifications`; everything is written as the system actor.
   """
 
   require Ash.Query
 
-  alias ReviewRelay.Notifications.Notification
-  alias ReviewRelay.{SalesFixtures, Tenancy}
+  alias MetriOwl.Notifications.Notification
+  alias MetriOwl.{SalesFixtures, Tenancy}
 
   @doc "Today (UTC) as insights see it."
   def today, do: Date.utc_today()
@@ -97,7 +97,7 @@ defmodule ReviewRelay.SalesAlertFixtures do
 
   @doc "Audit entries of an event."
   def audit(tenant, event) do
-    ReviewRelay.Accounts.AuditLog
+    MetriOwl.Accounts.AuditLog
     |> Ash.Query.filter(event == ^event)
     |> Ash.Query.sort(created_at: :asc)
     |> Ash.read!(Tenancy.system_opts(tenant.id))

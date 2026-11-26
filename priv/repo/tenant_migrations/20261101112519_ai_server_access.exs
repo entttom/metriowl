@@ -1,4 +1,4 @@
-defmodule ReviewRelay.Repo.TenantMigrations.AiServerAccess do
+defmodule MetriOwl.Repo.TenantMigrations.AiServerAccess do
   @moduledoc """
   Updates resources based on their most recent snapshots.
 

@@ -1,6 +1,6 @@
-// LiveView hooks of the public demo (ReviewRelay.DemoMode). app.js merges them like the area hook files.
+// LiveView hooks of the public demo (MetriOwl.DemoMode). app.js merges them like the area hook files.
 
-// Start form: passes the page that linked to the demo (host only is stored, see ReviewRelay.DemoMode.Stats).
+// Start form: passes the page that linked to the demo (host only is stored, see MetriOwl.DemoMode.Stats).
 //
 //   <form id="demo-start" phx-hook="DemoStart"><input type="hidden" name="ref" data-demo-ref></form>
 const DemoStart = {

@@ -1,11 +1,11 @@
-# Prepares the demo tenant for the local browser check with ReviewRelayDev.VendorMock:
-#   mix reviewrelay.demo_seed --force && mix run dev/e2e_setup.exs
-#   REVIEWRELAY_DEV_MOCK_VENDORS=1 mix phx.server
+# Prepares the demo tenant for the local browser check with MetriOwlDev.VendorMock:
+#   mix metriowl.demo_seed --force && mix run dev/e2e_setup.exs
+#   METRIOWL_DEV_MOCK_VENDORS=1 mix phx.server
 # Sets a fake OpenAI key and enables the demo App Store Connect connection with a freshly generated EC key.
-alias ReviewRelay.{Crypto, Repo, Tenancy}
+alias MetriOwl.{Crypto, Repo, Tenancy}
 import Ecto.Query
 
-{:ok, tenant} = ReviewRelay.Tenants.get_by_slug("demo")
+{:ok, tenant} = MetriOwl.Tenants.get_by_slug("demo")
 prefix = Tenancy.prefix(tenant.id)
 now = DateTime.utc_now()
 

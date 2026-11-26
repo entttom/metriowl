@@ -1,6 +1,6 @@
-defmodule ReviewRelay.ASOFakeAI do
+defmodule MetriOwl.ASOFakeAI do
   @moduledoc """
-  Stand-in for `ReviewRelay.AI.OpenAI` in ASO tests (installed through `ReviewRelay.ASOFixtures.install_ai/1`). It
+  Stand-in for `MetriOwl.AI.OpenAI` in ASO tests (installed through `MetriOwl.ASOFixtures.install_ai/1`). It
   records every call as `{:ai_call, operation, params, opts}` in the test process and answers with what the test
   configured: a JSON/text string, `{:error, %UserError{}}` or a function of the params.
   """
@@ -18,13 +18,13 @@ defmodule ReviewRelay.ASOFakeAI do
   end
 end
 
-defmodule ReviewRelay.ASOFakeMetrics do
+defmodule MetriOwl.ASOFakeMetrics do
   @moduledoc """
-  Stand-in for `ReviewRelay.Sales.Metrics.funnel/2` in conversion tests: daily series from a function installed in the
+  Stand-in for `MetriOwl.Sales.Metrics.funnel/2` in conversion tests: daily series from a function installed in the
   test process (`Process.put(:aso_funnel, fn from, to -> %{page_views: n, ...} end)`).
   """
 
-  alias ReviewRelay.Sales.Availability
+  alias MetriOwl.Sales.Availability
 
   def funnel(_actor, filters) do
     send(self(), {:funnel_call, filters.from, filters.to})
@@ -85,12 +85,12 @@ defmodule ReviewRelay.ASOFakeMetrics do
   defp ratio(a, b), do: a / b
 end
 
-defmodule ReviewRelay.ASOFixtures do
+defmodule MetriOwl.ASOFixtures do
   @moduledoc "Test helpers of the ASO area: store API stubs (Apple, Google Play), the fake AI and reviews."
 
   import ExUnit.Callbacks, only: [on_exit: 1]
 
-  alias ReviewRelay.{Fixtures, ReviewsFixtures}
+  alias MetriOwl.{Fixtures, ReviewsFixtures}
 
   # ------------------------------------------------------------------------------------------------ HTTP
 
@@ -104,7 +104,7 @@ defmodule ReviewRelay.ASOFixtures do
   list), `:status` (`403` makes every request fail), `:pages` (number of pages for the version localizations).
   """
   def stub_apple(apple_id, state, test_pid \\ self()) do
-    Req.Test.stub(ReviewRelay.ExternalHTTP, fn conn ->
+    Req.Test.stub(MetriOwl.ExternalHTTP, fn conn ->
       send(test_pid, {:request, conn.method, conn.request_path})
       state = if is_function(state, 0), do: state.(), else: state
 
@@ -196,7 +196,7 @@ defmodule ReviewRelay.ASOFixtures do
   `{:request, method, path}`. `listings` is the list for the listings call; `listings_status` makes that call fail.
   """
   def stub_google(package, listings, opts \\ [], test_pid \\ self()) do
-    Req.Test.stub(ReviewRelay.ExternalHTTP, fn conn ->
+    Req.Test.stub(MetriOwl.ExternalHTTP, fn conn ->
       base = "/androidpublisher/v3/applications/#{package}/edits"
 
       if conn.host == "oauth2.googleapis.com" do
@@ -242,24 +242,24 @@ defmodule ReviewRelay.ASOFixtures do
 
   # ------------------------------------------------------------------------------------------------ AI
 
-  @doc "Installs `ReviewRelay.ASOFakeAI` for the current test; `answer` is a string, `{:error, e}` or a function."
+  @doc "Installs `MetriOwl.ASOFakeAI` for the current test; `answer` is a string, `{:error, e}` or a function."
   def install_ai(answer) do
-    previous = Application.get_env(:reviewrelay, :aso_ai_client)
-    Application.put_env(:reviewrelay, :aso_ai_client, ReviewRelay.ASOFakeAI)
+    previous = Application.get_env(:metriowl, :aso_ai_client)
+    Application.put_env(:metriowl, :aso_ai_client, MetriOwl.ASOFakeAI)
     Process.put(:aso_ai_answer, answer)
 
     on_exit(fn ->
       if previous,
-        do: Application.put_env(:reviewrelay, :aso_ai_client, previous),
-        else: Application.delete_env(:reviewrelay, :aso_ai_client)
+        do: Application.put_env(:metriowl, :aso_ai_client, previous),
+        else: Application.delete_env(:metriowl, :aso_ai_client)
     end)
   end
 
   @doc "Switches demo mode on for the current test."
   def enable_demo do
-    previous = Application.get_env(:reviewrelay, :demo_mode)
-    Application.put_env(:reviewrelay, :demo_mode, true)
-    on_exit(fn -> Application.put_env(:reviewrelay, :demo_mode, previous) end)
+    previous = Application.get_env(:metriowl, :demo_mode)
+    Application.put_env(:metriowl, :demo_mode, true)
+    on_exit(fn -> Application.put_env(:metriowl, :demo_mode, previous) end)
   end
 
   # ------------------------------------------------------------------------------------------------ data

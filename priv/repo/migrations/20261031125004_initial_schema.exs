@@ -1,4 +1,4 @@
-defmodule ReviewRelay.Repo.Migrations.InitialSchema do
+defmodule MetriOwl.Repo.Migrations.InitialSchema do
   @moduledoc """
   Updates resources based on their most recent snapshots.
 

@@ -1,4 +1,4 @@
-defmodule ReviewRelay.Repo.Migrations.McpOauth do
+defmodule MetriOwl.Repo.Migrations.McpOauth do
   @moduledoc """
   Updates resources based on their most recent snapshots.
 

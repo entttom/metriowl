@@ -1,14 +1,14 @@
-defmodule ReviewRelay.Fixtures.Auth do
+defmodule MetriOwl.Fixtures.Auth do
   @moduledoc "Test helpers of the Auth area: server admins, sessions with jti, TOTP codes, OIDC provider stubs."
 
-  alias ReviewRelay.Auth.{Access, Passwords, Session, TOTP}
+  alias MetriOwl.Auth.{Access, Passwords, Session, TOTP}
 
-  @system [actor: ReviewRelay.Actor.system()]
+  @system [actor: MetriOwl.Actor.system()]
 
   def server_admin_fixture(attrs \\ %{}) do
     n = System.unique_integer([:positive])
 
-    ReviewRelay.Control.ServerAdmin
+    MetriOwl.Control.ServerAdmin
     |> Ash.Changeset.for_create(
       :create,
       Map.merge(
@@ -16,7 +16,7 @@ defmodule ReviewRelay.Fixtures.Auth do
           username: "admin#{n}",
           display_name: "Server Admin #{n}",
           email: "server#{n}@example.test",
-          password_hash: Passwords.hash(ReviewRelay.TestTenants.password()),
+          password_hash: Passwords.hash(MetriOwl.TestTenants.password()),
           enabled: true
         },
         Map.new(attrs)
@@ -34,7 +34,7 @@ defmodule ReviewRelay.Fixtures.Auth do
   def server_actor(admin) do
     session = Session.new_server_session(admin.id)
 
-    {%ReviewRelay.Actor{
+    {%MetriOwl.Actor{
        kind: :server_admin,
        server_admin_id: admin.id,
        server_admin: admin,
@@ -53,10 +53,10 @@ defmodule ReviewRelay.Fixtures.Auth do
   end
 
   def reload_user(tenant, user),
-    do: Ash.get!(ReviewRelay.Accounts.User, user.id, ReviewRelay.Tenancy.system_opts(tenant.id))
+    do: Ash.get!(MetriOwl.Accounts.User, user.id, MetriOwl.Tenancy.system_opts(tenant.id))
 end
 
-defmodule ReviewRelay.Fixtures.SoftAuthenticator do
+defmodule MetriOwl.Fixtures.SoftAuthenticator do
   @moduledoc """
   A software WebAuthn authenticator (ES256, attestation "none", user verified) to exercise registration and
   authentication end to end without a browser.

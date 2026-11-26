@@ -1,4 +1,4 @@
-defmodule ReviewRelay.TestTenants do
+defmodule MetriOwl.TestTenants do
   @moduledoc """
   Two fixed tenants (A and B) created once per test run, outside the SQL sandbox. Tests run inside sandbox
   transactions on top of them, so every test starts with two empty, migrated tenant schemas plus one admin each.
@@ -11,13 +11,13 @@ defmodule ReviewRelay.TestTenants do
 
   def ensure! do
     for {slug, name} <- [{"tenant-a", "Tenant A"}, {"tenant-b", "Tenant B"}] do
-      case ReviewRelay.Tenants.get_by_slug(slug) do
+      case MetriOwl.Tenants.get_by_slug(slug) do
         {:ok, %{}} ->
           :ok
 
         _ ->
           {:ok, _} =
-            ReviewRelay.Tenants.create(%{
+            MetriOwl.Tenants.create(%{
               name: name,
               slug: slug,
               admin_display_name: "Admin #{name}",
@@ -35,7 +35,7 @@ defmodule ReviewRelay.TestTenants do
   def b, do: get!("tenant-b")
 
   defp get!(slug) do
-    {:ok, tenant} = ReviewRelay.Tenants.get_by_slug(slug)
+    {:ok, tenant} = MetriOwl.Tenants.get_by_slug(slug)
     tenant
   end
 
@@ -43,10 +43,10 @@ defmodule ReviewRelay.TestTenants do
   def admin(tenant) do
     require Ash.Query
 
-    ReviewRelay.Accounts.User
+    MetriOwl.Accounts.User
     |> Ash.Query.filter(role == "admin")
     |> Ash.Query.sort(created_at: :asc)
     |> Ash.Query.limit(1)
-    |> Ash.read_one!(ReviewRelay.Tenancy.system_opts(tenant.id))
+    |> Ash.read_one!(MetriOwl.Tenancy.system_opts(tenant.id))
   end
 end

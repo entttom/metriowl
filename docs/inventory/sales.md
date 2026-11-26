@@ -24,7 +24,7 @@ section. Project root is the repo root (`AGENTS.md` still says `cd elixir`, igno
    (`developer_proceeds × units`, after Apple commission/tax), **payouts** (Finance reports, fiscal month; actual bank
    payments are *not* available through the API – say so).
 3. **Currencies are never converted by default** (no invented FX rates). Money is always grouped per currency
-   (`%{"EUR" => Decimal, "USD" => Decimal}`) and formatted with `ReviewRelayWeb.Format.money/3`. **Exception:** the
+   (`%{"EUR" => Decimal, "USD" => Decimal}`) and formatted with `MetriOwlWeb.Format.money/3`. **Exception:** the
    earnings views convert on request (filter `amounts: "converted"` of a saved view) with the ECB reference rates of
    the day (`Sales.FX`, table `exchange_rates`), and the monthly goal is always measured in the team's target
    currency (`Sales.Preferences`). Reports, alerts, MCP and the CSV export stay per currency; amounts without a rate
@@ -36,34 +36,34 @@ section. Project root is the repo root (`AGENTS.md` still says `cd elixir`, igno
 6. **Financial data is protected separately** (see "Financial access"). Downloads, engagement and ASO are visible to
    anyone with app access; proceeds/revenue/payout/finance data only to actors with `Actor.financial?/1`.
 7. No change to production store listings. ASO output is always a *suggestion* shown for review.
-8. Demo mode (`ReviewRelay.DemoMode.enabled?/0`): synthetic seeded data only, **no** Apple/Google/AI requests (AI goes
+8. Demo mode (`MetriOwl.DemoMode.enabled?/0`): synthetic seeded data only, **no** Apple/Google/AI requests (AI goes
    through `DemoResponder`), the sync worker does nothing for demo sources.
 9. All user-visible text exists in German **and** English. Domain code returns `UserError`/`{de, en}`; LiveViews use
    `dgettext("sales"|"aso", "English msgid")` with the German translation in `priv/gettext/de/LC_MESSAGES/<domain>.po`.
-10. Secrets never in logs, audit details, error messages. Audit every admin/security action (`ReviewRelay.Audit.log/3`).
+10. Secrets never in logs, audit details, error messages. Audit every admin/security action (`MetriOwl.Audit.log/3`).
 
 ## Ownership
 
 | Agent | Owns (writes only here) |
 |---|---|
-| Foundation / main | `config/*`, `lib/reviewrelay_web/{routes.ex,router.ex}`, `components/{nav,settings_nav,core_components,layouts}.ex`, `priv/static/icons.svg`, `assets/css/{app.css,tokens.css}`, `assets/js/app.js`, `workers/scheduler.ex`, `lib/reviewrelay/demo_seed/workspace.ex` hook line, `AGENTS.md`, `PORTING.md` (index), `docs/*` |
-| 1 Architecture/Data | `lib/reviewrelay/sales/*` resources + `lib/reviewrelay/aso/*` resources, `sales.ex`, `aso.ex`, `priv/repo/tenant_migrations/*sales*`, `priv/resource_snapshots/**` (new only), `lib/reviewrelay/actor.ex`, `lib/reviewrelay/auth/access.ex`, `lib/reviewrelay/sales/{access,checks}`, notifications type constraint migration, `test/support/fixtures/sales.ex`, `test/reviewrelay/sales/policy_*_test.exs` |
-| 2 Apple | `lib/reviewrelay/sales/apple/**`, `sales/{sources,sync,aggregates,importer}.ex`, `lib/reviewrelay/workers/sales_sync.ex`, `dev/vendor_mock.ex` (sales paths only), `test/reviewrelay/sales/apple/**` |
-| 3 Intelligence | `lib/reviewrelay/sales/{stats,metrics,compare,combined,release_impact,insights,reports,export,ai_summary,demo_data}.ex`, `test/reviewrelay/sales/{metrics,insights,...}_test.exs` |
-| 4 ASO | `lib/reviewrelay/aso/**` (except resources), `lib/reviewrelay/aso/{metadata_sync,rules,keyword_ideas,suggestions,localization,conversion}.ex`, `priv/gettext/de/LC_MESSAGES/aso_rules.po` not needed, `test/reviewrelay/aso/**` |
-| 5 UI | `lib/reviewrelay_web/live/{sales,aso}/**`, `components/{sales,aso}_components.ex`, `controllers/sales/**`, `routes/{sales,aso}.ex`, `assets/css/areas/{sales,aso}.css`, `assets/js/hooks/sales.js`, `priv/gettext/de/LC_MESSAGES/{sales,aso}.po`, `test/reviewrelay_web/{sales,aso}/**` |
-| 6 Notifications | `lib/reviewrelay/sales/{alerts,report_delivery}.ex`, `lib/reviewrelay/notifications/**` (only for the new type), `lib/reviewrelay_web/live/notifications/**` (labels only), `test/reviewrelay/sales/alerts_test.exs` |
-| 7 QA/Security | `test/reviewrelay/sales/security/**`, `test/reviewrelay_web/parity/sales_access_checks_test.exs`; reports findings, fixes small things in coordination |
+| Foundation / main | `config/*`, `lib/metriowl_web/{routes.ex,router.ex}`, `components/{nav,settings_nav,core_components,layouts}.ex`, `priv/static/icons.svg`, `assets/css/{app.css,tokens.css}`, `assets/js/app.js`, `workers/scheduler.ex`, `lib/metriowl/demo_seed/workspace.ex` hook line, `AGENTS.md`, `PORTING.md` (index), `docs/*` |
+| 1 Architecture/Data | `lib/metriowl/sales/*` resources + `lib/metriowl/aso/*` resources, `sales.ex`, `aso.ex`, `priv/repo/tenant_migrations/*sales*`, `priv/resource_snapshots/**` (new only), `lib/metriowl/actor.ex`, `lib/metriowl/auth/access.ex`, `lib/metriowl/sales/{access,checks}`, notifications type constraint migration, `test/support/fixtures/sales.ex`, `test/metriowl/sales/policy_*_test.exs` |
+| 2 Apple | `lib/metriowl/sales/apple/**`, `sales/{sources,sync,aggregates,importer}.ex`, `lib/metriowl/workers/sales_sync.ex`, `dev/vendor_mock.ex` (sales paths only), `test/metriowl/sales/apple/**` |
+| 3 Intelligence | `lib/metriowl/sales/{stats,metrics,compare,combined,release_impact,insights,reports,export,ai_summary,demo_data}.ex`, `test/metriowl/sales/{metrics,insights,...}_test.exs` |
+| 4 ASO | `lib/metriowl/aso/**` (except resources), `lib/metriowl/aso/{metadata_sync,rules,keyword_ideas,suggestions,localization,conversion}.ex`, `priv/gettext/de/LC_MESSAGES/aso_rules.po` not needed, `test/metriowl/aso/**` |
+| 5 UI | `lib/metriowl_web/live/{sales,aso}/**`, `components/{sales,aso}_components.ex`, `controllers/sales/**`, `routes/{sales,aso}.ex`, `assets/css/areas/{sales,aso}.css`, `assets/js/hooks/sales.js`, `priv/gettext/de/LC_MESSAGES/{sales,aso}.po`, `test/metriowl_web/{sales,aso}/**` |
+| 6 Notifications | `lib/metriowl/sales/{alerts,report_delivery}.ex`, `lib/metriowl/notifications/**` (only for the new type), `lib/metriowl_web/live/notifications/**` (labels only), `test/metriowl/sales/alerts_test.exs` |
+| 7 QA/Security | `test/metriowl/sales/security/**`, `test/metriowl_web/parity/sales_access_checks_test.exs`; reports findings, fixes small things in coordination |
 
 ## Data model (tenant schema, Ash `multitenancy strategy: :context`)
 
-Conventions (copy `lib/reviewrelay/reviews/release_note.ex`): string uuid PK `id`, `create_timestamp :created_at`,
+Conventions (copy `lib/metriowl/reviews/release_note.ex`): string uuid PK `id`, `create_timestamp :created_at`,
 `update_timestamp :updated_at`, `public?: true`, `belongs_to … define_attribute?: false, attribute_type: :string`,
 JSON blobs as text columns named `*_json` (decode with `Jason`), money as `:decimal` (`numeric(18,4)`), dates as `:date`.
 Generate the migration with `mix ash_postgres.generate_migrations --name sales_aso` and review it (must touch only new
 tables + the notification constraint); keep the snapshots. Idempotency is enforced by unique indexes (`row_key`).
 
-### Domain `ReviewRelay.Sales` (`lib/reviewrelay/sales/`)
+### Domain `MetriOwl.Sales` (`lib/metriowl/sales/`)
 
 | Resource / table | Purpose and columns (beyond id/created_at/updated_at) |
 |---|---|
@@ -84,10 +84,10 @@ tables + the notification constraint); keep the snapshots. Idempotency is enforc
 
 ### Google Play import (second source of the same module)
 
-Files: `lib/reviewrelay/sales/google/{client,csv,archive,errors,sync,sales_report,earnings_report,installs_report}.ex`,
+Files: `lib/metriowl/sales/google/{client,csv,archive,errors,sync,sales_report,earnings_report,installs_report}.ex`,
 `Sales.Importer.import_google/5`, `relink_google/2`, `reset_orphaned_installs/2`, `Sales.Sources` (store `google_play`),
 `Sales.Sync` (dispatches to `Sales.Google.Sync`), fixtures `test/support/fixtures/sales_google.ex`, tests
-`test/reviewrelay/sales/google/**`. Reports come from the Play Console bucket `pubsite_prod_rev_<developer id>`
+`test/metriowl/sales/google/**`. Reports come from the Play Console bucket `pubsite_prod_rev_<developer id>`
 (Cloud Storage JSON API, scope `devstorage.read_only`, the service account of the Google Play connection); the layout
 of the report files is **UNVERIFIED** (see `docs/SALES.md`, *Known limitations*).
 
@@ -147,7 +147,7 @@ Fact kind mapping (`product_kind`, also used in `sales_daily.kind`), by `Product
 `7, 7F, 7T, F7` → `"update"`; `IA1, IA1-M, FI1, IA3` → `"iap"`; `IA9, IA9-M` → `"iap"` (non-renewing subscription,
 sub-type in `product_type_identifier`); `IAY, IAY-M` → `"subscription"`; anything else → `"other"`.
 
-### Domain `ReviewRelay.ASO` (`lib/reviewrelay/aso/`)
+### Domain `MetriOwl.ASO` (`lib/metriowl/aso/`)
 
 | Resource / table | Columns |
 |---|---|
@@ -160,15 +160,15 @@ sub-type in `product_type_identifier`); `IAY, IAY-M` → `"subscription"`; anyth
 ### Policies (Ash)
 
 * Standard: SystemActor bypass; read = `TenantMember` + `AccessibleApp(app_id)`; write = `TenantAdmin` (+ `TenantEditor` for ASO suggestion status/keyword idea status, ASO analyses requests are domain-code not resource writes).
-* **Financial** (new checks in `ReviewRelay.Sales.Checks`): `Financial` (simple check: `Actor.financial?/1`), `FinancialRows` (filter check: non-financial actors only see rows with `financial == false`). `SalesFinanceLine`: read requires `Financial` **and** `app_ids == :all`. `SalesFact`/`SalesDaily`: money fields (`developer_proceeds`, `customer_price`, `proceeds_total`, `customer_total`, `proceeds`, `refund_proceeds`) via `field_policies` only for `Financial` (others get `%Ash.ForbiddenField{}`/nil). `SalesInsight`: `FinancialRows`. `SalesReport.finance_json`: field policy.
+* **Financial** (new checks in `MetriOwl.Sales.Checks`): `Financial` (simple check: `Actor.financial?/1`), `FinancialRows` (filter check: non-financial actors only see rows with `financial == false`). `SalesFinanceLine`: read requires `Financial` **and** `app_ids == :all`. `SalesFact`/`SalesDaily`: money fields (`developer_proceeds`, `customer_price`, `proceeds_total`, `customer_total`, `proceeds`, `refund_proceeds`) via `field_policies` only for `Financial` (others get `%Ash.ForbiddenField{}`/nil). `SalesInsight`: `FinancialRows`. `SalesReport.finance_json`: field policy.
 * `SalesSource`, `SalesImport`, `SalesAlertRule`, `SalesFinancialAccess`: tenant admin only (rules readable by members).
 * `Actor` gets `financial?: false` (struct field) + `Actor.financial?/1` (true for `:system`, admins, and users with a `sales_financial_access` row; `:api_token` → false). `Auth.Access.actor_for_user/3` fills it.
-* Raw-SQL aggregations (`ReviewRelay.Insights.SQL`) bypass Ash: **every** function in `Sales.Metrics`/`Combined`/… takes the actor, restricts to `Sales.Access.scope(actor).app_ids`, and omits all money keys unless `financial?`. Tests with two tenants and a restricted + non-financial viewer are mandatory.
+* Raw-SQL aggregations (`MetriOwl.Insights.SQL`) bypass Ash: **every** function in `Sales.Metrics`/`Combined`/… takes the actor, restricts to `Sales.Access.scope(actor).app_ids`, and omits all money keys unless `financial?`. Tests with two tenants and a restricted + non-financial viewer are mandatory.
 
 ## Public interfaces (stub modules exist from the foundation step; owners keep signatures, may add functions)
 
 ```elixir
-# Access (agent 1) – lib/reviewrelay/sales/access.ex
+# Access (agent 1) – lib/metriowl/sales/access.ex
 Sales.Access.scope(actor)            :: %{app_ids: :all | [String.t()], financial?: boolean}
 Sales.Access.financial?(actor)       :: boolean
 Sales.Access.list_grants(actor) / grant(actor, user_id) / revoke(actor, user_id)  # admin + audit "sales.financial_access_granted/revoked"
@@ -230,7 +230,7 @@ results (never fake numbers).
   Reuse `Reviews.AppStore.token/2`; cache the token per connection (~15 min) for backfills. Rate limit: header
   `X-Rate-Limit: user-hour-lim:3500;user-hour-rem:500;`, HTTP 429 `RATE_LIMIT_EXCEEDED` → set `rate_limited_until`,
   stop the pass, retry later; pace requests, keep a safety margin when `user-hour-rem` is low.
-* **Requests** only via `ReviewRelay.ExternalHTTP.vendor_request/3` (gzip comes back raw: `:zlib.gunzip` with a size cap,
+* **Requests** only via `MetriOwl.ExternalHTTP.vendor_request/3` (gzip comes back raw: `:zlib.gunzip` with a size cap,
   e.g. 256 MiB decompressed; compressed cap larger than the 16 MiB default if needed). Same-origin guard for any URL.
   Analytics segment URLs are pre-signed S3 URLs (valid 5 min) – download immediately via the vendor path with an
   explicit host allow-check (https, `amazonaws.com`/Apple CDN host from the response, no redirects to elsewhere).
@@ -306,12 +306,12 @@ results (never fake numbers).
   rating-aware), classification into existing feature (term also appears in description or release notes / in the review as
   praise) vs requested feature (patterns "wish", "missing", "please add", "wünsche", "fehlt", …) vs use case vs descriptive; always
   labelled *Vorschlag*, never with volume/ranking; AI optional only to group/label, bounded by evidence.
-* AI (operation names `aso_suggest`, `aso_localize`, `aso_keywords`): `ReviewRelay.AI.OpenAI.respond(tenant_id, op, params, user_id:, app_id:)` after
+* AI (operation names `aso_suggest`, `aso_localize`, `aso_keywords`): `MetriOwl.AI.OpenAI.respond(tenant_id, op, params, user_id:, app_id:)` after
   `OpenAI.configured?/1`; all user text through `AI.Privacy.redact_text/2`; prompt includes only verified facts (current listing,
   `AppMetadataExpectation` expected/unsupported capabilities, top feature terms from reviews, supported platforms) and forbids
   promoting unlisted functions, unverifiable superlatives, competitor names, price claims; output JSON, parsed leniently, **every suggestion is
   re-validated by `ASO.Rules`** (limits, bytes, forbidden terms) and flagged; invalid ones are shown with their violations, not hidden. Add the three
-  operations to demo responder (`lib/reviewrelay/ai/demo_responder.ex` – agent 4 may edit only the new clauses).
+  operations to demo responder (`lib/metriowl/ai/demo_responder.ex` – agent 4 may edit only the new clauses).
 
 ## UI (agent 5)
 
@@ -340,8 +340,8 @@ them as `sales_alert`/`trend_alert`-style notifications and, for the daily diges
 
 ## Tests (every agent)
 
-ExUnit, `use ReviewRelay.DataCase`/`ConnCase`, fixtures in `test/support/fixtures/sales.ex` (agent 1 provides the base; others
-may add functions in their own fixture files `sales_*.ex`). HTTP only with `Req.Test.stub(ReviewRelay.ExternalHTTP, …)`, gzip
+ExUnit, `use MetriOwl.DataCase`/`ConnCase`, fixtures in `test/support/fixtures/sales.ex` (agent 1 provides the base; others
+may add functions in their own fixture files `sales_*.ex`). HTTP only with `Req.Test.stub(MetriOwl.ExternalHTTP, …)`, gzip
 bodies via `:zlib.gzip/1`. Two tenants (`TestTenants.a/0`, `b/0`) for isolation; restricted-app + non-financial viewer for permission tests.
 Name tests after the behaviour. Quality gate: `mix compile --warnings-as-errors && mix format --check-formatted && mix credo --strict && mix sobelow --exit && mix test`.
 Parallel partitions: `MIX_TEST_PARTITION=_<area>`; environment helper: `. /tmp/env.sh` (Elixir 1.19 / OTP 28 on this machine, Postgres 16).

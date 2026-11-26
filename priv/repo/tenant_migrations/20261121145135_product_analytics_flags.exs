@@ -1,6 +1,6 @@
-defmodule ReviewRelay.Repo.TenantMigrations.ProductAnalyticsFlags do
+defmodule MetriOwl.Repo.TenantMigrations.ProductAnalyticsFlags do
   @moduledoc """
-  Product analytics feature flags (`pa_feature_flags`, `ReviewRelay.ProductAnalytics.FeatureFlag`): key/value per app
+  Product analytics feature flags (`pa_feature_flags`, `MetriOwl.ProductAnalytics.FeatureFlag`): key/value per app
   and environment, read at `GET /api/v0/feature-flags`. New table only; not part of the SQLite import.
 
   Generated with `mix ash_postgres.generate_migrations --name product_analytics_flags`.

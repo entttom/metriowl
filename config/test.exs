@@ -1,9 +1,9 @@
 import Config
 
-config :reviewrelay, Oban, testing: :manual
+config :metriowl, Oban, testing: :manual
 
 # No exchange-rate fetch is enqueued when the test application starts.
-config :reviewrelay, :fx_on_start, false
+config :metriowl, :fx_on_start, false
 
 config :ash,
   policies: [show_policy_breakdowns?: true],
@@ -15,23 +15,23 @@ config :ash,
 # The MIX_TEST_PARTITION environment variable can be used
 # to provide built-in test partitioning in CI environment.
 # Run `mix help test` for more information.
-config :reviewrelay, ReviewRelay.Repo,
+config :metriowl, MetriOwl.Repo,
   username: "postgres",
   password: "postgres",
   hostname: "localhost",
-  database: "reviewrelay_test#{System.get_env("MIX_TEST_PARTITION")}",
+  database: "metriowl_test#{System.get_env("MIX_TEST_PARTITION")}",
   pool: Ecto.Adapters.SQL.Sandbox,
   pool_size: System.schedulers_online() * 2
 
 # We don't run a server during test. If one is required,
 # you can enable the server option below.
-config :reviewrelay, ReviewRelayWeb.Endpoint,
+config :metriowl, MetriOwlWeb.Endpoint,
   http: [ip: {127, 0, 0, 1}, port: 4002],
   secret_key_base: "HOjECAbnb1A8vne2i6OKo6uR9pytd569WqjARVCToOKcUIy8voBx2yIddKWLgyaF",
   server: false
 
 # In test we don't send emails
-config :reviewrelay, ReviewRelay.Mailer, adapter: Swoosh.Adapters.Test
+config :metriowl, MetriOwl.Mailer, adapter: Swoosh.Adapters.Test
 
 # Disable swoosh api client as it is only required for production adapters
 config :swoosh, :api_client, false
@@ -50,21 +50,21 @@ config :phoenix_live_view,
 config :phoenix,
   sort_verified_routes_query_params: true
 
-config :reviewrelay,
+config :metriowl,
   data_dir: Path.expand("../tmp/test-data", __DIR__),
   session_secret: "test-session-secret-0123456789abcdef",
   encryption_key: Base.decode16!("00112233445566778899aabbccddeeff00112233445566778899aabbccddeeff", case: :lower)
 
 config :argon2_elixir, t_cost: 1, m_cost: 8
 
-config :reviewrelay,
+config :metriowl,
   secure_cookies: false,
   scheduler_enabled: false,
-  external_http_plug: {Req.Test, ReviewRelay.ExternalHTTP},
-  dns_resolver: ReviewRelay.TestDNS
+  external_http_plug: {Req.Test, MetriOwl.ExternalHTTP},
+  dns_resolver: MetriOwl.TestDNS
 
 # No retry backoff for the OpenAI client in tests.
-config :reviewrelay, openai_retry_backoff_ms: 0
+config :metriowl, openai_retry_backoff_ms: 0
 
 # Machine API limits are exercised by their own tests with explicit values.
-config :reviewrelay, ReviewRelayWeb.Plugs.MachineRateLimit, ip: 1_000_000, credential: 1_000_000, slack: 1_000_000
+config :metriowl, MetriOwlWeb.Plugs.MachineRateLimit, ip: 1_000_000, credential: 1_000_000, slack: 1_000_000

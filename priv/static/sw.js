@@ -1,4 +1,4 @@
-const STATIC_CACHE = "reviewrelay-static-v5";
+const STATIC_CACHE = "metriowl-static-v5";
 const STATIC_ASSETS = ["/offline.html", "/offline.js", "/icon.svg", "/icon-192.png", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -12,7 +12,7 @@ self.addEventListener("install", (event) => {
 self.addEventListener("activate", (event) => {
   event.waitUntil((async () => {
     const names = await caches.keys();
-    await Promise.all(names.filter((name) => name.startsWith("reviewrelay-static-") && name !== STATIC_CACHE).map((name) => caches.delete(name)));
+    await Promise.all(names.filter((name) => name.startsWith("metriowl-static-") && name !== STATIC_CACHE).map((name) => caches.delete(name)));
     await self.clients.claim();
   })());
 });
@@ -40,17 +40,17 @@ self.addEventListener("fetch", (event) => {
 });
 
 self.addEventListener("push", (event) => {
-  let payload = { title: "ReviewRelay", body: "Neue Benachrichtigung", url: "/notifications", tag: "reviewrelay" };
+  let payload = { title: "MetriOwl", body: "Neue Benachrichtigung", url: "/notifications", tag: "metriowl" };
   try {
     if (event.data) payload = { ...payload, ...event.data.json() };
   } catch {
     if (event.data) payload.body = event.data.text();
   }
-  event.waitUntil(self.registration.showNotification(payload.title || "ReviewRelay", {
+  event.waitUntil(self.registration.showNotification(payload.title || "MetriOwl", {
     body: payload.body || "",
     icon: "/icon-192.png",
     badge: "/icon-192.png",
-    tag: payload.tag || "reviewrelay",
+    tag: payload.tag || "metriowl",
     data: { url: payload.url || "/notifications" },
   }));
 });

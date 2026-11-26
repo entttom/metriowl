@@ -1,4 +1,4 @@
-defmodule ReviewRelay.Repo.TenantMigrations.SalesDateIndexes do
+defmodule MetriOwl.Repo.TenantMigrations.SalesDateIndexes do
   @moduledoc """
   Updates resources based on their most recent snapshots.
 

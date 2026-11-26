@@ -1,6 +1,6 @@
 # Product analytics – SDK integration
 
-How to send usage events from an iOS/iPadOS, macOS or Android app to ReviewRelay with the **official, unmodified
+How to send usage events from an iOS/iPadOS, macOS or Android app to MetriOwl with the **official, unmodified
 Aptabase SDKs**. Background, metric definitions and limits: [`PRODUCT_ANALYTICS.md`](PRODUCT_ANALYTICS.md); privacy:
 [`PRODUCT_ANALYTICS_PRIVACY.md`](PRODUCT_ANALYTICS_PRIVACY.md).
 
@@ -8,28 +8,28 @@ The same steps are available inside every installation under **Product analytics
 with the installation's host and, for admins, the real app key filled in.
 
 The examples use a fictitious app with the features *absences*, *expenses*, *AI generation* and *notifications*. They
-are examples for your own repositories – ReviewRelay does not change any app.
+are examples for your own repositories – MetriOwl does not change any app.
 
-## What comes from the SDK and what ReviewRelay adds
+## What comes from the SDK and what MetriOwl adds
 
-| | Aptabase SDK (unchanged) | ReviewRelay / your app code |
+| | Aptabase SDK (unchanged) | MetriOwl / your app code |
 |---|---|---|
 | Transport | HTTP to `{host}/api/v0/events` (Swift) or `/api/v0/event` (Kotlin), header `App-Key` | receives, validates, stores per tenant and app |
 | Session id | created by the SDK, new after 1 h inactivity | used for sessions; links events without installation id to the installation of their session |
 | System properties | OS name and version, app version and build, device model, locale, SDK version, debug flag | stored per event (no IP, no User-Agent) |
 | Queue / retry | Swift: in-memory queue, retry on network errors and 5xx; Kotlin: none | answers 4xx for client errors (never retried) |
 | Installation id | – | **your app** generates and stores a random id and sends it as property `installation_id` |
-| Feature state | – | **your app** sends `feature_state` with the complete state; ReviewRelay keeps the last state per installation |
-| Dashboard, REST, MCP, retention, adoption | – | ReviewRelay |
+| Feature state | – | **your app** sends `feature_state` with the complete state; MetriOwl keeps the last state per installation |
+| Dashboard, REST, MCP, retention, adoption | – | MetriOwl |
 
 ## 1. Create a key
 
-Admin in ReviewRelay: **Settings → Product analytics → App keys** → app + platform → *Create key*. One key per app and
-platform (an iPhone/iPad app uses one iOS key; ReviewRelay still distinguishes iOS and iPadOS). The key looks like
+Admin in MetriOwl: **Settings → Product analytics → App keys** → app + platform → *Create key*. One key per app and
+platform (an iPhone/iPad app uses one iOS key; MetriOwl still distinguishes iOS and iPadOS). The key looks like
 `A-SH-NPWTLL3YIH6ULBZBXFIR3VW7`. It is **public by design** – it can only send events of this app – so it may be
-committed to the app's source; rotate it in ReviewRelay if it is abused.
+committed to the app's source; rotate it in MetriOwl if it is abused.
 
-The host is the public URL of your ReviewRelay, e.g. `https://reviewrelay.example.com` (no path, no trailing slash).
+The host is the public URL of your MetriOwl, e.g. `https://metriowl.example.com` (no path, no trailing slash).
 
 ## 2. iOS and iPadOS (Swift)
 
@@ -42,7 +42,7 @@ or in `Package.swift`:
 .package(url: "https://github.com/aptabase/aptabase-swift.git", from: "0.4.0")
 ```
 
-### Initialise with the ReviewRelay host
+### Initialise with the MetriOwl host
 
 ```swift
 import SwiftUI
@@ -53,7 +53,7 @@ struct TimaiApp: App {
     init() {
         Aptabase.shared.initialize(
             appKey: "A-SH-NPWTLL3YIH6ULBZBXFIR3VW7",           // from Settings → Product analytics
-            with: InitOptions(host: "https://reviewrelay.example.com")
+            with: InitOptions(host: "https://metriowl.example.com")
         )
         Analytics.track("app_started")
     }
@@ -103,7 +103,7 @@ enum InstallationID {
 
 ### Send events through one small wrapper
 
-Add the installation id to **every** event. ReviewRelay can attribute events of the same session without it, but the
+Add the installation id to **every** event. MetriOwl can attribute events of the same session without it, but the
 SDK starts a new session after one hour of inactivity.
 
 ```swift
@@ -128,9 +128,9 @@ Analytics.track("ai_generation_started")
 Analytics.track("ai_generation_completed", ["duration_ms": 812])
 ```
 
-Limits enforced by ReviewRelay: event name ≤ 60 characters, ≤ 50 properties, keys ≤ 50 characters, string values ≤ 500
+Limits enforced by MetriOwl: event name ≤ 60 characters, ≤ 50 properties, keys ≤ 50 characters, string values ≤ 500
 characters, no nested objects or arrays, ≤ 8 KB per event. Never send personal data (names, e-mail addresses, free text
-typed by the user); ReviewRelay replaces values that look like an e-mail address with `[redacted]`.
+typed by the user); MetriOwl replaces values that look like an e-mail address with `[redacted]`.
 
 ### Feature state
 
@@ -168,20 +168,20 @@ enum FeatureStateReporter {
 }
 ```
 
-In ReviewRelay define the features with the same keys (**Settings → Product analytics → Features**: key `absences`,
+In MetriOwl define the features with the same keys (**Settings → Product analytics → Features**: key `absences`,
 usage events `absence_created`, …). Keys that you send but have not defined appear as “reported but not defined yet”.
 
 ### Errors, offline, debug builds
 
 * The Swift SDK keeps events in memory and sends them every 60 seconds (2 s in debug builds) and when the app goes to
   the background. On network errors and server errors (5xx) it keeps them and tries again; events still queued when
-  the app is terminated are lost. ReviewRelay answers invalid requests with 4xx; the SDK then drops them and prints the
+  the app is terminated are lost. MetriOwl answers invalid requests with 4xx; the SDK then drops them and prints the
   reason in the Xcode console (`Aptabase: Failed to send …`).
 * Tracking never blocks or throws in your code; there is nothing to catch.
 * Before a planned termination you can call `await Aptabase.shared.flush()`.
 * Debug builds are sent with `isDebug: true` and hidden in the dashboard by default. Force a mode with
   `InitOptions(host: …, trackingMode: .asRelease)` or `.asDebug`.
-* Optional error reports: `Aptabase.shared.trackError(error)` sends to `/api/v0/error`. ReviewRelay stores them only if
+* Optional error reports: `Aptabase.shared.trackError(error)` sends to `/api/v0/error`. MetriOwl stores them only if
   an admin linked the key to a generic telemetry source of the app; otherwise they are rejected (403, not retried).
 
 ## 3. macOS (Swift)
@@ -198,7 +198,7 @@ struct TimaiMacApp: App {
     init() {
         Aptabase.shared.initialize(
             appKey: "A-SH-…",                                   // macOS key
-            with: InitOptions(host: "https://reviewrelay.example.com")
+            with: InitOptions(host: "https://metriowl.example.com")
         )
         Analytics.track("app_started")
         FeatureStateReporter.reportIfNeeded()
@@ -243,7 +243,7 @@ dependencies {
 
 The SDK needs the `INTERNET` permission (merged from its manifest).
 
-### Initialise with the ReviewRelay host
+### Initialise with the MetriOwl host
 
 ```kotlin
 import android.app.Application
@@ -256,7 +256,7 @@ class TimaiApplication : Application() {
         Aptabase.instance.initialize(
             applicationContext,
             "A-SH-RSLR3L5NS7HJC33LMFNK733R",                    // Android key
-            InitOptions(host = "https://reviewrelay.example.com")
+            InitOptions(host = "https://metriowl.example.com")
         )
         Analytics.init(this)
         Analytics.track("app_started")
@@ -347,7 +347,7 @@ object FeatureStateReporter {
 ### Errors, offline, debug builds
 
 * The Kotlin SDK sends every event in its own HTTP request on a background thread pool. It has **no queue and no
-  retry**: an event sent while offline or rejected by ReviewRelay is lost; the reason is printed to standard output
+  retry**: an event sent while offline or rejected by MetriOwl is lost; the reason is printed to standard output
   (`trackEvent failed with status code …`). Re-sending the feature state at least once a day (above) repairs a lost
   state report.
 * Tracking never throws into your code.
@@ -374,7 +374,7 @@ show the id in the app if you want to support such requests.
 5. With `curl` (replace key and host):
 
 ```bash
-curl -i -X POST "https://reviewrelay.example.com/api/v0/event" \
+curl -i -X POST "https://metriowl.example.com/api/v0/event" \
   -H "Content-Type: application/json" -H "App-Key: A-SH-…" \
   -d '{"timestamp":"2026-11-21T10:00:00Z","sessionId":"test-session","eventName":"curl_test","systemProps":{"isDebug":true,"osName":"iOS","appVersion":"1.0","sdkVersion":"curl"},"props":{}}'
 ```

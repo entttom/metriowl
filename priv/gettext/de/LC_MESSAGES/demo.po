@@ -1,4 +1,4 @@
-## German translations of the public demo (ReviewRelay.DemoMode). msgid = English text, msgstr = German text.
+## German translations of the public demo (MetriOwl.DemoMode). msgid = English text, msgstr = German text.
 ## Edit by hand (do not run a global gettext.extract --merge).
 msgid ""
 msgstr ""
@@ -6,15 +6,15 @@ msgstr ""
 "Content-Type: text/plain; charset=UTF-8\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-## Start page and login page (ReviewRelayWeb.DemoLive.Start, ReviewRelayWeb.DemoComponents.start_form/1)
+## Start page and login page (MetriOwlWeb.DemoLive.Start, MetriOwlWeb.DemoComponents.start_form/1)
 msgid "Live demo"
 msgstr "Live-Demo"
 
 msgid "Start your own demo"
 msgstr "Eigene Demo starten"
 
-msgid "Try ReviewRelay with sample data"
-msgstr "ReviewRelay mit Beispieldaten ausprobieren"
+msgid "Try MetriOwl with sample data"
+msgstr "MetriOwl mit Beispieldaten ausprobieren"
 
 msgid "You get your own workspace with three sample apps, about 200 reviews, drafts, approvals, incidents and insights. Nobody else sees what you do there."
 msgstr "Du bekommst einen eigenen Arbeitsbereich mit drei Beispiel-Apps, rund 200 Reviews, Entwürfen, Freigaben, Incidents und Auswertungen. Niemand sonst sieht, was du dort machst."
@@ -37,7 +37,7 @@ msgstr "Mit bestehendem Konto anmelden"
 msgid "Start your own workspace with sample data. Nobody else sees it; AI answers are simulated and nothing costs money."
 msgstr "Starte deinen eigenen Arbeitsbereich mit Beispieldaten. Niemand sonst sieht ihn; KI-Antworten sind simuliert und nichts kostet Geld."
 
-## Demo banner (ReviewRelayWeb.DemoComponents.banner/1)
+## Demo banner (MetriOwlWeb.DemoComponents.banner/1)
 msgid "Demo"
 msgstr "Demo"
 
@@ -65,7 +65,7 @@ msgstr "Zurücksetzen"
 msgid "Replace your demo with a fresh copy? Your changes are lost."
 msgstr "Deine Demo durch eine frische Kopie ersetzen? Deine Änderungen gehen verloren."
 
-## Statistics (ReviewRelayWeb.DemoLive.Stats)
+## Statistics (MetriOwlWeb.DemoLive.Stats)
 msgid "Demo statistics"
 msgstr "Demo-Statistik"
 

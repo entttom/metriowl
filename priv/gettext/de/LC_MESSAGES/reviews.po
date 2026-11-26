@@ -1,5 +1,5 @@
 ## German translations of the "reviews" area. msgid = English text, msgstr = German text.
-## Generated from the tx("de", "en") calls in lib/reviewrelay_web/live/reviews and reviews_components.ex
+## Generated from the tx("de", "en") calls in lib/metriowl_web/live/reviews and reviews_components.ex
 ## (the German text stands next to the English msgid in the templates). Do not run a global gettext.extract --merge.
 msgid ""
 msgstr ""
@@ -325,8 +325,8 @@ msgstr "Auswahl aufheben"
 msgid "Complete response text"
 msgstr "Fertiger Antworttext"
 
-msgid "Connect App Store Connect accounts with an API key. ReviewRelay uses it to read reviews and publish responses."
-msgstr "Verbinde App-Store-Connect-Accounts über einen API-Schlüssel. ReviewRelay liest damit Reviews und veröffentlicht Antworten."
+msgid "Connect App Store Connect accounts with an API key. MetriOwl uses it to read reviews and publish responses."
+msgstr "Verbinde App-Store-Connect-Accounts über einen API-Schlüssel. MetriOwl liest damit Reviews und veröffentlicht Antworten."
 
 msgid "Connect App Store Connect or Google Play and import your apps – open reviews, deadlines and issues then appear here."
 msgstr "Verbinde App Store Connect oder Google Play und übernimm deine Apps – danach erscheinen hier offene Reviews, Fristen und Probleme."
@@ -884,7 +884,7 @@ msgid "Only the assignee or an admin can create a follow-up draft."
 msgstr "Nur der zugewiesene Bearbeiter oder ein Admin kann eine Rückfrage erstellen."
 
 msgid "Only used to tell connections apart."
-msgstr "Nur zur Unterscheidung in ReviewRelay."
+msgstr "Nur zur Unterscheidung in MetriOwl."
 
 msgid "Open"
 msgstr "Öffnen"
@@ -1114,8 +1114,8 @@ msgstr "Antworten von Bearbeitern landen erst unter Freigaben."
 msgid "Reusable response snippets and the categories used to sort reviews."
 msgstr "Wiederverwendbare Antwortbausteine und die Kategorien, mit denen Reviews sortiert werden."
 
-msgid "ReviewRelay reports clusters of complaints about one topic or version here."
-msgstr "ReviewRelay meldet hier gehäufte Beschwerden zu einem Thema oder einer Version."
+msgid "MetriOwl reports clusters of complaints about one topic or version here."
+msgstr "MetriOwl meldet hier gehäufte Beschwerden zu einem Thema oder einer Version."
 
 msgid "Review"
 msgstr "Review"
@@ -1537,8 +1537,8 @@ msgstr "Was heute ansteht: offene Reviews, Fristen und Auffälligkeiten deiner A
 msgid "What should the AI keep in mind?"
 msgstr "Was soll die KI beachten?"
 
-msgid "When disabled, ReviewRelay does not fetch new reviews for this app."
-msgstr "Wenn deaktiviert, holt ReviewRelay keine neuen Reviews für diese App."
+msgid "When disabled, MetriOwl does not fetch new reviews for this app."
+msgstr "Wenn deaktiviert, holt MetriOwl keine neuen Reviews für diese App."
 
 msgid "When should this label be used? Also used by the AI."
 msgstr "Wann soll dieses Label verwendet werden? Wird auch von der KI genutzt."
@@ -1552,8 +1552,8 @@ msgstr "Warum kann diese Antwort trotzdem veröffentlicht werden?"
 msgid "With read access you can view reviews but not make decisions."
 msgstr "Mit Leserechten kannst du Reviews ansehen, aber keine Entscheidungen treffen."
 
-msgid "Without a service account ReviewRelay cannot fetch Google Play reviews. Add a connection below."
-msgstr "Ohne Service-Account kann ReviewRelay keine Google-Play-Reviews abrufen. Lege unten eine Verbindung an."
+msgid "Without a service account MetriOwl cannot fetch Google Play reviews. Add a connection below."
+msgstr "Ohne Service-Account kann MetriOwl keine Google-Play-Reviews abrufen. Lege unten eine Verbindung an."
 
 msgid "Work in focus mode"
 msgstr "Im Fokusmodus bearbeiten"
@@ -1808,8 +1808,8 @@ msgstr "Unten siehst du, was schon funktioniert. Verkaufszahlen und Statistik si
 msgid "What works"
 msgstr "Was funktioniert"
 
-msgid "Each item shows what ReviewRelay can do with this account and what is still missing."
-msgstr "Jeder Punkt zeigt, was ReviewRelay mit diesem Konto kann und was dafür noch fehlt."
+msgid "Each item shows what MetriOwl can do with this account and what is still missing."
+msgstr "Jeder Punkt zeigt, was MetriOwl mit diesem Konto kann und was dafür noch fehlt."
 
 msgid "App Store Connect API key"
 msgstr "App-Store-Connect-API-Schlüssel"
@@ -1853,8 +1853,8 @@ msgstr "Konto „%{name}“ endgültig entfernen?"
 msgid "Apps of this account"
 msgstr "Apps dieses Kontos"
 
-msgid "ReviewRelay takes over every app of the App Store Connect account. New app in App Store Connect? Just fetch again."
-msgstr "ReviewRelay übernimmt alle Apps des App-Store-Connect-Kontos. Neue App in App Store Connect? Einfach erneut abrufen."
+msgid "MetriOwl takes over every app of the App Store Connect account. New app in App Store Connect? Just fetch again."
+msgstr "MetriOwl übernimmt alle Apps des App-Store-Connect-Kontos. Neue App in App Store Connect? Einfach erneut abrufen."
 
 msgid "Apps whose Google Play reviews are fetched through this account. Per-app settings are on the app's page."
 msgstr "Apps, deren Google-Play-Reviews über dieses Konto abgefragt werden. Einstellungen pro App findest du auf der Seite der App."
@@ -1880,8 +1880,8 @@ msgstr "Gleiche App in beiden Stores?"
 msgid "These Android apps probably belong to an existing iOS app. Merged, one app shows the reviews and data from the App Store and Google Play."
 msgstr "Diese Android-Apps gehören vermutlich zu einer vorhandenen iOS-App. Zusammengeführt zeigt eine App die Reviews und Daten aus App Store und Google Play."
 
-msgid "Shows every app this service account can access in the Play Console. You choose which ones ReviewRelay takes over."
-msgstr "Zeigt alle Apps, auf die dieser Service-Account in der Play Console Zugriff hat. Du wählst aus, welche ReviewRelay übernimmt."
+msgid "Shows every app this service account can access in the Play Console. You choose which ones MetriOwl takes over."
+msgstr "Zeigt alle Apps, auf die dieser Service-Account in der Play Console Zugriff hat. Du wählst aus, welche MetriOwl übernimmt."
 
 msgid "The account is disabled. Enable it under “Access”."
 msgstr "Das Konto ist deaktiviert. Aktiviere es unter „Zugang“."
@@ -1892,8 +1892,8 @@ msgstr "Dafür muss im Google-Cloud-Projekt des Service-Accounts die „Google P
 msgid "Sales & statistics"
 msgstr "Verkaufszahlen & Statistik"
 
-msgid "ReviewRelay only reads the reports; nothing is changed in the store."
-msgstr "ReviewRelay liest die Berichte nur; im Store wird nichts verändert."
+msgid "MetriOwl only reads the reports; nothing is changed in the store."
+msgstr "MetriOwl liest die Berichte nur; im Store wird nichts verändert."
 
 msgid "The account is disabled. Enable it to set up sales data."
 msgstr "Das Konto ist deaktiviert. Aktiviere es, um Verkaufszahlen einzurichten."
@@ -1907,8 +1907,8 @@ msgstr "Verkaufszahlen & Statistik einrichten"
 msgid "Optional. For downloads, revenue, subscriptions and page views of your apps. You only need the vendor number – the API key is already stored."
 msgstr "Optional. Für Downloads, Umsatz, Abos und Seitenaufrufe deiner Apps. Du brauchst nur noch die Vendor-Nummer – der API-Schlüssel ist schon gespeichert."
 
-msgid "Optional. For purchases, payouts and installs of your apps. Google offers no API for this but writes reports into a Cloud Storage bucket that ReviewRelay reads."
-msgstr "Optional. Für Käufe, Auszahlungen und Installationen deiner Apps. Google bietet dafür keine Schnittstelle, sondern legt Berichte in einem Cloud-Storage-Bucket ab, den ReviewRelay liest."
+msgid "Optional. For purchases, payouts and installs of your apps. Google offers no API for this but writes reports into a Cloud Storage bucket that MetriOwl reads."
+msgstr "Optional. Für Käufe, Auszahlungen und Installationen deiner Apps. Google bietet dafür keine Schnittstelle, sondern legt Berichte in einem Cloud-Storage-Bucket ab, den MetriOwl liest."
 
 msgid "Which role does the API key need?"
 msgstr "Welche Rolle braucht der API-Schlüssel?"
@@ -1922,11 +1922,11 @@ msgstr "Downloads, Umsatz, Abos, Seitenaufrufe: „Sales“ (oder Finance, Admin
 msgid "Payouts: “Finance” (or Admin)."
 msgstr "Auszahlungen: „Finance“ (oder Admin)."
 
-msgid "Change the role in App Store Connect under “Users and Access” › “Integrations”. After connecting, ReviewRelay checks which reports are readable."
-msgstr "Die Rolle änderst du in App Store Connect unter „Benutzer und Zugriff“ › „Integrationen“. Nach dem Verbinden prüft ReviewRelay, welche Berichte lesbar sind."
+msgid "Change the role in App Store Connect under “Users and Access” › “Integrations”. After connecting, MetriOwl checks which reports are readable."
+msgstr "Die Rolle änderst du in App Store Connect unter „Benutzer und Zugriff“ › „Integrationen“. Nach dem Verbinden prüft MetriOwl, welche Berichte lesbar sind."
 
-msgid "What the account is called in ReviewRelay, e.g. the company or client name."
-msgstr "Wie das Konto in ReviewRelay heißt, z. B. der Firmen- oder Kundenname."
+msgid "What the account is called in MetriOwl, e.g. the company or client name."
+msgstr "Wie das Konto in MetriOwl heißt, z. B. der Firmen- oder Kundenname."
 
 msgid "Shown in App Store Connect above the list of keys."
 msgstr "Steht in App Store Connect über der Schlüsselliste."
@@ -1946,8 +1946,8 @@ msgstr "Der Inhalt der JSON-Schlüsseldatei aus der Google Cloud Console (enthä
 msgid "Connect account"
 msgstr "Konto verbinden"
 
-msgid "Connect an App Store Connect or Google Play Console account. ReviewRelay then fetches its apps and their reviews."
-msgstr "Verbinde ein Konto bei App Store Connect oder der Google Play Console. Danach holt ReviewRelay die Apps und ihre Reviews."
+msgid "Connect an App Store Connect or Google Play Console account. MetriOwl then fetches its apps and their reviews."
+msgstr "Verbinde ein Konto bei App Store Connect oder der Google Play Console. Danach holt MetriOwl die Apps und ihre Reviews."
 
 msgid "Steps"
 msgstr "Schritte"
@@ -2003,8 +2003,8 @@ msgstr "Noch kein Store-Konto"
 msgid "Connect your first account"
 msgstr "Verbinde dein erstes Konto"
 
-msgid "With an App Store Connect or Google Play account ReviewRelay fetches the reviews of your apps, publishes replies and – if you like – sales and statistics."
-msgstr "Mit einem App-Store-Connect- oder Google-Play-Konto holt ReviewRelay die Reviews deiner Apps, veröffentlicht Antworten und – wenn du willst – Verkaufszahlen und Statistik."
+msgid "With an App Store Connect or Google Play account MetriOwl fetches the reviews of your apps, publishes replies and – if you like – sales and statistics."
+msgstr "Mit einem App-Store-Connect- oder Google-Play-Konto holt MetriOwl die Reviews deiner Apps, veröffentlicht Antworten und – wenn du willst – Verkaufszahlen und Statistik."
 
 msgid "Search"
 msgstr "Suchen"
