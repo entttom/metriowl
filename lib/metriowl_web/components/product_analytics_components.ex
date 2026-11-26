@@ -658,6 +658,14 @@ defmodule MetriOwlWeb.ProductAnalyticsComponents do
           share: share(@overview.current.coverage, @locale)
         )}
       </p>
+      <p :if={Map.get(@overview, :filtered_partial)} class="paNote" role="note">
+        <.icon name="database" size={14} />
+        {dgettext(
+          "product_analytics",
+          "The event, device, country, region and browser filters work on raw data only: days before %{date} are left out.",
+          date: day(@overview.raw_from, @locale)
+        )}
+      </p>
       <p :if={@overview.partial} class="paNote" role="note">
         <.icon name="database" size={14} />
         {dgettext(

@@ -33,7 +33,7 @@ defmodule MetriOwl.ProductAnalytics.Events do
 
       Query.run(ctx, fn ->
         current = counts(scope, filters, filters.from, filters.to, raw_from)
-        previous = counts(scope, filters, prev.from, prev.to, raw_from) |> Map.new(&{&1.name, &1.events})
+        previous = counts(scope, prev, prev.from, prev.to, raw_from) |> Map.new(&{&1.name, &1.events})
 
         current
         |> Enum.sort_by(&{-&1.events, &1.name})

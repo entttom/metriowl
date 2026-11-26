@@ -240,6 +240,8 @@ defmodule MetriOwl.ProductAnalytics.Payload do
 
     cond do
       String.length(key) not in 1..@max_prop_key or control?(key) -> :error
+      # PostgreSQL text and jsonb cannot hold NUL characters.
+      is_binary(value) and String.contains?(value, <<0>>) -> :error
       is_boolean(value) or is_number(value) -> {:ok, key, value}
       is_binary(value) and String.length(value) <= @max_prop_string -> {:ok, key, redact(value)}
       true -> :error
@@ -269,7 +271,9 @@ defmodule MetriOwl.ProductAnalytics.Payload do
     Map.get(@platforms, String.downcase(os_name)) || key_platform || "other"
   end
 
-  defp text(value, max) when is_binary(value), do: value |> String.trim() |> String.slice(0, max)
+  defp text(value, max) when is_binary(value),
+    do: value |> String.replace(<<0>>, "") |> String.trim() |> String.slice(0, max)
+
   defp text(value, max) when is_number(value), do: value |> to_string() |> String.slice(0, max)
   defp text(_value, _max), do: ""
 

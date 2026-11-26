@@ -19,6 +19,7 @@ defmodule MetriOwl.ProductAnalytics.GeoDB do
   alias MetriOwl.ProductAnalytics.Geo
 
   @check_ms :timer.hours(24)
+  @retry_ms :timer.hours(1)
   @max_age_days 35
   @host "https://download.db-ip.com/free/"
 
@@ -49,7 +50,8 @@ defmodule MetriOwl.ProductAnalytics.GeoDB do
           state
       end
 
-    Process.send_after(self(), :check, @check_ms)
+    # Without a loaded database the next attempt comes after an hour, otherwise after a day.
+    Process.send_after(self(), :check, if(state.loaded_mtime, do: @check_ms, else: @retry_ms))
     {:noreply, state}
   end
 
@@ -58,8 +60,8 @@ defmodule MetriOwl.ProductAnalytics.GeoDB do
     path = path(mode)
 
     if stale?(path) do
-      case download(mode, Date.utc_today()) do
-        {:ok, data} -> write(path, data)
+      case download(mode, Date.utc_today(), path <> ".tmp") do
+        :ok -> install(path)
         {:error, reason} -> Logger.warning("[geoip] download failed: #{reason}")
       end
     end
@@ -78,7 +80,7 @@ defmodule MetriOwl.ProductAnalytics.GeoDB do
   end
 
   @doc false
-  def download(mode, today) do
+  def download(mode, today, target) do
     previous = today |> Date.beginning_of_month() |> Date.add(-1)
 
     Enum.reduce_while([today, previous], {:error, "no file"}, fn day, _acc ->
@@ -91,8 +93,8 @@ defmodule MetriOwl.ProductAnalytics.GeoDB do
              label: "DB-IP"
            ) do
         {:ok, %{status: 200, body: body}} when is_binary(body) ->
-          case safe_gunzip(body) do
-            {:ok, data} -> {:halt, {:ok, data}}
+          case gunzip_to(body, target) do
+            :ok -> {:halt, :ok}
             :error -> {:cont, {:error, "invalid archive"}}
           end
 
@@ -105,21 +107,58 @@ defmodule MetriOwl.ProductAnalytics.GeoDB do
     end)
   end
 
-  defp safe_gunzip(body) do
-    data = :zlib.gunzip(body)
-    # An MMDB file ends with its metadata section, marked by this byte sequence.
-    if :binary.match(data, "\xAB\xCD\xEFMaxMind.com") != :nomatch, do: {:ok, data}, else: :error
-  rescue
-    _ -> :error
+  # Inflates in chunks straight into the file (the unpacked city database is ~130 MB; it is never held as one binary
+  # next to the download). An MMDB file contains its metadata marker near the end.
+  defp gunzip_to(body, target) do
+    :ok = :filelib.ensure_dir(target)
+    z = :zlib.open()
+
+    try do
+      :ok = :zlib.inflateInit(z, 31)
+      {:ok, file} = :file.open(target, [:write, :raw, :binary])
+
+      try do
+        inflate(z, file, :zlib.safeInflate(z, body))
+      after
+        :file.close(file)
+      end
+
+      if mmdb?(target), do: :ok, else: :error
+    rescue
+      _ -> :error
+    after
+      :zlib.close(z)
+    end
   end
 
-  # The path is the fixed file name below METRIOWL_DATA_DIR (no input); written atomically via a temporary file.
-  defp write(path, data) do
-    :ok = :filelib.ensure_dir(path)
-    tmp = path <> ".tmp"
-    :ok = :file.write_file(tmp, data)
-    :ok = :file.rename(tmp, path)
-    Logger.info("[geoip] database updated (#{div(byte_size(data), 1024 * 1024)} MB)")
+  defp inflate(z, file, {:continue, chunk}) do
+    :ok = :file.write(file, chunk)
+    inflate(z, file, :zlib.safeInflate(z, []))
+  end
+
+  defp inflate(_z, file, {:finished, chunk}), do: :file.write(file, chunk)
+
+  defp mmdb?(path) do
+    {:ok, %{size: size}} = File.stat(path)
+    {:ok, file} = :file.open(path, [:read, :raw, :binary])
+
+    try do
+      tail = min(size, 200_000)
+
+      case :file.pread(file, size - tail, tail) do
+        {:ok, data} -> :binary.match(data, "\xAB\xCD\xEFMaxMind.com") != :nomatch
+        _ -> false
+      end
+    after
+      :file.close(file)
+    end
+  end
+
+  # The path is the fixed file name below METRIOWL_DATA_DIR (no input); replaced atomically.
+  defp install(path) do
+    :ok = :file.rename(path <> ".tmp", path)
+    {:ok, %{size: size}} = File.stat(path)
+    Logger.info("[geoip] database updated (#{div(size, 1024 * 1024)} MB)")
   end
 
   defp load(path, state) do

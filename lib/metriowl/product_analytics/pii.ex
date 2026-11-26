@@ -34,6 +34,7 @@ defmodule MetriOwl.ProductAnalytics.PII do
 
   def clean(text, opts) when is_binary(text) do
     text
+    |> String.replace(<<0>>, "")
     |> then(&Regex.replace(@secret, &1, fn _all, name, sep, _value -> name <> sep <> @redacted end))
     |> then(&Regex.replace(@email, &1, @redacted))
     |> then(&Regex.replace(@card, &1, fn match -> if luhn?(match), do: @redacted, else: match end))

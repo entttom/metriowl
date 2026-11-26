@@ -118,14 +118,23 @@ defmodule MetriOwl.ProductAnalytics.Rejections do
   defp schedule, do: Process.send_after(self(), :flush, @flush_ms)
 
   defp do_flush do
-    entries = :ets.tab2list(@table)
-    :ets.delete_all_objects(@table)
+    entries = take_all()
 
     if entries != [] do
       entries
-      |> Enum.flat_map(&attribute/1)
-      |> Enum.group_by(fn {tenant_id, _row} -> tenant_id end, fn {_tenant_id, row} -> row end)
-      |> Enum.each(fn {tenant_id, rows} -> write(tenant_id, rows) end)
+      |> Enum.flat_map(fn entry ->
+        try do
+          Enum.map(attribute(entry), fn {tenant_id, row} -> {tenant_id, row, entry} end)
+        rescue
+          _ ->
+            restore([entry])
+            []
+        end
+      end)
+      |> Enum.group_by(&elem(&1, 0))
+      |> Enum.each(fn {tenant_id, items} ->
+        if write(tenant_id, Enum.map(items, &elem(&1, 1))) == :error, do: restore(Enum.map(items, &elem(&1, 2)))
+      end)
 
       total = entries |> Enum.map(&elem(&1, 1)) |> Enum.sum()
 
@@ -138,13 +147,25 @@ defmodule MetriOwl.ProductAnalytics.Rejections do
     end
 
     :ok
-  rescue
-    error ->
-      Logger.warning(
-        "[product_analytics] rejection flush failed: #{error |> Exception.message() |> String.slice(0, 200)}"
-      )
+  end
 
-      :ok
+  # Each counter is taken atomically, so increments that arrive during the flush stay for the next one.
+  defp take_all do
+    @table
+    |> :ets.select([{{:"$1", :_}, [], [:"$1"]}])
+    |> Enum.flat_map(&:ets.take(@table, &1))
+  end
+
+  # Counts that could not be written go back into the table (retried with the next flush).
+  # Counters older than yesterday are dropped (e.g. a deleted workspace), so failures cannot pile up.
+  defp restore(entries) do
+    oldest = Date.add(Date.utc_today(), -1)
+
+    for {{_source, _reason, day} = key, n} <- entries, Date.compare(day, oldest) != :lt do
+      :ets.update_counter(@table, key, n, {key, 0})
+    end
+
+    :ok
   end
 
   defp attribute({{{:key, tenant_id, key_id}, reason, day}, n}), do: [{tenant_id, {day, key_id, reason, n}}]
@@ -178,7 +199,9 @@ defmodule MetriOwl.ProductAnalytics.Rejections do
         ]
       )
     end)
+
+    :ok
   rescue
-    _ -> :ok
+    _ -> :error
   end
 end

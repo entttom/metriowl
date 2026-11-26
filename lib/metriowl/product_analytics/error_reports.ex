@@ -208,6 +208,8 @@ defmodule MetriOwl.ProductAnalytics.ErrorReports do
   defp session(value) when is_binary(value), do: String.downcase(value)
   defp session(_), do: ""
 
-  defp text(value, max) when is_binary(value), do: value |> String.trim() |> String.slice(0, max)
+  defp text(value, max) when is_binary(value),
+    do: value |> String.replace(<<0>>, "") |> String.trim() |> String.slice(0, max)
+
   defp text(_value, _max), do: ""
 end

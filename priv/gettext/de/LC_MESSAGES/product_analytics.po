@@ -1421,3 +1421,6 @@ msgstr "Land (und mit METRIOWL_GEOIP=city die Region) aus der IP-Adresse des Abs
 
 msgid "Deleted: %{events} events, %{sessions} sessions, %{installations} installation, %{errors} error reports."
 msgstr "Gelöscht: %{events} Ereignisse, %{sessions} Sitzungen, %{installations} Installation, %{errors} Fehlerberichte."
+
+msgid "The event, device, country, region and browser filters work on raw data only: days before %{date} are left out."
+msgstr "Die Filter für Ereignis, Gerät, Land, Region und Browser wirken nur auf Rohdaten: Tage vor dem %{date} fehlen."

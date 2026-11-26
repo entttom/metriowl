@@ -67,15 +67,17 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
 
       Query.run(ctx, fn ->
         current = period(scope, filters, filters.from, filters.to, raw_from)
-        previous = period(scope, filters, prev.from, prev.to, raw_from)
+        previous = period(scope, prev, prev.from, prev.to, raw_from)
 
         %{
           current: current,
           previous: previous,
           change: change(current, previous),
-          windows: windows(scope, filters, raw_from),
+          windows: windows(scope, %{filters | from_at: nil, to_at: nil}, raw_from),
           raw_from: raw_from,
           partial: Date.compare(filters.from, raw_from) == :lt,
+          # Dashboard-wide filters need raw events: aggregated days are left out, not counted as zero.
+          filtered_partial: Filters.raw_only?(filters) and Date.compare(filters.from, raw_from) == :lt,
           previous_partial: Date.compare(prev.from, raw_from) == :lt,
           has_installations: (current.coverage || 0) > 0 or (current.new_installations || 0) > 0
         }
@@ -100,13 +102,14 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
     with_installation = old.with_installation + ((raw && raw.with_installation) || 0)
     new = old.new + ((raw && raw.new) || 0)
     users = old.users + ((raw && raw.users) || 0)
+    user_days = old.user_days + ((raw && raw.user_days) || 0)
     raw_complete? = Date.compare(from, raw_from) != :lt
-    days = Date.diff(Enum.min([to, Date.utc_today()], Date), from) + 1
 
     %{
       events: events,
       sessions: sessions,
-      users: if(users > 0, do: users / max(days, 1)),
+      # Average over the days that have user hashes (before the hash existed, or with it switched off, days have none).
+      users: if(users > 0, do: users / max(user_days, 1)),
       median_duration_s: if(raw && raw_complete?, do: raw.median_duration_s),
       active_installations: if(raw && raw_complete?, do: raw.active),
       new_installations: if(events > 0 or new > 0, do: new, else: 0),
@@ -170,7 +173,7 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
     [users] =
       sql(
         """
-        SELECT COALESCE(SUM(n), 0)::bigint AS n FROM (
+        SELECT COALESCE(SUM(n), 0)::bigint AS n, COUNT(*)::bigint AS days FROM (
           SELECT e.day, COUNT(DISTINCT (e.app_id || ':' || e.user_hash) COLLATE "C") AS n FROM pa_events e
           WHERE e.user_hash IS NOT NULL AND
         """ <> @ef <> " GROUP BY e.day) d",
@@ -190,6 +193,7 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
 
     %{
       users: users["n"],
+      user_days: users["days"],
       median_duration_s: duration["median"],
       events: row["events"],
       sessions: row["sessions"],
@@ -202,14 +206,15 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
 
   defp rollup_totals(scope, filters, from, to) do
     if Date.compare(from, to) == :gt do
-      %{events: 0, sessions: 0, with_installation: 0, new: 0, users: 0}
+      %{events: 0, sessions: 0, with_installation: 0, new: 0, users: 0, user_days: 0}
     else
       [row] =
         sql(
           """
           SELECT COALESCE(SUM(events), 0)::bigint AS events, COALESCE(SUM(sessions), 0)::bigint AS sessions,
                  COALESCE(SUM(events_with_installation), 0)::bigint AS with_installation,
-                 COALESCE(SUM(new_installations), 0)::bigint AS new, COALESCE(SUM(users), 0)::bigint AS users
+                 COALESCE(SUM(new_installations), 0)::bigint AS new, COALESCE(SUM(users), 0)::bigint AS users,
+                 COUNT(DISTINCT r.day) FILTER (WHERE r.users > 0)::bigint AS user_days
           FROM pa_daily_rollups r
           WHERE ($1::text[] IS NULL OR r.app_id = ANY($1::text[])) AND r.day BETWEEN $2::date AND $3::date
             AND #{@rollup_rows}
@@ -222,7 +227,8 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
         sessions: row["sessions"],
         with_installation: row["with_installation"],
         new: row["new"],
-        users: row["users"]
+        users: row["users"],
+        user_days: row["user_days"]
       }
     end
   end
@@ -719,6 +725,17 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
       end
 
     Filters.resolve_all(filters, first)
+  end
+
+  def resolve(actor, %{granularity: :hour, from: from} = filters, opts) do
+    # Hours exist only in the raw data period.
+    with %{} = ctx <- Query.ctx(actor, opts),
+         raw_from = Retention.raw_from(ctx.today, Config.get(ctx.tenant_id)),
+         true <- Date.compare(from, raw_from) == :lt do
+      %{filters | granularity: :day}
+    else
+      _ -> filters
+    end
   end
 
   def resolve(_actor, filters, _opts), do: filters
