@@ -58,6 +58,7 @@ defmodule ReviewRelayWeb.SalesLive.ChartBlock do
   def setting_name("releases"), do: dgettext("sales", "Releases")
   def setting_name("rating"), do: dgettext("sales", "Average rating")
   def setting_name("ones"), do: dgettext("sales", "1-star spikes")
+  def setting_name("values"), do: dgettext("sales", "Values in the bars")
   def setting_name("period"), do: dgettext("sales", "Period")
   def setting_name(other), do: other
 
@@ -73,8 +74,8 @@ defmodule ReviewRelayWeb.SalesLive.ChartBlock do
   def setting_label("compare", "none"), do: dgettext("sales", "No comparison")
   def setting_label("compare", "previous_period"), do: dgettext("sales", "Previous period")
   def setting_label("compare", "previous_year"), do: dgettext("sales", "Previous year")
-  def setting_label(key, "on") when key in ~w(releases rating ones), do: dgettext("sales", "On")
-  def setting_label(key, "off") when key in ~w(releases rating ones), do: dgettext("sales", "Off")
+  def setting_label(key, "on") when key in ~w(releases rating ones values), do: dgettext("sales", "On")
+  def setting_label(key, "off") when key in ~w(releases rating ones values), do: dgettext("sales", "Off")
   def setting_label("period", n) when is_integer(n), do: dgettext("sales", "Last %{count} days", count: n)
   def setting_label(_key, value), do: to_string(value)
 
@@ -92,7 +93,9 @@ defmodule ReviewRelayWeb.SalesLive.ChartBlock do
       "display" => Charts.displays_for(spec.metric)
     }
 
-    keys = ~w(metric split display granularity top compare releases rating ones) ++ if(home?, do: ["period"], else: [])
+    keys =
+      ~w(metric split display granularity top compare values releases rating ones) ++
+        if(home?, do: ["period"], else: [])
 
     Map.new(keys, fn key ->
       {allowed, _default} = Map.fetch!(Charts.settings_spec(), key)
@@ -345,6 +348,24 @@ defmodule ReviewRelayWeb.SalesLive.ChartBlock do
               />
             </svg>
             <span :for={m <- @marker_marks} class="sxMarker" style={"left: #{m.x}%"} title={m.label} aria-hidden="true"></span>
+            <span
+              :for={l <- @bar_labels}
+              class="sxBarLabel"
+              style={"left: #{l.x}%; top: #{l.y}%"}
+              data-sx-label
+              data-w={l.w}
+              data-h={l.h}
+              aria-hidden="true"
+            >{l.text}</span>
+            <span
+              :for={t <- @bar_totals}
+              class="sxBarTotal"
+              style={"left: #{t.x}%; top: #{t.y}%"}
+              data-sx-label
+              data-w={t.w}
+              data-h="100"
+              aria-hidden="true"
+            >{t.text}</span>
             <span :for={s <- @spikes} class="sxSpike" style={"left: #{s.x}%"} title={s.label} aria-hidden="true">!</span>
             <span class="sxCross" data-sx-cross hidden aria-hidden="true"></span>
             <div class="sxTip" data-sx-tip role="status" hidden></div>
@@ -400,7 +421,9 @@ defmodule ReviewRelayWeb.SalesLive.ChartBlock do
       ([if(stacked?, do: Enum.max([0 | stacks]), else: Enum.max([0 | line_values]))] ++ previous_values)
       |> Enum.max()
 
-    ymax = nice(top)
+    totals? = (data.spec[:values] && bars?) and length(visible) > 1
+    # Room above the tallest bar for its bold total.
+    ymax = nice(if(totals?, do: top * 1.12, else: top))
     ymin = if refund_max > 0, do: -nice(refund_max), else: min(0.0, Enum.min([0 | line_values]) * 1.0)
     span = ymax - ymin
     y_of = fn v -> (1 - (v - ymin) / span) * 100 end
@@ -441,6 +464,25 @@ defmodule ReviewRelayWeb.SalesLive.ChartBlock do
 
     %{
       rects: rects,
+      bar_labels:
+        if(data.spec[:values] && bars?,
+          do:
+            rects
+            |> Enum.reject(& &1.refund)
+            |> Enum.map(&%{x: &1.center_x, y: &1.center_y, w: &1.w, h: &1.h, text: bar_value(&1.value, data, locale)}),
+          else: []
+        ),
+      bar_totals:
+        if(totals?,
+          do:
+            stacks
+            |> Enum.with_index()
+            |> Enum.filter(fn {v, _i} -> v > 0 end)
+            |> Enum.map(fn {v, i} ->
+              %{x: fixed(x_of.(i)), y: fixed(y_of.(v)), w: fixed(w * 0.98), text: bar_value(v, data, locale)}
+            end),
+          else: []
+        ),
       areas: areas,
       lines: Enum.reject(lines, &(&1.d == "")),
       zero: fixed(y_of.(0)),
@@ -475,7 +517,10 @@ defmodule ReviewRelayWeb.SalesLive.ChartBlock do
                 y: fixed(top),
                 h: fixed(max(bottom - top, 0.0)),
                 color: s.color,
-                refund: false
+                refund: false,
+                value: v,
+                center_x: fixed(i * w + w * 0.5),
+                center_y: fixed((top + bottom) / 2)
               }
 
               {[rect | rs], cum + v}
@@ -586,6 +631,15 @@ defmodule ReviewRelayWeb.SalesLive.ChartBlock do
 
     Jason.encode!(%{kind: if(bars?, do: "bars", else: "line"), labels: labels, series: series, markers: markers})
   end
+
+  # A value inside a bar: whole amounts (no cents) from 10 on, counts as integers; shown only where it fits.
+  defp bar_value(v, %{money?: true, currency: currency} = data, locale) when is_binary(currency) do
+    if abs(v) >= 10 and data.metric not in ~w(earnings_per_download earnings_per_user),
+      do: money(round(v), locale, currency) |> String.replace(~r/[,.]00(?=\D|$)/u, ""),
+      else: money(v, locale, currency)
+  end
+
+  defp bar_value(v, data, locale), do: value(v, data, locale)
 
   defp label(%{weekday: wd}, _g, locale), do: weekday_name(wd, locale)
   defp label(bucket, g, locale), do: bucket_label(bucket, g, locale)

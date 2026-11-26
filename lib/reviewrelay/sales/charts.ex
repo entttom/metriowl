@@ -98,6 +98,7 @@ defmodule ReviewRelay.Sales.Charts do
       "releases" => {@switches, "on"},
       "rating" => {@switches, "off"},
       "ones" => {@switches, "off"},
+      "values" => {@switches, "on"},
       "period" => {[7, 30, 90, 365], 30}
     }
   end
@@ -131,6 +132,7 @@ defmodule ReviewRelay.Sales.Charts do
       releases: get.("releases") == "on" and display != "weekday",
       rating: get.("rating") == "on" and display != "weekday",
       ones: get.("ones") == "on" and display != "weekday",
+      values: get.("values") == "on" and display in ~w(bars weekday),
       period: get.("period")
     }
   end

@@ -410,7 +410,7 @@ defmodule ReviewRelayWeb.SalesLive.Board do
 
   defp current_setting(block, key, false, _assigns), do: DashboardLayout.setting(block, key)
 
-  @order ~w(view sort metric split display granularity period top compare releases rating ones)
+  @order ~w(view sort metric split display granularity period top compare values releases rating ones)
 
   defp setting_order({key, _}), do: Enum.find_index(@order, &(&1 == key)) || 99
 end

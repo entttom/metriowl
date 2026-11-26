@@ -2217,9 +2217,6 @@ msgstr "ggü. Vormonat (gleiche Tage)"
 msgid "vs. the month before"
 msgstr "ggü. Vormonat"
 
-msgid "Earnings per day, last 30 days"
-msgstr "Einnahmen pro Tag, letzte 30 Tage"
-
 msgid "Best day %{amount}"
 msgstr "Bester Tag %{amount}"
 
@@ -2318,3 +2315,9 @@ msgstr "Umgerechnet in %{currency}"
 
 msgid "Actual payouts (monthly)"
 msgstr "Tatsächliche Auszahlungen (monatlich)"
+
+msgid "Earnings per day, last 30 days. Arrow keys show the amount of a day."
+msgstr "Einnahmen pro Tag, letzte 30 Tage. Pfeiltasten zeigen den Betrag eines Tages."
+
+msgid "Values in the bars"
+msgstr "Werte in Balken"

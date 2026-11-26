@@ -352,6 +352,12 @@ defmodule ReviewRelay.Sales.EarningsTest do
       assert %{parts: %{"app" => %{rows: [_ | _]}}, reviews: %{count: 0}} = detail
     end
 
+    test "values in the bars: on by default for bars, off for lines and on request" do
+      assert Charts.spec(%{}, true).values
+      refute Charts.spec(%{"display" => "lines"}, true).values
+      refute Charts.spec(%{"values" => "off"}, true).values
+    end
+
     test "period lengths of subscriptions" do
       assert Charts.period_length("1 Month") == {30, 1.0}
       assert Charts.period_length("3 Months") == {90, 3.0}

@@ -48,6 +48,8 @@ defmodule ReviewRelayWeb.Sales.EarningsLiveTest do
 
       [dashboard] = Dashboards.list(actor(tenant, admin))
       [chart] = dashboard |> Dashboards.layout() |> Enum.filter(&DashboardLayout.chart?(&1.id))
+      chart_dom_id = "sales-block-#{chart.id}"
+      assert_push_event(view, "board_scroll_to", %{id: ^chart_dom_id})
       html = render_async(view, 5_000)
       assert html =~ "Einnahmen · Nach App"
       assert html =~ "Alpha App"
@@ -149,6 +151,7 @@ defmodule ReviewRelayWeb.Sales.EarningsLiveTest do
       assert has_element?(view, "#home-block-top_apps")
 
       view |> element("#home-customize-panel-add-chart") |> render_click()
+      assert_push_event(view, "board_scroll_to", %{id: "home-block-chart-" <> _})
       assert render_async(view, 5_000) =~ "home-chart-chart-"
     end
 

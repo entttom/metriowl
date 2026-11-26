@@ -5,7 +5,7 @@
 //   `data-day-event` a click (or Enter) on a period pushes that event with `{block: data-block, index}`.
 // AsoCounter – live character/byte counter of a listing field (the server renders the same numbers; this only
 //   keeps them current while typing).
-// SalesBoard – drag and drop of the dashboard blocks on /sales in the customise mode (`data-editing="true"`): a block
+// SalesBoard – drag and drop of the dashboard blocks on /sales and the overview in the customise mode (`data-editing="true"`): a block
 //   is dragged by its handle (`[data-drag-handle]`, pointer events, so mouse, pen and touch work), the other blocks
 //   make room live and the new order is pushed as `block_order` (`ids`). On a focused handle the arrow keys push
 //   `block_move` (`up`/`down`), so the order can be changed without a pointer.
@@ -57,6 +57,11 @@ const SalesChart = {
     this.plot.addEventListener("focus", this.onFocus)
     this.plot.addEventListener("blur", this.onLeave)
     this.plot.addEventListener("click", this.onClick)
+    if (typeof ResizeObserver !== "undefined") {
+      this.resizer = new ResizeObserver(() => this.fitLabels())
+      this.resizer.observe(this.plot)
+    }
+    this.fitLabels()
   },
 
   pushDay(index) {
@@ -68,6 +73,21 @@ const SalesChart = {
   updated() {
     this.read()
     this.hide()
+    this.fitLabels()
+  },
+
+  // Values inside the bars (`[data-sx-label]`, positioned in % of the plot) are shown only where they fit into
+  // their segment (`data-w`/`data-h` in % of the plot); re-checked on resize.
+  fitLabels() {
+    if (!this.plot) return
+    const labels = this.plot.querySelectorAll("[data-sx-label]")
+    if (labels.length === 0) return
+    const rect = this.plot.getBoundingClientRect()
+    for (const label of labels) {
+      const w = (parseFloat(label.dataset.w) || 0) * rect.width / 100
+      const h = (parseFloat(label.dataset.h) || 0) * rect.height / 100
+      label.classList.toggle("sxFits", label.offsetWidth + 4 <= w && label.offsetHeight + 2 <= h)
+    }
   },
 
   destroyed() {
@@ -79,6 +99,7 @@ const SalesChart = {
     this.plot.removeEventListener("focus", this.onFocus)
     this.plot.removeEventListener("blur", this.onLeave)
     this.plot.removeEventListener("click", this.onClick)
+    if (this.resizer) this.resizer.disconnect()
   },
 
   read() {
@@ -234,6 +255,16 @@ const AdminKeyFile = {
 const SalesBoard = {
   mounted() {
     this.drag = null
+
+    // A block that was just added (a chart) is scrolled into view once the page shows it.
+    this.handleEvent("board_scroll_to", ({id}) => {
+      requestAnimationFrame(() => {
+        const block = document.getElementById(id)
+        if (!block) return
+        const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches
+        block.scrollIntoView({behavior: reduce ? "auto" : "smooth", block: "start"})
+      })
+    })
 
     this.onDown = (event) => {
       if (this.el.dataset.editing !== "true") return

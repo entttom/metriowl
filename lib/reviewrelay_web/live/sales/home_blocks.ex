@@ -142,13 +142,39 @@ defmodule ReviewRelayWeb.SalesLive.HomeBlocks do
 
     first = List.first(assigns.points)
     last = List.last(assigns.points)
-    assigns = assign(assigns, d: d, top: top, first: first, last: last)
+
+    # Hover and keyboard tooltips through the `SalesChart` hook: the day and its earnings.
+    json =
+      Jason.encode!(%{
+        kind: "line",
+        labels: Enum.map(assigns.points, &Format.date(&1.date, assigns.locale)),
+        series: [
+          %{
+            label: dpgettext("sales", "income", "Earnings"),
+            color: "var(--chart-1)",
+            values: Enum.map(assigns.points, &money(&1.value, assigns.locale, assigns.currency))
+          }
+        ],
+        markers: %{}
+      })
+
+    assigns = assign(assigns, d: d, top: top, first: first, last: last, json: json)
 
     ~H"""
-    <figure class="sxSpark" aria-label={dgettext("sales", "Earnings per day, last 30 days")}>
-      <svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true" focusable="false">
-        <path d={@d} class="sxSparkLine" vector-effect="non-scaling-stroke" />
-      </svg>
+    <figure class="sxSpark" id="home-earnings-spark" phx-hook="SalesChart" data-chart={@json}>
+      <div
+        class="sxSparkPlot"
+        data-sx-plot
+        tabindex="0"
+        role="group"
+        aria-label={dgettext("sales", "Earnings per day, last 30 days. Arrow keys show the amount of a day.")}
+      >
+        <svg viewBox="0 0 100 30" preserveAspectRatio="none" aria-hidden="true" focusable="false">
+          <path d={@d} class="sxSparkLine" vector-effect="non-scaling-stroke" />
+        </svg>
+        <span class="sxCross" data-sx-cross hidden aria-hidden="true"></span>
+        <div class="sxTip" data-sx-tip role="status" hidden></div>
+      </div>
       <figcaption class="sxSparkCaption">
         <span>{range_label(@first.date, @last.date, @locale)}</span>
         <span>{dgettext("sales", "Best day %{amount}", amount: money(@top, @locale, @currency))}</span>

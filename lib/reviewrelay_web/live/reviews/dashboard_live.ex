@@ -273,8 +273,8 @@ defmodule ReviewRelayWeb.DashboardLive do
     settings = %{"metric" => if(socket.assigns.financial?, do: "earnings", else: "downloads"), "period" => 30}
 
     case DashboardLayout.add_chart(socket.assigns.home_layout, settings, available(socket.assigns)) do
-      {:ok, layout, _id} ->
-        {:noreply, change_layout(socket, layout)}
+      {:ok, layout, id} ->
+        {:noreply, socket |> change_layout(layout) |> push_event("board_scroll_to", %{id: "home-block-#{id}"})}
 
       {:error, :limit} ->
         {:noreply, put_flash(socket, :error, I18n.error_message(HomeViews.limit_error(), socket.assigns.locale))}
