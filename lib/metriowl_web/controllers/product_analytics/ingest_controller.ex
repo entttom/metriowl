@@ -6,7 +6,8 @@ defmodule MetriOwlWeb.ProductAnalytics.IngestController do
   * `POST /api/v0/event` – one event object (official Kotlin SDK)
   * `POST /api/v0/events` – a JSON array of at most 25 events (official Swift SDK); a single object is accepted too
   * `GET /api/v0/feature-flags`, `/api/v0/feature-flags/:key` – remote configuration values (`flags/2`)
-  * `POST /api/v0/error` – one error report (Swift SDK `trackError`), see `MetriOwl.ProductAnalytics.ErrorReports`
+  * `POST /api/v0/error` – one error report (Swift SDK `trackError` and others), stored in `pa_errors`, see
+    `MetriOwl.ProductAnalytics.ErrorReports` (202 when accepted)
 
   Header `App-Key: A-SH-…` (the public analytics key of one app). Responses (JSON, `Cache-Control: no-store`):
 
@@ -15,7 +16,8 @@ defmodule MetriOwlWeb.ProductAnalytics.IngestController do
   | 200 | – | `{"accepted": n, "rejected": m, "errors": [...]}`; invalid events of a batch are skipped and listed |
   | 400 | `invalid_json`, `invalid_event`, `too_many_events` | body is not JSON, the single event (or every event of a batch) is invalid, more than 25 events |
   | 401 | `missing_app_key`, `invalid_app_key` | no key, unknown, revoked or expired key, key of a disabled tenant |
-  | 403 | `app_key_disabled`, `error_reports_disabled` | key paused by an admin; error reports not enabled for this key |
+  | 202 | – | error report accepted (`/api/v0/error`) |
+  | 403 | `app_key_disabled`, `error_quota_exceeded` | key paused by an admin; daily error report limit reached |
   | 413 | `payload_too_large` | body over 128 KB |
   | 415 | `unsupported_media_type` | Content-Type other than JSON |
   | 429 | `rate_limited`, `quota_exceeded` | per-IP/per-key rate limit (`MetriOwlWeb.Plugs.MachineRateLimit`), daily tenant quota |
@@ -73,10 +75,15 @@ defmodule MetriOwlWeb.ProductAnalytics.IngestController do
   def error(conn, _params) do
     with {:ok, conn, resolved} <- precheck(conn),
          {:ok, body, conn} <- body(conn) do
-      case ErrorReports.ingest(resolved, body) do
-        {:ok, result} -> json_resp(conn, 200, result)
-        {:error, :disabled} -> fail(conn, 403, "error_reports_disabled", "Error reports are not enabled for this key.")
-        {:error, reason} -> fail(conn, 400, "invalid_error_report", reason)
+      case ErrorReports.ingest(resolved, body, client: client(conn)) do
+        {:ok, result} ->
+          json_resp(conn, 202, result)
+
+        {:error, :quota_exceeded} ->
+          fail(conn, 403, "error_quota_exceeded", "The daily error report limit of this workspace is reached.")
+
+        {:error, reason} ->
+          fail(conn, 400, "invalid_error_report", reason)
       end
     else
       {:halt, conn} -> conn

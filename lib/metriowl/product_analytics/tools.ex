@@ -9,7 +9,17 @@ defmodule MetriOwl.ProductAnalytics.Tools do
   Results use camelCase keys.
   """
 
-  alias MetriOwl.ProductAnalytics.{Events, Features, Filters, Live, Metrics, RetentionAnalysis, Signals}
+  alias MetriOwl.ProductAnalytics.{
+    Errors,
+    Events,
+    Features,
+    Filters,
+    Live,
+    Metrics,
+    RetentionAnalysis,
+    Sessions,
+    Signals
+  }
 
   @filters %{
     appId: %{type: "string", description: "MetriOwl app id (see usage_apps)"},
@@ -85,6 +95,49 @@ defmodule MetriOwl.ProductAnalytics.Tools do
       description:
         "Day 1/7/30 retention of installation cohorts (installations first seen on a UTC day). Requires usage:read scope.",
       inputSchema: %{type: "object", properties: @filters}
+    },
+    %{
+      name: "usage_breakdown",
+      scopes: ["usage:read"],
+      description:
+        "Usage by country, region, browser, device, OS, platform, app version or build (`by`): active installations, share, sessions, events. Countries and regions only with GeoIP enabled. Requires usage:read scope.",
+      inputSchema: %{
+        type: "object",
+        properties:
+          Map.put(@filters, :by, %{
+            type: "string",
+            enum: ~w(country region browser device os platform version build)
+          }),
+        required: ["by"]
+      }
+    },
+    %{
+      name: "usage_sessions",
+      scopes: ["usage:read"],
+      description:
+        "Past sessions of a period (50 per page, newest first) with duration, events, version, OS, device and country; with `appId` and `sessionId` the timeline of one session (events with the time between them, error reports). Requires usage:read scope.",
+      inputSchema: %{
+        type: "object",
+        properties: Map.merge(@filters, %{page: %{type: "integer"}, sessionId: %{type: "string"}})
+      }
+    },
+    %{
+      name: "usage_errors",
+      scopes: ["usage:read"],
+      description:
+        "Error reports of the apps (Aptabase trackError) grouped by error, with count, affected sessions and users, versions and last occurrence; with `fingerprint` the single reports, with `appId` and `errorId` one report with its stack trace. Requires usage:read scope.",
+      inputSchema: %{
+        type: "object",
+        properties:
+          Map.merge(@filters, %{
+            errorType: %{type: "string"},
+            severity: %{type: "string", enum: ["fatal", "error"]},
+            kind: %{type: "string", enum: ["crash", "unhandled", "taskException", "handled"]},
+            fingerprint: %{type: "string"},
+            errorId: %{type: "string"},
+            page: %{type: "integer"}
+          })
+      }
     }
   ]
 
@@ -98,9 +151,9 @@ defmodule MetriOwl.ProductAnalytics.Tools do
 
   @doc "Runs a tool whose scopes were checked. `{:ok, value}` or `{:error, message}`."
   def call(name, args, actor) when is_map(args) do
-    filters = Filters.parse(stringify(args))
+    filters = Metrics.resolve(actor, Filters.parse(stringify(args)))
 
-    case run(name, actor, filters) do
+    case run(name, actor, filters, stringify(args)) do
       nil -> {:error, "App not found or not authorized"}
       {:error, message} -> {:error, message}
       value -> {:ok, MetriOwl.ProductAnalytics.JSON.camelize(value)}
@@ -175,6 +228,54 @@ defmodule MetriOwl.ProductAnalytics.Tools do
   defp run("usage_retention", actor, filters), do: RetentionAnalysis.cohorts(actor, filters)
   defp run("usage_live", actor, filters), do: Live.snapshot(actor, filters)
   defp run(_name, _actor, _filters), do: {:error, "Unknown tool"}
+
+  @breakdowns %{
+    "country" => :country_code,
+    "region" => :region_name,
+    "browser" => :engine_name,
+    "device" => :device_model,
+    "os" => :os_version,
+    "platform" => :platform,
+    "version" => :app_version,
+    "build" => :app_build
+  }
+
+  defp run("usage_breakdown", actor, filters, %{"by" => by}) when is_map_key(@breakdowns, by) do
+    if Metrics.overview(actor, filters), do: Metrics.breakdown(actor, filters, Map.fetch!(@breakdowns, by))
+  end
+
+  defp run("usage_breakdown", _actor, _filters, _args),
+    do: {:error, "by must be one of #{Enum.join(Map.keys(@breakdowns), ", ")}"}
+
+  defp run("usage_sessions", actor, %{app_id: app_id}, %{"sessionId" => sid}) when is_binary(app_id) and is_binary(sid),
+    do: Sessions.timeline(actor, app_id, sid)
+
+  defp run("usage_sessions", actor, filters, args), do: Sessions.list(actor, filters, page: page(args))
+
+  defp run("usage_errors", actor, %{app_id: app_id}, %{"errorId" => id}) when is_binary(app_id) and is_binary(id),
+    do: Errors.get(actor, app_id, id)
+
+  defp run("usage_errors", actor, filters, args) do
+    opts = [
+      error_type: args["errorType"],
+      severity: args["severity"],
+      kind: args["kind"],
+      fingerprint: args["fingerprint"],
+      limit: 50,
+      offset: (page(args) - 1) * 50
+    ]
+
+    if args["fingerprint"], do: Errors.list(actor, filters, opts), else: Errors.groups(actor, filters, opts)
+  end
+
+  defp run(name, actor, filters, _args), do: run(name, actor, filters)
+
+  defp page(args) do
+    case Integer.parse(to_string(args["page"] || "1")) do
+      {n, ""} when n >= 1 and n <= 1000 -> n
+      _ -> 1
+    end
+  end
 
   defp stringify(map) do
     Map.new(map, fn

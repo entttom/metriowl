@@ -19,7 +19,7 @@ defmodule MetriOwlWeb do
 
   def static_paths,
     do:
-      ~w(assets fonts favicon.ico robots.txt icon.svg icons.svg icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png manifest.webmanifest sw.js offline.html offline.js)
+      ~w(assets fonts favicon.ico robots.txt icon.svg icons.svg world.svg icon-192.png icon-512.png icon-maskable-512.png apple-touch-icon.png manifest.webmanifest sw.js offline.html offline.js)
 
   def router do
     quote do

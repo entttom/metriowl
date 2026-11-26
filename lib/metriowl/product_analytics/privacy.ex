@@ -18,7 +18,10 @@ defmodule MetriOwl.ProductAnalytics.Privacy do
 
   @installation ~r/^[A-Za-z0-9_-]{8,64}$/
 
-  @doc "Deletes the data of one installation id. `{:ok, %{events, sessions, installations}}` or `{:error, UserError}`."
+  @doc """
+  Deletes the data of one installation id, including the error reports of its sessions.
+  `{:ok, %{events, sessions, installations, errors}}` or `{:error, UserError}`.
+  """
   def erase_installation(%Actor{} = actor, app_id, installation_id) do
     id = installation_id |> to_string() |> String.trim() |> String.downcase()
 
@@ -27,6 +30,16 @@ defmodule MetriOwl.ProductAnalytics.Privacy do
          true <- Regex.match?(@installation, id) || {:error, invalid_id()} do
       counts =
         SQL.run(actor.tenant_id, fn ->
+          errors =
+            sql(
+              """
+              DELETE FROM pa_errors x USING pa_sessions s
+              WHERE x.app_id = $1 AND s.app_id = $1 AND s.installation_id = $2 AND x.session_id = s.session_id
+              RETURNING 1
+              """,
+              [app_id, id]
+            )
+
           events =
             sql("DELETE FROM pa_events WHERE app_id = $1 AND installation_id = $2 RETURNING 1", [app_id, id])
 
@@ -36,7 +49,12 @@ defmodule MetriOwl.ProductAnalytics.Privacy do
           installations =
             sql("DELETE FROM pa_installations WHERE app_id = $1 AND installation_id = $2 RETURNING 1", [app_id, id])
 
-          %{events: length(events), sessions: length(sessions), installations: length(installations)}
+          %{
+            events: length(events),
+            sessions: length(sessions),
+            installations: length(installations),
+            errors: length(errors)
+          }
         end)
 
       Audit.log(actor.tenant_id, "product_analytics.installation_erased",
@@ -63,7 +81,9 @@ defmodule MetriOwl.ProductAnalytics.Privacy do
             sql("DELETE FROM pa_daily_rollups WHERE app_id = $1 RETURNING 1", [app_id]),
             sql("DELETE FROM pa_daily_event_rollups WHERE app_id = $1 RETURNING 1", [app_id]),
             sql("DELETE FROM pa_feature_daily WHERE app_id = $1 RETURNING 1", [app_id]),
-            sql("DELETE FROM pa_retention_cohorts WHERE app_id = $1 RETURNING 1", [app_id])
+            sql("DELETE FROM pa_retention_cohorts WHERE app_id = $1 RETURNING 1", [app_id]),
+            sql("DELETE FROM pa_errors WHERE app_id = $1 RETURNING 1", [app_id]),
+            sql("DELETE FROM pa_daily_salts WHERE app_id = $1 RETURNING 1", [app_id])
           ]
           |> Enum.map(&length/1)
           |> Enum.sum()

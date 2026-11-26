@@ -2,7 +2,7 @@ defmodule MetriOwlWeb.Routes.ProductAnalytics do
   @moduledoc """
   Routes of the Product Analytics area (see `MetriOwlWeb.Routes.Public` for the macro contract):
 
-    * `/usage` (tabs `?tab=overview|events|features|retention`), `/usage/apps/:id` (app overview: reviews, downloads,
+    * `/usage` (tabs `?tab=overview|events|sessions|errors|features|retention|live`), `/usage/apps/:id` (app overview: reviews, downloads,
       revenue, usage, releases) – any signed-in user, data filtered by app access
     * `/usage/setup` – SDK guide (iOS/iPadOS, macOS, Android) with this host and, for admins, a real key
     * `/settings/usage` – tenant admins: app keys, feature definitions, retention and limits, SDK setup
@@ -53,6 +53,11 @@ defmodule MetriOwlWeb.Routes.ProductAnalytics do
       get "/v1/usage/versions", MetriOwlWeb.API.V1.UsageController, :versions
       get "/v1/usage/retention", MetriOwlWeb.API.V1.UsageController, :retention
       get "/v1/usage/live", MetriOwlWeb.API.V1.UsageController, :live
+      get "/v1/usage/breakdown", MetriOwlWeb.API.V1.UsageController, :breakdown
+      get "/v1/usage/sessions", MetriOwlWeb.API.V1.UsageController, :sessions
+      get "/v1/usage/sessions/:app_id/:session_id", MetriOwlWeb.API.V1.UsageController, :session
+      get "/v1/usage/errors", MetriOwlWeb.API.V1.UsageController, :errors
+      get "/v1/usage/errors/:app_id/:id", MetriOwlWeb.API.V1.UsageController, :error
     end
   end
 end

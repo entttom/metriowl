@@ -49,10 +49,24 @@ defmodule MetriOwlWeb.ProductAnalyticsComponents do
   def platform_name("watchos"), do: "watchOS"
   def platform_name("tvos"), do: "tvOS"
   def platform_name("visionos"), do: "visionOS"
+  def platform_name("web"), do: "Web"
+  def platform_name("windows"), do: "Windows"
+  def platform_name("linux"), do: "Linux"
   def platform_name("other"), do: dgettext("product_analytics", "Other")
   def platform_name(""), do: dgettext("product_analytics", "Unknown")
   def platform_name(nil), do: dgettext("product_analytics", "Unknown")
   def platform_name(other), do: other
+
+  def granularity_label("hour"), do: dgettext("product_analytics", "Hours")
+  def granularity_label("day"), do: dgettext("product_analytics", "Days")
+  def granularity_label("week"), do: dgettext("product_analytics", "Weeks")
+  def granularity_label("month"), do: dgettext("product_analytics", "Months")
+
+  @doc "Localized name of an ISO country code (the code itself when unknown)."
+  def country_name(code) when is_binary(code) and code != "",
+    do: MetriOwl.ProductAnalytics.Countries.name(code, Gettext.get_locale(MetriOwlWeb.Gettext))
+
+  def country_name(_), do: dgettext("product_analytics", "Unknown")
 
   def value_label(""), do: dgettext("product_analytics", "(not sent)")
   def value_label(nil), do: dgettext("product_analytics", "(not sent)")
@@ -264,7 +278,10 @@ defmodule MetriOwlWeb.ProductAnalyticsComponents do
   attr :apps, :list, default: [], doc: "[%App{}] for the app selector; [] hides it"
   attr :dims, :map, default: %{versions: [], os_names: [], platforms: []}
   attr :query_extra, :map, default: %{}
-  attr :fields, :list, default: [:range, :app, :platform, :version, :os, :debug]
+
+  attr :fields, :list,
+    default: [:range, :granularity, :app, :platform, :version, :os, :event_name, :device, :country, :browser, :debug]
+
   attr :require_app, :boolean, default: false
 
   @doc "Filter form: presets are links, everything else is a `phx-change` form (event `filter`)."
@@ -349,9 +366,82 @@ defmodule MetriOwlWeb.ProductAnalyticsComponents do
             </option>
           </select>
         </label>
-        <label :if={:debug in @fields} class="sxCheck paDebug">
-          <input type="checkbox" name="debug" value="1" checked={@filters.debug} />
-          <span>{dgettext("product_analytics", "Include debug builds")}</span>
+        <label :if={:event_name in @fields} class="sxField">
+          <span>{dgettext("product_analytics", "Event")}</span>
+          <input
+            type="text"
+            name="event_name"
+            value={@filters.event_name}
+            maxlength="60"
+            list={"#{@id}-events"}
+            autocomplete="off"
+            phx-debounce="500"
+          />
+          <datalist id={"#{@id}-events"}><option :for={v <- Map.get(@dims, :events, [])} value={v}></option></datalist>
+        </label>
+        <label :if={:device in @fields} class="sxField">
+          <span>{dgettext("product_analytics", "Device")}</span>
+          <input
+            type="text"
+            name="device"
+            value={@filters.device}
+            maxlength="100"
+            list={"#{@id}-devices"}
+            autocomplete="off"
+            phx-debounce="500"
+          />
+          <datalist id={"#{@id}-devices"}><option :for={v <- Map.get(@dims, :devices, [])} value={v}></option></datalist>
+        </label>
+        <label :if={:country in @fields and Map.get(@dims, :countries, []) != []} class="sxField">
+          <span>{dgettext("product_analytics", "Country")}</span>
+          <select name="country">
+            <option value="">{dgettext("product_analytics", "All")}</option>
+            <option
+              :for={c <- Enum.uniq(Map.get(@dims, :countries, []) ++ List.wrap(@filters.country))}
+              value={c}
+              selected={@filters.country == c}
+            >
+              {country_name(c)}
+            </option>
+          </select>
+        </label>
+        <label :if={:browser in @fields and Map.get(@dims, :browsers, []) != []} class="sxField">
+          <span>{dgettext("product_analytics", "Browser")}</span>
+          <select name="browser">
+            <option value="">{dgettext("product_analytics", "All")}</option>
+            <option
+              :for={b <- Enum.uniq(Map.get(@dims, :browsers, []) ++ List.wrap(@filters.browser))}
+              value={b}
+              selected={@filters.browser == b}
+            >
+              {b}
+            </option>
+          </select>
+        </label>
+        <label :if={:granularity in @fields} class="sxField">
+          <span>{dgettext("product_analytics", "Resolution")}</span>
+          <select name="g">
+            <option value="">{dgettext("product_analytics", "Automatic")}</option>
+            <option
+              :for={g <- Filters.granularities()}
+              value={g}
+              selected={@filters.granularity_param == g}
+            >
+              {granularity_label(g)}
+            </option>
+          </select>
+        </label>
+        <label :if={:debug in @fields} class="sxField">
+          <span>{dgettext("product_analytics", "Builds")}</span>
+          <select name="debug">
+            <option value="">{dgettext("product_analytics", "Release builds")}</option>
+            <option value="1" selected={@filters.debug and not @filters.debug_only}>
+              {dgettext("product_analytics", "Release and debug builds")}
+            </option>
+            <option value="only" selected={@filters.debug_only}>
+              {dgettext("product_analytics", "Only debug builds")}
+            </option>
+          </select>
         </label>
       </div>
       <input :for={{k, v} <- @query_extra} type="hidden" name={k} value={v} />
@@ -364,6 +454,14 @@ defmodule MetriOwlWeb.ProductAnalyticsComponents do
   end
 
   def preset_label("1d"), do: dgettext("product_analytics", "Today")
+  def preset_label("today"), do: dgettext("product_analytics", "Today")
+  def preset_label("24h"), do: dgettext("product_analytics", "24 hours")
+  def preset_label("48h"), do: dgettext("product_analytics", "48 hours")
+  def preset_label("yesterday"), do: dgettext("product_analytics", "Yesterday")
+  def preset_label("14d"), do: dgettext("product_analytics", "14 days")
+  def preset_label("month"), do: dgettext("product_analytics", "This month")
+  def preset_label("last_month"), do: dgettext("product_analytics", "Last month")
+  def preset_label("all"), do: dgettext("product_analytics", "All time")
   def preset_label("7d"), do: dgettext("product_analytics", "7 days")
   def preset_label("30d"), do: dgettext("product_analytics", "30 days")
   def preset_label("90d"), do: dgettext("product_analytics", "90 days")
@@ -423,6 +521,8 @@ defmodule MetriOwlWeb.ProductAnalyticsComponents do
   def export_label("versions"), do: dgettext("product_analytics", "App versions")
   def export_label("builds"), do: dgettext("product_analytics", "Builds")
   def export_label("os"), do: dgettext("product_analytics", "Operating systems")
+  def export_label("countries"), do: dgettext("product_analytics", "Countries")
+  def export_label("errors"), do: dgettext("product_analytics", "Errors")
   def export_label("features"), do: dgettext("product_analytics", "Feature adoption")
   def export_label("retention"), do: dgettext("product_analytics", "Retention cohorts")
   def export_label(other), do: other

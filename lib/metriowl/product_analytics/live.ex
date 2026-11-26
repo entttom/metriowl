@@ -64,8 +64,9 @@ defmodule MetriOwl.ProductAnalytics.Live do
         sessions =
           sql(
             """
-            SELECT s.app_id, s.session_id, s.platform, s.app_version, s.os_name, s.is_debug, s.started_at,
-                   s.last_event_at, s.event_count
+            SELECT s.app_id, s.session_id, s.platform, s.app_version, s.os_name, s.os_version, s.device_model,
+                   s.country_code, s.region_name, s.engine_name, s.is_debug, s.started_at, s.last_event_at,
+                   s.event_count
             FROM pa_sessions s
             WHERE ($1::text[] IS NULL OR s.app_id = ANY($1::text[])) AND s.last_event_at >= $2::timestamp
               AND ($3::boolean OR NOT s.is_debug)
@@ -125,7 +126,8 @@ defmodule MetriOwl.ProductAnalytics.Live do
       Query.run(ctx, fn ->
         case sql(
                """
-               SELECT app_id, session_id, platform, app_version, os_name, is_debug, started_at, last_event_at, event_count
+               SELECT app_id, session_id, platform, app_version, os_name, os_version, device_model, country_code,
+                      region_name, engine_name, is_debug, started_at, last_event_at, event_count
                FROM pa_sessions WHERE app_id = ANY($1::text[]) AND session_id = $2
                """,
                [scope, session_id]
@@ -173,6 +175,11 @@ defmodule MetriOwl.ProductAnalytics.Live do
       platform: r["platform"],
       app_version: r["app_version"],
       os_name: r["os_name"],
+      os_version: r["os_version"],
+      device_model: r["device_model"],
+      country_code: r["country_code"],
+      region_name: r["region_name"],
+      engine_name: r["engine_name"],
       is_debug: r["is_debug"],
       started_at: r["started_at"],
       last_event_at: r["last_event_at"],

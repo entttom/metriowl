@@ -14,15 +14,22 @@ defmodule MetriOwlWeb.API.V1.UsageController do
   | `GET /api/v1/usage/versions` | filters, `by=build` | breakdown by app version (or version and build) |
   | `GET /api/v1/usage/live` | `appId`, `debug` | last 30 minutes: active sessions, events per minute, recent sessions/events |
   | `GET /api/v1/usage/retention` | filters | cohorts and day 1/7/30 summary |
+  | `GET /api/v1/usage/breakdown` | filters, `by` (`country`, `region`, `browser`, `device`, `os`, `platform`, `version`, `build`) | breakdown |
+  | `GET /api/v1/usage/sessions` | filters, `page` | past sessions, 50 per page |
+  | `GET /api/v1/usage/sessions/:appId/:sessionId` | – | one session: events with gaps, error reports |
+  | `GET /api/v1/usage/errors` | filters, `errorType`, `severity`, `kind`, `fingerprint`, `page` | error groups (with `fingerprint`: the reports) |
+  | `GET /api/v1/usage/errors/:appId/:id` | – | one error report with stack trace |
 
-  Filters: `appId`, `range` (`1d`, `7d`, `30d`, `90d`, `180d`, `365d`, `custom`), `from`/`to` (ISO dates, with
-  `custom`), `platform`, `version`, `os`, `debug=1`. An app the token may not access answers 404. Keys are camelCase.
+  Filters: `appId`, `range` (see `MetriOwl.ProductAnalytics.Filters`: `24h`, `today`, `7d`, `30d`, `month`, `all`,
+  `custom` …), `from`/`to` (ISO dates, with `custom`), `platform`, `version`, `os`, `debug` (`1` or `only`),
+  `eventName`, `device`, `country`, `region`, `browser`, `g` (granularity). An app the token may not access answers
+  404. Keys are camelCase.
   """
   use MetriOwlWeb, :controller
 
   import MetriOwlWeb.Public.APIHelpers
 
-  alias MetriOwl.ProductAnalytics.{Events, Features, Filters, Live, Metrics, RetentionAnalysis}
+  alias MetriOwl.ProductAnalytics.{Errors, Events, Features, Filters, Live, Metrics, RetentionAnalysis, Sessions}
 
   @scope "usage:read"
 
@@ -74,12 +81,74 @@ defmodule MetriOwlWeb.API.V1.UsageController do
 
   def retention(conn, params), do: read(conn, params, &RetentionAnalysis.cohorts/2)
 
+  @breakdowns %{
+    "country" => :country_code,
+    "region" => :region_name,
+    "browser" => :engine_name,
+    "device" => :device_model,
+    "os" => :os_version,
+    "platform" => :platform,
+    "version" => :app_version,
+    "build" => :app_build
+  }
+
+  def breakdown(conn, params) do
+    dimension = Map.get(@breakdowns, params["by"], :app_version)
+    read(conn, params, &guard(Metrics.overview(&1, &2), fn -> Metrics.breakdown(&1, &2, dimension) end))
+  end
+
+  def sessions(conn, params) do
+    read(conn, params, fn actor, filters -> Sessions.list(actor, filters, page: page(params)) end)
+  end
+
+  def session(conn, %{"app_id" => app_id, "session_id" => session_id}) do
+    with_actor(conn, fn actor ->
+      case Sessions.timeline(actor, app_id, session_id) do
+        nil -> :not_found
+        data -> {:ok, data}
+      end
+    end)
+  end
+
+  def errors(conn, params) do
+    opts = [
+      error_type: params["errorType"],
+      severity: params["severity"],
+      kind: params["kind"],
+      fingerprint: params["fingerprint"],
+      limit: 50,
+      offset: (page(params) - 1) * 50
+    ]
+
+    read(conn, params, fn actor, filters ->
+      if params["fingerprint"],
+        do: Errors.list(actor, filters, opts),
+        else: Errors.groups(actor, filters, opts)
+    end)
+  end
+
+  def error(conn, %{"app_id" => app_id, "id" => id}) do
+    with_actor(conn, fn actor ->
+      case Errors.get(actor, app_id, id) do
+        nil -> :not_found
+        data -> {:ok, data}
+      end
+    end)
+  end
+
+  defp page(params) do
+    case Integer.parse(to_string(params["page"] || "1")) do
+      {n, ""} when n >= 1 and n <= 1000 -> n
+      _ -> 1
+    end
+  end
+
   defp guard(nil, _fun), do: nil
   defp guard(_ok, fun), do: fun.()
 
   defp read(conn, params, fun) do
     with_actor(conn, fn actor ->
-      case fun.(actor, Filters.parse(params)) do
+      case fun.(actor, MetriOwl.ProductAnalytics.Metrics.resolve(actor, Filters.parse(params))) do
         nil -> :not_found
         data -> {:ok, data}
       end

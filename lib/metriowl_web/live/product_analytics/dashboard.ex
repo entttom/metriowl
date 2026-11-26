@@ -13,8 +13,9 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
 
   alias MetriOwl.Actor
   alias MetriOwl.ProductAnalytics.{Events, Features, Filters, Live, Metrics, Query, RetentionAnalysis}
+  alias MetriOwlWeb.ProductAnalyticsLive.{ErrorsTab, SessionsTab}
 
-  @tabs ~w(overview events features retention live)
+  @tabs ~w(overview events sessions errors features retention live)
   @live_refresh_ms 10_000
 
   @impl true
@@ -37,7 +38,10 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
   def handle_params(params, _uri, socket) do
     actor = socket.assigns.current_actor
     tab = if params["tab"] in @tabs, do: params["tab"], else: "overview"
-    filters = params |> Filters.parse() |> default_app(tab, socket.assigns.app_rows)
+
+    filters =
+      params |> Filters.parse() |> default_app(tab, socket.assigns.app_rows) |> then(&Metrics.resolve(actor, &1))
+
     reset? = tab != socket.assigns.tab
     session = live_session_param(params)
 
@@ -48,9 +52,10 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
        filters: filters,
        query: Filters.to_query(filters),
        live_session: session,
+       tab_params: params,
        dims: Metrics.dimension_values(actor, filters)
      )
-     |> assign_async(:data, fn -> {:ok, %{data: fetch(tab, actor, filters, session)}} end, reset: reset?)
+     |> assign_async(:data, fn -> {:ok, %{data: fetch(tab, actor, filters, session, params)}} end, reset: reset?)
      |> schedule_live(tab)}
   end
 
@@ -80,7 +85,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
 
       {:noreply,
        socket
-       |> assign_async(:data, fn -> {:ok, %{data: fetch("live", actor, filters, session)}} end, reset: false)
+       |> assign_async(:data, fn -> {:ok, %{data: fetch("live", actor, filters, session, %{})}} end, reset: false)
        |> schedule_live("live")}
     else
       {:noreply, socket}
@@ -97,14 +102,16 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
 
   defp default_app(filters, _tab, _rows), do: filters
 
-  defp fetch("live", actor, filters, session) do
+  defp fetch("live", actor, filters, session, _params) do
     %{
       live: Live.snapshot(actor, filters),
       session: session && Live.session(actor, elem(session, 0), elem(session, 1))
     }
   end
 
-  defp fetch(tab, actor, filters, _session), do: fetch(tab, actor, filters)
+  defp fetch("errors", actor, filters, _session, params), do: ErrorsTab.fetch(actor, filters, params)
+  defp fetch("sessions", actor, filters, session, params), do: SessionsTab.fetch(actor, filters, session, params)
+  defp fetch(tab, actor, filters, _session, _params), do: fetch(tab, actor, filters)
 
   defp fetch("overview", actor, filters) do
     %{
@@ -147,8 +154,10 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
 
     query =
       socket.assigns.query
-      |> Map.merge(Map.take(params, ~w(app platform version os event prop_key prop_value)))
-      |> Map.put("debug", if(params["debug"] == "1", do: "1"))
+      |> Map.merge(
+        Map.take(params, ~w(app platform version os event prop_key prop_value event_name device country browser g))
+      )
+      |> Map.put("debug", if(params["debug"] in ["1", "only"], do: params["debug"]))
       |> then(fn q ->
         if custom?,
           do: Map.merge(q, %{"range" => "custom", "from" => params["from"], "to" => params["to"]}),
@@ -156,6 +165,15 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
       end)
 
     {:noreply, push_patch(socket, to: href("/usage", query, tab_param(socket.assigns.tab)))}
+  end
+
+  def handle_event("error_filter", params, socket) do
+    query =
+      socket.assigns.query
+      |> Map.merge(Map.take(params, ~w(etype severity kind)))
+      |> Map.put("tab", "errors")
+
+    {:noreply, push_patch(socket, to: href("/usage", query))}
   end
 
   defp tab_param("overview"), do: %{}
@@ -167,6 +185,8 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
     for {key, label} <- [
           {"overview", dgettext("product_analytics", "Overview")},
           {"events", dgettext("product_analytics", "Events")},
+          {"sessions", dgettext("product_analytics", "Sessions")},
+          {"errors", dgettext("product_analytics", "Errors")},
           {"features", dgettext("product_analytics", "Feature adoption")},
           {"retention", dgettext("product_analytics", "Retention")},
           {"live", dgettext("product_analytics", "Live")}
@@ -180,6 +200,8 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
   defp export_kinds("features"), do: ~w(features)
   defp export_kinds("retention"), do: ~w(retention)
   defp export_kinds("live"), do: ~w(events)
+  defp export_kinds("sessions"), do: ~w(events)
+  defp export_kinds("errors"), do: ~w(errors)
 
   @impl true
   def render(assigns) do
@@ -244,6 +266,18 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
   attr :query, :map, required: true
   attr :locale, :string, required: true
   attr :is_admin, :boolean, default: false
+
+  defp tab(%{tab: "errors", data: %{groups: groups}} = assigns) when not is_nil(groups) do
+    ~H"""
+    <ErrorsTab.render data={@data} filters={@filters} query={@query} locale={@locale} />
+    """
+  end
+
+  defp tab(%{tab: "sessions", data: %{sessions: sessions}} = assigns) when not is_nil(sessions) do
+    ~H"""
+    <SessionsTab.render data={@data} filters={@filters} query={@query} locale={@locale} />
+    """
+  end
 
   defp tab(%{data: %{overview: nil}} = assigns) do
     ~H"""

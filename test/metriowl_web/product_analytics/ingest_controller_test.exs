@@ -136,14 +136,27 @@ defmodule MetriOwlWeb.ProductAnalytics.IngestControllerTest do
   end
 
   describe "/api/v0/error" do
-    test "403 without a linked telemetry integration", %{conn: conn, key: key} do
-      body = Jason.encode!(%{"errorMessage" => "Fatal X: y", "errorType" => "X", "sessionId" => "1"})
+    test "stored without a linked telemetry integration (202), cleaned and grouped", %{conn: conn, tenant: t, key: key} do
+      body = %{
+        "errorMessage" => "Fatal X: user jane@example.com at 10.1.2.3",
+        "errorType" => "X",
+        "stackTrace" => "0 MyApp 0x00ab12 main + 12",
+        "sessionId" => 17_637_273_001_234_567,
+        "kind" => "TASKEXCEPTION",
+        "severity" => "weird"
+      }
 
-      assert %{"error" => "error_reports_disabled"} =
-               conn |> post_raw("/api/v0/error", key.key, body) |> json_response(403)
+      assert %{"accepted" => 1} = conn |> post_raw("/api/v0/error", key.key, Jason.encode!(body)) |> json_response(202)
+
+      [row] = SQL.run(t.id, fn -> Repo.query!("SELECT * FROM pa_errors") |> SQL.rows() end)
+      assert row["message"] == "Fatal X: user [redacted] at [redacted]"
+      assert row["kind"] == "taskException" and row["severity"] == ""
+      assert row["session_id"] == "17637273001234567"
+      assert row["fingerprint"] =~ "aptabase:"
+      assert count(t) == 0
     end
 
-    test "reports become telemetry signals, never usage events", %{conn: conn, tenant: t, app: app} do
+    test "with a linked integration reports also become telemetry signals", %{conn: conn, tenant: t, app: app} do
       admin = admin_actor(t)
 
       {:ok, %{id: integration_id}} =
@@ -172,7 +185,7 @@ defmodule MetriOwlWeb.ProductAnalytics.IngestControllerTest do
 
       for _ <- 1..2 do
         assert %{"accepted" => 1} =
-                 build_conn() |> post_raw("/api/v0/error", key.key, Jason.encode!(report)) |> json_response(200)
+                 build_conn() |> post_raw("/api/v0/error", key.key, Jason.encode!(report)) |> json_response(202)
       end
 
       [signal] =

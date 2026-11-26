@@ -363,7 +363,7 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
 
   # ------------------------------------------------------------------------------------------------ breakdowns
 
-  @dimensions ~w(app_version app_build os_name os_version platform device_model)a
+  @dimensions ~w(app_version app_build os_name os_version platform device_model country_code region_name engine_name)a
 
   @doc "Allowed breakdown dimensions."
   def dimensions, do: @dimensions
@@ -458,6 +458,32 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
         params
       )
 
+  defp breakdown_rows(:country_code, params),
+    do:
+      sql(
+        "SELECT e.country_code AS value, " <>
+          @select <> " FROM pa_events e WHERE " <> @ef <> " GROUP BY 1 ORDER BY 2 DESC, 4 DESC LIMIT 250",
+        params
+      )
+
+  defp breakdown_rows(:region_name, params),
+    do:
+      sql(
+        "SELECT e.country_code || ' · ' || e.region_name AS value, " <>
+          @select <>
+          " FROM pa_events e WHERE e.region_name <> '' AND " <> @ef <> " GROUP BY 1 ORDER BY 2 DESC, 4 DESC LIMIT 50",
+        params
+      )
+
+  defp breakdown_rows(:engine_name, params),
+    do:
+      sql(
+        "SELECT e.engine_name AS value, " <>
+          @select <>
+          " FROM pa_events e WHERE e.engine_name <> '' AND " <> @ef <> " GROUP BY 1 ORDER BY 2 DESC, 4 DESC LIMIT 50",
+        params
+      )
+
   defp breakdown_rows(:device_model, params),
     do:
       sql(
@@ -465,6 +491,37 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
           @select <> " FROM pa_events e WHERE " <> @ef <> " GROUP BY 1 ORDER BY 2 DESC, 4 DESC LIMIT 50",
         params
       )
+
+  # ------------------------------------------------------------------------------------------------ range
+
+  @doc "Resolves the `all` range to the first day with data of the scope (other ranges unchanged)."
+  def resolve(actor, filters, opts \\ [])
+
+  def resolve(actor, %{range: "all"} = filters, opts) do
+    first =
+      with %{} = ctx <- Query.ctx(actor, opts),
+           scope when scope != :none <- Query.scope(ctx, filters.app_id) do
+        Query.run(ctx, fn ->
+          [row] =
+            sql(
+              """
+              SELECT LEAST((SELECT MIN(day) FROM pa_daily_rollups WHERE ($1::text[] IS NULL OR app_id = ANY($1::text[]))),
+                           (SELECT MIN(day) FROM pa_events WHERE ($1::text[] IS NULL OR app_id = ANY($1::text[]))))
+                     AS first
+              """,
+              [scope]
+            )
+
+          row["first"]
+        end)
+      else
+        _ -> nil
+      end
+
+    Filters.resolve_all(filters, first)
+  end
+
+  def resolve(_actor, filters, _opts), do: filters
 
   # ------------------------------------------------------------------------------------------------ apps
 
@@ -514,8 +571,8 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
   end
 
   @doc """
-  Choices for the filters: app versions, OS names and platforms of the sessions of the scope (newest activity first,
-  at most 50 each).
+  Choices for the filters: app versions, OS names, platforms, devices, countries and browsers of the sessions of the
+  scope (newest activity first, at most 50 each) and event names of the last 90 days.
   """
   def dimension_values(actor, filters, opts \\ []) do
     with %{} = ctx <- Query.ctx(actor, opts),
@@ -532,6 +589,21 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
             UNION ALL
             SELECT 'platform' AS dim, platform AS value, MAX(last_event_at) AS last FROM pa_sessions
             WHERE ($1::text[] IS NULL OR app_id = ANY($1::text[])) GROUP BY 2
+            UNION ALL
+            SELECT 'device' AS dim, device_model AS value, MAX(last_event_at) AS last FROM pa_sessions
+            WHERE ($1::text[] IS NULL OR app_id = ANY($1::text[])) AND device_model <> '' GROUP BY 2
+            UNION ALL
+            SELECT 'country' AS dim, country_code AS value, MAX(last_event_at) AS last FROM pa_sessions
+            WHERE ($1::text[] IS NULL OR app_id = ANY($1::text[])) AND country_code <> '' GROUP BY 2
+            UNION ALL
+            SELECT 'browser' AS dim, engine_name AS value, MAX(last_event_at) AS last FROM pa_sessions
+            WHERE ($1::text[] IS NULL OR app_id = ANY($1::text[])) AND engine_name <> '' GROUP BY 2
+            UNION ALL
+            SELECT 'event' AS dim, event_name AS value, MAX(day)::timestamp AS last FROM pa_daily_event_rollups
+            WHERE ($1::text[] IS NULL OR app_id = ANY($1::text[])) AND day >= CURRENT_DATE - 90 GROUP BY 2
+            UNION ALL
+            SELECT 'event' AS dim, event_name AS value, MAX(day)::timestamp AS last FROM pa_events
+            WHERE ($1::text[] IS NULL OR app_id = ANY($1::text[])) AND day >= CURRENT_DATE - 1 GROUP BY 2
             """,
             [scope]
           )
@@ -544,10 +616,18 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
           |> Enum.map(& &1["value"])
         end
 
-        %{versions: pick.("version"), os_names: pick.("os"), platforms: pick.("platform")}
+        %{
+          versions: pick.("version"),
+          os_names: pick.("os"),
+          platforms: pick.("platform"),
+          devices: pick.("device"),
+          countries: pick.("country"),
+          browsers: pick.("browser"),
+          events: "event" |> pick.() |> Enum.uniq() |> Enum.sort()
+        }
       end)
     else
-      _ -> %{versions: [], os_names: [], platforms: []}
+      _ -> %{versions: [], os_names: [], platforms: [], devices: [], countries: [], browsers: [], events: []}
     end
   end
 end

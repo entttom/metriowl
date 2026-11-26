@@ -1,7 +1,7 @@
 defmodule MetriOwl.ProductAnalytics.Export do
   @moduledoc """
   CSV export of the dashboard figures (`GET /api/usage/export?kind=…&<filters>`). Kinds: `daily`, `events`,
-  `versions`, `os`, `features`, `retention`. Every export is built from the same access-checked reads as the pages;
+  `versions`, `builds`, `os`, `countries`, `errors` (error groups, at most 100), `features`, `retention`. Every export is built from the same access-checked reads as the pages;
   it contains aggregated figures only (never installation or session ids). Header row in English (stable column
   names for tools), empty cell = not available. Cells are encoded by `CSV.encode_row/1` (quoting,
   formula-injection protection).
@@ -14,7 +14,7 @@ defmodule MetriOwl.ProductAnalytics.Export do
 
   @ef MetriOwl.ProductAnalytics.SQLMacros.event_filter()
 
-  @kinds ~w(daily events versions builds os features retention)
+  @kinds ~w(daily events versions builds os countries errors features retention)
 
   def kinds, do: @kinds
 
@@ -49,6 +49,49 @@ defmodule MetriOwl.ProductAnalytics.Export do
                 &1.sessions,
                 &1.events,
                 &1.source
+              ]
+            )
+        ]
+    end
+  end
+
+  defp build(actor, "countries", filters) do
+    if Metrics.overview(actor, filters) do
+      [
+        ~w(country active_installations share sessions events)
+        | Enum.map(
+            Metrics.breakdown(actor, filters, :country_code),
+            &[&1.value, &1.active_installations, &1.share, &1.sessions, &1.events]
+          )
+      ]
+    else
+      {:error, :no_access}
+    end
+  end
+
+  defp build(actor, "errors", filters) do
+    case MetriOwl.ProductAnalytics.Errors.groups(actor, filters, limit: 100) do
+      nil ->
+        {:error, :no_access}
+
+      %{groups: groups} ->
+        [
+          ~w(app_id error_type message severity kind reports sessions users first_seen last_seen versions fingerprint)
+          | Enum.map(
+              groups,
+              &[
+                &1.app_id,
+                &1.error_type,
+                &1.message,
+                &1.severity,
+                &1.kind,
+                &1.count,
+                &1.sessions,
+                &1.users,
+                &1.first_seen,
+                &1.last_seen,
+                Enum.join(&1.versions, " "),
+                &1.fingerprint
               ]
             )
         ]
