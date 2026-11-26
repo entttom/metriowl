@@ -275,7 +275,7 @@ defmodule MetriOwl.ProductAnalytics.Filters do
   defp debug_param(%{debug: true}), do: "1"
   defp debug_param(_filters), do: nil
 
-  @doc "Debug mode of the filters: `\"exclude\"`, `\"include\"` or `\"only\"`."
+  @doc ~S|Debug mode of the filters: `"exclude"`, `"include"` or `"only"`.|
   def debug_mode(filters) do
     cond do
       Map.get(filters, :debug_only) -> "only"

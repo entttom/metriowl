@@ -12,8 +12,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
   import MetriOwlWeb.InsightsComponents, only: [section_head: 1, kpi_row: 1, ix_empty: 1]
 
   alias MetriOwl.Actor
-  alias MetriOwl.ProductAnalytics.{Events, Features, Filters, Live, Metrics, Query, RetentionAnalysis}
-  alias MetriOwl.ProductAnalytics.DashboardLayout
+  alias MetriOwl.ProductAnalytics.{DashboardLayout, Events, Features, Filters, Live, Metrics, Query, RetentionAnalysis}
   alias MetriOwlWeb.ProductAnalyticsLive.{ErrorsTab, ExportTab, SessionsTab}
   alias MetriOwlWeb.SalesLive.Board
 

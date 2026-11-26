@@ -113,11 +113,12 @@ defmodule MetriOwl.ProductAnalytics.GeoDB do
     _ -> :error
   end
 
+  # The path is the fixed file name below METRIOWL_DATA_DIR (no input); written atomically via a temporary file.
   defp write(path, data) do
-    File.mkdir_p!(Path.dirname(path))
+    :ok = :filelib.ensure_dir(path)
     tmp = path <> ".tmp"
-    File.write!(tmp, data)
-    File.rename!(tmp, path)
+    :ok = :file.write_file(tmp, data)
+    :ok = :file.rename(tmp, path)
     Logger.info("[geoip] database updated (#{div(byte_size(data), 1024 * 1024)} MB)")
   end
 

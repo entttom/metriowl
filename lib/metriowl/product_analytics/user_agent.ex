@@ -42,7 +42,7 @@ defmodule MetriOwl.ProductAnalytics.UserAgent do
     {"Chrome", "Chrome"}
   ]
 
-  @doc "Operating system `{name, version}` from a User-Agent (`{\"\", \"\"}` when unknown)."
+  @doc ~S|Operating system `{name, version}` from a User-Agent (`{"", ""}` when unknown).|
   @spec os(String.t() | nil) :: {String.t(), String.t()}
   def os(ua) when is_binary(ua) do
     lc = String.downcase(ua)
@@ -63,7 +63,7 @@ defmodule MetriOwl.ProductAnalytics.UserAgent do
   defp os_version("Windows", ua), do: capture(~r/Windows NT (\d+\.\d+)/, ua)
   defp os_version(_name, _ua), do: ""
 
-  @doc "Browser engine `{name, version}` from a User-Agent (`{\"\", \"\"}` when unknown)."
+  @doc ~S|Browser engine `{name, version}` from a User-Agent (`{"", ""}` when unknown).|
   @spec browser(String.t() | nil) :: {String.t(), String.t()}
   def browser(ua) when is_binary(ua) do
     found =
