@@ -2,8 +2,9 @@ defmodule MetriOwl.ProductAnalytics.Live do
   @moduledoc """
   Live view of the last 30 minutes (server receive time, so wrong device clocks do not hide events):
 
-  * `snapshot/3` – sessions active in the last 5 minutes, sessions and events of the last 30 minutes, events per
-    minute, the 20 most recent sessions and the 30 most recent events
+  * `snapshot/3` – sessions and users active in the last 5 minutes, sessions and events of the last 30 minutes,
+    events per minute, the 20 most recent sessions, the 30 most recent events and active users of the last hour by
+    country and region (only with GeoIP)
   * `session/4` – every event of one session (at most 500, oldest first) with its properties
 
   Session ids are shown shortened; installation ids are never shown. Same app permissions as every other read.
@@ -61,6 +62,31 @@ defmodule MetriOwl.ProductAnalytics.Live do
             %{minute: minute, events: Map.get(per_minute, minute, 0)}
           end
 
+        # Active users of the last hour by country and region (sessions without a user hash count as one each).
+        geo =
+          sql(
+            """
+            SELECT s.country_code, s.region_name,
+                   COUNT(DISTINCT COALESCE(s.user_hash, s.app_id || ':' || s.session_id) COLLATE "C")::bigint AS users
+            FROM pa_sessions s
+            WHERE ($1::text[] IS NULL OR s.app_id = ANY($1::text[])) AND s.last_event_at >= $2::timestamp
+              AND s.country_code <> '' AND ($3::boolean OR NOT s.is_debug)
+            GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 200
+            """,
+            [scope, NaiveDateTime.add(now, -3600), filters.debug]
+          )
+          |> Enum.map(&%{country: &1["country_code"], region: &1["region_name"], users: &1["users"]})
+
+        [users] =
+          sql(
+            """
+            SELECT COUNT(DISTINCT (e.app_id || ':' || e.user_hash) COLLATE "C")::bigint AS n FROM pa_events e
+            WHERE ($1::text[] IS NULL OR e.app_id = ANY($1::text[])) AND e.day = ANY($2::date[])
+              AND e.received_at >= $3::timestamp AND e.user_hash IS NOT NULL AND ($4::boolean OR NOT e.is_debug)
+            """,
+            [scope, days, active_since, filters.debug]
+          )
+
         sessions =
           sql(
             """
@@ -105,6 +131,8 @@ defmodule MetriOwl.ProductAnalytics.Live do
           now: now,
           window_minutes: @window_minutes,
           active_sessions: totals["active"],
+          active_users: users["n"],
+          geo: geo,
           sessions: totals["sessions"],
           events: totals["events"],
           per_minute: minutes,

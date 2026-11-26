@@ -58,3 +58,26 @@
 .paCodeBlock figcaption{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--muted-strong);font-size:var(--text-xs);font-weight:var(--weight-medium)}
 .paChecklist{margin:0;padding-left:18px;display:grid;gap:6px}
 @media (max-width:720px){.paStepBody{padding-left:0}}
+
+/* Aptabase parity: board bar, errors, sessions timeline, pager, live map */
+.paBoardBar{display:flex;justify-content:flex-end;gap:8px}
+.paPager{display:flex;align-items:center;justify-content:center;gap:12px;margin-top:10px;color:var(--muted-strong);font-size:var(--text-sm)}
+.paErrorCell{display:grid;gap:2px;max-width:56ch;overflow-wrap:anywhere}
+.paErrorCell small{font-weight:normal}
+.paErrorMessage{margin:0 0 12px;font-weight:var(--weight-medium);overflow-wrap:anywhere}
+.paFacts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(180px,100%),1fr));gap:8px 16px;margin:0 0 14px}
+.paFacts div{display:grid;gap:2px;min-width:0}
+.paFacts dt{color:var(--muted);font-size:var(--text-xs)}
+.paFacts dd{margin:0;overflow-wrap:anywhere}
+.paStack{margin:0;padding:10px 12px;max-height:420px;overflow:auto;border:1px solid var(--line);border-radius:var(--radius-md);background:var(--panel2);font-family:var(--font-mono);font-size:var(--text-xs);line-height:1.5;white-space:pre}
+.paTimeline{list-style:none;margin:0;padding:0 0 0 14px;border-left:2px solid var(--line);display:grid;gap:6px}
+.paTimelineItem{display:grid;gap:4px;position:relative}
+.paTimelineItem::before{content:"";position:absolute;left:-20px;top:8px;width:10px;height:10px;border-radius:50%;background:var(--accent);border:2px solid var(--panel)}
+.paTimelineEvent{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px;min-width:0}
+.paGap{justify-self:start;padding:0 8px;border-radius:var(--radius-pill);background:var(--panel2);color:var(--muted-strong);font-size:var(--text-xs);font-variant-numeric:tabular-nums}
+.paMapWrap{display:grid;grid-template-columns:minmax(0,2fr) minmax(220px,1fr);gap:14px;align-items:start}
+.paMap{width:100%;height:auto;display:block;color:var(--panel2)}
+.paMap .paLand{fill:currentColor;stroke:var(--line);stroke-width:.6}
+.paMap .paDot{fill:var(--accent);fill-opacity:.55;stroke:var(--accent);stroke-width:1}
+.paAttribution{margin:6px 0 0;color:var(--muted);font-size:var(--text-xs)}
+@media (max-width:720px){.paMapWrap{grid-template-columns:1fr}}

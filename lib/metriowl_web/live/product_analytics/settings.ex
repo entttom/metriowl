@@ -51,11 +51,34 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Settings do
       features: Features.list_all(actor),
       flags: Flags.list(actor),
       settings: Config.for_actor(actor),
+      rejections: rejections(actor),
+      geo_mode: MetriOwl.ProductAnalytics.Geo.mode(),
       integrations: integrations,
       requests: requests,
       host: MetriOwlWeb.PublicURL.base_url()
     )
   end
+
+  defp rejections(actor) do
+    actor.tenant_id
+    |> MetriOwl.ProductAnalytics.Rejections.summary()
+    |> Enum.group_by(& &1.key_id)
+  rescue
+    _ -> %{}
+  end
+
+  @doc false
+  def rejection_label("rate_limited"), do: dgettext("product_analytics", "rate limit")
+  def rejection_label("payload_too_large"), do: dgettext("product_analytics", "too large")
+  def rejection_label("invalid_json"), do: dgettext("product_analytics", "invalid JSON")
+  def rejection_label("invalid_event"), do: dgettext("product_analytics", "invalid events")
+  def rejection_label("quota_exceeded"), do: dgettext("product_analytics", "daily limit")
+  def rejection_label("key_disabled"), do: dgettext("product_analytics", "key paused")
+  def rejection_label("session_limit"), do: dgettext("product_analytics", "session limit")
+  def rejection_label("debug_not_stored"), do: dgettext("product_analytics", "debug builds not stored")
+  def rejection_label("error_quota_exceeded"), do: dgettext("product_analytics", "error report limit")
+  def rejection_label("error_reports_invalid"), do: dgettext("product_analytics", "invalid error reports")
+  def rejection_label(other), do: other
 
   # ------------------------------------------------------------------------------------------------ keys
 
@@ -175,7 +198,11 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Settings do
   # ------------------------------------------------------------------------------------------------ settings
 
   def handle_event("save_settings", params, socket) do
-    params = Map.put_new(params, "store_debug_events", "false")
+    params =
+      params
+      |> Map.put_new("store_debug_events", "false")
+      |> Map.put_new("geo_enabled", "false")
+      |> Map.put_new("user_hash_enabled", "false")
 
     case Config.update(socket.assigns.current_actor, params) do
       {:ok, _} -> {:noreply, socket |> put_flash(:info, dgettext("product_analytics", "Settings saved.")) |> load()}
@@ -321,10 +348,18 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Settings do
                   · {dgettext("product_analytics", "expires %{date}", date: Format.date(key.expires_at, @locale))}
                 </span>
                 <span :if={key.telemetry_integration_id}>
-                  · {dgettext("product_analytics", "error reports → %{name}",
+                  · {dgettext("product_analytics", "error reports also → %{name}",
                     name: integration_name(@integrations, key.telemetry_integration_id) || "?"
                   )}
                 </span>
+              </span>
+              <span :if={Map.get(@rejections, key.id)} class="admRowMeta" data-rejections={key.id}>
+                {dgettext("product_analytics", "Rejected in the last 7 days:")}
+                {Enum.map_join(
+                  Map.get(@rejections, key.id),
+                  ", ",
+                  &"#{rejection_label(&1.reason)} #{Format.int(&1.count, @locale)}"
+                )}
               </span>
             </span>
             <div :if={key.status != "revoked"} class="admRowActions">
@@ -726,12 +761,68 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Settings do
               />
             </.field>
           </div>
+          <div class="paFormGrid">
+            <.field
+              label={dgettext("product_analytics", "Raw data of debug builds (days)")}
+              hint={dgettext("product_analytics", "0 = as release builds, otherwise 7–730")}
+            >
+              <input
+                type="number"
+                name="debug_raw_retention_days"
+                min="0"
+                max="730"
+                value={@settings.debug_raw_retention_days}
+              />
+            </.field>
+            <.field
+              label={dgettext("product_analytics", "Error reports per day (workspace)")}
+              hint={dgettext("product_analytics", "Then 403 until the next UTC day")}
+            >
+              <input type="number" name="max_errors_per_day" min="100" max="1000000" value={@settings.max_errors_per_day} />
+            </.field>
+          </div>
           <.check_field
             name="store_debug_events"
             value="true"
             checked={@settings.store_debug_events}
             label={dgettext("product_analytics", "Store events of debug builds")}
-            description={dgettext("product_analytics", "Shown only with “Include debug builds”.")}
+            description={
+              dgettext(
+                "product_analytics",
+                "Shown with the build filter “Release and debug builds” or “Only debug builds”."
+              )
+            }
+          />
+          <.check_field
+            name="user_hash_enabled"
+            value="true"
+            checked={@settings.user_hash_enabled}
+            label={dgettext("product_analytics", "Count daily users (hash of IP address and User-Agent)")}
+            description={
+              dgettext(
+                "product_analytics",
+                "As in Aptabase: a hash with a salt that changes every day and is deleted after two days. The IP address is never stored. Switching it off deletes the salts at once."
+              )
+            }
+          />
+          <.check_field
+            name="geo_enabled"
+            value="true"
+            checked={@settings.geo_enabled}
+            label={dgettext("product_analytics", "Determine country and region (GeoIP)")}
+            description={
+              if @geo_mode == :off,
+                do:
+                  dgettext(
+                    "product_analytics",
+                    "GeoIP is switched off on this server (METRIOWL_GEOIP=off); only CDN country headers are used."
+                  ),
+                else:
+                  dgettext(
+                    "product_analytics",
+                    "Country (and with METRIOWL_GEOIP=city the region) from the sender's IP address with the local DB-IP Lite database; only the result is stored. Declare “coarse location” in your App Store and Google Play privacy details when this is on."
+                  )
+            }
           />
           <div class="formActions">
             <button class="button" type="submit">{dgettext("product_analytics", "Save settings")}</button>

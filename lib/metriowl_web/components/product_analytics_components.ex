@@ -483,6 +483,52 @@ defmodule MetriOwlWeb.ProductAnalyticsComponents do
   def preset_label("365d"), do: dgettext("product_analytics", "365 days")
   def preset_label(_), do: dgettext("product_analytics", "Custom")
 
+  # ------------------------------------------------------------------------------------------------ map
+
+  attr :id, :string, required: true
+  attr :points, :list, required: true, doc: "[%{country, region, users}]"
+  attr :locale, :string, required: true
+
+  @doc """
+  World map with one dot per country (area ~ active users), drawn on `/world.svg#world` (Natural Earth, public
+  domain; equirectangular 1000 × 500). Each dot has a title for screen readers and tooltips.
+  """
+  def world_map(assigns) do
+    by_country =
+      assigns.points
+      |> Enum.group_by(& &1.country)
+      |> Enum.map(fn {country, rows} -> {country, rows |> Enum.map(& &1.users) |> Enum.sum()} end)
+
+    max = by_country |> Enum.map(&elem(&1, 1)) |> Enum.max(fn -> 1 end) |> max(1)
+
+    dots =
+      for {country, users} <- by_country, {lon, lat} <- List.wrap(MetriOwl.ProductAnalytics.Countries.point(country)) do
+        %{
+          x: Float.round((lon + 180) / 360 * 1000, 1),
+          y: Float.round((90 - lat) / 180 * 500, 1),
+          r: Float.round(3 + 12 * :math.sqrt(users / max), 1),
+          label: "#{country_name(country)}: #{count(users, assigns.locale)}"
+        }
+      end
+
+    assigns = assign(assigns, dots: dots)
+
+    ~H"""
+    <svg
+      class="paMap"
+      id={@id}
+      viewBox="0 30 1000 400"
+      role="img"
+      aria-label={dgettext("product_analytics", "World map of active users")}
+    >
+      <use href="/world.svg#world" class="paLand" />
+      <circle :for={d <- @dots} class="paDot" cx={d.x} cy={d.y} r={d.r}>
+        <title>{d.label}</title>
+      </circle>
+    </svg>
+    """
+  end
+
   # ------------------------------------------------------------------------------------------------ export
 
   attr :query, :map, required: true

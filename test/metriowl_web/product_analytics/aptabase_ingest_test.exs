@@ -123,6 +123,9 @@ defmodule MetriOwlWeb.ProductAnalytics.AptabaseIngestTest do
     assert %{"country_code" => "AT", "region_name" => "Vienna"} = geo["after"]
     assert geo["spoofed"]["country_code"] == "AT"
     assert geo["cdn"]["country_code"] == "DE"
+
+    live = MetriOwl.ProductAnalytics.Live.snapshot(admin_actor(t), MetriOwl.ProductAnalytics.Filters.parse(%{}))
+    assert Enum.any?(live.geo, &(&1.country == "AT" and &1.region == "Vienna"))
   end
 
   test "personal data in properties is cleaned", %{conn: conn, tenant: t, key: key} do

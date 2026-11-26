@@ -851,6 +851,13 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
         locale={@locale}
       />
       <.tile
+        id="live-users"
+        label={dgettext("product_analytics", "Users active in the last 5 minutes")}
+        value={count(@live.active_users, @locale)}
+        term={:users}
+        locale={@locale}
+      />
+      <.tile
         id="live-sessions"
         label={dgettext("product_analytics", "Sessions (30 minutes)")}
         value={count(@live.sessions, @locale)}
@@ -884,6 +891,40 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
         ]}
       />
     </div>
+
+    <section :if={@live.geo != []} class="sxSection" aria-labelledby="usage-live-map-head">
+      <.section_head
+        id="usage-live-map-head"
+        title={dgettext("product_analytics", "Where users are active")}
+        description={dgettext("product_analytics", "Active users of the last hour by country and region (GeoIP).")}
+        level={3}
+      />
+      <div class="sxCard paMapWrap">
+        <div>
+          <.world_map id="usage-live-map" points={@live.geo} locale={@locale} />
+          <p class="paAttribution">IP Geolocation by DB-IP · Natural Earth</p>
+        </div>
+        <div class="tableWrap sxTableWrap">
+          <table class="compact">
+            <caption class="srOnly">{dgettext("product_analytics", "Active users by region")}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{dgettext("product_analytics", "Country")}</th>
+                <th scope="col">{dgettext("product_analytics", "Region")}</th>
+                <th scope="col" class="num">{dgettext("product_analytics", "Users")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr :for={g <- Enum.take(@live.geo, 15)}>
+                <th scope="row">{country_name(g.country)}</th>
+                <td>{value_label(g.region)}</td>
+                <td class="num">{count(g.users, @locale)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
 
     <section :if={@data.session} class="sxSection" aria-labelledby="usage-live-session-head">
       <.section_head
