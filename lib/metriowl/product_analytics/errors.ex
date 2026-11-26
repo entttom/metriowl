@@ -195,8 +195,11 @@ defmodule MetriOwl.ProductAnalytics.Errors do
 
   defp opt(opts, key, max) do
     case opts[key] do
-      value when is_binary(value) and value != "" -> String.slice(value, 0, max)
-      _ -> nil
+      value when is_binary(value) and value != "" ->
+        if String.valid?(value) and not String.contains?(value, <<0>>), do: String.slice(value, 0, max)
+
+      _ ->
+        nil
     end
   end
 

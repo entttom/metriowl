@@ -206,8 +206,10 @@ defmodule MetriOwl.ProductAnalytics.Filters do
   defp date(value) when is_binary(value), do: Date.from_iso8601(String.slice(value, 0, 10))
   defp date(_), do: :error
 
+  # Invalid UTF-8 and NUL characters would break the JSON parameter of the queries.
   defp text(value, max) when is_binary(value) do
-    case String.trim(value) do
+    case String.valid?(value) and not String.contains?(value, <<0>>) and String.trim(value) do
+      false -> nil
       "" -> nil
       text -> if String.length(text) <= max, do: text
     end

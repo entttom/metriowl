@@ -183,7 +183,7 @@ defmodule MetriOwl.ProductAnalytics.Events do
         )
 
       :hour ->
-        compare(actor, filters, [filters.event], opts)
+        compare(actor, filters, [filters.event], Keyword.put(opts, :props, true))
         |> then(fn %{buckets: buckets, series: series} ->
           values = series |> List.first(%{values: []}) |> Map.get(:values)
 
@@ -214,6 +214,7 @@ defmodule MetriOwl.ProductAnalytics.Events do
   @doc """
   Counts of several events side by side (Aptabase's custom chart): `%{buckets, series: [%{name, values}]}` in the
   granularity of the filters, at most 8 names. Events are additive, so aggregated days count too (except hours).
+  With `props: true` the property filter of the filters applies too (raw events only).
   """
   def compare(actor, filters, names, opts \\ []) do
     names = names |> Enum.reject(&(&1 in [nil, ""])) |> Enum.uniq() |> Enum.take(8)
@@ -223,6 +224,8 @@ defmodule MetriOwl.ProductAnalytics.Events do
          scope when scope != :none <- Query.scope(ctx, filters.app_id) do
       raw_from = Retention.raw_from(ctx.today, Config.get(ctx.tenant_id))
       unit = filters.granularity
+      props = Keyword.get(opts, :props, false) and is_binary(filters.prop_key)
+      old_end = Enum.min([filters.to, Date.add(raw_from, -1)], Date)
 
       counts =
         Query.run(ctx, fn ->
@@ -233,13 +236,13 @@ defmodule MetriOwl.ProductAnalytics.Events do
                      CASE WHEN $9::text = 'hour' THEN date_trunc('hour', e.event_at) ELSE e.day::timestamp END AS at,
                      COUNT(*)::bigint AS n
               FROM pa_events e WHERE e.event_name = ANY($8::text[]) AND
-              """ <> @ef <> " GROUP BY 1, 2",
+              """ <> @ef <> " AND ($10::text IS NULL OR e.props ->> $10::text = $11::text) GROUP BY 1, 2",
               filter_params(scope, filters, Enum.max([filters.from, raw_from], Date), filters.to) ++
-                [names, Atom.to_string(unit)]
+                [names, Atom.to_string(unit)] ++ if(props, do: prop_params(filters), else: [nil, nil])
             )
 
           old =
-            if unit == :hour or Date.compare(filters.from, raw_from) != :lt do
+            if unit == :hour or props or Date.compare(filters.from, old_end) == :gt do
               []
             else
               sql(
@@ -252,7 +255,7 @@ defmodule MetriOwl.ProductAnalytics.Events do
                   AND #{@debug_r} AND $6::text IS NULL AND #{@rollup_ok}
                 GROUP BY 1, 2
                 """,
-                filter_params(scope, filters, filters.from, Date.add(raw_from, -1)) ++ [names]
+                filter_params(scope, filters, filters.from, old_end) ++ [names]
               )
             end
 

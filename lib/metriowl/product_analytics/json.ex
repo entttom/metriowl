@@ -1,5 +1,5 @@
 defmodule MetriOwl.ProductAnalytics.JSON do
-  @moduledoc "camelCase keys for REST and MCP results (like the other `/api/v1` endpoints); dates stay as they are."
+  @moduledoc "camelCase keys for REST and MCP results (like the other `/api/v1` endpoints); dates and event properties stay as they are."
 
   @doc "Converts map keys (atoms or snake_case strings) to camelCase, recursively."
   def camelize(%Date{} = v), do: v
@@ -7,8 +7,9 @@ defmodule MetriOwl.ProductAnalytics.JSON do
   def camelize(%NaiveDateTime{} = v), do: v
   def camelize(%_{} = struct), do: struct |> Map.from_struct() |> camelize()
 
+  # Event properties keep the names the app sent.
   def camelize(map) when is_map(map),
-    do: Map.new(map, fn {k, v} -> {camel_key(k), camelize(v)} end)
+    do: Map.new(map, fn {k, v} -> {camel_key(k), if(k in [:props, "props"], do: v, else: camelize(v))} end)
 
   def camelize(list) when is_list(list), do: Enum.map(list, &camelize/1)
   def camelize(value), do: value

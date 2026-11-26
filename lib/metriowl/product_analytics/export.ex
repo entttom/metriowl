@@ -89,8 +89,8 @@ defmodule MetriOwl.ProductAnalytics.Export do
                 &1.count,
                 &1.sessions,
                 &1.users,
-                &1.first_seen,
-                &1.last_seen,
+                iso(&1.first_seen),
+                iso(&1.last_seen),
                 Enum.join(&1.versions, " "),
                 &1.fingerprint
               ]
@@ -243,10 +243,15 @@ defmodule MetriOwl.ProductAnalytics.Export do
     @raw_columns
     |> Enum.map(fn
       "props" -> Jason.encode!(row["props"] || %{})
-      col -> row[col]
+      col -> iso(row[col])
     end)
     |> CSV.encode_row()
   end
 
   defp encode_raw(row, "json"), do: [Jason.encode!(Map.take(row, @raw_columns)), "\n"]
+
+  # Timestamps as ISO 8601 in CSV cells (the shared CSV encoder would print Elixir terms).
+  defp iso(%NaiveDateTime{} = at), do: NaiveDateTime.to_iso8601(at)
+  defp iso(%DateTime{} = at), do: DateTime.to_iso8601(at)
+  defp iso(value), do: value
 end
