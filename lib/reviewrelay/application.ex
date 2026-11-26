@@ -21,6 +21,16 @@ defmodule ReviewRelay.Application do
       ReviewRelay.Settings.TokenCache,
       {ReviewRelay.MachineRateLimit, clean_period: :timer.minutes(5)},
       ReviewRelay.Workers.Scheduler,
+      # Fetches the ECB exchange rates right after a start when they are missing or stale (not in tests).
+      Supervisor.child_spec(
+        {Task,
+         fn ->
+           if Application.get_env(:reviewrelay, :fx_on_start, true),
+             do: ReviewRelay.Workers.ExchangeRates.ensure_fresh()
+         end},
+        id: :exchange_rates_on_start,
+        restart: :temporary
+      ),
       # Demo mode only: seeds the demo workspace once when it is missing (no-op otherwise).
       ReviewRelay.DemoMode.Bootstrap,
       # Start to serve requests, typically the last entry

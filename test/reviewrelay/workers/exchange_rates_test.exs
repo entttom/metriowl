@@ -4,7 +4,7 @@ defmodule ReviewRelay.Workers.ExchangeRatesTest do
 
   @moduletag :capture_log
 
-  alias ReviewRelay.Sales.FX
+  alias ReviewRelay.Sales.{ExchangeRate, FX}
   alias ReviewRelay.Sales.FX.Fetch
   alias ReviewRelay.Workers.ExchangeRates
 
@@ -140,5 +140,24 @@ defmodule ReviewRelay.Workers.ExchangeRatesTest do
     plugins = Application.get_env(:reviewrelay, Oban)[:plugins] || []
     crontab = Enum.find_value(plugins, [], fn {plugin, opts} -> plugin == Oban.Plugins.Cron && opts[:crontab] end)
     assert {"17 */6 * * *", ExchangeRates} in crontab
+  end
+
+  describe "ensure_fresh/1 (after a start)" do
+    test "enqueues a fetch without stored rates, not with fresh ones" do
+      assert ExchangeRates.ensure_fresh(today: ~D[2026-11-26]) == :enqueued
+      assert_enqueued(worker: ExchangeRates)
+
+      %Ash.BulkResult{status: :success} =
+        Ash.bulk_create(
+          [%{date: ~D[2026-11-25], currency: "USD", rate: Decimal.new("1.05")}],
+          ReviewRelay.Sales.ExchangeRate,
+          :upsert,
+          actor: ReviewRelay.Actor.system(),
+          return_errors?: true
+        )
+
+      assert ExchangeRates.ensure_fresh(today: ~D[2026-11-26]) == :fresh
+      assert ExchangeRates.ensure_fresh(today: ~D[2026-12-05]) == :enqueued
+    end
   end
 end
