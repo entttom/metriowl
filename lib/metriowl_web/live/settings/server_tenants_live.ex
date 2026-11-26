@@ -2,7 +2,8 @@ defmodule MetriOwlWeb.ServerLive.Tenants do
   @moduledoc """
   Server tenants page (port of `src/app/server/tenants/page.tsx` and the create/toggle routes): list, create
   (`MetriOwl.Tenants.create/2`), enable/disable (`MetriOwl.Tenants.set_enabled/3`), the 24 h hand-off panel for a
-  freshly created tenant (`?created=<id>`), the welcome checklist after setup (`?welcome=1`) and the passkey/2FA nudge.
+  freshly created tenant (`?created=<id>`), the welcome checklist after setup (`?welcome=1`), the passkey/2FA nudge and
+  the access recovery for a locked-out tenant admin (`MetriOwl.Tenants.reset_admin_access/5`).
   """
   use MetriOwlWeb, :live_view
 
@@ -16,7 +17,7 @@ defmodule MetriOwlWeb.ServerLive.Tenants do
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, assign(socket, page_title: dgettext("settings", "Tenants"), origin: nil)}
+    {:ok, assign(socket, page_title: dgettext("settings", "Tenants"), origin: nil, reset: nil)}
   end
 
   @impl true
@@ -86,7 +87,19 @@ defmodule MetriOwlWeb.ServerLive.Tenants do
   end
 
   @impl true
-  def handle_event(event, params, socket) when event in ["create", "toggle"] do
+  def handle_event("open_reset", %{"tenant-id" => id}, socket) do
+    case MetriOwl.Tenants.get(to_string(id)) do
+      {:ok, %{} = tenant} ->
+        {:noreply, assign(socket, :reset, %{tenant: tenant, admins: MetriOwl.Tenants.admins(tenant.id)})}
+
+      _ ->
+        {:noreply, Feedback.put_error_text(socket, {"Mandant wurde nicht gefunden.", "Tenant was not found."})}
+    end
+  end
+
+  def handle_event("close_reset", _params, socket), do: {:noreply, assign(socket, :reset, nil)}
+
+  def handle_event(event, params, socket) when event in ["create", "toggle", "reset_admin"] do
     case MetriOwl.DemoMode.guard(:tenant_admin) do
       :ok ->
         # Security review finding 4: creating, enabling and disabling tenants is confirmed per action.
@@ -149,6 +162,30 @@ defmodule MetriOwlWeb.ServerLive.Tenants do
 
       _ ->
         {:noreply, Feedback.put_error_text(socket, {"Mandant wurde nicht gefunden.", "Tenant was not found."})}
+    end
+  end
+
+  defp tenant_event("reset_admin", params, socket) do
+    result =
+      MetriOwl.Tenants.reset_admin_access(
+        params["tenantId"],
+        params["userId"],
+        params["password"],
+        params["passwordConfirm"],
+        server_admin_id: socket.assigns.current_server_admin.id,
+        reset_totp: params["resetTotp"] in ["1", "true", "on"]
+      )
+
+    case result do
+      {:ok, user} ->
+        message =
+          {"Neues Passwort für #{user.display_name} gesetzt. Offene Sitzungen wurden beendet.",
+           "New password set for #{user.display_name}. Open sessions were ended."}
+
+        {:noreply, socket |> assign(:reset, nil) |> Feedback.put_success(message) |> load()}
+
+      {:error, %MetriOwl.UserError{} = error} ->
+        {:noreply, put_flash(socket, :error, with_detail(error, socket.assigns.locale))}
     end
   end
 
@@ -371,6 +408,85 @@ defmodule MetriOwlWeb.ServerLive.Tenants do
           <.link class="button secondary sm" navigate="/server/security">{dpgettext("settings", "short", "Secure account")}</.link>
         </div>
 
+        <form :if={@reset} id="reset-admin" phx-submit="reset_admin">
+          <.adm_section
+            id="reset-admin-section"
+            title={dgettext("settings", "Restore admin access")}
+            description={
+              dgettext(
+                "settings",
+                "“%{name}”: sets a new password for an administrator of this workspace who can no longer sign in.",
+                name: @reset.tenant.name
+              )
+            }
+          >
+            <input type="hidden" name="tenantId" value={@reset.tenant.id} />
+            <.empty_state :if={@reset.admins == []} title={dgettext("settings", "No administrators")}>
+              {dgettext("settings", "This workspace has no administrator account.")}
+            </.empty_state>
+            <div :if={@reset.admins != []} class="admGrid2">
+              <.field label={dgettext("settings", "Administrator")}>
+                <select name="userId" required phx-mounted={JS.focus()}>
+                  <option :for={admin <- @reset.admins} value={admin.id}>
+                    {admin.display_name} ({admin.email}){if !admin.enabled,
+                      do: " – " <> dgettext("settings", "disabled")}
+                  </option>
+                </select>
+              </.field>
+              <div></div>
+              <.field
+                label={dgettext("settings", "New password")}
+                hint={dgettext("settings", "At least 12 characters.")}
+                error={dgettext("settings", "At least 12 characters.")}
+              >
+                <input name="password" type="password" minlength="12" maxlength="1024" required autocomplete="new-password" />
+              </.field>
+              <.field
+                label={dgettext("settings", "Repeat password")}
+                error={dgettext("settings", "At least 12 characters.")}
+              >
+                <input
+                  name="passwordConfirm"
+                  type="password"
+                  minlength="12"
+                  maxlength="1024"
+                  required
+                  autocomplete="new-password"
+                />
+              </.field>
+            </div>
+            <.check_field
+              :if={@reset.admins != []}
+              name="resetTotp"
+              label={dgettext("settings", "Also switch off two-factor authentication")}
+              description={
+                dgettext(
+                  "settings",
+                  "Only if the authenticator app was lost as well. The admin can set it up again under Security."
+                )
+              }
+            />
+            <MetriOwlWeb.SecurityComponents.step_up_fields
+              :if={@reset.admins != []}
+              actor={@current_actor}
+              locale={@locale}
+              active={false}
+              hint={dgettext("settings", "Server changes are confirmed for every action.")}
+            />
+            <:footer>
+              <span class="admFootNote">
+                {dgettext("settings", "Open sessions of the admin end. The reset is recorded in both audit logs.")}
+              </span>
+              <button class="button secondary" type="button" phx-click="close_reset">
+                {dgettext("settings", "Cancel")}
+              </button>
+              <button :if={@reset.admins != []} class="button" type="submit">
+                {dgettext("settings", "Set new password")}
+              </button>
+            </:footer>
+          </.adm_section>
+        </form>
+
         <.adm_section id="all-tenants" flush title={dgettext("settings", "All tenants")}>
           <:status>
             <.status_pill tone="info">{length(@tenants)}</.status_pill>
@@ -386,6 +502,17 @@ defmodule MetriOwlWeb.ServerLive.Tenants do
                 <span class="admRowMeta">
                   <span class="admMono">{tenant.slug}</span>
                   · {dgettext("settings", "Created")} {MetriOwlWeb.Format.date(tenant.created_at, @locale)}
+                </span>
+                <span>
+                  <button
+                    type="button"
+                    class="button ghost sm"
+                    phx-click="open_reset"
+                    phx-value-tenant-id={tenant.id}
+                    id={"tenant-reset-open-#{tenant.id}"}
+                  >
+                    {dgettext("settings", "Restore admin access")}
+                  </button>
                 </span>
               </div>
               <form class="admRowActions" id={"tenant-toggle-#{tenant.id}"} phx-submit="toggle">

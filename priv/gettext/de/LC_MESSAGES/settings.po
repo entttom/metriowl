@@ -1895,3 +1895,39 @@ msgstr "Nutzungsanalyse lesen"
 
 msgid "Write and send responses"
 msgstr "Antworten schreiben und senden"
+
+msgid "Restore admin access"
+msgstr "Admin-Zugang wiederherstellen"
+
+msgid "“%{name}”: sets a new password for an administrator of this workspace who can no longer sign in."
+msgstr "„%{name}“: setzt ein neues Passwort für einen Administrator dieses Arbeitsbereichs, der sich nicht mehr anmelden kann."
+
+msgid "No administrators"
+msgstr "Keine Administratoren"
+
+msgid "This workspace has no administrator account."
+msgstr "Dieser Arbeitsbereich hat kein Administratorkonto."
+
+msgid "Administrator"
+msgstr "Administrator"
+
+msgid "disabled"
+msgstr "deaktiviert"
+
+msgid "New password"
+msgstr "Neues Passwort"
+
+msgid "Also switch off two-factor authentication"
+msgstr "Auch die Zwei-Faktor-Anmeldung ausschalten"
+
+msgid "Only if the authenticator app was lost as well. The admin can set it up again under Security."
+msgstr "Nur, wenn auch die Authenticator-App verloren ist. Der Admin kann sie unter Sicherheit neu einrichten."
+
+msgid "Open sessions of the admin end. The reset is recorded in both audit logs."
+msgstr "Offene Sitzungen des Admins enden. Das Zurücksetzen wird in beiden Audit-Logs vermerkt."
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Set new password"
+msgstr "Neues Passwort setzen"

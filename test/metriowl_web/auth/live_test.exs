@@ -149,6 +149,24 @@ defmodule MetriOwlWeb.Auth.LiveTest do
       assert Ash.get!(MetriOwl.Accounts.User, admin.id, MetriOwl.Tenancy.system_opts(tenant.id)).role == "admin"
     end
 
+    test "the password reset field only appears on request, never on the own page", %{tenant: tenant, admin: admin} do
+      user = user_fixture(tenant, %{role: "viewer"})
+      conn = log_in_user(build_conn(), tenant, admin)
+
+      # Another user's page: no password input until the admin asks for it (password managers fill visible fields).
+      {:ok, view, _html} = live(conn, "/users/#{user.id}")
+      refute has_element?(view, ~s(#user-form-#{user.id} input[name="newPassword"]))
+      view |> element("#user-password-reset-open") |> render_click()
+      assert has_element?(view, ~s(#user-form-#{user.id} input[name="newPassword"]))
+      refute has_element?(view, "#user-password-reset-open")
+
+      # The own page has no reset at all, only the way to the security page.
+      {:ok, view, _html} = live(conn, "/users/#{admin.id}")
+      refute has_element?(view, ~s(input[name="newPassword"]))
+      refute has_element?(view, "#user-password-reset-open")
+      assert has_element?(view, ~s(#user-own-password a[href="/security"]))
+    end
+
     test "a user page of another tenant or an unknown user is not found", %{tenant: tenant, admin: admin} do
       foreign = user_fixture(TestTenants.b())
       conn = log_in_user(build_conn(), tenant, admin)

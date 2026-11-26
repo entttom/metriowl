@@ -10,6 +10,8 @@ defmodule MetriOwl.Auth.EventLabels do
     "user.oidc_identity_linked" => {"SSO-Identität verknüpft", "SSO identity linked"},
     "user.created" => {"Benutzer angelegt", "User created"},
     "user.updated" => {"Benutzer geändert", "User updated"},
+    "user.access_reset_by_server" =>
+      {"Zugang vom Server-Admin wiederhergestellt", "Access restored by the server admin"},
     "user.telegram_link_updated" => {"Telegram-Verknüpfung geändert", "Telegram link updated"},
     "user.mfa_setup_started" => {"Zwei-Faktor-Einrichtung gestartet", "Two-factor setup started"},
     "user.mfa_enabled" => {"Zwei-Faktor-Anmeldung aktiviert", "Two-factor sign-in enabled"},

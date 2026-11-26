@@ -133,6 +133,50 @@ defmodule MetriOwl.Auth.UsersTest do
     assert Users.access_map(actor)[editor.id] == nil
   end
 
+  test "users/update: the own password is not changed on the users page; another user's is", %{
+    a: a,
+    admin: admin,
+    admin_actor: actor
+  } do
+    own = %{
+      "userId" => admin.id,
+      "displayName" => admin.display_name,
+      "email" => admin.email,
+      "role" => "admin",
+      "enabled" => "1",
+      "appIds" => [],
+      "newPassword" => "autofilled-password-1",
+      "stepUpPassword" => TestTenants.password()
+    }
+
+    assert {:error, %{en: "Change your own password under Security, with your current password."}, nil} =
+             Users.update(actor, own, nil)
+
+    stored = Ash.get!(MetriOwl.Accounts.User, admin.id, MetriOwl.Tenancy.system_opts(a.id))
+    assert MetriOwl.Auth.Passwords.verify(TestTenants.password(), stored.password_hash)
+
+    other = user_fixture(a, %{role: "editor"})
+
+    assert {:ok, _} =
+             Users.update(
+               actor,
+               %{
+                 "userId" => other.id,
+                 "displayName" => other.display_name,
+                 "email" => other.email,
+                 "role" => "editor",
+                 "enabled" => "1",
+                 "appIds" => [],
+                 "newPassword" => "reset-by-admin-1",
+                 "stepUpPassword" => TestTenants.password()
+               },
+               nil
+             )
+
+    other = Ash.get!(MetriOwl.Accounts.User, other.id, MetriOwl.Tenancy.system_opts(a.id))
+    assert MetriOwl.Auth.Passwords.verify("reset-by-admin-1", other.password_hash)
+  end
+
   test "users/telegram-link: digits only, unique, removable", %{a: a, admin_actor: actor} do
     u1 = user_fixture(a)
     u2 = user_fixture(a)

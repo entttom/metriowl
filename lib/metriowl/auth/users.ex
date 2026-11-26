@@ -141,6 +141,7 @@ defmodule MetriOwl.Auth.Users do
 
     with :ok <- validate_display_name(display_name),
          :ok <- validate_email(email),
+         :ok <- own_password_guard(actor, target, new_password),
          :ok <- if(new_password == "", do: :ok, else: validate_password(new_password, :reset)),
          :ok <- last_admin_guard(tenant_id, target, enabled, role),
          :ok <- validate_apps(tenant_id, app_ids),
@@ -242,6 +243,19 @@ defmodule MetriOwl.Auth.Users do
     |> Ash.read!(Tenancy.system_opts(tenant_id))
     |> Enum.map(& &1.app_id)
   end
+
+  # The admin form must not replace the signed-in user's own password (a password manager can fill the reset field
+  # unnoticed); the own password changes on /security, which asks for the current one.
+  defp own_password_guard(%Actor{user_id: user_id}, %User{id: user_id}, new_password)
+       when is_binary(user_id) and new_password != "" do
+    {:error,
+     UserError.new(
+       "Dein eigenes Passwort änderst du unter Sicherheit, mit deinem aktuellen Passwort.",
+       "Change your own password under Security, with your current password."
+     ), nil}
+  end
+
+  defp own_password_guard(_actor, _target, _new_password), do: :ok
 
   defp last_admin_guard(tenant_id, target, enabled, role) do
     if target.role == "admin" and target.enabled and (not enabled or role != "admin") and

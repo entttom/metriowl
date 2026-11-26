@@ -4,7 +4,10 @@ defmodule MetriOwlWeb.Settings.ServerPagesTest do
   use MetriOwlWeb.ConnCase, async: false
 
   require Ash.Query
+  alias MetriOwl.Accounts.{AuditLog, User}
+  alias MetriOwl.Auth.{Login, LoginThrottle, Passwords}
   alias MetriOwl.Control.{ControlAuditLog, ServerAdmin}
+  alias MetriOwl.Tenancy
 
   @password "server-admin-password-123"
 
@@ -23,7 +26,7 @@ defmodule MetriOwlWeb.Settings.ServerPagesTest do
           username: "root#{System.unique_integer([:positive])}",
           display_name: "Root Admin",
           email: "root#{System.unique_integer([:positive])}@example.test",
-          password_hash: MetriOwl.Auth.Passwords.hash(@password),
+          password_hash: Passwords.hash(@password),
           enabled: true
         },
         attrs
@@ -175,7 +178,7 @@ defmodule MetriOwlWeb.Settings.ServerPagesTest do
         |> Ash.read!(actor: MetriOwl.Actor.system())
 
       assert entry.server_admin_id == admin.id
-      MetriOwl.Tenancy.drop_schema!(tenant.id)
+      Tenancy.drop_schema!(tenant.id)
     end
 
     test "toggle disables and enables a tenant with audit entries", %{conn: conn} do
@@ -188,6 +191,81 @@ defmodule MetriOwlWeb.Settings.ServerPagesTest do
       view |> element("#tenant-#{b.id} form") |> render_submit(step_up)
       assert MetriOwl.Tenants.enabled(b.id)
       assert "tenant.disabled" in audit_actions() and "tenant.enabled" in audit_actions()
+    end
+
+    test "restores a locked-out tenant admin's access with step-up, audit and ended throttle", %{
+      conn: conn,
+      admin: server_admin
+    } do
+      a = TestTenants.a()
+      tenant_admin = TestTenants.admin(a)
+      directory_scope = Login.directory_scope()
+
+      for _ <- 1..3, do: LoginThrottle.record_failure(directory_scope, tenant_admin.email)
+      {:ok, view, _} = live(conn, "/server/tenants")
+      refute has_element?(view, "#reset-admin")
+
+      view |> element("#tenant-reset-open-#{a.id}") |> render_click()
+      assert has_element?(view, ~s(#reset-admin select[name="userId"] option[value="#{tenant_admin.id}"]))
+
+      submit = %{
+        "userId" => tenant_admin.id,
+        "password" => "recovered-password-12",
+        "passwordConfirm" => "recovered-password-12",
+        "resetTotp" => "on"
+      }
+
+      # Without the server admin's password nothing changes.
+      view |> element("#reset-admin") |> render_submit(submit)
+      user = Ash.get!(User, tenant_admin.id, Tenancy.system_opts(a.id))
+      refute Passwords.verify("recovered-password-12", user.password_hash)
+
+      html =
+        view
+        |> element("#reset-admin")
+        |> render_submit(Map.merge(submit, %{"passwordConfirm" => "other-password-123", "stepUpPassword" => @password}))
+
+      assert html =~ "do not match" or html =~ "stimmen nicht überein"
+
+      html = view |> element("#reset-admin") |> render_submit(Map.put(submit, "stepUpPassword", @password))
+      assert html =~ "Neues Passwort für" or html =~ "New password set for"
+      refute has_element?(view, "#reset-admin")
+
+      user = Ash.get!(User, tenant_admin.id, Tenancy.system_opts(a.id))
+      assert Passwords.verify("recovered-password-12", user.password_hash)
+      refute user.totp_enabled
+      refute LoginThrottle.status(directory_scope, tenant_admin.email).blocked
+
+      [entry] =
+        ControlAuditLog
+        |> Ash.Query.filter(action == "tenant.admin_access_reset" and tenant_id == ^a.id)
+        |> Ash.read!(actor: MetriOwl.Actor.system())
+
+      assert entry.server_admin_id == server_admin.id
+      refute entry.detail =~ "recovered-password-12"
+
+      assert AuditLog
+             |> Ash.Query.filter(event == "user.access_reset_by_server" and entity_id == ^tenant_admin.id)
+             |> Ash.exists?(Tenancy.system_opts(a.id))
+    end
+
+    test "access recovery only works for admins of the tenant", %{} do
+      a = TestTenants.a()
+      editor = user_fixture(a, %{role: "editor"})
+
+      assert {:error, %{en: "The admin was not found."}} =
+               MetriOwl.Tenants.reset_admin_access(a.id, editor.id, "recovered-password-12", "recovered-password-12")
+
+      assert {:error, %{en: "The admin was not found."}} =
+               MetriOwl.Tenants.reset_admin_access(
+                 TestTenants.b().id,
+                 TestTenants.admin(a).id,
+                 "recovered-password-12",
+                 "recovered-password-12"
+               )
+
+      assert {:error, %{en: "The password must be between 12 and 1024 characters long."}} =
+               MetriOwl.Tenants.reset_admin_access(a.id, TestTenants.admin(a).id, "short", "short")
     end
 
     test "tenant users are redirected away", %{} do

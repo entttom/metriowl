@@ -120,6 +120,89 @@ defmodule MetriOwl.Tenants do
     end
   end
 
+  @doc "Enabled and disabled admins of a tenant (for the server's access recovery), sorted by name."
+  def admins(tenant_id) when is_binary(tenant_id) do
+    User
+    |> Ash.Query.filter(role == "admin")
+    |> Ash.Query.sort(display_name: :asc)
+    |> Ash.read!(Tenancy.system_opts(tenant_id))
+  end
+
+  @doc """
+  Access recovery by a server administrator: sets a new password for an admin of the tenant (12–1024 characters,
+  repeated), optionally switches off their authenticator 2FA (`reset_totp: true`), re-enables the login-directory row
+  and clears the sign-in throttles. The new password hash ends the admin's open sessions. Audited as
+  `tenant.admin_access_reset` (control) and `user.access_reset_by_server` (tenant). Options: `server_admin_id`.
+  Returns `{:ok, user}` or `{:error, %UserError{}}`.
+  """
+  def reset_admin_access(tenant_id, user_id, password, confirm, opts \\ []) do
+    password = to_string(password || "")
+    reset_totp = opts[:reset_totp] == true
+
+    with {:ok, %Tenant{} = tenant} <- get(to_string(tenant_id || "")),
+         %User{role: "admin"} = user <- find_admin(tenant.id, to_string(user_id || "")),
+         :ok <- validate_reset_password(password, to_string(confirm || "")) do
+      attrs =
+        %{password_hash: MetriOwl.Auth.Passwords.hash(password)}
+        |> then(
+          &if(reset_totp,
+            do: Map.merge(&1, %{totp_enabled: false, totp_secret_encrypted: nil, recovery_codes_json: nil}),
+            else: &1
+          )
+        )
+
+      user = user |> Ash.Changeset.for_update(:update_security, attrs) |> Ash.update!(Tenancy.system_opts(tenant.id))
+      email = user.email |> to_string() |> String.trim() |> String.downcase()
+      if email != "", do: MetriOwl.LoginDirectory.upsert(tenant.id, user.id, email, user.enabled)
+      MetriOwl.Auth.LoginThrottle.clear(MetriOwl.Auth.Login.directory_scope(), email)
+      MetriOwl.Auth.LoginThrottle.clear("tenant:#{tenant.id}", user.id)
+
+      detail = %{userId: user.id, email: email, totpReset: reset_totp}
+
+      MetriOwl.ControlAudit.log("tenant.admin_access_reset",
+        server_admin_id: opts[:server_admin_id],
+        tenant_id: tenant.id,
+        detail: detail
+      )
+
+      MetriOwl.Audit.log(tenant.id, "user.access_reset_by_server",
+        entity_type: "user",
+        entity_id: user.id,
+        actor: MetriOwl.Actor.system(),
+        detail: detail
+      )
+
+      {:ok, user}
+    else
+      {:error, %UserError{}} = error -> error
+      _ -> err("Der Admin wurde nicht gefunden.", "The admin was not found.")
+    end
+  end
+
+  defp find_admin(tenant_id, user_id) do
+    User
+    |> Ash.Query.filter(id == ^user_id and role == "admin")
+    |> Ash.read_one!(Tenancy.system_opts(tenant_id))
+  rescue
+    _ -> nil
+  end
+
+  defp validate_reset_password(password, confirm) do
+    cond do
+      String.length(password) < 12 or String.length(password) > 1024 ->
+        err(
+          "Das Passwort muss zwischen 12 und 1024 Zeichen lang sein.",
+          "The password must be between 12 and 1024 characters long."
+        )
+
+      password != confirm ->
+        err("Die beiden Passwörter stimmen nicht überein.", "The two passwords do not match.")
+
+      true ->
+        :ok
+    end
+  end
+
   @doc "Subscribes the caller to `{:tenant_changed, tenant_id, enabled}` of one tenant."
   def subscribe_status(tenant_id) when is_binary(tenant_id),
     do: Phoenix.PubSub.subscribe(MetriOwl.PubSub, status_topic(tenant_id))

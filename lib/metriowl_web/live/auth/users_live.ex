@@ -19,6 +19,7 @@ defmodule MetriOwlWeb.UsersLive.Index do
      |> assign(:user_id, nil)
      |> assign(:client_ip, Helpers.client_ip(socket))
      |> assign(:form_nonce, 0)
+     |> assign(:password_reset_open, false)
      |> load()}
   end
 
@@ -42,7 +43,7 @@ defmodule MetriOwlWeb.UsersLive.Index do
 
   @impl true
   def handle_params(%{"id" => id}, _uri, socket) do
-    socket = socket |> assign(:user_id, id) |> assign_user()
+    socket = socket |> assign(:user_id, id) |> assign(:password_reset_open, false) |> assign_user()
 
     case socket.assigns.user do
       nil -> raise MetriOwlWeb.AuthLive.NotFoundError
@@ -81,10 +82,17 @@ defmodule MetriOwlWeb.UsersLive.Index do
     end
   end
 
+  def handle_event("open_password_reset", _params, socket), do: {:noreply, assign(socket, :password_reset_open, true)}
+
   def handle_event("update", params, socket) do
     case Users.update(socket.assigns.current_actor, normalize(params), socket.assigns.client_ip) do
       {:ok, message} ->
-        {:noreply, socket |> Helpers.flash(:info, message) |> update(:form_nonce, &(&1 + 1)) |> load()}
+        {:noreply,
+         socket
+         |> Helpers.flash(:info, message)
+         |> update(:form_nonce, &(&1 + 1))
+         |> assign(:password_reset_open, false)
+         |> load()}
 
       {:error, error, detail} ->
         {:noreply, socket |> Helpers.flash(:error, error, detail) |> load()}
@@ -133,6 +141,10 @@ defmodule MetriOwlWeb.UsersLive.Index do
       }
     }
   end
+
+  # The signed-in user's own row: their password changes on /security (with the current password), not here.
+  defp own_account?(%{user_id: user_id}, %{id: id}) when is_binary(user_id), do: user_id == id
+  defp own_account?(_actor, _user), do: false
 
   defp role_of(role) when role in ["admin", "viewer"], do: role
   defp role_of(_), do: "editor"
@@ -329,10 +341,29 @@ defmodule MetriOwlWeb.UsersLive.Index do
         </.adm_section>
 
         <.adm_section id="user-account" title={dgettext("auth", "Password & account")}>
+          <%!-- The reset field is only rendered on request: password managers fill visible new-password fields
+               on their own, and saving the form would then silently replace the password. --%>
+          <p :if={own_account?(@current_actor, @user)} class="muted mt-0" id="user-own-password">
+            {dgettext("auth", "You change your own password with your current password under")}
+            <.link navigate={~p"/security"}>{dgettext("auth", "Security")}</.link>.
+          </p>
+          <div
+            :if={not own_account?(@current_actor, @user) and not @password_reset_open}
+            class="admRowActions"
+          >
+            <button
+              type="button"
+              class="button secondary"
+              phx-click="open_password_reset"
+              id="user-password-reset-open"
+            >
+              {dgettext("auth", "Reset password")}
+            </button>
+          </div>
           <.field
+            :if={not own_account?(@current_actor, @user) and @password_reset_open}
             label={dgettext("auth", "Set new password")}
-            optional={dgettext("auth", "optional")}
-            hint={dgettext("auth", "Only fill in to reset the password. At least 10 characters.")}
+            hint={dgettext("auth", "Leave empty to keep the password. At least 10 characters.")}
             error={dgettext("auth", "At least %{count} characters.", count: 10)}
           >
             <input
@@ -341,6 +372,7 @@ defmodule MetriOwlWeb.UsersLive.Index do
               id={"user-new-password-#{@form_nonce}"}
               minlength="10"
               autocomplete="new-password"
+              phx-mounted={JS.focus()}
             />
           </.field>
           <.check_field

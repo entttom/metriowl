@@ -1135,3 +1135,12 @@ msgstr "Antworten schreiben und senden"
 
 msgid "Public responses in the App Store and Google Play, as your role allows: admins publish at once, editors may need an approval."
 msgstr "Öffentliche Antworten im App Store und bei Google Play, so wie deine Rolle es erlaubt: Admins veröffentlichen sofort, Editoren brauchen eventuell eine Freigabe."
+
+msgid "You change your own password with your current password under"
+msgstr "Dein eigenes Passwort änderst du mit deinem aktuellen Passwort unter"
+
+msgid "Reset password"
+msgstr "Passwort zurücksetzen"
+
+msgid "Leave empty to keep the password. At least 10 characters."
+msgstr "Leer lassen, um das Passwort zu behalten. Mindestens 10 Zeichen."
