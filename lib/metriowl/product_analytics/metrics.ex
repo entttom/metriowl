@@ -661,7 +661,8 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
     do:
       sql(
         "SELECT e.country_code AS value, " <>
-          @select <> " FROM pa_events e WHERE " <> @ef <> " GROUP BY 1 ORDER BY 2 DESC, 4 DESC LIMIT 250",
+          @select <>
+          " FROM pa_events e WHERE e.country_code <> '' AND " <> @ef <> " GROUP BY 1 ORDER BY 2 DESC, 4 DESC LIMIT 250",
         params
       )
 
