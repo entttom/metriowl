@@ -112,7 +112,15 @@ defmodule MetriOwlWeb.ProductAnalytics.AptabaseIngestTest do
     # a client cannot choose its country: the header of an untrusted peer is ignored
     remote.() |> put_req_header("cf-ipcountry", "US") |> post_event(key, web_event("spoofed"))
 
-    # behind a trusted proxy the CDN header wins
+    # behind a trusted proxy the header counts only for the configured CDN
+    build_conn()
+    |> Map.put(:remote_ip, {127, 0, 0, 1})
+    |> put_req_header("cf-ipcountry", "de")
+    |> post_event(key, web_event("no_cdn"))
+
+    Application.put_env(:metriowl, :geoip_headers, "cloudflare")
+    on_exit(fn -> Application.delete_env(:metriowl, :geoip_headers) end)
+
     build_conn()
     |> Map.put(:remote_ip, {127, 0, 0, 1})
     |> put_req_header("cf-ipcountry", "de")
@@ -123,6 +131,7 @@ defmodule MetriOwlWeb.ProductAnalytics.AptabaseIngestTest do
     assert %{"country_code" => "AT", "region_name" => "Vienna"} = geo["after"]
     assert geo["spoofed"]["country_code"] == "AT"
     assert geo["cdn"]["country_code"] == "DE"
+    assert geo["no_cdn"]["country_code"] == ""
 
     live = MetriOwl.ProductAnalytics.Live.snapshot(admin_actor(t), MetriOwl.ProductAnalytics.Filters.parse(%{}))
     assert Enum.any?(live.geo, &(&1.country == "AT" and &1.region == "Vienna"))
@@ -132,12 +141,19 @@ defmodule MetriOwlWeb.ProductAnalytics.AptabaseIngestTest do
     post_event(
       conn,
       key,
-      web_event("x", props: %{"note" => "call +43 660 1234567 or mail a.b@example.com", "v" => "2.4.1"})
+      web_event("x",
+        props: %{
+          "note" => "call +43 660 1234567 or mail a.b@example.com",
+          "v" => "2.4.1.7",
+          "order" => "1732615200000"
+        }
+      )
     )
 
     [%{"props" => props}] = rows(t, "SELECT props FROM pa_events")
     assert props["note"] == "call [redacted] or mail [redacted]"
-    assert props["v"] == "2.4.1"
+    assert props["v"] == "2.4.1.7"
+    assert props["order"] == "1732615200000"
 
     assert PII.clean("token=abcdefghijklmnop1234 at 10.0.0.12 card 4242 4242 4242 4242") ==
              "token=[redacted] at [redacted] card [redacted]"

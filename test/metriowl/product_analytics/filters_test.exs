@@ -16,6 +16,7 @@ defmodule MetriOwl.ProductAnalytics.FiltersTest do
     assert h24.from_at == ~N[2026-11-25 15:00:00]
     assert h24.from == ~D[2026-11-25] and h24.granularity == :hour
     assert %{from_at: ~N[2026-11-24 15:00:00], to_at: ~N[2026-11-25 15:00:00]} = Filters.previous(h24)
+    assert Filters.parse(%{"range" => "48h"}, @today, @now).granularity == :hour
 
     month = Filters.parse(%{"range" => "month"}, @today, @now)
     assert {month.from, month.to, month.granularity} == {~D[2026-11-01], @today, :day}

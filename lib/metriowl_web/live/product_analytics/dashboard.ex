@@ -233,8 +233,14 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
   def handle_event("compare_events", %{"events" => events}, socket) when is_map(events) do
     names =
       events
-      |> Enum.sort_by(fn {i, _} -> String.to_integer(i) end)
-      |> Enum.map(fn {_, v} -> String.trim(v) end)
+      |> Enum.flat_map(fn {i, v} ->
+        case {Integer.parse(to_string(i)), v} do
+          {{n, ""}, v} when is_binary(v) -> [{n, String.trim(v)}]
+          _ -> []
+        end
+      end)
+      |> Enum.sort()
+      |> Enum.map(&elem(&1, 1))
       |> Enum.reject(&(&1 == ""))
 
     if names == DashboardLayout.events(socket.assigns.board_layout),
@@ -255,6 +261,16 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
       {:noreply, socket}
     end
   end
+
+  # Tabs built on installations or the live window do not apply the dashboard-wide raw-event filters.
+  defp filter_fields(tab) when tab in ~w(features retention live),
+    do: [:range, :app, :platform, :version, :os, :debug]
+
+  defp filter_fields("errors"), do: [:range, :app, :platform, :version, :os, :country, :debug]
+  defp filter_fields("export"), do: [:app]
+
+  defp filter_fields(_tab),
+    do: [:range, :granularity, :app, :platform, :version, :os, :event_name, :device, :country, :browser, :debug]
 
   defp tab_param("overview"), do: %{}
   defp tab_param(tab), do: %{"tab" => tab}
@@ -331,6 +347,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
           dims={@dims}
           require_app={@tab == "features"}
           query_extra={tab_param(@tab)}
+          fields={filter_fields(@tab)}
         />
         <.tabs items={@tabs} current={@tab} label={dgettext("product_analytics", "Sections")} />
 

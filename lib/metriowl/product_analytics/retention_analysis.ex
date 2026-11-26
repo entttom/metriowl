@@ -17,7 +17,7 @@ defmodule MetriOwl.ProductAnalytics.RetentionAnalysis do
 
   import MetriOwl.ProductAnalytics.SQLMacros
 
-  alias MetriOwl.ProductAnalytics.{Config, Query, Retention}
+  alias MetriOwl.ProductAnalytics.{Config, Filters, Query, Retention}
 
   @days [{1, :d1}, {7, :d7}, {30, :d30}]
 
@@ -62,7 +62,7 @@ defmodule MetriOwl.ProductAnalytics.RetentionAnalysis do
           WHERE ($1::text[] IS NULL OR i.app_id = ANY($1::text[]))
             AND i.first_seen_at >= $2::date AND i.first_seen_at < ($3::date + 1)
             AND ($4::text IS NULL OR i.platform = $4::text) AND ($5::text IS NULL OR i.first_version = $5::text)
-            AND ($6::boolean OR NOT i.is_debug)
+            AND ($6::text = 'include' OR i.is_debug = ($6::text = 'only'))
         )
         SELECT c.cday, COUNT(*)::bigint AS size,
           COUNT(*) FILTER (WHERE EXISTS (SELECT 1 FROM pa_events e WHERE e.app_id = c.app_id
@@ -75,7 +75,7 @@ defmodule MetriOwl.ProductAnalytics.RetentionAnalysis do
             AND e.installation_id = c.installation_id AND e.day > c.cday))::bigint AS returned
         FROM c GROUP BY c.cday
         """,
-        [scope, from, to, filters.platform, filters.version, filters.debug]
+        [scope, from, to, filters.platform, filters.version, Filters.debug_mode(filters)]
       )
       |> Enum.map(
         &%{

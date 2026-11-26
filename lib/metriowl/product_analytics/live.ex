@@ -12,7 +12,7 @@ defmodule MetriOwl.ProductAnalytics.Live do
 
   import MetriOwl.ProductAnalytics.SQLMacros
 
-  alias MetriOwl.ProductAnalytics.Query
+  alias MetriOwl.ProductAnalytics.{Filters, Query}
 
   @window_minutes 30
 
@@ -28,7 +28,7 @@ defmodule MetriOwl.ProductAnalytics.Live do
       days = [NaiveDateTime.to_date(since), NaiveDateTime.to_date(now)] |> Enum.uniq()
 
       Query.run(ctx, fn ->
-        params = [scope, days, since, filters.debug]
+        params = [scope, days, since, Filters.debug_mode(filters)]
 
         [totals] =
           sql(
@@ -38,7 +38,7 @@ defmodule MetriOwl.ProductAnalytics.Live do
                      FILTER (WHERE e.received_at >= $5::timestamp)::bigint AS active
             FROM pa_events e
             WHERE ($1::text[] IS NULL OR e.app_id = ANY($1::text[])) AND e.day = ANY($2::date[])
-              AND e.received_at >= $3::timestamp AND ($4::boolean OR NOT e.is_debug)
+              AND e.received_at >= $3::timestamp AND ($4::text = 'include' OR e.is_debug = ($4::text = 'only'))
             """,
             params ++ [active_since]
           )
@@ -49,7 +49,7 @@ defmodule MetriOwl.ProductAnalytics.Live do
             SELECT date_trunc('minute', e.received_at) AS minute, COUNT(*)::bigint AS events
             FROM pa_events e
             WHERE ($1::text[] IS NULL OR e.app_id = ANY($1::text[])) AND e.day = ANY($2::date[])
-              AND e.received_at >= $3::timestamp AND ($4::boolean OR NOT e.is_debug)
+              AND e.received_at >= $3::timestamp AND ($4::text = 'include' OR e.is_debug = ($4::text = 'only'))
             GROUP BY 1
             """,
             params
@@ -70,10 +70,10 @@ defmodule MetriOwl.ProductAnalytics.Live do
                    COUNT(DISTINCT COALESCE(s.user_hash, s.app_id || ':' || s.session_id) COLLATE "C")::bigint AS users
             FROM pa_sessions s
             WHERE ($1::text[] IS NULL OR s.app_id = ANY($1::text[])) AND s.last_event_at >= $2::timestamp
-              AND s.country_code <> '' AND ($3::boolean OR NOT s.is_debug)
+              AND s.country_code <> '' AND ($3::text = 'include' OR s.is_debug = ($3::text = 'only'))
             GROUP BY 1, 2 ORDER BY 3 DESC LIMIT 200
             """,
-            [scope, NaiveDateTime.add(now, -3600), filters.debug]
+            [scope, NaiveDateTime.add(now, -3600), Filters.debug_mode(filters)]
           )
           |> Enum.map(&%{country: &1["country_code"], region: &1["region_name"], users: &1["users"]})
 
@@ -82,9 +82,9 @@ defmodule MetriOwl.ProductAnalytics.Live do
             """
             SELECT COUNT(DISTINCT (e.app_id || ':' || e.user_hash) COLLATE "C")::bigint AS n FROM pa_events e
             WHERE ($1::text[] IS NULL OR e.app_id = ANY($1::text[])) AND e.day = ANY($2::date[])
-              AND e.received_at >= $3::timestamp AND e.user_hash IS NOT NULL AND ($4::boolean OR NOT e.is_debug)
+              AND e.received_at >= $3::timestamp AND e.user_hash IS NOT NULL AND ($4::text = 'include' OR e.is_debug = ($4::text = 'only'))
             """,
-            [scope, days, active_since, filters.debug]
+            [scope, days, active_since, Filters.debug_mode(filters)]
           )
 
         sessions =
@@ -95,10 +95,10 @@ defmodule MetriOwl.ProductAnalytics.Live do
                    s.event_count
             FROM pa_sessions s
             WHERE ($1::text[] IS NULL OR s.app_id = ANY($1::text[])) AND s.last_event_at >= $2::timestamp
-              AND ($3::boolean OR NOT s.is_debug)
+              AND ($3::text = 'include' OR s.is_debug = ($3::text = 'only'))
             ORDER BY s.last_event_at DESC LIMIT 20
             """,
-            [scope, since, filters.debug]
+            [scope, since, Filters.debug_mode(filters)]
           )
           |> Enum.map(&session_row/1)
 
@@ -108,7 +108,7 @@ defmodule MetriOwl.ProductAnalytics.Live do
             SELECT e.app_id, e.session_id, e.event_name, e.platform, e.app_version, e.os_name, e.event_at, e.received_at
             FROM pa_events e
             WHERE ($1::text[] IS NULL OR e.app_id = ANY($1::text[])) AND e.day = ANY($2::date[])
-              AND e.received_at >= $3::timestamp AND ($4::boolean OR NOT e.is_debug)
+              AND e.received_at >= $3::timestamp AND ($4::text = 'include' OR e.is_debug = ($4::text = 'only'))
             ORDER BY e.received_at DESC, e.id DESC LIMIT 30
             """,
             params

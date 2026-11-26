@@ -416,10 +416,10 @@ defmodule MetriOwl.ProductAnalytics.Features do
                    COUNT(*) FILTER (WHERE i.feature_state -> f.key = 'true'::jsonb)::bigint AS enabled
             FROM pa_installations i CROSS JOIN unnest($2::text[]) AS f(key)
             WHERE i.app_id = ANY($1::text[]) AND i.feature_state_at >= $3::timestamp
-              AND ($4::text IS NULL OR i.platform = $4::text) AND ($5::boolean OR NOT i.is_debug)
+              AND ($4::text IS NULL OR i.platform = $4::text) AND ($5::text = 'include' OR i.is_debug = ($5::text = 'only'))
             GROUP BY 1, 2
             """,
-            [scope, keys, fresh, filters.platform, filters.debug]
+            [scope, keys, fresh, filters.platform, MetriOwl.ProductAnalytics.Filters.debug_mode(filters)]
           )
 
         installs =
@@ -427,10 +427,10 @@ defmodule MetriOwl.ProductAnalytics.Features do
             """
             SELECT i.current_version AS version, COUNT(*)::bigint AS n FROM pa_installations i
             WHERE i.app_id = ANY($1::text[]) AND i.feature_state_at >= $2::timestamp
-              AND ($3::text IS NULL OR i.platform = $3::text) AND ($4::boolean OR NOT i.is_debug)
+              AND ($3::text IS NULL OR i.platform = $3::text) AND ($4::text = 'include' OR i.is_debug = ($4::text = 'only'))
             GROUP BY 1 ORDER BY 2 DESC LIMIT 8
             """,
-            [scope, fresh, filters.platform, filters.debug]
+            [scope, fresh, filters.platform, MetriOwl.ProductAnalytics.Filters.debug_mode(filters)]
           )
 
         by = Enum.group_by(rows, & &1["version"])

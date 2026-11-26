@@ -248,7 +248,7 @@ defmodule MetriOwl.ProductAnalytics.Payload do
 
   defp prop(_key, _value), do: :error
 
-  defp redact(value), do: MetriOwl.ProductAnalytics.PII.clean(value)
+  defp redact(value), do: MetriOwl.ProductAnalytics.PII.clean(value, props: true)
 
   defp installation(props) do
     case Map.pop(props, installation_prop()) do

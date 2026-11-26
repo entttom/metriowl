@@ -3,14 +3,15 @@ defmodule MetriOwl.ProductAnalytics.UserHash do
   Daily user hash, the way Aptabase counts "daily users" without an identifier from the app: for every event,
   `HMAC-SHA256(salt of the app and UTC day, client IP | User-Agent)`, shortened to 16 bytes (hex).
 
-  * The salt is random per app and day (`pa_daily_salts`) and deleted two days later (`purge/1`); after that a hash
-    can no longer be linked to an IP address. The same device gets a different hash every day, so distinct hashes
+  * The salt is random per app and day (`pa_daily_salts`), used for its day and the next (late events), and deleted
+    by the first maintenance run two days after its day (`purge/1`); after that a hash can no longer be linked to an
+    IP address. The same device gets a different hash every day, so distinct hashes
     are only meaningful within one day ("daily users"; over a period: the average of the days).
   * The IP address is used in memory only (IPv6 reduced to its /64 by `MetriOwl.Auth.ClientIP`) and never stored.
   * Native SDKs do not send a meaningful User-Agent; like Aptabase, one is built from the system properties (OS,
     engine, locale). The web SDK's browser User-Agent is used as sent.
   * Within one session the first hash is kept (`pa_sessions.user_hash`), so an IP change does not split a session.
-  * Events whose day has no salt any more (more than two days old) get no hash. Switched off per workspace with
+  * Events older than the previous UTC day get no hash. Switched off per workspace with
     `pa_settings.user_hash_enabled` (the salts are then deleted at once, see `MetriOwl.ProductAnalytics.Config`).
   """
 
@@ -19,7 +20,7 @@ defmodule MetriOwl.ProductAnalytics.UserHash do
   @keep_days 2
 
   @doc "Days (UTC) whose salt may still be created or used, relative to `today`."
-  def hashable?(day, today), do: Date.diff(today, day) <= @keep_days and Date.diff(day, today) <= 1
+  def hashable?(day, today), do: Date.diff(today, day) < @keep_days and Date.diff(day, today) <= 1
 
   @doc """
   Salts of `app_id` for `days` (inside the tenant transaction), created on first use: `%{day => salt}`. Days outside
@@ -31,21 +32,32 @@ defmodule MetriOwl.ProductAnalytics.UserHash do
     if days == [] do
       %{}
     else
-      new = Enum.map(days, fn _ -> :crypto.strong_rand_bytes(16) end)
+      # Read first; only missing days are inserted (DO NOTHING takes no row lock on existing salts, so concurrent
+      # ingestion of the same app is not serialised), then the salts another request created meanwhile are read.
+      existing = read_salts(app_id, days)
+      missing = Enum.reject(days, &Map.has_key?(existing, &1))
 
-      # The no-op update makes RETURNING yield the stored salt also when another request created it first.
-      Repo.query!(
-        """
-        INSERT INTO pa_daily_salts (app_id, day, salt)
-        SELECT $1, v.day, v.salt FROM unnest($2::date[], $3::bytea[]) AS v(day, salt)
-        ON CONFLICT (app_id, day) DO UPDATE SET salt = pa_daily_salts.salt
-        RETURNING day, salt
-        """,
-        [app_id, days, new]
-      )
-      |> Map.get(:rows)
-      |> Map.new(fn [day, salt] -> {day, salt} end)
+      if missing == [] do
+        existing
+      else
+        Repo.query!(
+          """
+          INSERT INTO pa_daily_salts (app_id, day, salt)
+          SELECT $1, v.day, v.salt FROM unnest($2::date[], $3::bytea[]) AS v(day, salt)
+          ON CONFLICT (app_id, day) DO NOTHING
+          """,
+          [app_id, missing, Enum.map(missing, fn _ -> :crypto.strong_rand_bytes(16) end)]
+        )
+
+        Map.merge(existing, read_salts(app_id, missing))
+      end
     end
+  end
+
+  defp read_salts(app_id, days) do
+    Repo.query!("SELECT day, salt FROM pa_daily_salts WHERE app_id = $1 AND day = ANY($2::date[])", [app_id, days])
+    |> Map.get(:rows)
+    |> Map.new(fn [day, salt] -> {day, salt} end)
   end
 
   @doc "The hash of one client for a salt (nil without IP address)."
@@ -66,7 +78,9 @@ defmodule MetriOwl.ProductAnalytics.UserHash do
 
   @doc "Deletes salts older than two days (maintenance, in the tenant transaction). Returns the number deleted."
   def purge(today) do
-    %{num_rows: n} = Repo.query!("DELETE FROM pa_daily_salts WHERE day < $1::date", [Date.add(today, -@keep_days)])
+    %{num_rows: n} =
+      Repo.query!("DELETE FROM pa_daily_salts WHERE day <= $1::date", [Date.add(today, -@keep_days)])
+
     n
   end
 

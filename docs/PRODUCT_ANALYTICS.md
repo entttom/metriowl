@@ -448,8 +448,9 @@ also on 413/429), without credentials.
 GeoIP: every node downloads the DB-IP Lite database itself (`MetriOwl.ProductAnalytics.GeoDB`) 20 s after the start
 and then checks daily (refresh after 35 days) into `<METRIOWL_DATA_DIR>/geoip/`; outbound HTTPS to
 `download.db-ip.com` is needed. `METRIOWL_GEOIP=country` (default; ~4 MB download, ~8–10 MB RAM), `city` (regions;
-~60 MB download, ~120–130 MB RAM) or `off`. A CDN country header (`CF-IPCountry`, CloudFront) from a trusted proxy is
-used first. Workspaces still have to switch GeoIP on.
+~60 MB download, ~120–130 MB RAM) or `off`. A CDN country header (`CF-IPCountry`, CloudFront, Vercel) from a trusted proxy is
+used first only when `METRIOWL_GEOIP_HEADERS=cloudflare|cloudfront|vercel` names that CDN (otherwise a client could
+send the header through a plain reverse proxy). Workspaces still have to switch GeoIP on.
 
 ## Licences
 

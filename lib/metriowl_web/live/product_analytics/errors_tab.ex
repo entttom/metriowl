@@ -16,7 +16,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.ErrorsTab do
   @page 50
 
   @doc "Tab parameters kept in links of this tab."
-  def param_keys, do: ~w(etype severity kind fp page error error_app)
+  def param_keys, do: ~w(etype severity kind fp gpage page error error_app)
 
   @doc "Data of the tab."
   def fetch(actor, filters, params) do
@@ -27,8 +27,9 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.ErrorsTab do
       fingerprint: params["fp"]
     ]
 
-    page = page(params)
-    groups = Errors.groups(actor, filters, opts ++ [limit: @page, offset: (page - 1) * @page])
+    gpage = page(params["gpage"])
+    page = page(params["page"])
+    groups = Errors.groups(actor, filters, opts ++ [limit: @page, offset: (gpage - 1) * @page])
 
     %{
       overview: if(groups, do: %{}, else: nil),
@@ -38,12 +39,13 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.ErrorsTab do
       reports: params["fp"] && Errors.list(actor, filters, opts ++ [limit: @page, offset: (page - 1) * @page]),
       report: params["error"] && params["error_app"] && Errors.get(actor, params["error_app"], params["error"]),
       params: Map.take(params, param_keys()),
+      gpage: gpage,
       page: page
     }
   end
 
-  defp page(params) do
-    case Integer.parse(to_string(params["page"] || "1")) do
+  defp page(value) do
+    case Integer.parse(to_string(value || "1")) do
       {n, ""} when n >= 1 and n <= 1000 -> n
       _ -> 1
     end
@@ -288,7 +290,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.ErrorsTab do
           </table>
         </div>
       </div>
-      <.pager page={@d.page} total={@d.groups.total} base={@base} />
+      <.pager page={@d.gpage} total={@d.groups.total} base={@base} param="gpage" />
     </section>
     """
   end
@@ -296,17 +298,18 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.ErrorsTab do
   attr :page, :integer, required: true
   attr :total, :integer, required: true
   attr :base, :map, required: true
+  attr :param, :string, default: "page"
 
   defp pager(assigns) do
     assigns = assign(assigns, pages: max(div(assigns.total + 49, 50), 1))
 
     ~H"""
     <nav :if={@pages > 1} class="paPager" aria-label={dgettext("product_analytics", "Pages")}>
-      <.link :if={@page > 1} patch={href("/usage", @base, %{"page" => @page - 1})} class="button ghost sm">
+      <.link :if={@page > 1} patch={href("/usage", @base, %{@param => @page - 1})} class="button ghost sm">
         {dgettext("product_analytics", "Previous")}
       </.link>
       <span>{dgettext("product_analytics", "Page %{page} of %{pages}", page: @page, pages: @pages)}</span>
-      <.link :if={@page < @pages} patch={href("/usage", @base, %{"page" => @page + 1})} class="button ghost sm">
+      <.link :if={@page < @pages} patch={href("/usage", @base, %{@param => @page + 1})} class="button ghost sm">
         {dgettext("product_analytics", "Next")}
       </.link>
     </nav>

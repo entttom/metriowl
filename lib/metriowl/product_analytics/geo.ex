@@ -6,9 +6,11 @@ defmodule MetriOwl.ProductAnalytics.Geo do
 
   Sources, in this order:
 
-  1. Country headers of a CDN in front of MetriOwl (`CF-IPCountry`, `CloudFront-Viewer-Country`,
-     `CloudFront-Viewer-Country-Region-Name`, `CDN-RequestCountryCode`), only when the TCP peer is a trusted proxy
-     (`MetriOwl.Auth.ClientIP.trusted_proxy?/1`), so a client cannot choose its country.
+  1. Country headers of the CDN named in `METRIOWL_GEOIP_HEADERS` (`cloudflare`: `CF-IPCountry`/`CF-Region`,
+     `cloudfront`: `CloudFront-Viewer-Country`/`-Country-Region-Name`, `vercel`: `X-Vercel-IP-Country`/`-Region`),
+     only when the TCP peer is a trusted proxy (`MetriOwl.Auth.ClientIP.trusted_proxy?/1`). Without the setting no
+     header is read: a reverse proxy in front of MetriOwl passes client headers through, so a client could otherwise
+     choose its country.
   2. The local DB-IP Lite database (`MetriOwl.ProductAnalytics.GeoDB`, CC BY 4.0, "IP Geolocation by DB-IP"),
      server-wide `METRIOWL_GEOIP=country` (default, country only), `city` (country and region) or `off`.
 
@@ -17,8 +19,19 @@ defmodule MetriOwl.ProductAnalytics.Geo do
 
   @database :pa_geoip
   @empty %{country: "", region: ""}
-  @country_headers ~w(cf-ipcountry cloudfront-viewer-country cdn-requestcountrycode x-vercel-ip-country)
-  @region_headers ~w(cloudfront-viewer-country-region-name x-vercel-ip-country-region)
+  @cdn_headers %{
+    "cloudflare" => {"cf-ipcountry", "cf-region"},
+    "cloudfront" => {"cloudfront-viewer-country", "cloudfront-viewer-country-region-name"},
+    "vercel" => {"x-vercel-ip-country", "x-vercel-ip-country-region"}
+  }
+
+  @doc "CDN whose country headers are trusted (`METRIOWL_GEOIP_HEADERS`; `:geoip_headers` app env in tests), or nil."
+  def cdn do
+    (Application.get_env(:metriowl, :geoip_headers) || MetriOwl.Env.app_env("GEOIP_HEADERS", ""))
+    |> to_string()
+    |> String.downcase()
+    |> String.trim()
+  end
 
   @doc "Geolix database id of the local database."
   def database, do: @database
@@ -48,10 +61,11 @@ defmodule MetriOwl.ProductAnalytics.Geo do
   def lookup(_client), do: @empty
 
   defp from_headers(%{trusted_proxy: true, headers: headers}) when is_list(headers) do
-    country = headers |> header(@country_headers) |> country_code()
-
-    if country != "" do
-      %{country: country, region: headers |> header(@region_headers) |> region()}
+    with {country_header, region_header} <- Map.get(@cdn_headers, cdn()),
+         country when country != "" <- headers |> header([country_header]) |> country_code() do
+      %{country: country, region: headers |> header([region_header]) |> region()}
+    else
+      _ -> nil
     end
   end
 

@@ -155,9 +155,12 @@ defmodule MetriOwl.ProductAnalytics.Filters do
   @doc "Granularity for the filters: the `g` parameter if allowed, else by the length of the range."
   @spec granularity(map()) :: granularity()
   def granularity(%{granularity_param: g} = filters) when is_binary(g) do
-    if g == "hour" and days(filters) > 7, do: auto_granularity(filters), else: String.to_existing_atom(g)
+    if g == "hour" and days(filters) > 7,
+      do: granularity(Map.delete(filters, :granularity_param)),
+      else: String.to_existing_atom(g)
   end
 
+  def granularity(%{from_at: %NaiveDateTime{}}), do: :hour
   def granularity(filters), do: auto_granularity(filters)
 
   defp auto_granularity(filters) do

@@ -24,7 +24,7 @@ Sent by the official Aptabase SDK with every event (verified in the SDK source, 
 | Device model identifier | `iPhone17,3`, `Pixel 9` | yes |
 | Locale (language code) | `de` | yes |
 | SDK version | `aptabase-swift@0.4.0` | yes |
-| Custom properties chosen by the app developer | `days: 3` | yes (≤ 50 primitive values; e-mail and IP addresses, card and phone numbers, tokens replaced by `[redacted]`) |
+| Custom properties chosen by the app developer | `days: 3` | yes (≤ 50 primitive values; e-mail and IPv6 addresses, card and phone numbers, tokens replaced by `[redacted]`; IPv4-like values are kept because they look like version numbers – do not send IP addresses) |
 | Installation id (optional, set by the app) | random UUID | yes, as pseudonymous identifier |
 
 Transport metadata that reaches the server and is **never stored** by the analytics feature:
@@ -40,7 +40,7 @@ Derived values that are stored:
 | Value | How | Stored |
 |---|---|---|
 | Daily user hash | `HMAC-SHA256(salt, IP address | User-Agent)`, 16 bytes; the salt is random per app and UTC day and **deleted after two days** (and at once when the hash is switched off). Within one session the first hash is kept. | per event and session (`user_hash`); after the salt is gone it can no longer be linked to an IP address. Same idea as Aptabase's "daily users". |
-| Country and region (GeoIP, only when the workspace enabled it) | ISO country code and region name from a CDN header of a trusted proxy or the local DB-IP Lite database (no external request per event) | per event, session and error report |
+| Country and region (GeoIP, only when the workspace enabled it) | ISO country code and region name from the configured CDN's header (`METRIOWL_GEOIP_HEADERS`) or the local DB-IP Lite database (no external request per event) | per event, session and error report |
 | Browser (web SDK only) | name and version from the User-Agent | per event and session |
 
 MetriOwl performs no fingerprinting beyond the daily hash, no cross-app or cross-device linking, and stores no
