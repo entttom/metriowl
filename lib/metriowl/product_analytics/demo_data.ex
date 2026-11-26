@@ -14,6 +14,26 @@ defmodule MetriOwl.ProductAnalytics.DemoData do
   @days 45
   @seed {20_261_121, 17, 4}
 
+  # {country, region, weight} of the invented senders (GeoIP results; no IP addresses exist in the demo).
+  @places [
+    {"AT", "Vienna", 0.22},
+    {"AT", "Styria", 0.08},
+    {"DE", "Bavaria", 0.18},
+    {"DE", "Berlin", 0.12},
+    {"DE", "North Rhine-Westphalia", 0.1},
+    {"CH", "Zurich", 0.1},
+    {"US", "California", 0.08},
+    {"GB", "England", 0.07},
+    {"NL", "North Holland", 0.05}
+  ]
+
+  @errors [
+    {"DecodingError", "keyNotFound(CodingKeys(stringValue: \"plan\"))", "error", "handled"},
+    {"URLError", "The request timed out.", "error", "handled"},
+    {"EXC_BAD_ACCESS", "KERN_INVALID_ADDRESS at 0x0000000000000010", "fatal", "crash"},
+    {"IllegalStateException", "Fragment not attached to a context.", "fatal", "unhandled"}
+  ]
+
   @apps %{
     pulse: %{
       installs: 60,
@@ -71,6 +91,7 @@ defmodule MetriOwl.ProductAnalytics.DemoData do
         {sessions, events} = activity(app.id, spec, installs, ts)
         insert(prefix, "pa_sessions", sessions)
         insert(prefix, "pa_events", events)
+        insert(prefix, "pa_errors", error_reports(app.id, sessions, ts))
         insert(prefix, "pa_feature_daily", feature_history(app.id, spec, installs, today, ts))
       end
 
@@ -187,10 +208,15 @@ defmodule MetriOwl.ProductAnalytics.DemoData do
       states =
         Map.new(spec.features, fn {key, _label, _events, p} -> {key, :rand.uniform() < p} end)
 
+      {country, region, _} = place()
+
       %{
         app_id: app_id,
         id: Ecto.UUID.generate(),
         platform: platform,
+        country: country,
+        region: region,
+        device: device(platform),
         first: first,
         days: active_days,
         states: states,
@@ -273,9 +299,14 @@ defmodule MetriOwl.ProductAnalytics.DemoData do
           os_name: os_name(install.platform),
           os_version: os_version(install.platform),
           locale: "de",
-          device_model: device(install.platform),
+          device_model: install.device,
           sdk_version: if(install.platform == "android", do: "aptabase-kotlin@0.1.0", else: "aptabase-swift@0.4.0"),
-          props: demo_props(name, install)
+          props: demo_props(name, install),
+          country_code: install.country,
+          region_name: install.region,
+          engine_name: "",
+          engine_version: "",
+          user_hash: demo_hash(install, day)
         }
       end)
       |> Enum.reject(&(NaiveDateTime.compare(&1.event_at, now) == :gt))
@@ -296,6 +327,12 @@ defmodule MetriOwl.ProductAnalytics.DemoData do
       platform: install.platform,
       app_version: version,
       os_name: os_name(install.platform),
+      os_version: last.os_version,
+      device_model: install.device,
+      country_code: install.country,
+      region_name: install.region,
+      engine_name: "",
+      user_hash: last.user_hash,
       is_debug: false,
       started_at: start,
       last_event_at: last.event_at,
@@ -388,6 +425,58 @@ defmodule MetriOwl.ProductAnalytics.DemoData do
   defp device(_), do: Enum.at(["iPhone17,3", "iPhone16,2", "iPhone15,4"], :rand.uniform(3) - 1)
 
   defp at(day, hour), do: NaiveDateTime.new!(day, Time.new!(hour, :rand.uniform(59), 0))
+
+  defp place do
+    r = :rand.uniform()
+
+    Enum.reduce_while(@places, 0.0, fn {_, _, w} = p, acc ->
+      if r <= acc + w, do: {:halt, p}, else: {:cont, acc + w}
+    end)
+    |> case do
+      {_, _, _} = p -> p
+      _ -> hd(@places)
+    end
+  end
+
+  # Stand-in for the daily user hash (the demo has no IP addresses): stable per installation and day.
+  defp demo_hash(install, day),
+    do: :crypto.hash(:sha256, "#{install.id}|#{day}") |> binary_part(0, 16) |> Base.encode16(case: :lower)
+
+  # About one error report per 25 sessions, attached to real demo sessions.
+  defp error_reports(app_id, sessions, ts) do
+    sessions
+    |> Enum.filter(fn _ -> :rand.uniform() < 0.04 end)
+    |> Enum.map(fn s ->
+      {type, message, severity, kind} = Enum.at(@errors, :rand.uniform(length(@errors)) - 1)
+      stack = "0 App 0x0000000100a4c1e0 #{type}.handle + 64\n1 App 0x0000000100a4b000 main + 120"
+      at = NaiveDateTime.add(s.started_at, :rand.uniform(120))
+
+      %{
+        id: Ash.UUID.generate(),
+        app_id: app_id,
+        key_id: nil,
+        occurred_at: at,
+        received_at: at,
+        day: NaiveDateTime.to_date(at),
+        error_type: type,
+        message: message,
+        stack_trace: stack,
+        fingerprint: MetriOwl.ProductAnalytics.ErrorReports.fingerprint(type, stack),
+        severity: severity,
+        kind: kind,
+        platform: s.platform,
+        os_name: s.os_name,
+        os_version: s.os_version,
+        app_version: s.app_version,
+        app_build: "",
+        sdk_version: if(s.platform == "android", do: "aptabase-kotlin@0.1.0", else: "aptabase-swift@0.4.0"),
+        session_id: s.session_id,
+        country_code: s.country_code,
+        is_debug: false
+      }
+    end)
+    |> Enum.reject(&(NaiveDateTime.compare(&1.occurred_at, ts) == :gt))
+  end
 
   defp insert(_prefix, _table, []), do: :ok
 
