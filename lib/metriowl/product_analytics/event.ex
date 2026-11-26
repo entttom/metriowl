@@ -5,7 +5,9 @@ defmodule MetriOwl.ProductAnalytics.Event do
   * `event_at` is the client timestamp (UTC, second precision from both SDKs), `day` its UTC date, `received_at`
     the server time. `installation_id` is the optional pseudonymous installation id sent in `props.installation_id`
     (or inherited from another event of the same session); it is removed from `props`.
-  * No IP address, no User-Agent, no geo data is stored. `props` holds at most 50 primitive values.
+  * No IP address and no User-Agent is stored. `country_code`/`region_name` come from a GeoIP lookup (only when the
+    workspace enabled it), `engine_name/version` from the browser's User-Agent (web SDK), `user_hash` is the daily
+    user hash (`MetriOwl.ProductAnalytics.UserHash`, nil when switched off). `props` holds at most 50 primitive values.
   * Deleted after `pa_settings.raw_retention_days` by `MetriOwl.ProductAnalytics.Maintenance`; daily aggregates
     without installation ids are kept in the rollup tables.
   * There is no event id in the Aptabase protocol, so events are not deduplicated (see `docs/PRODUCT_ANALYTICS.md`).
@@ -125,6 +127,35 @@ defmodule MetriOwl.ProductAnalytics.Event do
     attribute :sdk_version, :string,
       allow_nil?: false,
       default: "",
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
+    attribute :country_code, :string,
+      allow_nil?: false,
+      default: "",
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
+    attribute :region_name, :string,
+      allow_nil?: false,
+      default: "",
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
+    attribute :engine_name, :string,
+      allow_nil?: false,
+      default: "",
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
+    attribute :engine_version, :string,
+      allow_nil?: false,
+      default: "",
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
+    attribute :user_hash, :string,
+      allow_nil?: true,
       constraints: [allow_empty?: true, trim?: false],
       public?: true
 

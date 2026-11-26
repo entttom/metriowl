@@ -30,6 +30,7 @@ defmodule MetriOwl.ProductAnalytics.Features do
   alias MetriOwl.ProductAnalytics.{Config, Feature, Query, Retention}
 
   @ef MetriOwl.ProductAnalytics.SQLMacros.event_filter()
+  @debug_i MetriOwl.ProductAnalytics.SQLMacros.debug_installation()
   @max_features 100
   @max_usage_events 20
 
@@ -332,7 +333,8 @@ defmodule MetriOwl.ProductAnalytics.Features do
         LEFT JOIN active a ON a.app_id = i.app_id AND a.installation_id = i.installation_id
         WHERE i.app_id = ANY($1::text[]) AND i.feature_state_at IS NOT NULL
           AND ($4::text IS NULL OR i.platform = $4::text) AND ($5::text IS NULL OR i.current_version = $5::text)
-          AND ($6::text IS NULL OR i.os_name = $6::text) AND ($7::boolean OR NOT i.is_debug)
+          AND ($6::text IS NULL OR i.os_name = $6::text)
+          AND #{@debug_i}
         GROUP BY f.key
         """,
       params ++ [keys, fresh]
@@ -362,7 +364,8 @@ defmodule MetriOwl.ProductAnalytics.Features do
                COUNT(*) FILTER (WHERE i.feature_state_at IS NOT NULL)::bigint AS known
         FROM pa_installations i
         WHERE i.app_id = ANY($1::text[]) AND ($2::text IS NULL OR i.platform = $2::text)
-          AND ($3::text IS NULL OR i.current_version = $3::text) AND ($4::boolean OR NOT i.is_debug)
+          AND ($3::text IS NULL OR i.current_version = $3::text)
+          AND (($4::jsonb->>'debug') = 'include' OR i.is_debug = (($4::jsonb->>'debug') = 'only'))
         """,
         [Enum.at(params, 0), Enum.at(params, 3), Enum.at(params, 4), Enum.at(params, 6), fresh]
       )

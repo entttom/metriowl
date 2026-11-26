@@ -46,7 +46,7 @@ defmodule MetriOwl.ProductAnalytics.KeysPrivacyTest do
     end
 
     test "validation of platform, label, grace period and limits", %{admin: admin, app: app} do
-      assert {:error, _} = Keys.create(admin, %{app_id: app.id, platform: "windows"})
+      assert {:error, _} = Keys.create(admin, %{app_id: app.id, platform: "symbian"})
       assert {:error, _} = Keys.create(admin, %{app_id: app.id, platform: "ios", label: String.duplicate("x", 81)})
       assert {:error, _} = Keys.create(admin, %{app_id: "unknown", platform: "ios"})
       {:ok, key} = Keys.create(admin, %{app_id: app.id, platform: "ios"})

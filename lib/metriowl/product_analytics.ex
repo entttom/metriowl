@@ -1,7 +1,7 @@
 defmodule MetriOwl.ProductAnalytics do
   @moduledoc """
-  Ash domain `ProductAnalytics` (area `product_analytics`): usage analytics of the tenant's own iOS, iPadOS, macOS
-  and Android apps, received through an Aptabase-compatible ingestion API (`POST /api/v0/event`, `/api/v0/events`).
+  Ash domain `ProductAnalytics` (area `product_analytics`): usage analytics of the tenant's own iOS, iPadOS, macOS,
+  Android, desktop and web apps, received through an Aptabase-compatible ingestion API (`POST /api/v0/event`, `/api/v0/events`).
 
   Resources are listed here; the business logic lives in plain context modules below `MetriOwl.ProductAnalytics.*`.
   Contract, data model and metric definitions: `docs/PRODUCT_ANALYTICS.md` and `docs/inventory/product_analytics.md`.
@@ -24,5 +24,9 @@ defmodule MetriOwl.ProductAnalytics do
     resource MetriOwl.ProductAnalytics.FeatureDaily
     resource MetriOwl.ProductAnalytics.RetentionCohort
     resource MetriOwl.ProductAnalytics.FeatureFlag
+    resource MetriOwl.ProductAnalytics.Error
+    resource MetriOwl.ProductAnalytics.DailySalt
+    resource MetriOwl.ProductAnalytics.RejectionDaily
+    resource MetriOwl.ProductAnalytics.DashboardLayoutRecord
   end
 end

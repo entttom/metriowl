@@ -74,6 +74,7 @@ defmodule MetriOwl.ProductAnalytics.DailyRollup do
     attribute :active_installations, :integer, allow_nil?: false, default: 0, public?: true
     attribute :new_installations, :integer, allow_nil?: false, default: 0, public?: true
     attribute :events_with_installation, :integer, allow_nil?: false, default: 0, public?: true
+    attribute :users, :integer, allow_nil?: false, default: 0, public?: true
     update_timestamp :updated_at, writable?: true, public?: true
   end
 

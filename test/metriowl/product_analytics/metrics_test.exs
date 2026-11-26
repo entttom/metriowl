@@ -49,6 +49,24 @@ defmodule MetriOwl.ProductAnalytics.MetricsTest do
 
   defp filters(app, params \\ %{}), do: Filters.parse(Map.merge(%{"app" => app.id}, params), @today)
 
+  describe "dashboard-wide filters" do
+    test "debug only, event name and device filter the raw period", %{admin: admin, app: app, key: key} do
+      t = at(1)
+      ingest!(key, [swift_event("a", at: t, debug: true, session_id: "11")], now: DateTime.add(t, 60))
+      ingest!(key, [swift_event("a", at: t, session_id: "12", device: "iPad16,1")], now: DateTime.add(t, 60))
+      ingest!(key, [swift_event("b", at: t, session_id: "12", device: "iPad16,1")], now: DateTime.add(t, 60))
+      ingest!(key, [swift_event("b", at: t, session_id: "13")], now: DateTime.add(t, 60))
+
+      events = fn params -> Metrics.overview(admin, filters(app, Map.put(params, "range", "7d"))).current end
+
+      assert events.(%{}).events == 3
+      assert events.(%{"debug" => "1"}).events == 4
+      assert events.(%{"debug" => "only"}).events == 1
+      assert %{events: 2, sessions: 2} = events.(%{"event_name" => "b"})
+      assert %{events: 2, sessions: 1} = events.(%{"device" => "iPad16,1"})
+    end
+  end
+
   describe "overview" do
     test "distinct active installations are not the sum of daily actives", %{admin: admin, app: app, key: key} do
       # two installations active on each of the last 3 days, one more only today

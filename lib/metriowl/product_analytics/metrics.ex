@@ -28,14 +28,18 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
   alias MetriOwl.ProductAnalytics.{Config, Filters, Query, Retention}
 
   @ef MetriOwl.ProductAnalytics.SQLMacros.event_filter()
+  @debug_r MetriOwl.ProductAnalytics.SQLMacros.debug_rollup()
+  @rollup_ok MetriOwl.ProductAnalytics.SQLMacros.rollup_ok()
+  @if MetriOwl.ProductAnalytics.SQLMacros.installation_filter()
 
   # Without dimension filters the exact total rows ("*"), otherwise the matching combination rows.
   @rollup_rows """
-    (CASE WHEN $4::text IS NULL AND $5::text IS NULL AND $6::text IS NULL
-          THEN r.platform = '*' AND r.app_version = '*' AND r.os_name = '*' AND ($7::boolean OR NOT r.is_debug)
+    (#{@rollup_ok} AND
+     #{@debug_r} AND
+     (CASE WHEN $4::text IS NULL AND $5::text IS NULL AND $6::text IS NULL
+          THEN r.platform = '*' AND r.app_version = '*' AND r.os_name = '*'
           ELSE r.platform <> '*' AND ($4::text IS NULL OR r.platform = $4::text)
-           AND ($5::text IS NULL OR r.app_version = $5::text) AND ($6::text IS NULL OR r.os_name = $6::text)
-           AND ($7::boolean OR NOT r.is_debug) END)
+           AND ($5::text IS NULL OR r.app_version = $5::text) AND ($6::text IS NULL OR r.os_name = $6::text) END))
   """
 
   @type stats :: %{
@@ -153,11 +157,8 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
       sql(
         """
         SELECT COUNT(*)::bigint AS n FROM pa_installations i
-        WHERE ($1::text[] IS NULL OR i.app_id = ANY($1::text[]))
-          AND i.first_seen_at >= $2::date AND i.first_seen_at < ($3::date + 1)
-          AND ($4::text IS NULL OR i.platform = $4::text) AND ($5::text IS NULL OR i.first_version = $5::text)
-          AND ($6::text IS NULL OR i.os_name = $6::text) AND ($7::boolean OR NOT i.is_debug)
-        """,
+        WHERE i.first_seen_at >= $2::date AND i.first_seen_at < ($3::date + 1) AND
+        """ <> @if,
         params
       )
 
@@ -314,12 +315,8 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
       sql(
         """
         SELECT (i.first_seen_at)::date AS day, COUNT(*)::bigint AS n FROM pa_installations i
-        WHERE ($1::text[] IS NULL OR i.app_id = ANY($1::text[]))
-          AND i.first_seen_at >= $2::date AND i.first_seen_at < ($3::date + 1)
-          AND ($4::text IS NULL OR i.platform = $4::text) AND ($5::text IS NULL OR i.first_version = $5::text)
-          AND ($6::text IS NULL OR i.os_name = $6::text) AND ($7::boolean OR NOT i.is_debug)
-        GROUP BY 1
-        """,
+        WHERE i.first_seen_at >= $2::date AND i.first_seen_at < ($3::date + 1) AND
+        """ <> @if <> " GROUP BY 1",
         params
       )
       |> Map.new(&{&1["day"], &1["n"]})

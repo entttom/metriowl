@@ -17,7 +17,7 @@ defmodule MetriOwl.ProductAnalytics.AppKey do
     authorizers: [Ash.Policy.Authorizer]
 
   @statuses ~w(active disabled revoked)
-  @platforms ~w(ios macos android other)
+  @platforms ~w(ios macos android web windows linux other)
 
   def statuses, do: @statuses
   def platforms, do: @platforms

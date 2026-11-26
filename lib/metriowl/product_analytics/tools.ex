@@ -4,20 +4,30 @@ defmodule MetriOwl.ProductAnalytics.Tools do
   MCP endpoint stays in the Public area). Every tool needs the scope `usage:read` (besides the endpoint scope
   `analytics:read`) and runs with the token's actor, so app access is the same as on the dashboard and in REST.
 
-  Arguments follow the REST filters: `appId`, `range` (`1d`, `7d`, `30d`, `90d`, `180d`, `365d`, `custom`), `from`,
-  `to` (ISO dates), `platform`, `version`, `os`, `debug`. Results use camelCase keys.
+  Arguments follow the REST filters: `appId`, `range` (see `MetriOwl.ProductAnalytics.Filters`), `from`, `to` (ISO
+  dates), `platform`, `version`, `os`, `debug` (`1` or `only`), `eventName`, `device`, `country`, `region`, `browser`.
+  Results use camelCase keys.
   """
 
   alias MetriOwl.ProductAnalytics.{Events, Features, Filters, Live, Metrics, RetentionAnalysis, Signals}
 
   @filters %{
     appId: %{type: "string", description: "MetriOwl app id (see usage_apps)"},
-    range: %{type: "string", enum: ["1d", "7d", "30d", "90d", "180d", "365d", "custom"]},
+    range: %{
+      type: "string",
+      enum: ~w(24h 48h today yesterday 1d 7d 14d 30d month last_month 90d 180d 365d all custom)
+    },
     from: %{type: "string", description: "ISO date, with range=custom"},
     to: %{type: "string", description: "ISO date, with range=custom"},
     platform: %{type: "string"},
     version: %{type: "string", description: "App version"},
-    os: %{type: "string", description: "OS name as sent by the SDK (iOS, iPadOS, macOS, Android)"}
+    os: %{type: "string", description: "OS name as sent by the SDK (iOS, iPadOS, macOS, Android, Windows, …)"},
+    debug: %{type: "string", enum: ["1", "only"], description: "1 = include debug builds, only = only debug builds"},
+    eventName: %{type: "string", description: "Only events of this name (and their sessions/installations/users)"},
+    device: %{type: "string", description: "Device model"},
+    country: %{type: "string", description: "ISO 3166-1 alpha-2 country code (only with GeoIP enabled)"},
+    region: %{type: "string", description: "Region name (only with GeoIP city data)"},
+    browser: %{type: "string", description: "Browser (web SDK)"}
   }
 
   @tools [

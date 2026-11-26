@@ -14,6 +14,8 @@ defmodule MetriOwl.ProductAnalytics.Events do
   alias MetriOwl.ProductAnalytics.{Config, Filters, Metrics, Query, Retention}
 
   @ef MetriOwl.ProductAnalytics.SQLMacros.event_filter()
+  @debug_r MetriOwl.ProductAnalytics.SQLMacros.debug_rollup()
+  @rollup_ok MetriOwl.ProductAnalytics.SQLMacros.rollup_ok()
 
   @prop_filter "AND ($8::text IS NULL OR e.props ->> $8::text = $9::text)"
   @prop_filter_numeric " AND ($9::text IS NULL OR e.props ->> $9::text = $10::text)"
@@ -74,7 +76,7 @@ defmodule MetriOwl.ProductAnalytics.Events do
           SELECT r.event_name AS name, SUM(r.events)::bigint AS events FROM pa_daily_event_rollups r
           WHERE ($1::text[] IS NULL OR r.app_id = ANY($1::text[])) AND r.day BETWEEN $2::date AND $3::date
             AND ($4::text IS NULL OR r.platform = $4::text) AND ($5::text IS NULL OR r.app_version = $5::text)
-            AND ($7::boolean OR NOT r.is_debug) AND $6::text IS NULL
+            AND #{@debug_r} AND $6::text IS NULL AND #{@rollup_ok}
           GROUP BY 1
           """,
           filter_params(scope, filters, from, old_end)
@@ -133,7 +135,7 @@ defmodule MetriOwl.ProductAnalytics.Events do
               WHERE r.event_name = $8::text AND ($1::text[] IS NULL OR r.app_id = ANY($1::text[]))
                 AND r.day BETWEEN $2::date AND $3::date
                 AND ($4::text IS NULL OR r.platform = $4::text) AND ($5::text IS NULL OR r.app_version = $5::text)
-                AND ($7::boolean OR NOT r.is_debug) AND $6::text IS NULL
+                AND #{@debug_r} AND $6::text IS NULL AND #{@rollup_ok}
               GROUP BY 1
               """,
               filter_params(scope, filters, filters.from, Date.add(raw_from, -1)) ++ [name]

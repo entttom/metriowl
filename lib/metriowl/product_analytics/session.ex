@@ -84,6 +84,41 @@ defmodule MetriOwl.ProductAnalytics.Session do
       constraints: [allow_empty?: true, trim?: false],
       public?: true
 
+    attribute :os_version, :string,
+      allow_nil?: false,
+      default: "",
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
+    attribute :device_model, :string,
+      allow_nil?: false,
+      default: "",
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
+    attribute :country_code, :string,
+      allow_nil?: false,
+      default: "",
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
+    attribute :region_name, :string,
+      allow_nil?: false,
+      default: "",
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
+    attribute :engine_name, :string,
+      allow_nil?: false,
+      default: "",
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
+    attribute :user_hash, :string,
+      allow_nil?: true,
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
     attribute :is_debug, :boolean, allow_nil?: false, default: false, public?: true
     attribute :started_at, :utc_datetime_usec, allow_nil?: false, public?: true
     attribute :last_event_at, :utc_datetime_usec, allow_nil?: false, public?: true

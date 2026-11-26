@@ -68,6 +68,29 @@ defmodule MetriOwl.ProductAnalyticsFixtures do
     }
   end
 
+  @doc """
+  An event of the Aptabase web SDK (`aptabase-js` `packages/shared.ts`, `sendEvent`): one object per request to
+  `/api/v0/event`, ISO timestamp with milliseconds (`Date.prototype.toISOString`), numeric session id like Swift,
+  `systemProps` without `osName`/`osVersion`/`deviceModel` (taken from the browser's User-Agent),
+  `sdkVersion` `aptabase-web@…`, `appVersion` may be empty.
+  """
+  def web_event(name, opts \\ []) do
+    at = Keyword.get(opts, :at, DateTime.utc_now())
+
+    %{
+      "timestamp" => at |> DateTime.truncate(:millisecond) |> DateTime.to_iso8601(),
+      "sessionId" => Keyword.get_lazy(opts, :session_id, fn -> swift_session_id(at) end),
+      "eventName" => name,
+      "systemProps" => %{
+        "locale" => "de-AT",
+        "isDebug" => Keyword.get(opts, :debug, false),
+        "appVersion" => Keyword.get(opts, :version, ""),
+        "sdkVersion" => "aptabase-web@0.4.3"
+      },
+      "props" => Keyword.get(opts, :props, %{})
+    }
+  end
+
   @doc "Ingests events directly (bypassing HTTP)."
   def ingest!(key, events, opts \\ []) do
     {:ok, result} = MetriOwl.ProductAnalytics.Ingest.ingest(key.key, events, opts)

@@ -61,6 +61,10 @@ defmodule MetriOwl.ProductAnalytics.Setting do
     attribute :daily_event_limit, :integer, allow_nil?: false, default: 1_000_000, public?: true
     attribute :max_events_per_session, :integer, allow_nil?: false, default: 5000, public?: true
     attribute :feature_state_max_age_days, :integer, allow_nil?: false, default: 30, public?: true
+    attribute :geo_enabled, :boolean, allow_nil?: false, default: false, public?: true
+    attribute :user_hash_enabled, :boolean, allow_nil?: false, default: true, public?: true
+    attribute :debug_raw_retention_days, :integer, allow_nil?: false, default: 0, public?: true
+    attribute :max_errors_per_day, :integer, allow_nil?: false, default: 10_000, public?: true
     create_timestamp :created_at, writable?: true, public?: true
     update_timestamp :updated_at, writable?: true, public?: true
   end
