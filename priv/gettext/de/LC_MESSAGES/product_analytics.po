@@ -1025,3 +1025,396 @@ msgstr "Ohne Installationskennung sieht MetriOwl nur Sitzungen. Erzeuge einmalig
 
 msgid "Your app sends usage events with the official, unmodified Aptabase SDK – Swift for iPhone, iPad and Mac, Kotlin for Android. You only set this server as host. Every step below can be copied."
 msgstr "Deine App sendet Nutzungsereignisse mit dem offiziellen, unveränderten Aptabase-SDK – Swift für iPhone, iPad und Mac, Kotlin für Android. Du trägst nur diesen Server als Host ein. Jeder Schritt lässt sich kopieren."
+
+msgid "Hours"
+msgstr "Stunden"
+
+msgid "Days"
+msgstr "Tage"
+
+msgid "Weeks"
+msgstr "Wochen"
+
+msgid "Months"
+msgstr "Monate"
+
+msgid "Daily users: distinct senders per UTC day, from a hash of IP address and User-Agent with a salt that changes every day (as in Aptabase), averaged over the days of the period. Not the same as installations; the IP address is never stored."
+msgstr "Tägliche Nutzer: verschiedene Absender pro UTC-Tag, aus einem Hash von IP-Adresse und User-Agent mit täglich wechselndem Salt (wie bei Aptabase), gemittelt über die Tage des Zeitraums. Nicht dasselbe wie Installationen; die IP-Adresse wird nie gespeichert."
+
+msgid "Median time from the first to the last event of the sessions of the period (raw data period only). Sessions with a single event last 0 seconds."
+msgstr "Median der Zeit vom ersten bis zum letzten Ereignis der Sitzungen des Zeitraums (nur im Rohdatenzeitraum). Sitzungen mit einem einzigen Ereignis dauern 0 Sekunden."
+
+msgid "Device"
+msgstr "Gerät"
+
+msgid "Country"
+msgstr "Land"
+
+msgid "Browser"
+msgstr "Browser"
+
+msgid "Resolution"
+msgstr "Auflösung"
+
+msgid "Automatic"
+msgstr "Automatisch"
+
+msgid "Release and debug builds"
+msgstr "Release- und Debug-Builds"
+
+msgid "Only debug builds"
+msgstr "Nur Debug-Builds"
+
+msgid "24 hours"
+msgstr "24 Stunden"
+
+msgid "48 hours"
+msgstr "48 Stunden"
+
+msgid "Yesterday"
+msgstr "Gestern"
+
+msgid "14 days"
+msgstr "14 Tage"
+
+msgid "This month"
+msgstr "Dieser Monat"
+
+msgid "Last month"
+msgstr "Letzter Monat"
+
+msgid "All time"
+msgstr "Gesamter Zeitraum"
+
+msgid "World map of active users"
+msgstr "Weltkarte der aktiven Nutzer"
+
+msgid "Countries"
+msgstr "Länder"
+
+msgid "Errors"
+msgstr "Fehler"
+
+msgid "Export by month"
+msgstr "Export nach Monaten"
+
+msgid "Events per UTC month. Raw events (with session and installation ids) can be downloaded while they are kept; older months only as daily figures."
+msgstr "Ereignisse pro UTC-Monat. Rohereignisse (mit Sitzungs- und Installationskennungen) lassen sich herunterladen, solange sie aufbewahrt werden; ältere Monate nur als Tageswerte."
+
+msgid "No data to export yet"
+msgstr "Noch keine Daten zum Exportieren"
+
+msgid "Month"
+msgstr "Monat"
+
+msgid "Download"
+msgstr "Download"
+
+msgid "Daily figures (CSV)"
+msgstr "Tageswerte (CSV)"
+
+msgid "Raw CSV"
+msgstr "Roh-CSV"
+
+msgid "Raw JSON Lines"
+msgstr "Roh-JSON-Lines"
+
+msgid "Debug builds (CSV)"
+msgstr "Debug-Builds (CSV)"
+
+msgid "(partly)"
+msgstr "(teilweise)"
+
+msgid "CSV opens in Excel, Numbers and LibreOffice and loads into pandas, R, Power BI or DuckDB. To get Parquet, convert with DuckDB: COPY (SELECT * FROM 'export.csv') TO 'export.parquet'."
+msgstr "CSV öffnet sich in Excel, Numbers und LibreOffice und lässt sich in pandas, R, Power BI oder DuckDB laden. Für Parquet mit DuckDB umwandeln: COPY (SELECT * FROM 'export.csv') TO 'export.parquet'."
+
+msgid "Error reports in this session"
+msgstr "Fehlerberichte in dieser Sitzung"
+
+msgid "%{n} sessions started in the period, newest first."
+msgstr "%{n} Sitzungen im Zeitraum begonnen, neueste zuerst."
+
+msgid "No sessions in this period"
+msgstr "Keine Sitzungen in diesem Zeitraum"
+
+msgid "Started (UTC)"
+msgstr "Beginn (UTC)"
+
+msgid "Duration"
+msgstr "Dauer"
+
+msgid "Pages"
+msgstr "Seiten"
+
+msgid "Previous"
+msgstr "Zurück"
+
+msgid "Page %{page} of %{pages}"
+msgstr "Seite %{page} von %{pages}"
+
+msgid "Next"
+msgstr "Weiter"
+
+msgid "%{n} events"
+msgstr "%{n} Ereignisse"
+
+msgid "Error reports"
+msgstr "Fehlerberichte"
+
+msgid "Distinct errors"
+msgstr "Verschiedene Fehler"
+
+msgid "Error filters"
+msgstr "Fehlerfilter"
+
+msgid "Error type"
+msgstr "Fehlertyp"
+
+msgid "Severity"
+msgstr "Schweregrad"
+
+msgid "Kind"
+msgstr "Art"
+
+msgid "Error reports per day"
+msgstr "Fehlerberichte pro Tag"
+
+msgid "%{time} UTC"
+msgstr "%{time} UTC"
+
+msgid "Stack trace"
+msgstr "Stacktrace"
+
+msgid "No stack trace sent."
+msgstr "Kein Stacktrace gesendet."
+
+msgid "Reports of this error"
+msgstr "Berichte zu diesem Fehler"
+
+msgid "%{n} reports, newest first."
+msgstr "%{n} Berichte, neueste zuerst."
+
+msgid "All errors"
+msgstr "Alle Fehler"
+
+msgid "Message"
+msgstr "Meldung"
+
+msgid "Reports grouped by type and the first stack frames. Messages and stack traces are cleaned of personal data before they are stored."
+msgstr "Berichte, gruppiert nach Typ und den ersten Stack-Frames. Meldungen und Stacktraces werden vor dem Speichern von personenbezogenen Daten bereinigt."
+
+msgid "No error reports in this period"
+msgstr "Keine Fehlerberichte in diesem Zeitraum"
+
+msgid "Apps send them with the SDK's trackError (POST /api/v0/error)."
+msgstr "Apps senden sie mit trackError des SDKs (POST /api/v0/error)."
+
+msgid "Error"
+msgstr "Fehler"
+
+msgid "Reports"
+msgstr "Berichte"
+
+msgid "Users"
+msgstr "Nutzer"
+
+msgid "Versions"
+msgstr "Versionen"
+
+msgid "Last seen (UTC)"
+msgstr "Zuletzt gesehen (UTC)"
+
+msgid "Fatal"
+msgstr "Schwerwiegend"
+
+msgid "Crash"
+msgstr "Absturz"
+
+msgid "Unhandled"
+msgstr "Nicht behandelt"
+
+msgid "Task exception"
+msgstr "Task-Ausnahme"
+
+msgid "Handled"
+msgstr "Behandelt"
+
+msgid "Export"
+msgstr "Export"
+
+msgid "Done"
+msgstr "Fertig"
+
+msgid "Customise"
+msgstr "Anpassen"
+
+msgid "UTC time."
+msgstr "UTC-Zeit."
+
+msgid "Events over time"
+msgstr "Ereignisse im Zeitverlauf"
+
+msgid "Users active in the last 5 minutes"
+msgstr "In den letzten 5 Minuten aktive Nutzer"
+
+msgid "Where users are active"
+msgstr "Wo Nutzer aktiv sind"
+
+msgid "Active users of the last hour by country and region (GeoIP)."
+msgstr "Aktive Nutzer der letzten Stunde nach Land und Region (GeoIP)."
+
+msgid "Active users by region"
+msgstr "Aktive Nutzer nach Region"
+
+msgid "Region"
+msgstr "Region"
+
+msgid "Key figures"
+msgstr "Kennzahlen"
+
+msgid "Users and installations over time"
+msgstr "Nutzer und Installationen im Zeitverlauf"
+
+msgid "Compare events"
+msgstr "Ereignisse vergleichen"
+
+msgid "Sessions, events and new installations"
+msgstr "Sitzungen, Ereignisse und neue Installationen"
+
+msgid "Regions"
+msgstr "Regionen"
+
+msgid "Devices"
+msgstr "Geräte"
+
+msgid "Browsers"
+msgstr "Browser"
+
+msgid "Daily users"
+msgstr "Tägliche Nutzer"
+
+msgid "Median session duration"
+msgstr "Mittlere Sitzungsdauer"
+
+msgid "Up to %{date}."
+msgstr "Bis %{date}."
+
+msgid "New and returning installations"
+msgstr "Neue und wiederkehrende Installationen"
+
+msgid "Sessions and events"
+msgstr "Sitzungen und Ereignisse"
+
+msgid "Event %{n}"
+msgstr "Ereignis %{n}"
+
+msgid "Choose up to 8 events to compare their counts over time."
+msgstr "Wähle bis zu 8 Ereignisse, um ihre Anzahl im Zeitverlauf zu vergleichen."
+
+msgid "Users and active installations per hour"
+msgstr "Nutzer und aktive Installationen pro Stunde"
+
+msgid "Users and active installations per week"
+msgstr "Nutzer und aktive Installationen pro Woche"
+
+msgid "Users and active installations per month"
+msgstr "Nutzer und aktive Installationen pro Monat"
+
+msgid "Daily users and active installations"
+msgstr "Tägliche Nutzer und aktive Installationen"
+
+msgid "Other SDKs"
+msgstr "Weitere SDKs"
+
+msgid "Add the SDK to the web app"
+msgstr "SDK in die Web-App einbinden"
+
+msgid "(MIT licence), for browsers, browser extensions and single-page apps."
+msgstr "(MIT-Lizenz), für Browser, Browser-Erweiterungen und Single-Page-Apps."
+
+msgid "Terminal"
+msgstr "Terminal"
+
+msgid "MetriOwl answers the browser's CORS requests for every origin. Operating system and browser come from the User-Agent, which is not stored. Debug mode is on for localhost."
+msgstr "MetriOwl beantwortet die CORS-Anfragen des Browsers für jede Origin. Betriebssystem und Browser stammen aus dem User-Agent, der nicht gespeichert wird. Auf localhost ist der Debug-Modus aktiv."
+
+msgid "Installation id (optional)"
+msgstr "Installationskennung (optional)"
+
+msgid "Without it MetriOwl counts daily users (from a daily hash) and sessions, but no installations or retention. A stored id may need consent under the ePrivacy rules of your country."
+msgstr "Ohne sie zählt MetriOwl tägliche Nutzer (aus einem täglichen Hash) und Sitzungen, aber keine Installationen und keine Retention. Eine gespeicherte Kennung kann nach den ePrivacy-Regeln deines Landes eine Einwilligung erfordern."
+
+msgid "Open the app on localhost and look at the live view for debug builds:"
+msgstr "Öffne die App auf localhost und sieh dir die Live-Ansicht für Debug-Builds an:"
+
+msgid "Use any Aptabase SDK"
+msgstr "Beliebiges Aptabase-SDK verwenden"
+
+msgid "MetriOwl speaks the Aptabase protocol, so the other official SDKs can send here too: initialise them with the app key and this server as host, as described in their guides. They were not tested with MetriOwl."
+msgstr "MetriOwl spricht das Aptabase-Protokoll, daher können auch die übrigen offiziellen SDKs hierher senden: Initialisiere sie wie in ihren Anleitungen beschrieben mit dem App-Schlüssel und diesem Server als Host. Sie wurden nicht mit MetriOwl getestet."
+
+msgid "rate limit"
+msgstr "Ratenlimit"
+
+msgid "too large"
+msgstr "zu groß"
+
+msgid "invalid JSON"
+msgstr "ungültiges JSON"
+
+msgid "invalid events"
+msgstr "ungültige Ereignisse"
+
+msgid "daily limit"
+msgstr "Tageslimit"
+
+msgid "key paused"
+msgstr "Schlüssel pausiert"
+
+msgid "session limit"
+msgstr "Sitzungslimit"
+
+msgid "debug builds not stored"
+msgstr "Debug-Builds nicht gespeichert"
+
+msgid "error report limit"
+msgstr "Limit für Fehlerberichte"
+
+msgid "invalid error reports"
+msgstr "ungültige Fehlerberichte"
+
+msgid "error reports also → %{name}"
+msgstr "Fehlerberichte zusätzlich → %{name}"
+
+msgid "Rejected in the last 7 days:"
+msgstr "In den letzten 7 Tagen abgewiesen:"
+
+msgid "Raw data of debug builds (days)"
+msgstr "Rohdaten von Debug-Builds (Tage)"
+
+msgid "0 = as release builds, otherwise 7–730"
+msgstr "0 = wie Release-Builds, sonst 7–730"
+
+msgid "Error reports per day (workspace)"
+msgstr "Fehlerberichte pro Tag (Workspace)"
+
+msgid "Then 403 until the next UTC day"
+msgstr "Danach 403 bis zum nächsten UTC-Tag"
+
+msgid "Shown with the build filter “Release and debug builds” or “Only debug builds”."
+msgstr "Sichtbar mit dem Build-Filter „Release- und Debug-Builds“ oder „Nur Debug-Builds“."
+
+msgid "Count daily users (hash of IP address and User-Agent)"
+msgstr "Tägliche Nutzer zählen (Hash aus IP-Adresse und User-Agent)"
+
+msgid "As in Aptabase: a hash with a salt that changes every day and is deleted after two days. The IP address is never stored. Switching it off deletes the salts at once."
+msgstr "Wie bei Aptabase: ein Hash mit täglich wechselndem Salt, der nach zwei Tagen gelöscht wird. Die IP-Adresse wird nie gespeichert. Beim Abschalten werden die Salts sofort gelöscht."
+
+msgid "Determine country and region (GeoIP)"
+msgstr "Land und Region bestimmen (GeoIP)"
+
+msgid "GeoIP is switched off on this server (METRIOWL_GEOIP=off); only CDN country headers are used."
+msgstr "GeoIP ist auf diesem Server abgeschaltet (METRIOWL_GEOIP=off); nur Länder-Header eines CDN werden verwendet."
+
+msgid "Country (and with METRIOWL_GEOIP=city the region) from the sender's IP address with the local DB-IP Lite database; only the result is stored. Declare “coarse location” in your App Store and Google Play privacy details when this is on."
+msgstr "Land (und mit METRIOWL_GEOIP=city die Region) aus der IP-Adresse des Absenders mit der lokalen DB-IP-Lite-Datenbank; gespeichert wird nur das Ergebnis. Gib bei eingeschalteter Funktion in den Datenschutzangaben von App Store und Google Play „ungefährer Standort“ an."
