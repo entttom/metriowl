@@ -16,7 +16,7 @@ are examples for your own repositories – MetriOwl does not change any app.
 |---|---|---|
 | Transport | HTTP to `{host}/api/v0/events` (Swift) or `/api/v0/event` (Kotlin), header `App-Key` | receives, validates, stores per tenant and app |
 | Session id | created by the SDK, new after 1 h inactivity | used for sessions; links events without installation id to the installation of their session |
-| System properties | OS name and version, app version and build, device model, locale, SDK version, debug flag | stored per event (no IP, no User-Agent) |
+| System properties | OS name and version, app version and build, device model, locale, SDK version, debug flag | stored per event (no IP, no User-Agent; see `PRODUCT_ANALYTICS_PRIVACY.md` for the daily user hash and GeoIP) |
 | Queue / retry | Swift: in-memory queue, retry on network errors and 5xx; Kotlin: none | answers 4xx for client errors (never retried) |
 | Installation id | – | **your app** generates and stores a random id and sends it as property `installation_id` |
 | Feature state | – | **your app** sends `feature_state` with the complete state; MetriOwl keeps the last state per installation |

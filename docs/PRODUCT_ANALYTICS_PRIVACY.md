@@ -24,25 +24,34 @@ Sent by the official Aptabase SDK with every event (verified in the SDK source, 
 | Device model identifier | `iPhone17,3`, `Pixel 9` | yes |
 | Locale (language code) | `de` | yes |
 | SDK version | `aptabase-swift@0.4.0` | yes |
-| Custom properties chosen by the app developer | `days: 3` | yes (≤ 50 primitive values; e-mail-like strings replaced) |
+| Custom properties chosen by the app developer | `days: 3` | yes (≤ 50 primitive values; e-mail and IP addresses, card and phone numbers, tokens replaced by `[redacted]`) |
 | Installation id (optional, set by the app) | random UUID | yes, as pseudonymous identifier |
 
-Transport metadata that reaches the server but is **not stored** by the analytics feature:
+Transport metadata that reaches the server and is **never stored** by the analytics feature:
 
 | Data | Handling |
 |---|---|
-| IP address | used in memory for the per-IP rate limit only (counter key, expires within minutes); not written to the analytics tables. Web server or reverse-proxy access logs are outside this feature – configure their retention separately. |
-| User-Agent header (Swift: `iOS/26.1 de`) | ignored |
+| IP address (IPv6 reduced to its /64) | used in memory only: for the per-IP rate limit (counter key, expires within minutes); for the **daily user hash** (on by default, can be switched off per workspace); for the **GeoIP lookup** (off by default). Never written to the analytics tables or logs. Web server or reverse-proxy access logs are outside this feature – configure their retention separately. |
+| User-Agent header (Swift: `iOS/26.1 de`, browsers: full browser string) | web SDK events: operating system and browser name/version are derived from it and stored; the header itself is not. Input of the daily user hash (native SDKs: a string built from the system properties instead) |
 | App key | used to find the app; stored as reference to the key row, not per event |
 
-MetriOwl performs **no** geo-IP lookup, no fingerprinting, no cross-app or cross-device linking, and stores no
+Derived values that are stored:
+
+| Value | How | Stored |
+|---|---|---|
+| Daily user hash | `HMAC-SHA256(salt, IP address | User-Agent)`, 16 bytes; the salt is random per app and UTC day and **deleted after two days** (and at once when the hash is switched off). Within one session the first hash is kept. | per event and session (`user_hash`); after the salt is gone it can no longer be linked to an IP address. Same idea as Aptabase's "daily users". |
+| Country and region (GeoIP, only when the workspace enabled it) | ISO country code and region name from a CDN header of a trusted proxy or the local DB-IP Lite database (no external request per event) | per event, session and error report |
+| Browser (web SDK only) | name and version from the User-Agent | per event and session |
+
+MetriOwl performs no fingerprinting beyond the daily hash, no cross-app or cross-device linking, and stores no
 advertising id, vendor id, account id, e-mail address or name. It does not combine analytics data with MetriOwl
 user accounts (the reviewers of store reviews are a separate data set and never linked to installation ids).
 
-Error reports (`/api/v0/error`, Swift `trackError`, only if enabled by an admin): error type, error message (≤ 1000
-characters, e-mail-like strings replaced), app version, severity. The stack trace is used to compute a grouping digest
-and not stored. Error messages can contain whatever the app's error descriptions contain – apps should not put personal
-data into error messages.
+Error reports (`/api/v0/error`, e.g. Swift `trackError`): error type, error message (≤ 5000 characters) and stack trace
+(≤ 10 000 characters), both cleaned of e-mail and IP addresses, card and phone numbers and tokens; severity, kind, app
+version, OS, SDK version, session id, debug flag and (with GeoIP) country. Stored in `pa_errors`; additionally forwarded
+as a telemetry signal when an admin linked the key to a telemetry source. Error messages and stack traces can contain
+whatever the app's error descriptions contain – apps should not put personal data into them.
 
 ## 2. Purpose
 
@@ -69,7 +78,11 @@ data with timestamps and device details is not automatically anonymous.
 
 | Data | Where | Retention (default, configurable by the tenant admin) |
 |---|---|---|
-| Raw events (all fields above) | tenant schema `pa_events` | 180 days (60–730); deleted daily by day |
+| Raw events (all fields above) | tenant schema `pa_events` | 180 days (60–730); deleted daily by day; debug builds optionally earlier (7–730) |
+| Error reports | `pa_errors` | with the raw data period |
+| Daily user hash salts | `pa_daily_salts` | two days |
+| Rejection counts per key and reason (no IP, no payload) | `pa_rejections_daily` | 90 days |
+| Personal dashboard layouts of MetriOwl users | `pa_dashboard_layouts` | until the user or tenant is deleted |
 | Sessions (session id, first/last event, installation id) | `pa_sessions` | deleted with the raw data period after the last event |
 | Installations (installation id, first/last seen, versions, OS, last feature state) | `pa_installations` | deleted when inactive for the raw data period |
 | Daily aggregates (counts per day, version, OS, platform; no installation or session ids) | `pa_daily_*`, `pa_feature_daily`, `pa_retention_cohorts` | kept (0 = unlimited) or 365–3650 days |
@@ -89,8 +102,9 @@ Feature flag values are readable by anyone with the public app key and must not 
 ## 5. Deletion
 
 * Automatic: after the retention periods above (hourly maintenance job).
-* On request (admin, audited): **Settings → Product analytics → Delete data on request** – all raw events, sessions, the
-  installation row and its feature state for one installation id; or all analytics data (raw and aggregated) of an app.
+* On request (admin, audited): **Settings → Product analytics → Delete data on request** – all raw events, sessions,
+  error reports of its sessions, the installation row and its feature state for one installation id; or all analytics
+  data (raw and aggregated, error reports, salts) of an app.
 * Deleting an app or a tenant deletes its analytics data (foreign keys / schema).
 * In the app: resetting the installation id (`InstallationID.reset()`) stops linking future events to the old id; to
   delete the old id's data it has to be deleted on the server as above.
@@ -110,6 +124,7 @@ Suggested answers for a typical integration (check against your own use):
 | Data type | **Usage Data → Product Interaction** | events and feature usage |
 | | **Diagnostics → Other Diagnostic Data** | only if you send error reports with `trackError` (Crash Data if you report fatal errors) |
 | | **Identifiers → Device ID** | if you send an installation id: Apple's definition covers app-specific identifiers that identify a device/installation. A conservative publisher declares it; declare it as *not linked to the user* and *not used for tracking* |
+| | **Location → Coarse Location** | only if the workspace enabled GeoIP (country/region from the IP address) |
 | Linked to the user's identity? | **No** | as long as the app does not add account data to events |
 | Used for tracking? | **No** | no combination with third-party data, no advertising |
 | Purpose | **Analytics** (and **App Functionality** only if you use it for that) | |
@@ -129,7 +144,7 @@ App Tracking Transparency (ATT) is **not** required: no tracking in Apple's sens
 | Question | Suggested answer |
 |---|---|
 | Does your app collect or share user data? | **Collects**: yes; **shares**: no (the data goes to your own server; MetriOwl as your processor is not “sharing” in Google's definition when it processes on your behalf) |
-| Data types | **App activity → App interactions** (events); **App info and performance → Diagnostics** only if you send error reports (not available in the Kotlin SDK); **Device or other IDs** if you send an installation id |
+| Data types | **App activity → App interactions** (events); **App info and performance → Diagnostics** only if you send error reports (not available in the Kotlin SDK); **Device or other IDs** if you send an installation id; **Location → Approximate location** only with GeoIP enabled |
 | Is data processed ephemerally? | No |
 | Is collection required or optional? | depends on your app; optional if users can turn analytics off |
 | Purposes | **Analytics** |
@@ -146,5 +161,6 @@ and does not access the advertising id.
 2. Mention the analytics (purpose, data, retention, your MetriOwl host as processor/operator) in the app's privacy
    notice.
 3. Keep custom properties free of personal data (no names, e-mail addresses, free text, precise location).
-4. Set the retention periods to what you need.
+4. Set the retention periods to what you need; switch the daily user hash off if your assessment requires it, and
+   switch GeoIP on only when you declare it.
 5. Fill in the store disclosures as above and keep them in sync with what the app actually sends.

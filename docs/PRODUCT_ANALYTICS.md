@@ -1,20 +1,27 @@
 # Product analytics
 
-MetriOwl receives usage events from your own iOS, iPadOS, macOS and Android apps and shows how they are actually
-used – active installations, sessions, events, feature adoption and retention – next to reviews, downloads and revenue.
+MetriOwl receives usage events from your own iOS, iPadOS, macOS, Android, desktop and web apps and shows how they are
+actually used – daily users, active installations, sessions, events, errors, feature adoption and retention – next to
+reviews, downloads and revenue.
 
-* **Aptabase-compatible ingestion.** The official, unmodified [Aptabase SDKs](https://github.com/aptabase) for Swift
-  and Kotlin send to MetriOwl; no Aptabase server, no third-party service, no extra database or message broker.
-* **Aptabase feature set on top:** live view with session details, statistics of numeric properties (sum, average,
-  median, min, max), breakdown by build number, Aptabase-compatible feature flags (`GET /api/v0/feature-flags`) and a
-  raw event export for admins – plus what Aptabase does not have: installation counts, feature adoption, retention
-  cohorts and release analysis together with reviews and sales.
+* **Aptabase-compatible ingestion.** The official, unmodified [Aptabase SDKs](https://github.com/aptabase) send to
+  MetriOwl – Swift and Kotlin verified, the web SDK (`@aptabase/web`, CORS for every origin) verified, the others
+  (Flutter, React Native, .NET MAUI, Electron, Tauri, Unity, Unreal) speak the same protocol; no Aptabase server, no
+  third-party service, no extra database or message broker.
+* **Aptabase feature set:** daily users (daily-salted hash of IP and User-Agent), median session duration, hourly to
+  monthly charts and the Aptabase period presets, dashboard-wide filters (event, device, country, region, browser,
+  debug builds only), countries and regions (GeoIP, optional), a live view with world map and session timelines, past
+  sessions, error reports with stack traces, a comparison chart of several events, a customisable dashboard, numeric
+  property statistics, builds, feature flags (`GET /api/v0/feature-flags`) and a monthly export – plus what Aptabase
+  does not have: installation counts, feature adoption, retention cohorts and release analysis together with reviews
+  and sales, REST and MCP.
 * **Part of MetriOwl.** Same login, tenants, roles and app permissions, same PostgreSQL, same Oban. Pages under
   **Product analytics** (`/usage`), admin settings under **Settings → Product analytics** (`/settings/usage`), REST
   under `/api/v1/usage/*`, MCP tools `usage_*`.
-* **Privacy by design.** No IP address, no User-Agent, no geo lookup, no advertising or account ids are stored. An
-  optional random installation id makes installation counts possible; without it the dashboard shows sessions and says
-  that installation figures are not available.
+* **Privacy by design.** No IP address, no User-Agent, no advertising or account ids are stored. The IP address is
+  used in memory only, for the daily user hash (salt deleted after two days; can be switched off) and – if a workspace
+  enables it – the GeoIP lookup (country/region). An optional random installation id makes installation counts
+  possible; without it installation figures are "not available".
 
 Related documents:
 
@@ -45,7 +52,7 @@ stored at all when the setting “Store events of debug builds” is off).
 ## Architecture
 
 ```
-App (Aptabase SDK) ──POST /api/v0/events (Swift, array ≤ 25) ──┐
+App (Aptabase SDK) ──POST /api/v0/events (Swift, array ≤ 25) ──┐   IngestCORS (/api/v0, every origin)
                    ──POST /api/v0/event  (Kotlin, one object) ──┤   MachineRateLimit (per IP, per key)
                    ──POST /api/v0/error  (Swift trackError)  ──┤   EarlyBodyLimit 128 KB
                                                                 ▼
@@ -53,7 +60,7 @@ App (Aptabase SDK) ──POST /api/v0/events (Swift, array ≤ 25) ──┐
                                            ─ Payload.normalize (validation, limits, redaction)
                                            ─ Ingest.store: one transaction in tenant_<id>
                                                pa_sessions ⟷ pa_events ⟷ pa_installations (feature_state)
-                                           ─ ErrorReports → existing telemetry signals (not usage events)
+                                           ─ ErrorReports → pa_errors (+ telemetry signals if linked)
 
 Oban (queue maintenance, hourly per tenant) ─ Maintenance.run: key expiry, daily rollups, feature snapshot,
                                               retention cohorts, deletion after the retention periods
@@ -103,6 +110,12 @@ Checked against the source code (not only the README) of `aptabase-swift` (commi
 | Retry | status ≥ 500 and network errors (queue in memory, lost when the app is killed); < 500 dropped | never |
 | Errors | `POST /api/v0/error`, one object per request (`ErrorReport`) | – |
 
+Web SDK (`aptabase-js` commit `b8b03e7`, `packages/shared.ts`): `POST {host}/api/v0/event`, one object per event,
+headers `App-Key` and `Content-Type: application/json` (a CORS preflight in browsers), `credentials: omit`; timestamp
+with milliseconds (`toISOString`), numeric session id, `systemProps` without `osName`/`osVersion`/`deviceModel`
+(MetriOwl derives OS and browser from the User-Agent and sets the platform `web`), `sdkVersion` `aptabase-web@…`; no
+retry.
+
 MetriOwl accepts what both SDKs send:
 
 * `POST /api/v0/event` (object) and `POST /api/v0/events` (array of ≤ 25 events; one object is accepted too).
@@ -111,7 +124,8 @@ MetriOwl accepts what both SDKs send:
   integer); system props truncated to the Aptabase limits (osName 30, osVersion 100, locale 10, appVersion 50,
   appBuildNumber 20, sdkVersion 40, deviceModel 100); `props` an object (or a JSON string of one), ≤ 50 entries,
   keys ≤ 50 characters, values string ≤ 500 / number / boolean, `null` dropped, nested values rejected, ≤ 8 KB.
-  String values that look like an e-mail address are replaced by `[redacted]`.
+  Personal data in string values (e-mail and IP addresses, card and phone numbers, tokens) is replaced by `[redacted]`
+  (`MetriOwl.ProductAnalytics.PII`).
 * Invalid events of a batch are skipped and listed in the response; the request still succeeds (200) when at least
   one event was valid. A single invalid event, or a batch without any valid event, is 400.
 * `props.installation_id` (8–64 characters `[A-Za-z0-9_-]`, normalised to lower case) is moved out of `props`. Events
@@ -125,7 +139,8 @@ MetriOwl accepts what both SDKs send:
 | 200 | – | `{"accepted": n, "rejected": m, "errors": [{"index", "error", "detail"}]}` (first five) |
 | 400 | `invalid_json`, `invalid_event`, `too_many_events` | malformed body, no valid event, more than 25 events |
 | 401 | `missing_app_key`, `invalid_app_key` | no key; unknown, revoked or expired key, or key of a disabled workspace (not distinguished) |
-| 403 | `app_key_disabled`, `error_reports_disabled` | key paused by an admin; no telemetry source linked for error reports |
+| 202 | – | error report accepted (`/api/v0/error`) |
+| 403 | `app_key_disabled`, `error_quota_exceeded` | key paused by an admin; daily error report limit of the workspace (403, not 429, so SDKs drop the report) |
 | 413 | `payload_too_large` | body over 128 KB |
 | 415 | `unsupported_media_type` | Content-Type other than JSON (an empty one is accepted) |
 | 429 | `rate_limited`, `quota_exceeded` | per-IP / per-key rate limit (with `Retry-After`), daily event quota of the workspace |
@@ -158,13 +173,21 @@ anyone with the public key: never store secrets in them.
 
 ### Error reports (`/api/v0/error`)
 
-The Swift SDK sends handled errors (`trackError`) to `/api/v0/error`, one report per request. MetriOwl keeps them
-apart from usage events and reuses the existing crash/telemetry infrastructure: an admin links the app key to a
-*generic* telemetry source of the same app (**Settings → Product analytics → App keys → Edit**). Each report becomes
-an occurrence of a telemetry signal (`kind` `crash` for fatal reports, otherwise `error`; grouped by error type and a
-digest of the first five stack frames; e-mail addresses in the message redacted). The stack trace itself is not
-stored. Without a linked source the endpoint answers 403, which the SDK treats as “do not retry”. The Kotlin SDK has no
-error reporting.
+SDKs send handled and fatal errors (Swift `trackError`, .NET MAUI and others) to `/api/v0/error`, one report per
+request: `errorMessage`, `errorType`, `stackTrace`, `timestamp`, `osName`, `osVersion`, `appVersion`, `sdkVersion`,
+`sessionId`, `severity` (`fatal`/`error`), `kind` (`crash`/`unhandled`/`taskException`/`handled`), `isDebug`. MetriOwl
+stores them in `pa_errors`, apart from usage events (`MetriOwl.ProductAnalytics.ErrorReports`):
+
+* message (≤ 5000) and stack trace (≤ 10 000) are cleaned by `MetriOwl.ProductAnalytics.PII`;
+* reports are grouped by a fingerprint of the type and the first five stack frames without addresses;
+* unknown severity/kind values become empty, a future timestamp is clamped to now;
+* debug reports follow "Store events of debug builds"; a daily limit per workspace (`max_errors_per_day`, 10 000)
+  answers 403.
+
+The tab **Errors** lists the groups (reports, affected sessions and users, versions, last seen), filters by type,
+severity and kind, shows the reports of a group and one report with its stack trace and a link to its session. If an
+admin links the app key to a *generic* telemetry source of the same app, each report additionally becomes an
+occurrence of a telemetry signal (review ↔ telemetry correlation). The Kotlin SDK has no error reporting.
 
 ## App keys and their security boundary
 
@@ -203,14 +226,18 @@ Tenant schema (`priv/repo/tenant_migrations/20261121120933_product_analytics.exs
 | Table | Purpose |
 |---|---|
 | `pa_app_keys` | keys: `app_id`, `key`, `platform` (`ios`/`macos`/`android`/`other`), `label`, `status` (`active`/`disabled`/`revoked`), `expires_at`, `replaced_by_id`, `telemetry_integration_id`, `last_used_at`, created/updated |
-| `pa_events` | raw events: `app_id`, `key_id`, `platform`, `event_name`, `event_at` (client UTC), `day`, `received_at`, `session_id`, `installation_id`, `is_debug`, `app_version`, `app_build`, `os_name`, `os_version`, `locale`, `device_model`, `sdk_version`, `props` (jsonb). Indexes `(app_id, day)`, `(app_id, event_name, day)`, `(app_id, session_id)`, `(app_id, installation_id, day)` partial, `(day)` |
-| `pa_sessions` | one row per SDK session (unique `app_id, session_id`): first/last event, count, installation id once known |
+| `pa_events` | raw events: `app_id`, `key_id`, `platform`, `event_name`, `event_at` (client UTC), `day`, `received_at`, `session_id`, `installation_id`, `is_debug`, `app_version`, `app_build`, `os_name`, `os_version`, `locale`, `device_model`, `sdk_version`, `props` (jsonb), `country_code`, `region_name`, `engine_name`, `engine_version`, `user_hash`. Indexes `(app_id, day)`, `(app_id, event_name, day)`, `(app_id, session_id)`, `(app_id, installation_id, day)` partial, `(day)` |
+| `pa_sessions` | one row per SDK session (unique `app_id, session_id`): first/last event, count, installation id once known, OS version, device, country, region, browser, first user hash |
+| `pa_errors` | error reports (see above); indexes `(app_id, day)`, `(app_id, fingerprint, day)`, `(app_id, session_id)` |
+| `pa_daily_salts` | salt of the daily user hash per app and UTC day, deleted after two days |
+| `pa_rejections_daily` | rejected requests/events per UTC day, app key and reason (90 days) |
+| `pa_dashboard_layouts` | personal overview layout per user (blocks, order, width, compared events) |
 | `pa_installations` | one row per installation id (unique `app_id, installation_id`): first/last seen, first/current version, OS, `feature_state` (jsonb key → boolean), `feature_state_at` |
 | `pa_features` | feature definitions: `app_id` (NULL = all apps), `key`, `label`, `description`, `usage_events`, `feature_request_id`, `position` |
 | `pa_feature_flags` | flags: `app_id`, `key`, `value`, `environment` (`""`/`debug`/`release`), `description`, `enabled`; unique `(app_id, key, environment)` |
 | `pa_settings` | one row of settings (retention, limits, debug storage, state validity) |
-| `pa_daily_rollups` | per UTC day × platform × version × OS × debug: events, sessions, active and new installations; `*` rows hold exact day totals |
-| `pa_daily_event_rollups` | per UTC day × event × platform × version × debug: events, sessions, installations |
+| `pa_daily_rollups` | per UTC day × platform × version × OS × debug: events, sessions, active and new installations, users (distinct hashes); `*` rows hold exact day totals |
+| `pa_daily_event_rollups` | per UTC day × event × platform × version × debug: events, sessions, installations, users |
 | `pa_feature_daily` | daily snapshot per feature (and version, `*` = all): installations with a valid state and with the feature on |
 | `pa_retention_cohorts` | final day 1/7/30 retention per cohort day and platform |
 
@@ -227,6 +254,8 @@ All days are **UTC days**. Debug builds are excluded unless requested.
 
 | Metric | Definition |
 |---|---|
+| Daily users | distinct user hashes per UTC day (they rotate daily), averaged over the days of the period (as Aptabase). Independent of installation ids; a device changing networks during a day can count twice, a session never does |
+| Median session duration | median of last − first event of the sessions with events in the period (raw data only); one-event sessions are 0 s |
 | Active installations (period) | distinct installation ids with ≥ 1 event in the period. Never the sum of daily values. |
 | Active installations 1/7/30/90 days | the same for the 1, 7, 30, 90 UTC days ending with the last day of the range |
 | Daily active installations | per day: distinct installations with ≥ 1 event that day (summing days ≠ distinct installations) |
@@ -244,6 +273,11 @@ All days are **UTC days**. Debug builds are excluded unless requested.
 | Stale state | the newest state reports the key but is older than the validity period (not counted as enabled) |
 | Day-N retention (1/7/30) | share of a cohort (installations first seen on a UTC day) with ≥ 1 event on exactly day N after it; only cohorts whose day N is over count; summary = Σ returned ÷ Σ cohort size |
 
+Time series: hours (raw data only), days, weeks (Monday) and months. Weeks and months add up events, sessions, users
+and new installations of their days; distinct active installations of a week or month come from the raw events and are
+`—` for periods that reach into aggregated days. Dashboard-wide filters (event, device, country, region, browser, the
+rolling `24h`/`48h` ranges) need raw events; the aggregated days are then left out and the dashboard says so.
+
 Without installation ids every installation figure is “not available” (`—`), never replaced by sessions. Days before the
 raw-data boundary come from the daily aggregates: event and session counts and new installations are exact; distinct
 installations over several days are not available; with a version/platform/OS filter the daily active installations
@@ -253,9 +287,17 @@ dashboard says so when a range reaches into aggregated days.
 ## Live view, numeric properties, builds, raw export
 
 * **Live** (tab *Live* on `/usage`, REST `GET /api/v1/usage/live`, MCP `usage_live`): the last 30 minutes by server
-  receive time – sessions active in the last 5 minutes, sessions and events, events per minute, the 20 latest sessions
-  and 30 latest events; refreshed every 10 seconds. A session opens its events in order with their properties. Session
-  ids are shortened, installation ids are never shown.
+  receive time – users and sessions active in the last 5 minutes, sessions and events, events per minute, the 20
+  latest sessions and 30 latest events, and with GeoIP a world map (Natural Earth) of the active users of the last
+  hour by country and region; refreshed every 10 seconds. Session ids are shortened, installation ids and user hashes
+  are never shown.
+* **Sessions** (tab *Sessions*, REST `GET /api/v1/usage/sessions(/:appId/:sessionId)`, MCP `usage_sessions`): the
+  sessions that started in the range, 50 per page, with duration, events, version, OS, device and country, filtered by
+  the dashboard filters; one session as a timeline with the time between events, its properties and its error reports.
+* **Comparison chart and layout**: the overview consists of blocks each user can collapse, hide, reorder (drag or
+  arrows) and resize; the block *Compare events* shows up to eight events as lines.
+* **Export** (tab *Export*): events per month and build mode with downloads per month (daily figures for everyone,
+  raw CSV/JSON Lines for admins while the raw data exists). Parquet is not offered: convert a CSV with DuckDB.
 * **Numeric properties** (tab *Events* with an event selected, REST `events` → `numeric`, MCP `usage_events`): count,
   sum, average, median, minimum and maximum of every property that carries JSON numbers (raw data period only).
 * **Builds** (overview table, CSV `builds`, REST `versions?by=build`, MCP `usage_versions` → `builds`): active
@@ -322,9 +364,16 @@ endpoint). Results are wrapped in `data`, keys are camelCase, days are ISO dates
 | `GET /api/v1/usage/versions` | filters, `by=build` | `[{value, activeInstallations, share, sessions, events}]` (per version, or version and build) |
 | `GET /api/v1/usage/live` | `appId`, `debug` | `{activeSessions, sessions, events, perMinute, recentSessions, recentEvents, windowMinutes}` |
 | `GET /api/v1/usage/retention` | filters | `{cohorts: [{day, size, d1, d7, d30, returned, small, source}], summary: {d1, d7, d30}, rawFrom}` |
+| `GET /api/v1/usage/breakdown` | filters, `by` (`country`, `region`, `browser`, `device`, `os`, `platform`, `version`, `build`) | `[{value, activeInstallations, share, sessions, events}]` |
+| `GET /api/v1/usage/sessions` | filters, `page` | `{sessions: [...], total, page, pages}` |
+| `GET /api/v1/usage/sessions/:appId/:sessionId` | – | `{session, events: [{name, eventAt, gapS, props, …}], errors}` |
+| `GET /api/v1/usage/errors` | filters, `errorType`, `severity`, `kind`, `fingerprint`, `page` | error groups `{groups, total}`; with `fingerprint` the reports `{errors, total}` |
+| `GET /api/v1/usage/errors/:appId/:id` | – | one report with `stackTrace` |
 
-Filters: `appId`, `range` (`1d`, `7d`, `30d` default, `90d`, `180d`, `365d`, `custom`), `from`/`to` (ISO dates, with
-`custom`, at most 731 days), `platform`, `version`, `os`, `debug=1`. An inaccessible app answers
+Filters: `appId`, `range` (`24h`, `48h`, `today` (`1d`), `yesterday`, `7d`, `14d`, `30d` default, `month`,
+`last_month`, `90d`, `180d`, `365d`, `all`, `custom`), `from`/`to` (ISO dates, with `custom`, at most 731 days), `g`
+(`hour`, `day`, `week`, `month`), `platform`, `version`, `os`, `debug` (`1` include, `only`), `eventName`, `device`,
+`country`, `region`, `browser`. The overview carries `users` and `medianDurationS`. An inaccessible app answers
 `404 {"error":"not_found"}`.
 
 ```bash
@@ -347,6 +396,9 @@ them for other tokens. Arguments as the REST filters.
 | `usage_versions` | breakdown by version and by build; for one app the newest versions with before/after usage |
 | `usage_live` | last 30 minutes: active sessions, events per minute, recent sessions and events |
 | `usage_retention` | cohorts and day 1/7/30 summary |
+| `usage_breakdown` | by country, region, browser, device, OS, platform, version or build |
+| `usage_sessions` | past sessions; with `appId` and `sessionId` one session's timeline |
+| `usage_errors` | error groups; with `fingerprint` the reports, with `appId` and `errorId` one report with stack trace |
 
 ## Retention, deletion and background work
 
@@ -365,6 +417,14 @@ them for other tokens. Arguments as the REST filters.
 | Raw data (events, sessions, inactive installations) | 180 days | 60–730 |
 | Daily aggregates | 0 = keep | 0 or 365–3650 days |
 | Feature state validity | 30 days | 1–365 |
+| Raw data of debug builds | 0 (= as release builds) | 0 or 7–730 |
+| Error reports per day | 10 000 | 100–1 000 000 |
+| Daily user hash | on | on/off (off deletes the salts) |
+| GeoIP | off | on/off (server: `METRIOWL_GEOIP=country` default, `city`, `off`) |
+
+The hourly job also deletes user hash salts older than two days, error reports with the raw data and rejection counts
+after 90 days. Rejected requests are counted in memory and written once a minute (`MetriOwl.ProductAnalytics.Rejections`);
+the settings page shows them per key for the last 7 days.
 
 Admins can delete everything stored for one installation id (raw events, sessions, installation and feature state) or
 all analytics data of an app (**Settings → Product analytics → Delete data on request**, audited).
@@ -379,10 +439,17 @@ the natural next steps are monthly partitions of `pa_events` and reading long ra
 
 ## Deployment
 
-Nothing new to operate: no environment variables, services or dependencies. `mix ash_postgres.migrate` and
-`mix ash_postgres.migrate --tenants` (or the release's `MetriOwl.Release.migrate/0`) create the tables. A reverse
-proxy must forward `POST /api/v0/*` like the other `/api` routes and must not strip the `App-Key` header; set `RemoteIP`/`X-Forwarded-For` handling as for the rest of the app so the per-IP limit sees client addresses.
-The ingestion endpoints send no CORS headers (native SDKs only; the Aptabase web SDK is not supported).
+`mix ash_postgres.migrate` and `mix ash_postgres.migrate --tenants` (or the release's `MetriOwl.Release.migrate/0`)
+create the tables. A reverse proxy must forward `GET/POST/OPTIONS /api/v0/*` like the other `/api` routes and must not
+strip the `App-Key` header; set `X-Forwarded-For` handling as for the rest of the app so the per-IP limit, the daily
+user hash and GeoIP see client addresses. `/api/v0/*` answers CORS for every origin (`MetriOwlWeb.Plugs.IngestCORS`,
+also on 413/429), without credentials.
+
+GeoIP: every node downloads the DB-IP Lite database itself (`MetriOwl.ProductAnalytics.GeoDB`) 20 s after the start
+and then checks daily (refresh after 35 days) into `<METRIOWL_DATA_DIR>/geoip/`; outbound HTTPS to
+`download.db-ip.com` is needed. `METRIOWL_GEOIP=country` (default; ~4 MB download, ~8–10 MB RAM), `city` (regions;
+~60 MB download, ~120–130 MB RAM) or `off`. A CDN country header (`CF-IPCountry`, CloudFront) from a trusted proxy is
+used first. Workspaces still have to switch GeoIP on.
 
 ## Licences
 
@@ -390,7 +457,11 @@ The ingestion endpoints send no CORS headers (native SDKs only; the Aptabase web
 |---|---|---|
 | `aptabase-swift` | MIT | used by app developers in their apps, unchanged; MetriOwl contains no SDK code |
 | `aptabase-kotlin` | MIT | as above |
-| Aptabase server (`aptabase/aptabase`) | AGPL-3.0 | **not used**; no code taken. Its source was read only to understand the HTTP contract (endpoint paths, batch size, response semantics); the implementation in MetriOwl is independent |
+| Aptabase server (`aptabase/aptabase`) | AGPL-3.0 | **not used**; no code taken. Its source was read to understand the HTTP contract and the feature set (endpoint paths, batch size, response semantics, which figures and pages exist); the implementation in MetriOwl is independent |
+| `aptabase-js` (web SDK) | MIT | used by app developers in their web apps, unchanged |
+| DB-IP Lite (IP to Country/City Lite) | CC BY 4.0 | downloaded at runtime; attribution "IP Geolocation by DB-IP" on pages with geo data |
+| Natural Earth admin-0 countries (1:110m map, 1:50m names and label points) | public domain | `priv/static/world.svg`, `MetriOwl.ProductAnalytics.Countries` |
+| `geolix`, `geolix_adapter_mmdb2`, `mmdb2_decoder` | Apache-2.0 | MMDB lookups |
 | MetriOwl | Elastic License 2.0 | – |
 
 Implementing a compatible HTTP interface (paths, header name, JSON field names) does not copy protected expression of
@@ -402,13 +473,23 @@ counsel if in doubt.
 
 | Aptabase | MetriOwl |
 |---|---|
-| event ingestion, batch ingestion, error reports | yes (error reports become telemetry signals) |
-| feature flags endpoint | yes, plus build-specific values; unknown key answers 404 instead of an empty 200 |
-| dashboard: events, versions, builds, OS, devices, props, numeric props, live sessions, export | yes (raw export admins only) |
-| countries and regions (GeoIP) | **no, deliberately** – IP addresses are not used for analytics |
-| “daily users” from a hash of IP address, User-Agent and a daily salt | **no, deliberately** – installations are counted only with the app's own random installation id |
-| web SDK (CORS, browser parsing from the User-Agent) | no (native apps only) |
-| accounts, app sharing by e-mail, billing | replaced by MetriOwl users, roles, app access and tenants |
+| event ingestion, batch ingestion | yes |
+| error reports: storage, PII sanitizer, error page with groups, filters, stack trace | yes (plus optional forwarding to telemetry signals) |
+| feature flags endpoint | yes, plus build-specific values and an on/off switch; unknown key answers 404 instead of an empty 200 |
+| key metrics: daily users, sessions, median session duration, events, with change | yes, plus installations |
+| periods (24h, 48h, today, yesterday, 7/14/30 days, month, last month, 90/180/365 days, all), hourly/daily/monthly charts | yes (plus weeks), UTC instead of the browser's time zone |
+| filters: event, OS, version, device, country; build mode debug/release | yes, plus platform, region, browser, debug and release together |
+| top events, versions, builds, OS, devices, countries, regions, browsers, props, numeric props | yes |
+| custom chart with several events, collapsible/reorderable widgets | yes (blocks of the overview, per user) |
+| live view with world map, recent sessions, session timeline | yes |
+| past sessions page | yes |
+| “daily users” from a hash of IP address, User-Agent and a daily salt | yes (can be switched off per workspace) |
+| countries and regions (GeoIP) | yes, off by default per workspace; DB-IP Lite instead of MaxMind |
+| web SDK (CORS, OS and browser from the User-Agent) | yes |
+| export: monthly overview, CSV, Parquet | CSV and JSON Lines; no Parquet (convert with DuckDB) |
+| debug data kept shorter than release data | yes (`debug_raw_retention_days`, optional) |
+| rejection statistics | yes, per key and reason in the settings (Aptabase only logs them) |
+| accounts, app sharing by e-mail, ownership transfer, app icons, billing and quotas per app | replaced by MetriOwl users, roles, app access and tenants |
 
 ## Known limitations
 
@@ -424,5 +505,9 @@ counsel if in doubt.
 * The daily event quota is counted per node (several nodes each allow the limit).
 * Retention cohorts older than the raw retention are stored per platform only (no version filter) and exclude debug
   builds.
-* Only the official Swift and Kotlin SDKs were verified. Other Aptabase SDKs (Flutter, React Native, .NET, …) were
-  not tested; the web SDK would additionally need CORS headers, which the ingestion endpoints do not send.
+* Only the official Swift, Kotlin and web SDKs were verified. Other Aptabase SDKs (Flutter, React Native, .NET MAUI,
+  Electron, Tauri, Unity, Unreal) speak the same protocol but were not tested.
+* Daily users count senders, not people: several devices behind one NAT address with the same User-Agent count once,
+  one device switching networks during a day can count twice.
+* GeoIP depends on the database's accuracy; countries of mobile networks and VPNs can be wrong.
+* Region dots of the live map sit on the country's label point (no coordinates per region are kept).
