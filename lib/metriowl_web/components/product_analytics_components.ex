@@ -128,6 +128,20 @@ defmodule MetriOwlWeb.ProductAnalyticsComponents do
 
   def definition_text(:events), do: dgettext("product_analytics", "Number of events received in the period.")
 
+  def definition_text(:users),
+    do:
+      dgettext(
+        "product_analytics",
+        "Daily users: distinct senders per UTC day, from a hash of IP address and User-Agent with a salt that changes every day (as in Aptabase), averaged over the days of the period. Not the same as installations; the IP address is never stored."
+      )
+
+  def definition_text(:median_duration),
+    do:
+      dgettext(
+        "product_analytics",
+        "Median time from the first to the last event of the sessions of the period (raw data period only). Sessions with a single event last 0 seconds."
+      )
+
   def definition_text(:events_per_session),
     do: dgettext("product_analytics", "Events divided by sessions of the period.")
 

@@ -67,6 +67,39 @@ defmodule MetriOwl.ProductAnalytics.MetricsTest do
     end
   end
 
+  describe "granularity, users and session duration" do
+    test "hours, months, the daily user hash and the median duration", %{admin: admin, app: app, key: key} do
+      t = at(0, 9)
+      client = %{ip: "203.0.113.9", user_agent: nil}
+      e = &swift_event(&1, at: &2, session_id: "77")
+      ingest!(key, [e.("a", t), e.("b", DateTime.add(t, 90))], now: DateTime.add(t, 120), client: client)
+      ingest!(key, [swift_event("c", at: at(40), session_id: "78")], now: DateTime.add(at(40), 60), client: client)
+
+      today = Filters.parse(%{"app" => app.id, "range" => "today"}, @today, NaiveDateTime.new!(@today, ~T[23:30:00]))
+      assert today.granularity == :hour
+      hours = Metrics.series(admin, today, now: NaiveDateTime.new!(@today, ~T[23:30:00]))
+      assert length(hours) == 24
+      assert %{events: 2, sessions: 1, users: 1} = Enum.find(hours, &(&1.date.hour == 9))
+
+      ov = Metrics.overview(admin, today).current
+      assert ov.users == 1.0
+      assert ov.median_duration_s == 90.0
+
+      months = Metrics.series(admin, filters(app, %{"range" => "90d", "g" => "month"}))
+      assert months |> Enum.map(& &1.events) |> Enum.sum() == 3
+      assert Enum.all?(months, &match?(%Date{day: 1}, &1.date))
+    end
+
+    test "the comparison chart counts several events per bucket", %{admin: admin, app: app, key: key} do
+      track(key, "a", 1)
+      track(key, "a", 1)
+      track(key, "b", 2)
+
+      %{series: [a, b]} = Events.compare(admin, filters(app, %{"range" => "7d"}), ["a", "b"])
+      assert Enum.sum(a.values) == 2 and Enum.sum(b.values) == 1
+    end
+  end
+
   describe "overview" do
     test "distinct active installations are not the sum of daily actives", %{admin: admin, app: app, key: key} do
       # two installations active on each of the last 3 days, one more only today

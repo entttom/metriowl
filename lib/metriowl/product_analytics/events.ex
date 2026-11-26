@@ -167,6 +167,155 @@ defmodule MetriOwl.ProductAnalytics.Events do
   def series(_actor, _filters, _opts), do: []
 
   @doc """
+  The series of one event (`filters.event`) in the granularity of the filters: buckets as
+  `MetriOwl.ProductAnalytics.Metrics.series/3` with `events`, `sessions`, `installations`. Weeks and months add up
+  the events of their days; distinct sessions and installations are only given per day and hour.
+  """
+  def series_buckets(actor, filters, opts \\ []) do
+    case filters.granularity do
+      :day ->
+        today = Keyword.get(opts, :today, Date.utc_today())
+
+        actor
+        |> series(filters, opts)
+        |> Enum.map(
+          &Map.merge(&1, %{period_end: &1.date, complete: Date.compare(&1.date, today) == :lt, partial: false})
+        )
+
+      :hour ->
+        compare(actor, filters, [filters.event], opts)
+        |> then(fn %{buckets: buckets, series: series} ->
+          values = series |> List.first(%{values: []}) |> Map.get(:values)
+
+          Enum.zip_with(buckets, values, fn b, v -> Map.merge(b, %{events: v, sessions: nil, installations: nil}) end)
+        end)
+
+      unit ->
+        actor
+        |> series(filters, opts)
+        |> Enum.group_by(&Metrics.period_start(&1.date, unit))
+        |> Enum.sort_by(fn {start, _} -> start end, Date)
+        |> Enum.map(fn {start, rows} ->
+          stop = Metrics.period_end(start, unit)
+
+          %{
+            date: start,
+            period_end: stop,
+            complete: Date.compare(stop, Date.utc_today()) == :lt,
+            partial: Date.compare(start, filters.from) == :lt or Date.compare(stop, filters.to) == :gt,
+            events: rows |> Enum.map(& &1.events) |> Enum.sum(),
+            sessions: nil,
+            installations: nil
+          }
+        end)
+    end
+  end
+
+  @doc """
+  Counts of several events side by side (Aptabase's custom chart): `%{buckets, series: [%{name, values}]}` in the
+  granularity of the filters, at most 8 names. Events are additive, so aggregated days count too (except hours).
+  """
+  def compare(actor, filters, names, opts \\ []) do
+    names = names |> Enum.reject(&(&1 in [nil, ""])) |> Enum.uniq() |> Enum.take(8)
+
+    with true <- names != [],
+         %{} = ctx <- Query.ctx(actor, opts),
+         scope when scope != :none <- Query.scope(ctx, filters.app_id) do
+      raw_from = Retention.raw_from(ctx.today, Config.get(ctx.tenant_id))
+      unit = filters.granularity
+
+      counts =
+        Query.run(ctx, fn ->
+          raw =
+            sql(
+              """
+              SELECT e.event_name AS name,
+                     CASE WHEN $9::text = 'hour' THEN date_trunc('hour', e.event_at) ELSE e.day::timestamp END AS at,
+                     COUNT(*)::bigint AS n
+              FROM pa_events e WHERE e.event_name = ANY($8::text[]) AND
+              """ <> @ef <> " GROUP BY 1, 2",
+              filter_params(scope, filters, Enum.max([filters.from, raw_from], Date), filters.to) ++
+                [names, Atom.to_string(unit)]
+            )
+
+          old =
+            if unit == :hour or Date.compare(filters.from, raw_from) != :lt do
+              []
+            else
+              sql(
+                """
+                SELECT r.event_name AS name, r.day::timestamp AS at, SUM(r.events)::bigint AS n
+                FROM pa_daily_event_rollups r
+                WHERE r.event_name = ANY($8::text[]) AND ($1::text[] IS NULL OR r.app_id = ANY($1::text[]))
+                  AND r.day BETWEEN $2::date AND $3::date
+                  AND ($4::text IS NULL OR r.platform = $4::text) AND ($5::text IS NULL OR r.app_version = $5::text)
+                  AND #{@debug_r} AND $6::text IS NULL AND #{@rollup_ok}
+                GROUP BY 1, 2
+                """,
+                filter_params(scope, filters, filters.from, Date.add(raw_from, -1)) ++ [names]
+              )
+            end
+
+          (raw ++ old)
+          |> Enum.map(fn r -> {r["name"], bucket_key(NaiveDateTime.truncate(r["at"], :second), unit), r["n"]} end)
+          |> Enum.group_by(fn {name, key, _} -> {name, key} end, &elem(&1, 2))
+          |> Map.new(fn {k, ns} -> {k, Enum.sum(ns)} end)
+        end)
+
+      buckets = buckets(filters, unit, opts)
+
+      %{
+        buckets: buckets,
+        series:
+          Enum.map(names, fn name ->
+            %{name: name, values: Enum.map(buckets, &Map.get(counts, {name, &1.date}, 0))}
+          end)
+      }
+    else
+      _ -> %{buckets: buckets(filters, filters.granularity, opts), series: []}
+    end
+  end
+
+  defp bucket_key(at, :hour), do: at
+  defp bucket_key(at, :day), do: NaiveDateTime.to_date(at)
+  defp bucket_key(at, unit), do: Metrics.period_start(NaiveDateTime.to_date(at), unit)
+
+  defp buckets(filters, :hour, opts) do
+    now = Keyword.get_lazy(opts, :now, &NaiveDateTime.utc_now/0) |> NaiveDateTime.truncate(:second)
+    last = Enum.min([NaiveDateTime.new!(filters.to, ~T[23:00:00]), %{now | minute: 0, second: 0}], NaiveDateTime)
+
+    (filters.from_at || NaiveDateTime.new!(filters.from, ~T[00:00:00]))
+    |> Stream.iterate(&NaiveDateTime.add(&1, 3600))
+    |> Enum.take_while(&(NaiveDateTime.compare(&1, last) != :gt))
+    |> Enum.map(fn h ->
+      %{date: h, period_end: h, partial: false, complete: NaiveDateTime.compare(NaiveDateTime.add(h, 3600), now) != :gt}
+    end)
+  end
+
+  defp buckets(filters, :day, _opts) do
+    Enum.map(Date.range(filters.from, filters.to), fn d ->
+      %{date: d, period_end: d, partial: false, complete: Date.compare(d, Date.utc_today()) == :lt}
+    end)
+  end
+
+  defp buckets(filters, unit, _opts) do
+    filters.from
+    |> Metrics.period_start(unit)
+    |> Stream.iterate(&Date.add(Metrics.period_end(&1, unit), 1))
+    |> Enum.take_while(&(Date.compare(&1, filters.to) != :gt))
+    |> Enum.map(fn start ->
+      stop = Metrics.period_end(start, unit)
+
+      %{
+        date: start,
+        period_end: stop,
+        complete: Date.compare(stop, Date.utc_today()) == :lt,
+        partial: Date.compare(start, filters.from) == :lt or Date.compare(stop, filters.to) == :gt
+      }
+    end)
+  end
+
+  @doc """
   Most frequent property values of one event in the raw part of the range: `[%{key, value, events}]` (top 50).
   Numbers and booleans are compared as their JSON text.
   """

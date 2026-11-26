@@ -99,11 +99,15 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
     sessions = old.sessions + ((raw && raw.sessions) || 0)
     with_installation = old.with_installation + ((raw && raw.with_installation) || 0)
     new = old.new + ((raw && raw.new) || 0)
+    users = old.users + ((raw && raw.users) || 0)
     raw_complete? = Date.compare(from, raw_from) != :lt
+    days = Date.diff(Enum.min([to, Date.utc_today()], Date), from) + 1
 
     %{
       events: events,
       sessions: sessions,
+      users: if(users > 0, do: users / max(days, 1)),
+      median_duration_s: if(raw && raw_complete?, do: raw.median_duration_s),
       active_installations: if(raw && raw_complete?, do: raw.active),
       new_installations: if(events > 0 or new > 0, do: new, else: 0),
       returning_installations: if(raw && raw_complete?, do: raw.returning),
@@ -162,7 +166,31 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
         params
       )
 
+    # Distinct user hashes per day (they rotate daily, so days are added up).
+    [users] =
+      sql(
+        """
+        SELECT COALESCE(SUM(n), 0)::bigint AS n FROM (
+          SELECT e.day, COUNT(DISTINCT (e.app_id || ':' || e.user_hash) COLLATE "C") AS n FROM pa_events e
+          WHERE e.user_hash IS NOT NULL AND
+        """ <> @ef <> " GROUP BY e.day) d",
+        params
+      )
+
+    [duration] =
+      sql(
+        """
+        SELECT percentile_cont(0.5) WITHIN GROUP (ORDER BY EXTRACT(EPOCH FROM (s.last_event_at - s.started_at)))::float8
+                 AS median
+        FROM pa_sessions s
+        JOIN (SELECT DISTINCT e.app_id, e.session_id FROM pa_events e WHERE
+        """ <> @ef <> ") a ON s.app_id = a.app_id AND s.session_id = a.session_id",
+        params
+      )
+
     %{
+      users: users["n"],
+      median_duration_s: duration["median"],
       events: row["events"],
       sessions: row["sessions"],
       active: row["active"],
@@ -174,14 +202,14 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
 
   defp rollup_totals(scope, filters, from, to) do
     if Date.compare(from, to) == :gt do
-      %{events: 0, sessions: 0, with_installation: 0, new: 0}
+      %{events: 0, sessions: 0, with_installation: 0, new: 0, users: 0}
     else
       [row] =
         sql(
           """
           SELECT COALESCE(SUM(events), 0)::bigint AS events, COALESCE(SUM(sessions), 0)::bigint AS sessions,
                  COALESCE(SUM(events_with_installation), 0)::bigint AS with_installation,
-                 COALESCE(SUM(new_installations), 0)::bigint AS new
+                 COALESCE(SUM(new_installations), 0)::bigint AS new, COALESCE(SUM(users), 0)::bigint AS users
           FROM pa_daily_rollups r
           WHERE ($1::text[] IS NULL OR r.app_id = ANY($1::text[])) AND r.day BETWEEN $2::date AND $3::date
             AND #{@rollup_rows}
@@ -193,7 +221,8 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
         events: row["events"],
         sessions: row["sessions"],
         with_installation: row["with_installation"],
-        new: row["new"]
+        new: row["new"],
+        users: row["users"]
       }
     end
   end
@@ -221,7 +250,16 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
   end
 
   defp change(current, previous) do
-    for key <- [:events, :sessions, :active_installations, :new_installations, :events_per_session], into: %{} do
+    for key <- [
+          :events,
+          :sessions,
+          :users,
+          :median_duration_s,
+          :active_installations,
+          :new_installations,
+          :events_per_session
+        ],
+        into: %{} do
       {key, pct(Map.get(current, key), Map.get(previous, key))}
     end
   end
@@ -267,6 +305,7 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
           %{
             events: 0,
             sessions: 0,
+            users: 0,
             active_installations: 0,
             new_installations: 0,
             returning_installations: 0,
@@ -287,7 +326,8 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
     counts =
       sql(
         """
-        SELECT e.day, COUNT(*)::bigint AS events, COUNT(DISTINCT (e.app_id || ':' || e.session_id) COLLATE "C")::bigint AS sessions
+        SELECT e.day, COUNT(*)::bigint AS events, COUNT(DISTINCT (e.app_id || ':' || e.session_id) COLLATE "C")::bigint AS sessions,
+               COUNT(DISTINCT (e.app_id || ':' || e.user_hash) COLLATE "C")::bigint AS users
         FROM pa_events e WHERE
         """ <> @ef <> " GROUP BY e.day",
         params
@@ -328,6 +368,7 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
        %{
          events: row["events"],
          sessions: row["sessions"],
+         users: row["users"],
          active_installations: s["active"] || 0,
          new_installations: Map.get(new, row["day"], 0),
          returning_installations: s["returning"] || 0,
@@ -340,7 +381,8 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
     sql(
       """
       SELECT r.day, SUM(events)::bigint AS events, SUM(sessions)::bigint AS sessions,
-             SUM(active_installations)::bigint AS active, SUM(new_installations)::bigint AS new
+             SUM(active_installations)::bigint AS active, SUM(new_installations)::bigint AS new,
+             SUM(users)::bigint AS users
       FROM pa_daily_rollups r
       WHERE ($1::text[] IS NULL OR r.app_id = ANY($1::text[])) AND r.day BETWEEN $2::date AND $3::date
         AND #{@rollup_rows}
@@ -353,6 +395,7 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
        %{
          events: row["events"],
          sessions: row["sessions"],
+         users: row["users"],
          active_installations: row["active"],
          new_installations: row["new"],
          returning_installations: max(row["active"] - row["new"], 0),
@@ -360,6 +403,162 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
        }}
     end)
   end
+
+  # ------------------------------------------------------------------------------------------------ series
+
+  @doc """
+  Time series in the granularity of the filters (`hour`, `day`, `week`, `month`): one bucket per period with
+  `%{date, period_end, complete, partial, events, sessions, users, active_installations, new_installations,
+  returning_installations}`. `date` is a `NaiveDateTime` for hours, else the first day of the period.
+
+  Hours come from the raw events only. Weeks and months add up the days (events, sessions, users – user hashes
+  rotate daily – and new installations); distinct active installations of a week or month are counted from the raw
+  events and are `nil` for periods that reach into aggregated days. `partial` marks periods cut by the range.
+  """
+  def series(actor, filters, opts \\ []) do
+    case filters.granularity do
+      :hour -> hourly(actor, filters, opts)
+      :day -> actor |> daily(filters, opts) |> Enum.map(&day_bucket(&1, opts))
+      unit -> periodic(actor, filters, unit, opts)
+    end
+  end
+
+  defp day_bucket(row, opts) do
+    today = Keyword.get(opts, :today, Date.utc_today())
+    Map.merge(row, %{period_end: row.date, complete: Date.compare(row.date, today) == :lt, partial: false})
+  end
+
+  defp hourly(actor, filters, opts) do
+    with %{} = ctx <- Query.ctx(actor, opts),
+         scope when scope != :none <- Query.scope(ctx, filters.app_id) do
+      now = Keyword.get_lazy(opts, :now, &NaiveDateTime.utc_now/0)
+      params = filter_params(scope, filters, filters.from, filters.to)
+
+      {counts, new} =
+        Query.run(ctx, fn ->
+          counts =
+            sql(
+              """
+              SELECT date_trunc('hour', e.event_at) AS hour, COUNT(*)::bigint AS events,
+                     COUNT(DISTINCT (e.app_id || ':' || e.session_id) COLLATE "C")::bigint AS sessions,
+                     COUNT(DISTINCT (e.app_id || ':' || e.installation_id) COLLATE "C")::bigint AS active,
+                     COUNT(DISTINCT (e.app_id || ':' || e.user_hash) COLLATE "C")::bigint AS users
+              FROM pa_events e WHERE
+              """ <> @ef <> " GROUP BY 1",
+              params
+            )
+            |> Map.new(&{NaiveDateTime.truncate(&1["hour"], :second), &1})
+
+          new =
+            sql(
+              """
+              SELECT date_trunc('hour', i.first_seen_at) AS hour, COUNT(*)::bigint AS n FROM pa_installations i
+              WHERE i.first_seen_at >= $2::date AND i.first_seen_at < ($3::date + 1) AND
+              """ <> @if <> " GROUP BY 1",
+              params
+            )
+            |> Map.new(&{NaiveDateTime.truncate(&1["hour"], :second), &1["n"]})
+
+          {counts, new}
+        end)
+
+      start = filters.from_at || NaiveDateTime.new!(filters.from, ~T[00:00:00])
+      last = Enum.min([NaiveDateTime.new!(filters.to, ~T[23:00:00]), hour_of(now)], NaiveDateTime)
+      has_ids? = Enum.any?(counts, fn {_h, r} -> r["active"] > 0 end)
+
+      start
+      |> Stream.iterate(&NaiveDateTime.add(&1, 3600))
+      |> Enum.take_while(&(NaiveDateTime.compare(&1, last) != :gt))
+      |> Enum.map(fn hour ->
+        row = Map.get(counts, hour, %{})
+        active = row["active"] || 0
+        n = Map.get(new, hour, 0)
+
+        %{
+          date: hour,
+          period_end: hour,
+          complete: NaiveDateTime.compare(NaiveDateTime.add(hour, 3600), now) != :gt,
+          partial: false,
+          events: row["events"] || 0,
+          sessions: row["sessions"] || 0,
+          users: row["users"] || 0,
+          active_installations: if(has_ids?, do: active),
+          new_installations: if(has_ids?, do: n),
+          returning_installations: if(has_ids?, do: max(active - n, 0)),
+          source: :raw
+        }
+      end)
+    else
+      _ -> []
+    end
+  end
+
+  defp hour_of(%NaiveDateTime{} = at), do: %{NaiveDateTime.truncate(at, :second) | minute: 0, second: 0}
+
+  defp periodic(actor, filters, unit, opts) do
+    with %{} = ctx <- Query.ctx(actor, opts),
+         scope when scope != :none <- Query.scope(ctx, filters.app_id) do
+      today = Keyword.get(opts, :today, ctx.today)
+      raw_from = Retention.raw_from(ctx.today, Config.get(ctx.tenant_id))
+
+      {days, active} =
+        Query.run(ctx, fn ->
+          days = daily_rows(scope, filters, raw_from)
+
+          active =
+            sql(
+              """
+              SELECT date_trunc($8::text, e.day)::date AS period,
+                     COUNT(DISTINCT (e.app_id || ':' || e.installation_id) COLLATE "C")::bigint AS active
+              FROM pa_events e WHERE
+              """ <> @ef <> " GROUP BY 1",
+              filter_params(scope, filters, Enum.max([filters.from, raw_from], Date), filters.to) ++
+                [Atom.to_string(unit)]
+            )
+            |> Map.new(&{&1["period"], &1["active"]})
+
+          {days, active}
+        end)
+
+      days
+      |> Enum.group_by(&period_start(&1.date, unit))
+      |> Enum.sort_by(fn {start, _} -> start end, Date)
+      |> Enum.map(fn {start, rows} ->
+        stop = period_end(start, unit)
+        partial? = Date.compare(start, filters.from) == :lt or Date.compare(stop, filters.to) == :gt
+        raw? = Date.compare(Enum.max([start, filters.from], Date), raw_from) != :lt
+        ids? = Enum.any?(rows, &(&1.active_installations != nil))
+        a = if raw? and ids?, do: Map.get(active, start, 0)
+        n = if ids?, do: rows |> Enum.map(&(&1.new_installations || 0)) |> Enum.sum()
+
+        %{
+          date: start,
+          period_end: stop,
+          complete: Date.compare(stop, today) == :lt,
+          partial: partial?,
+          events: sum(rows, :events),
+          sessions: sum(rows, :sessions),
+          users: sum(rows, :users),
+          active_installations: a,
+          new_installations: n,
+          returning_installations: if(a && n, do: max(a - n, 0)),
+          source: if(raw?, do: :raw, else: :aggregate)
+        }
+      end)
+    else
+      _ -> []
+    end
+  end
+
+  defp sum(rows, key), do: rows |> Enum.map(&(Map.get(&1, key) || 0)) |> Enum.sum()
+
+  @doc false
+  def period_start(date, :week), do: Date.beginning_of_week(date)
+  def period_start(date, :month), do: Date.beginning_of_month(date)
+
+  @doc false
+  def period_end(date, :week), do: Date.end_of_week(date)
+  def period_end(date, :month), do: Date.end_of_month(date)
 
   # ------------------------------------------------------------------------------------------------ breakdowns
 

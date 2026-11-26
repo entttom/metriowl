@@ -13,7 +13,9 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
 
   alias MetriOwl.Actor
   alias MetriOwl.ProductAnalytics.{Events, Features, Filters, Live, Metrics, Query, RetentionAnalysis}
+  alias MetriOwl.ProductAnalytics.DashboardLayout
   alias MetriOwlWeb.ProductAnalyticsLive.{ErrorsTab, SessionsTab}
+  alias MetriOwlWeb.SalesLive.Board
 
   @tabs ~w(overview events sessions errors features retention live)
   @live_refresh_ms 10_000
@@ -30,6 +32,8 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
        app_rows: apps,
        any_data?: Enum.any?(apps, & &1.has_data),
        is_admin: Actor.admin?(actor),
+       board_layout: DashboardLayout.get(actor),
+       editing: false,
        tab: nil
      )}
   end
@@ -55,8 +59,14 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
        tab_params: params,
        dims: Metrics.dimension_values(actor, filters)
      )
-     |> assign_async(:data, fn -> {:ok, %{data: fetch(tab, actor, filters, session, params)}} end, reset: reset?)
+     |> load(tab, filters, session, params, reset?)
      |> schedule_live(tab)}
+  end
+
+  defp load(socket, tab, filters, session, params, reset?) do
+    actor = socket.assigns.current_actor
+    params = Map.put(params, "__layout", socket.assigns.board_layout)
+    assign_async(socket, :data, fn -> {:ok, %{data: fetch(tab, actor, filters, session, params)}} end, reset: reset?)
   end
 
   defp live_session_param(%{"session" => sid, "session_app" => app_id})
@@ -111,24 +121,43 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
 
   defp fetch("errors", actor, filters, _session, params), do: ErrorsTab.fetch(actor, filters, params)
   defp fetch("sessions", actor, filters, session, params), do: SessionsTab.fetch(actor, filters, session, params)
-  defp fetch(tab, actor, filters, _session, _params), do: fetch(tab, actor, filters)
 
-  defp fetch("overview", actor, filters) do
+  defp fetch("overview", actor, filters, _session, params) do
+    layout = params["__layout"] || DashboardLayout.default()
+    shown = layout |> DashboardLayout.visible() |> Enum.map(& &1.id)
+
+    breakdowns =
+      for {id, dim} <- [
+            {"versions", :app_version},
+            {"builds", :app_build},
+            {"os", :os_version},
+            {"platforms", :platform},
+            {"devices", :device_model},
+            {"countries", :country_code},
+            {"regions", :region_name},
+            {"browsers", :engine_name}
+          ],
+          id in shown,
+          into: %{},
+          do: {id, Metrics.breakdown(actor, filters, dim)}
+
+    events = DashboardLayout.events(layout)
+
     %{
       overview: Metrics.overview(actor, filters),
-      daily: Metrics.daily(actor, filters),
-      versions: Metrics.breakdown(actor, filters, :app_version),
-      builds: Metrics.breakdown(actor, filters, :app_build),
-      os: Metrics.breakdown(actor, filters, :os_version),
-      platforms: Metrics.breakdown(actor, filters, :platform)
+      series: Metrics.series(actor, filters),
+      breakdowns: breakdowns,
+      compare: if("compare" in shown and events != [], do: Events.compare(actor, filters, events))
     }
   end
+
+  defp fetch(tab, actor, filters, _session, _params), do: fetch(tab, actor, filters)
 
   defp fetch("events", actor, filters) do
     %{
       overview: Metrics.overview(actor, filters),
       top: Events.top(actor, filters),
-      series: if(filters.event, do: Events.series(actor, filters), else: []),
+      series: if(filters.event, do: Events.series_buckets(actor, filters), else: []),
       properties: if(filters.event, do: Events.properties(actor, filters), else: []),
       numeric: if(filters.event, do: Events.numeric_properties(actor, filters), else: [])
     }
@@ -174,6 +203,57 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
       |> Map.put("tab", "errors")
 
     {:noreply, push_patch(socket, to: href("/usage", query))}
+  end
+
+  # ------------------------------------------------------------------------------------------------ layout
+
+  def handle_event("customize", _params, socket), do: {:noreply, assign(socket, editing: !socket.assigns.editing)}
+
+  def handle_event("block_toggle", %{"id" => id}, socket),
+    do: change_layout(socket, &DashboardLayout.update(&1, id, fn b -> %{b | collapsed: !b.collapsed} end))
+
+  def handle_event("block_move", %{"id" => id, "dir" => dir}, socket),
+    do: change_layout(socket, &DashboardLayout.move(&1, id, dir))
+
+  def handle_event("block_order", %{"ids" => ids}, socket) when is_list(ids),
+    do: change_layout(socket, &DashboardLayout.reorder(&1, ids))
+
+  def handle_event("block_width", %{"id" => id, "width" => width}, socket) when width in ["full", "half"],
+    do: change_layout(socket, &DashboardLayout.update(&1, id, fn b -> %{b | width: width} end))
+
+  def handle_event("block_hide", %{"id" => id}, socket),
+    do: change_layout(socket, &DashboardLayout.update(&1, id, fn b -> %{b | hidden: true} end), true)
+
+  def handle_event("block_show", %{"id" => id}, socket),
+    do: change_layout(socket, &DashboardLayout.update(&1, id, fn b -> %{b | hidden: false, collapsed: false} end), true)
+
+  def handle_event("layout_reset", _params, socket),
+    do: change_layout(socket, fn _ -> DashboardLayout.default() end, true)
+
+  def handle_event("compare_events", %{"events" => events}, socket) when is_map(events) do
+    names =
+      events
+      |> Enum.sort_by(fn {i, _} -> String.to_integer(i) end)
+      |> Enum.map(fn {_, v} -> String.trim(v) end)
+      |> Enum.reject(&(&1 == ""))
+
+    if names == DashboardLayout.events(socket.assigns.board_layout),
+      do: {:noreply, socket},
+      else: change_layout(socket, &DashboardLayout.put_events(&1, names), true)
+  end
+
+  def handle_event("compare_events", _params, socket), do: {:noreply, socket}
+
+  defp change_layout(socket, fun, reload? \\ false) do
+    layout = DashboardLayout.save(socket.assigns.current_actor, fun.(socket.assigns.board_layout))
+    socket = assign(socket, board_layout: layout)
+
+    if reload? and socket.assigns.tab == "overview" do
+      a = socket.assigns
+      {:noreply, load(socket, "overview", a.filters, a.live_session, a.tab_params, false)}
+    else
+      {:noreply, socket}
+    end
   end
 
   defp tab_param("overview"), do: %{}
@@ -253,7 +333,17 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
         <.tabs items={@tabs} current={@tab} label={dgettext("product_analytics", "Sections")} />
 
         <.async_boundary :let={data} result={@data}>
-          <.tab tab={@tab} data={data} filters={@filters} query={@query} locale={@locale} is_admin={@is_admin} />
+          <.tab
+            tab={@tab}
+            data={data}
+            filters={@filters}
+            query={@query}
+            locale={@locale}
+            is_admin={@is_admin}
+            board_layout={@board_layout}
+            editing={@editing}
+            dims={@dims}
+          />
         </.async_boundary>
       </div>
     </Layouts.app>
@@ -266,6 +356,9 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
   attr :query, :map, required: true
   attr :locale, :string, required: true
   attr :is_admin, :boolean, default: false
+  attr :board_layout, :list, default: []
+  attr :editing, :boolean, default: false
+  attr :dims, :map, default: %{}
 
   defp tab(%{tab: "errors", data: %{groups: groups}} = assigns) when not is_nil(groups) do
     ~H"""
@@ -286,204 +379,57 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
   end
 
   defp tab(%{tab: "overview"} = assigns) do
-    ov = assigns.data.overview
-    daily = assigns.data.daily
+    visible = DashboardLayout.visible(assigns.board_layout)
 
     assigns =
       assign(assigns,
-        ov: ov,
-        cur: ov.current,
-        change: ov.change,
-        compare: dgettext("product_analytics", "vs. previous period"),
-        buckets: day_buckets(daily),
-        daily: daily
+        ov: assigns.data.overview,
+        visible: visible,
+        first_id: visible |> List.first(%{id: nil}) |> Map.get(:id),
+        last_id: visible |> List.last(%{id: nil}) |> Map.get(:id)
       )
 
     ~H"""
     <.data_notes overview={@ov} locale={@locale} />
-
-    <.kpi_row label={dgettext("product_analytics", "Key figures of the period")}>
-      <.tile
-        id="kpi-active"
-        label={dgettext("product_analytics", "Active installations")}
-        value={count(@cur.active_installations, @locale)}
-        change={@change.active_installations}
-        compare_label={@change.active_installations && @compare}
-        term={:active_installations}
-        locale={@locale}
-      />
-      <.tile
-        id="kpi-new"
-        label={dgettext("product_analytics", "New installations")}
-        value={count(@cur.new_installations, @locale)}
-        change={@change.new_installations}
-        compare_label={@change.new_installations && @compare}
-        term={:new_installations}
-        locale={@locale}
-      />
-      <.tile
-        id="kpi-returning"
-        label={dgettext("product_analytics", "Returning installations")}
-        value={count(@cur.returning_installations, @locale)}
-        term={:returning_installations}
-        locale={@locale}
-      />
-      <.tile
-        id="kpi-sessions"
-        label={dgettext("product_analytics", "Sessions")}
-        value={count(@cur.sessions, @locale)}
-        change={@change.sessions}
-        compare_label={@change.sessions && @compare}
-        term={:sessions}
-        locale={@locale}
-      />
-      <.tile
-        id="kpi-events"
-        label={dgettext("product_analytics", "Events")}
-        value={count(@cur.events, @locale)}
-        change={@change.events}
-        compare_label={@change.events && @compare}
-        term={:events}
-        locale={@locale}
-      />
-      <.tile
-        id="kpi-eps"
-        label={dgettext("product_analytics", "Events per session")}
-        value={ratio(@cur.events_per_session, @locale)}
-        change={@change.events_per_session}
-        compare_label={@change.events_per_session && @compare}
-        term={:events_per_session}
-        locale={@locale}
-      />
-    </.kpi_row>
-
-    <section class="sxSection" aria-labelledby="usage-windows-title">
-      <.section_head
-        id="usage-windows-title"
-        title={dgettext("product_analytics", "Active installations up to %{date}", date: day(@filters.to, @locale))}
-        description={definition_text(:active_windows)}
-      />
-      <.kpi_row label={dgettext("product_analytics", "Active installations by window")}>
-        <.tile
-          :for={
-            {key, label} <- [
-              d1: dgettext("product_analytics", "Last day"),
-              d7: dgettext("product_analytics", "Last 7 days"),
-              d30: dgettext("product_analytics", "Last 30 days"),
-              d90: dgettext("product_analytics", "Last 90 days")
-            ]
-          }
-          id={"kpi-window-#{key}"}
-          label={label}
-          value={count(Map.get(@ov.windows, key), @locale)}
-          locale={@locale}
-        />
-      </.kpi_row>
-    </section>
-
-    <section class="sxSection" aria-labelledby="usage-trend-title">
-      <.section_head
-        id="usage-trend-title"
-        title={dgettext("product_analytics", "Usage over time")}
-        description={definition_text(:dau)}
-      />
-      <div class="sxCard">
-        <.chart
-          id="usage-dau"
-          title={dgettext("product_analytics", "Daily active installations")}
-          buckets={@buckets}
-          locale={@locale}
-          incomplete_label={today_label()}
-          series={[
-            %{
-              key: "active",
-              label: dgettext("product_analytics", "Active installations"),
-              color: 1,
-              format: :int,
-              values: Enum.map(@daily, & &1.active_installations)
-            }
-          ]}
-        />
-      </div>
-      <div class="sxGrid2">
-        <div class="sxCard">
-          <.chart
-            id="usage-new-returning"
-            kind={:bars}
-            height={150}
-            title={dgettext("product_analytics", "New and returning installations per day")}
-            buckets={@buckets}
-            locale={@locale}
-            incomplete_label={today_label()}
-            series={[
-              %{
-                key: "new",
-                label: dgettext("product_analytics", "New"),
-                color: 3,
-                format: :int,
-                values: Enum.map(@daily, & &1.new_installations)
-              },
-              %{
-                key: "returning",
-                label: dgettext("product_analytics", "Returning"),
-                color: 1,
-                format: :int,
-                values: Enum.map(@daily, & &1.returning_installations)
-              }
-            ]}
-          />
-        </div>
-        <div class="sxCard">
-          <.chart
-            id="usage-sessions"
-            height={150}
-            title={dgettext("product_analytics", "Sessions and events per day")}
-            buckets={@buckets}
-            locale={@locale}
-            incomplete_label={today_label()}
-            series={[
-              %{
-                key: "sessions",
-                label: dgettext("product_analytics", "Sessions"),
-                color: 5,
-                format: :int,
-                values: Enum.map(@daily, & &1.sessions)
-              },
-              %{
-                key: "events",
-                label: dgettext("product_analytics", "Events"),
-                color: 2,
-                format: :int,
-                values: Enum.map(@daily, & &1.events)
-              }
-            ]}
-          />
-        </div>
-      </div>
-    </section>
-
-    <div class="sxGrid2">
-      <.breakdown
-        id="usage-versions"
-        title={dgettext("product_analytics", "App versions")}
-        rows={@data.versions}
-        locale={@locale}
-        filter="version"
-        query={@query}
-      />
-      <.breakdown id="usage-os" title={dgettext("product_analytics", "Operating systems")} rows={@data.os} locale={@locale} />
+    <div class="paBoardBar">
+      <button type="button" class="button ghost sm" phx-click="customize" aria-pressed={to_string(@editing)}>
+        <.icon name="dashboard" />
+        {if @editing, do: dgettext("product_analytics", "Done"), else: dgettext("product_analytics", "Customise")}
+      </button>
     </div>
-    <div class="sxGrid2">
-      <.breakdown id="usage-builds" title={dgettext("product_analytics", "Builds")} rows={@data.builds} locale={@locale} />
-      <.breakdown
-        id="usage-platforms"
-        title={dgettext("product_analytics", "Platforms")}
-        rows={@data.platforms}
-        locale={@locale}
-        platform
-        filter="platform"
-        query={@query}
-      />
+    <Board.customize_panel
+      :if={@editing}
+      layout={@board_layout}
+      available={DashboardLayout.ids()}
+      titles={&block_title/1}
+      id="usage-customize"
+      can_add_chart={false}
+    />
+    <div
+      class={["sxBoard", @editing && "sxBoardEditing"]}
+      id="usage-board"
+      phx-hook="SalesBoard"
+      data-editing={to_string(@editing)}
+    >
+      <Board.block
+        :for={block <- @visible}
+        block={block}
+        editing={@editing}
+        first={block.id == @first_id}
+        last={block.id == @last_id}
+        titles={&block_title/1}
+        id_prefix="usage-block"
+      >
+        <.overview_block
+          block={block}
+          data={@data}
+          ov={@ov}
+          filters={@filters}
+          query={@query}
+          locale={@locale}
+          dims={@dims}
+        />
+      </Board.block>
     </div>
     <p class="sxFootnote">
       {dgettext(
@@ -493,6 +439,8 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
     </p>
 
     <.definitions terms={[
+      :users,
+      :median_duration,
       :active_installations,
       :new_installations,
       :returning_installations,
@@ -572,13 +520,14 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
       <.section_head
         id="usage-event-title"
         title={@filters.event}
-        description={dgettext("product_analytics", "Per UTC day.")}
+        description={dgettext("product_analytics", "UTC time.")}
       />
       <div class="sxCard">
         <.chart
           id="usage-event-series"
-          title={dgettext("product_analytics", "Events per day")}
-          buckets={day_buckets(@data.series)}
+          title={dgettext("product_analytics", "Events over time")}
+          buckets={@data.series}
+          granularity={@filters.granularity}
           locale={@locale}
           incomplete_label={today_label()}
           series={[
@@ -1144,6 +1093,313 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
     """
   end
 
+  @doc false
+  def block_title("kpis"), do: dgettext("product_analytics", "Key figures")
+  def block_title("windows"), do: dgettext("product_analytics", "Active installations by window")
+  def block_title("trend"), do: dgettext("product_analytics", "Users and installations over time")
+  def block_title("compare"), do: dgettext("product_analytics", "Compare events")
+  def block_title("activity"), do: dgettext("product_analytics", "Sessions, events and new installations")
+  def block_title("countries"), do: dgettext("product_analytics", "Countries")
+  def block_title("regions"), do: dgettext("product_analytics", "Regions")
+  def block_title("os"), do: dgettext("product_analytics", "Operating systems")
+  def block_title("versions"), do: dgettext("product_analytics", "App versions")
+  def block_title("builds"), do: dgettext("product_analytics", "Builds")
+  def block_title("platforms"), do: dgettext("product_analytics", "Platforms")
+  def block_title("devices"), do: dgettext("product_analytics", "Devices")
+  def block_title("browsers"), do: dgettext("product_analytics", "Browsers")
+  def block_title(other), do: other
+
+  attr :block, :map, required: true
+  attr :data, :map, required: true
+  attr :ov, :map, required: true
+  attr :filters, :map, required: true
+  attr :query, :map, required: true
+  attr :locale, :string, required: true
+  attr :dims, :map, required: true
+
+  defp overview_block(%{block: %{id: "kpis"}} = assigns) do
+    assigns =
+      assign(assigns,
+        cur: assigns.ov.current,
+        change: assigns.ov.change,
+        compare: dgettext("product_analytics", "vs. previous period")
+      )
+
+    ~H"""
+    <.kpi_row label={dgettext("product_analytics", "Key figures of the period")}>
+      <.tile
+        id="kpi-users"
+        label={dgettext("product_analytics", "Daily users")}
+        value={ratio(@cur.users, @locale)}
+        change={@change.users}
+        compare_label={@change.users && @compare}
+        term={:users}
+        locale={@locale}
+      />
+      <.tile
+        id="kpi-sessions"
+        label={dgettext("product_analytics", "Sessions")}
+        value={count(@cur.sessions, @locale)}
+        change={@change.sessions}
+        compare_label={@change.sessions && @compare}
+        term={:sessions}
+        locale={@locale}
+      />
+      <.tile
+        id="kpi-duration"
+        label={dgettext("product_analytics", "Median session duration")}
+        value={seconds(@cur.median_duration_s)}
+        change={@change.median_duration_s}
+        compare_label={@change.median_duration_s && @compare}
+        term={:median_duration}
+        locale={@locale}
+      />
+      <.tile
+        id="kpi-events"
+        label={dgettext("product_analytics", "Events")}
+        value={count(@cur.events, @locale)}
+        change={@change.events}
+        compare_label={@change.events && @compare}
+        term={:events}
+        locale={@locale}
+      />
+      <.tile
+        id="kpi-eps"
+        label={dgettext("product_analytics", "Events per session")}
+        value={ratio(@cur.events_per_session, @locale)}
+        change={@change.events_per_session}
+        compare_label={@change.events_per_session && @compare}
+        term={:events_per_session}
+        locale={@locale}
+      />
+      <.tile
+        id="kpi-active"
+        label={dgettext("product_analytics", "Active installations")}
+        value={count(@cur.active_installations, @locale)}
+        change={@change.active_installations}
+        compare_label={@change.active_installations && @compare}
+        term={:active_installations}
+        locale={@locale}
+      />
+      <.tile
+        id="kpi-new"
+        label={dgettext("product_analytics", "New installations")}
+        value={count(@cur.new_installations, @locale)}
+        change={@change.new_installations}
+        compare_label={@change.new_installations && @compare}
+        term={:new_installations}
+        locale={@locale}
+      />
+      <.tile
+        id="kpi-returning"
+        label={dgettext("product_analytics", "Returning installations")}
+        value={count(@cur.returning_installations, @locale)}
+        term={:returning_installations}
+        locale={@locale}
+      />
+    </.kpi_row>
+    """
+  end
+
+  defp overview_block(%{block: %{id: "windows"}} = assigns) do
+    ~H"""
+    <p class="muted">
+      {dgettext("product_analytics", "Up to %{date}.", date: day(@filters.to, @locale))} {definition_text(:active_windows)}
+    </p>
+    <.kpi_row label={dgettext("product_analytics", "Active installations by window")}>
+      <.tile
+        :for={
+          {key, label} <- [
+            d1: dgettext("product_analytics", "Last day"),
+            d7: dgettext("product_analytics", "Last 7 days"),
+            d30: dgettext("product_analytics", "Last 30 days"),
+            d90: dgettext("product_analytics", "Last 90 days")
+          ]
+        }
+        id={"kpi-window-#{key}"}
+        label={label}
+        value={count(Map.get(@ov.windows, key), @locale)}
+        locale={@locale}
+      />
+    </.kpi_row>
+    """
+  end
+
+  defp overview_block(%{block: %{id: "trend"}} = assigns) do
+    ~H"""
+    <div class="sxCard">
+      <.chart
+        id="usage-dau"
+        title={trend_title(@filters.granularity)}
+        buckets={@data.series}
+        granularity={@filters.granularity}
+        locale={@locale}
+        incomplete_label={today_label()}
+        series={[
+          %{
+            key: "users",
+            label: dgettext("product_analytics", "Users"),
+            color: 4,
+            format: :int,
+            values: Enum.map(@data.series, & &1.users)
+          },
+          %{
+            key: "active",
+            label: dgettext("product_analytics", "Active installations"),
+            color: 1,
+            format: :int,
+            values: Enum.map(@data.series, & &1.active_installations)
+          }
+        ]}
+      />
+    </div>
+    """
+  end
+
+  defp overview_block(%{block: %{id: "activity"}} = assigns) do
+    ~H"""
+    <div class="sxGrid2">
+      <div class="sxCard">
+        <.chart
+          id="usage-new-returning"
+          kind={:bars}
+          height={150}
+          title={dgettext("product_analytics", "New and returning installations")}
+          buckets={@data.series}
+          granularity={@filters.granularity}
+          locale={@locale}
+          incomplete_label={today_label()}
+          series={[
+            %{
+              key: "new",
+              label: dgettext("product_analytics", "New"),
+              color: 3,
+              format: :int,
+              values: Enum.map(@data.series, & &1.new_installations)
+            },
+            %{
+              key: "returning",
+              label: dgettext("product_analytics", "Returning"),
+              color: 1,
+              format: :int,
+              values: Enum.map(@data.series, & &1.returning_installations)
+            }
+          ]}
+        />
+      </div>
+      <div class="sxCard">
+        <.chart
+          id="usage-sessions"
+          height={150}
+          title={dgettext("product_analytics", "Sessions and events")}
+          buckets={@data.series}
+          granularity={@filters.granularity}
+          locale={@locale}
+          incomplete_label={today_label()}
+          series={[
+            %{
+              key: "sessions",
+              label: dgettext("product_analytics", "Sessions"),
+              color: 5,
+              format: :int,
+              values: Enum.map(@data.series, & &1.sessions)
+            },
+            %{
+              key: "events",
+              label: dgettext("product_analytics", "Events"),
+              color: 2,
+              format: :int,
+              values: Enum.map(@data.series, & &1.events)
+            }
+          ]}
+        />
+      </div>
+    </div>
+    """
+  end
+
+  defp overview_block(%{block: %{id: "compare"}} = assigns) do
+    events = DashboardLayout.events([assigns.block])
+    assigns = assign(assigns, events: events, slots: events ++ if(length(events) < 8, do: [""], else: []))
+
+    ~H"""
+    <form id="usage-compare-form" class="sxFilters" phx-change="compare_events" phx-submit="compare_events">
+      <div class="sxFilterGrid">
+        <label :for={{name, i} <- Enum.with_index(@slots)} class="sxField">
+          <span>{dgettext("product_analytics", "Event %{n}", n: i + 1)}</span>
+          <input
+            type="text"
+            name={"events[#{i}]"}
+            value={name}
+            maxlength="60"
+            list="usage-compare-events"
+            autocomplete="off"
+            phx-debounce="600"
+          />
+        </label>
+      </div>
+      <datalist id="usage-compare-events"><option :for={v <- Map.get(@dims, :events, [])} value={v}></option></datalist>
+    </form>
+    <p :if={@events == []} class="sxChartEmpty">
+      {dgettext("product_analytics", "Choose up to 8 events to compare their counts over time.")}
+    </p>
+    <div :if={@events != [] and @data.compare} class="sxCard">
+      <.chart
+        id="usage-compare"
+        title={dgettext("product_analytics", "Events")}
+        buckets={@data.compare.buckets}
+        granularity={@filters.granularity}
+        locale={@locale}
+        incomplete_label={today_label()}
+        series={
+          for {s, i} <- Enum.with_index(@data.compare.series) do
+            %{key: "e#{i}", label: s.name, color: i + 1, format: :int, values: s.values}
+          end
+        }
+      />
+    </div>
+    """
+  end
+
+  defp overview_block(%{block: %{id: id}} = assigns)
+       when id in ~w(countries regions os versions builds platforms devices browsers) do
+    assigns =
+      assign(assigns,
+        rows: Map.get(assigns.data.breakdowns, id, []),
+        filter:
+          %{
+            "versions" => "version",
+            "platforms" => "platform",
+            "countries" => "country",
+            "devices" => "device",
+            "browsers" => "browser"
+          }[id]
+      )
+
+    ~H"""
+    <.breakdown
+      id={"usage-#{@block.id}"}
+      title={block_title(@block.id)}
+      rows={@rows}
+      locale={@locale}
+      platform={@block.id == "platforms"}
+      country={@block.id == "countries"}
+      filter={@filter}
+      query={@query}
+    />
+    """
+  end
+
+  defp overview_block(assigns), do: ~H""
+
+  defp trend_title(:hour), do: dgettext("product_analytics", "Users and active installations per hour")
+  defp trend_title(:week), do: dgettext("product_analytics", "Users and active installations per week")
+  defp trend_title(:month), do: dgettext("product_analytics", "Users and active installations per month")
+  defp trend_title(_), do: dgettext("product_analytics", "Daily users and active installations")
+
+  defp seconds(nil), do: dash()
+  defp seconds(s), do: MetriOwlWeb.ProductAnalyticsLive.SessionsTab.duration(round(s))
+
   defp today_label, do: dgettext("product_analytics", "Today (still running)")
 
   defp clock(%NaiveDateTime{} = at), do: Calendar.strftime(at, "%H:%M:%S")
@@ -1164,6 +1420,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
   attr :rows, :list, required: true
   attr :locale, :string, required: true
   attr :platform, :boolean, default: false
+  attr :country, :boolean, default: false
   attr :filter, :string, default: nil
   attr :query, :map, default: %{}
 
@@ -1188,10 +1445,10 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
             <tbody>
               <tr :for={row <- @rows}>
                 <th scope="row">
-                  <.link :if={@filter} patch={href("/usage", @query, %{@filter => row.value})}>
-                    {if @platform, do: platform_name(row.value), else: value_label(row.value)}
+                  <.link :if={@filter && row.value != ""} patch={href("/usage", @query, %{@filter => row.value})}>
+                    {row_label(row.value, @platform, @country)}
                   </.link>
-                  <span :if={!@filter}>{if @platform, do: platform_name(row.value), else: value_label(row.value)}</span>
+                  <span :if={!@filter || row.value == ""}>{row_label(row.value, @platform, @country)}</span>
                 </th>
                 <td class="num">{count(row.active_installations, @locale)}</td>
                 <td><.share_cell value={row.share} label={value_label(row.value)} locale={@locale} /></td>
@@ -1205,6 +1462,11 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
     </section>
     """
   end
+
+  defp row_label(value, true, _country), do: platform_name(value)
+  defp row_label("", _platform, true), do: dgettext("product_analytics", "Unknown")
+  defp row_label(value, _platform, true), do: country_name(value)
+  defp row_label(value, _platform, _country), do: value_label(value)
 
   @doc false
   def apps_for(actor), do: Query.accessible_apps(actor)

@@ -117,6 +117,10 @@ defmodule MetriOwlWeb.SalesComponents do
   def bucket_label(bucket, granularity, locale)
 
   def bucket_label(%{date: %NaiveDateTime{} = at}, :minute, _locale), do: Calendar.strftime(at, "%H:%M")
+
+  def bucket_label(%{date: %NaiveDateTime{} = at}, :hour, locale),
+    do: "#{Format.short_date(NaiveDateTime.to_date(at), locale)} #{Calendar.strftime(at, "%H:00")}"
+
   def bucket_label(%{date: date}, :day, locale), do: Format.date(date, locale)
 
   def bucket_label(%{date: date, period_end: stop}, :week, locale),
@@ -127,6 +131,7 @@ defmodule MetriOwlWeb.SalesComponents do
   def bucket_label(%{date: date}, _other, locale), do: Format.date(date, locale)
 
   defp tick_label(%{date: %NaiveDateTime{} = at}, :minute, _locale), do: Calendar.strftime(at, "%H:%M")
+  defp tick_label(%{date: %NaiveDateTime{} = at}, :hour, _locale), do: Calendar.strftime(at, "%H:00")
   defp tick_label(%{date: date}, :day, locale), do: Format.short_date(date, locale)
   defp tick_label(%{date: date}, :week, locale), do: Format.short_date(date, locale)
   defp tick_label(%{date: date}, :month, locale), do: month_label(date, locale)
@@ -968,7 +973,10 @@ defmodule MetriOwlWeb.SalesComponents do
     required: true,
     doc: "[%{key, label, color (1..8), format, values: [number|Decimal|nil], previous: list | nil}]"
 
-  attr :granularity, :atom, default: :day, doc: ":day | :week | :month | :year, or :minute for NaiveDateTime buckets"
+  attr :granularity, :atom,
+    default: :day,
+    doc: ":day | :week | :month | :year, or :minute / :hour for NaiveDateTime buckets"
+
   attr :kind, :atom, default: :line, values: [:line, :bars]
   attr :markers, :list, default: [], doc: "[%{index, label}] (release markers)"
   attr :locale, :string, default: "de"
