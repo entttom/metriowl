@@ -25,7 +25,7 @@ defmodule MetriOwl.ProductAnalytics.Ingest do
 
   alias MetriOwl.Insights.SQL
   alias MetriOwl.{MachineRateLimit, Repo}
-  alias MetriOwl.ProductAnalytics.{Config, FeatureState, Keys, Payload}
+  alias MetriOwl.ProductAnalytics.{Config, FeatureState, Geo, Keys, Payload, Rejections, UserHash}
 
   @max_batch 25
 
@@ -51,17 +51,26 @@ defmodule MetriOwl.ProductAnalytics.Ingest do
   @doc """
   Like `ingest/3` for a key already resolved with `Keys.resolve/1` (the controller resolves it before reading the
   body, so the lookup is not repeated).
+
+  Option `:client` – what the controller knows about the sender: `%{ip:, user_agent:, headers:, trusted_proxy:}`.
+  The User-Agent completes web SDK events; the IP address is used (in memory only) for the daily user hash and the
+  GeoIP lookup when the workspace enabled them, and is never stored.
   """
   @spec ingest_resolved(map(), [term()], keyword()) ::
           {:ok, result()} | {:error, :no_valid_events, result()} | {:error, atom()}
   def ingest_resolved(%{tenant_id: tenant_id, key: key}, raw_events, opts \\ []) when is_list(raw_events) do
     now = Keyword.get_lazy(opts, :now, &DateTime.utc_now/0)
 
+    client = Keyword.get(opts, :client, %{})
+    resolved = %{tenant_id: tenant_id, key: key}
+
     with :ok <- batch_size(raw_events) do
       settings = Config.get(tenant_id)
-      {valid, errors} = validate(raw_events, key.platform, now)
+      {valid, errors} = validate(raw_events, key.platform, now, Map.get(client, :user_agent))
       stored = if settings.store_debug_events, do: valid, else: Enum.reject(valid, & &1.is_debug)
       result = %{accepted: length(valid), rejected: length(errors), errors: Enum.take(errors, 5)}
+      count(resolved, "invalid_event", length(errors))
+      count(resolved, "debug_not_stored", length(valid) - length(stored))
 
       cond do
         valid == [] ->
@@ -71,23 +80,35 @@ defmodule MetriOwl.ProductAnalytics.Ingest do
           {:ok, result}
 
         not within_quota?(tenant_id, length(stored), settings.daily_event_limit) ->
+          count(resolved, "quota_exceeded", length(stored))
           {:error, :quota_exceeded}
 
         true ->
-          dropped = store(tenant_id, key, stored, settings, now)
+          stored = enrich(stored, client, settings)
+          dropped = store(tenant_id, key, stored, settings, now, client)
+          count(resolved, "session_limit", dropped)
           {:ok, %{result | accepted: result.accepted - dropped, rejected: result.rejected + dropped}}
       end
     end
   end
 
+  defp count(_resolved, _reason, n) when n <= 0, do: :ok
+  defp count(resolved, reason, n), do: Rejections.record(resolved, reason, n)
+
+  # Country/region (one lookup per request: all events share the sender) and empty hash slots.
+  defp enrich(events, client, settings) do
+    geo = if settings.geo_enabled, do: Geo.lookup(client), else: %{country: "", region: ""}
+    Enum.map(events, &Map.merge(&1, %{country_code: geo.country, region_name: geo.region, user_hash: nil}))
+  end
+
   defp batch_size(events) when length(events) > @max_batch, do: {:error, :too_many_events}
   defp batch_size(_events), do: :ok
 
-  defp validate(raw_events, platform, now) do
+  defp validate(raw_events, platform, now, user_agent) do
     raw_events
     |> Enum.with_index()
     |> Enum.reduce({[], []}, fn {raw, index}, {ok, errors} ->
-      case Payload.normalize(raw, platform, now) do
+      case Payload.normalize(raw, platform, now, user_agent) do
         {:ok, event} -> {[event | ok], errors}
         {:error, reason} -> {ok, [%{index: index, error: reason, detail: Payload.reason(reason)} | errors]}
       end
@@ -106,7 +127,7 @@ defmodule MetriOwl.ProductAnalytics.Ingest do
   # ------------------------------------------------------------------------------------------------ storage
 
   # Returns the number of events dropped by the per-session limit.
-  defp store(tenant_id, key, events, settings, now) do
+  defp store(tenant_id, key, events, settings, now, client) do
     app_id = key.app_id
     received = naive(now)
 
@@ -117,6 +138,7 @@ defmodule MetriOwl.ProductAnalytics.Ingest do
       if events != [] do
         batch_ids = batch_installations(events)
         events = Enum.map(events, &resolve_installation(&1, batch_ids, known))
+        events = if settings.user_hash_enabled, do: user_hashes(app_id, events, known, client, now), else: events
         sessions = upsert_sessions(app_id, events)
         insert_events(app_id, key.id, events, received)
         backfill(app_id, events, known)
@@ -131,11 +153,40 @@ defmodule MetriOwl.ProductAnalytics.Ingest do
 
   defp known_sessions(app_id, session_ids) do
     Repo.query!(
-      "SELECT session_id, installation_id, event_count FROM pa_sessions WHERE app_id = $1 AND session_id = ANY($2)",
+      """
+      SELECT session_id, installation_id, event_count, user_hash FROM pa_sessions
+      WHERE app_id = $1 AND session_id = ANY($2)
+      """,
       [app_id, session_ids]
     )
     |> SQL.rows()
-    |> Map.new(&{&1["session_id"], %{installation_id: &1["installation_id"], count: &1["event_count"]}})
+    |> Map.new(
+      &{&1["session_id"],
+       %{installation_id: &1["installation_id"], count: &1["event_count"], user_hash: &1["user_hash"]}}
+    )
+  end
+
+  # The first hash of a session is kept for all its events (an IP change must not split a session).
+  defp user_hashes(app_id, events, known, client, now) do
+    ip = Map.get(client, :ip)
+
+    if is_binary(ip) do
+      salts = UserHash.salts(app_id, Enum.map(events, & &1.day), DateTime.to_date(now))
+      agent = Map.get(client, :user_agent)
+
+      {events, _seen} =
+        Enum.map_reduce(events, %{}, fn event, seen ->
+          hash =
+            Map.get(seen, event.session_id) || get_in(known, [event.session_id, :user_hash]) ||
+              UserHash.hash(salts[event.day], ip, UserHash.agent(event, agent))
+
+          {%{event | user_hash: hash}, if(hash, do: Map.put_new(seen, event.session_id, hash), else: seen)}
+        end)
+
+      events
+    else
+      events
+    end
   end
 
   defp apply_session_limit(events, known, max) do
@@ -179,12 +230,21 @@ defmodule MetriOwl.ProductAnalytics.Ingest do
     Repo.query!(
       """
       INSERT INTO pa_sessions (app_id, session_id, installation_id, platform, app_version, os_name, is_debug,
-                               started_at, last_event_at, event_count)
-      SELECT $1, v.sid, v.iid, v.platform, v.version, v.os, v.debug, v.started, v.last, v.n
+                               started_at, last_event_at, event_count, os_version, device_model, country_code,
+                               region_name, engine_name, user_hash)
+      SELECT $1, v.sid, v.iid, v.platform, v.version, v.os, v.debug, v.started, v.last, v.n, v.os_version, v.device,
+             v.country, v.region, v.engine, v.hash
       FROM unnest($2::text[], $3::text[], $4::text[], $5::text[], $6::text[], $7::boolean[], $8::timestamp[],
-                  $9::timestamp[], $10::bigint[]) AS v(sid, iid, platform, version, os, debug, started, last, n)
+                  $9::timestamp[], $10::bigint[], $11::text[], $12::text[], $13::text[], $14::text[], $15::text[],
+                  $16::text[])
+        AS v(sid, iid, platform, version, os, debug, started, last, n, os_version, device, country, region, engine,
+             hash)
       ON CONFLICT (app_id, session_id) DO UPDATE SET
         installation_id = COALESCE(pa_sessions.installation_id, EXCLUDED.installation_id),
+        user_hash = COALESCE(pa_sessions.user_hash, EXCLUDED.user_hash),
+        country_code = CASE WHEN pa_sessions.country_code = '' THEN EXCLUDED.country_code
+                            ELSE pa_sessions.country_code END,
+        region_name = CASE WHEN pa_sessions.region_name = '' THEN EXCLUDED.region_name ELSE pa_sessions.region_name END,
         started_at = LEAST(pa_sessions.started_at, EXCLUDED.started_at),
         last_event_at = GREATEST(pa_sessions.last_event_at, EXCLUDED.last_event_at),
         event_count = pa_sessions.event_count + EXCLUDED.event_count
@@ -200,7 +260,13 @@ defmodule MetriOwl.ProductAnalytics.Ingest do
         Enum.map(rows, &elem(&1, 2).is_debug),
         Enum.map(rows, &elem(&1, 3)),
         Enum.map(rows, &elem(&1, 4)),
-        Enum.map(rows, &elem(&1, 5))
+        Enum.map(rows, &elem(&1, 5)),
+        Enum.map(rows, &elem(&1, 2).os_version),
+        Enum.map(rows, &elem(&1, 2).device_model),
+        Enum.map(rows, &elem(&1, 2).country_code),
+        Enum.map(rows, &elem(&1, 2).region_name),
+        Enum.map(rows, &elem(&1, 2).engine_name),
+        Enum.map(rows, &elem(&1, 2).user_hash)
       ]
     )
     |> SQL.rows()
@@ -212,13 +278,16 @@ defmodule MetriOwl.ProductAnalytics.Ingest do
       """
       INSERT INTO pa_events (app_id, key_id, platform, event_name, event_at, day, received_at, session_id,
                              installation_id, is_debug, app_version, app_build, os_name, os_version, locale,
-                             device_model, sdk_version, props)
+                             device_model, sdk_version, props, country_code, region_name, engine_name,
+                             engine_version, user_hash)
       SELECT $1, $2, v.platform, v.name, v.at, v.day, $3, v.sid, v.iid, v.debug, v.version, v.build, v.os,
-             v.os_version, v.locale, v.device, v.sdk, v.props
+             v.os_version, v.locale, v.device, v.sdk, v.props, v.country, v.region, v.engine, v.engine_version,
+             v.hash
       FROM unnest($4::text[], $5::text[], $6::timestamp[], $7::date[], $8::text[], $9::text[], $10::boolean[],
                   $11::text[], $12::text[], $13::text[], $14::text[], $15::text[], $16::text[], $17::text[],
-                  $18::jsonb[])
-        AS v(platform, name, at, day, sid, iid, debug, version, build, os, os_version, locale, device, sdk, props)
+                  $18::jsonb[], $19::text[], $20::text[], $21::text[], $22::text[], $23::text[])
+        AS v(platform, name, at, day, sid, iid, debug, version, build, os, os_version, locale, device, sdk, props,
+             country, region, engine, engine_version, hash)
       """,
       [
         app_id,
@@ -238,7 +307,12 @@ defmodule MetriOwl.ProductAnalytics.Ingest do
         Enum.map(events, & &1.locale),
         Enum.map(events, & &1.device_model),
         Enum.map(events, & &1.sdk_version),
-        Enum.map(events, & &1.props)
+        Enum.map(events, & &1.props),
+        Enum.map(events, & &1.country_code),
+        Enum.map(events, & &1.region_name),
+        Enum.map(events, & &1.engine_name),
+        Enum.map(events, & &1.engine_version),
+        Enum.map(events, & &1.user_hash)
       ]
     )
   end

@@ -10,6 +10,10 @@ defmodule MetriOwl.ProductAnalytics.Config do
   | `daily_event_limit` | 1 000 000 | 1 000–50 000 000 | events per tenant and UTC day (per node), then 429 |
   | `max_events_per_session` | 5 000 | 100–100 000 | further events of a session are dropped (abuse protection) |
   | `feature_state_max_age_days` | 30 | 1–365 | an installation's feature state older than this is *stale* |
+  | `geo_enabled` | false | – | country/region of events from a GeoIP lookup of the sender's IP (not stored) |
+  | `user_hash_enabled` | true | – | daily user hash from IP and User-Agent (Aptabase "daily users"); off deletes the salts |
+  | `debug_raw_retention_days` | 0 | 0 or 7–730 | raw events of debug builds are deleted earlier; 0 = like release builds |
+  | `max_errors_per_day` | 10 000 | 100–1 000 000 | error reports per tenant and UTC day (per node), then 403 |
 
   `update/2` is admin-only and audited as `product_analytics.settings_updated`.
   """
@@ -23,14 +27,19 @@ defmodule MetriOwl.ProductAnalytics.Config do
     store_debug_events: true,
     daily_event_limit: 1_000_000,
     max_events_per_session: 5000,
-    feature_state_max_age_days: 30
+    feature_state_max_age_days: 30,
+    geo_enabled: false,
+    user_hash_enabled: true,
+    debug_raw_retention_days: 0,
+    max_errors_per_day: 10_000
   }
 
   @ranges %{
     raw_retention_days: 60..730,
     daily_event_limit: 1000..50_000_000,
     max_events_per_session: 100..100_000,
-    feature_state_max_age_days: 1..365
+    feature_state_max_age_days: 1..365,
+    max_errors_per_day: 100..1_000_000
   }
 
   @type t :: %{
@@ -39,7 +48,11 @@ defmodule MetriOwl.ProductAnalytics.Config do
           store_debug_events: boolean(),
           daily_event_limit: pos_integer(),
           max_events_per_session: pos_integer(),
-          feature_state_max_age_days: pos_integer()
+          feature_state_max_age_days: pos_integer(),
+          geo_enabled: boolean(),
+          user_hash_enabled: boolean(),
+          debug_raw_retention_days: non_neg_integer(),
+          max_errors_per_day: pos_integer()
         }
 
   @doc "Default settings."
@@ -93,6 +106,10 @@ defmodule MetriOwl.ProductAnalytics.Config do
         {:ok, row} ->
           changed = for {key, value} <- values, Map.get(current, key) != value, into: %{}, do: {key, value}
 
+          # Without the hash the salts must not outlive the decision (hashes become unlinkable at once).
+          if changed[:user_hash_enabled] == false,
+            do: MetriOwl.Insights.SQL.run(actor.tenant_id, fn -> MetriOwl.ProductAnalytics.UserHash.purge_all() end)
+
           Audit.log(actor.tenant_id, "product_analytics.settings_updated",
             entity_type: "product_analytics_settings",
             entity_id: "default",
@@ -120,7 +137,17 @@ defmodule MetriOwl.ProductAnalytics.Config do
   end
 
   defp value(_key, :missing, current), do: {:ok, current}
-  defp value(:store_debug_events, raw, _current), do: {:ok, raw in [true, "true", "1", "on"]}
+
+  defp value(key, raw, _current) when key in [:store_debug_events, :geo_enabled, :user_hash_enabled],
+    do: {:ok, raw in [true, "true", "1", "on"]}
+
+  defp value(:debug_raw_retention_days, raw, _current) do
+    case integer(raw) do
+      0 -> {:ok, 0}
+      n when is_integer(n) and n in 7..730 -> {:ok, n}
+      _ -> range_error(:debug_raw_retention_days)
+    end
+  end
 
   defp value(:aggregate_retention_days, raw, _current) do
     case integer(raw) do
@@ -164,6 +191,18 @@ defmodule MetriOwl.ProductAnalytics.Config do
 
   defp range_error(:max_events_per_session),
     do: {:error, UserError.new("Ereignisse pro Sitzung: 100 bis 100 000.", "Events per session: 100 to 100,000.")}
+
+  defp range_error(:debug_raw_retention_days),
+    do:
+      {:error,
+       UserError.new(
+         "Rohdaten von Debug-Builds: 0 (wie Release) oder 7 bis 730 Tage.",
+         "Raw data of debug builds: 0 (as release builds) or 7 to 730 days."
+       )}
+
+  defp range_error(:max_errors_per_day),
+    do:
+      {:error, UserError.new("Fehlerberichte pro Tag: 100 bis 1 000 000.", "Error reports per day: 100 to 1,000,000.")}
 
   defp range_error(:feature_state_max_age_days),
     do:

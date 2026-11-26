@@ -5,6 +5,9 @@ config :metriowl, Oban, testing: :manual
 # No exchange-rate fetch is enqueued when the test application starts.
 config :metriowl, :fx_on_start, false
 
+# No GeoIP database download in tests (lookups use a Geolix fake database where a test needs one).
+config :metriowl, :geoip_autostart, false
+
 config :ash,
   policies: [show_policy_breakdowns?: true],
   keyset_signing_secret: "lbkwu/nJOq7d6W/0EIf2VmZwBLC7ZRaBzZzetL0WMdY",

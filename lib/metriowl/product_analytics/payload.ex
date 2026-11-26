@@ -19,8 +19,8 @@ defmodule MetriOwl.ProductAnalytics.Payload do
     appBuildNumber 20, sdkVersion 40, deviceModel 100); `isDebug` must be a boolean to count as debug.
   * `props`: an object (or a JSON string of one, as the Aptabase server accepts), at most 50 entries; keys 1–50
     characters without control characters; values string (≤ 500 characters), number or boolean; `null` entries are
-    dropped; nested objects and arrays are rejected; at most 8 KB encoded. String values that look like an e-mail
-    address are replaced by `"[redacted]"` (personal data must not be sent).
+    dropped; nested objects and arrays are rejected; at most 8 KB encoded. Personal data in string values (e-mail
+    and IP addresses, card and phone numbers, tokens) is replaced by `"[redacted]"` (`MetriOwl.ProductAnalytics.PII`).
   * `props.installation_id` (optional) is moved out of `props`: 8–64 characters of `[A-Za-z0-9_-]` (a UUID fits),
     anything else rejects the event.
 
@@ -41,11 +41,12 @@ defmodule MetriOwl.ProductAnalytics.Payload do
     {"appVersion", :app_version, 50},
     {"appBuildNumber", :app_build, 20},
     {"sdkVersion", :sdk_version, 40},
-    {"deviceModel", :device_model, 100}
+    {"deviceModel", :device_model, 100},
+    {"engineName", :engine_name, 40},
+    {"engineVersion", :engine_version, 50}
   ]
   @installation ~r/^[A-Za-z0-9_-]{8,64}$/
   @session ~r/^[A-Za-z0-9_-]{1,64}$/
-  @email ~r/[^\s@]+@[^\s@]+\.[^\s@]{2,}/u
   @platforms %{
     "ios" => "ios",
     "ipados" => "ipados",
@@ -53,7 +54,21 @@ defmodule MetriOwl.ProductAnalytics.Payload do
     "android" => "android",
     "watchos" => "watchos",
     "tvos" => "tvos",
-    "visionos" => "visionos"
+    "visionos" => "visionos",
+    "windows" => "windows",
+    "linux" => "linux",
+    "ubuntu" => "linux",
+    "debian" => "linux",
+    "debian gnu/linux" => "linux",
+    "fedora" => "linux",
+    "fedora linux" => "linux",
+    "arch linux" => "linux",
+    "linux mint" => "linux",
+    "manjaro" => "linux",
+    "pop!_os" => "linux",
+    "nixos" => "linux",
+    "red hat enterprise linux" => "linux",
+    "chrome os" => "linux"
   }
 
   @type event :: %{
@@ -70,6 +85,8 @@ defmodule MetriOwl.ProductAnalytics.Payload do
           os_version: String.t(),
           locale: String.t(),
           device_model: String.t(),
+          engine_name: String.t(),
+          engine_version: String.t(),
           sdk_version: String.t(),
           props: map()
         }
@@ -79,12 +96,14 @@ defmodule MetriOwl.ProductAnalytics.Payload do
 
   @doc """
   Normalises one raw event. `key_platform` is the platform of the app key (fallback when `osName` is unknown).
+  `user_agent` is the request's User-Agent: an event without `osName` comes from the Aptabase web SDK, its OS and
+  browser are taken from the User-Agent (`MetriOwl.ProductAnalytics.UserAgent`) and its platform is `web`.
   Returns `{:ok, event}` or `{:error, reason}` with a reason atom.
   """
-  @spec normalize(term(), String.t(), DateTime.t()) :: {:ok, event()} | {:error, atom()}
-  def normalize(raw, key_platform, now \\ DateTime.utc_now())
+  @spec normalize(term(), String.t(), DateTime.t(), String.t() | nil) :: {:ok, event()} | {:error, atom()}
+  def normalize(raw, key_platform, now \\ DateTime.utc_now(), user_agent \\ nil)
 
-  def normalize(raw, key_platform, now) when is_map(raw) do
+  def normalize(raw, key_platform, now, user_agent) when is_map(raw) do
     system = if is_map(raw["systemProps"]), do: raw["systemProps"], else: %{}
 
     with {:ok, name} <- event_name(raw["eventName"]),
@@ -93,6 +112,7 @@ defmodule MetriOwl.ProductAnalytics.Payload do
          {:ok, props} <- props(raw["props"]),
          {:ok, installation, props} <- installation(props) do
       sys = Map.new(@system_limits, fn {field, key, max} -> {key, text(system[field], max)} end)
+      {sys, platform} = web(sys, key_platform, user_agent)
 
       {:ok,
        Map.merge(sys, %{
@@ -102,13 +122,32 @@ defmodule MetriOwl.ProductAnalytics.Payload do
          session_id: session,
          installation_id: installation,
          is_debug: system["isDebug"] == true,
-         platform: platform(sys.os_name, key_platform),
+         platform: platform,
          props: props
        })}
     end
   end
 
-  def normalize(_raw, _key_platform, _now), do: {:error, :invalid_event}
+  def normalize(_raw, _key_platform, _now, _user_agent), do: {:error, :invalid_event}
+
+  # The web SDK never sends osName (Aptabase treats such events as web events).
+  defp web(%{os_name: ""} = sys, key_platform, user_agent) when is_binary(user_agent) and user_agent != "" do
+    {os, os_version} = MetriOwl.ProductAnalytics.UserAgent.os(user_agent)
+    {engine, engine_version} = MetriOwl.ProductAnalytics.UserAgent.browser(user_agent)
+
+    sys = %{
+      sys
+      | os_name: String.slice(os, 0, 30),
+        os_version: if(sys.os_version == "", do: String.slice(os_version, 0, 100), else: sys.os_version),
+        engine_name: if(sys.engine_name == "", do: engine, else: sys.engine_name),
+        engine_version: if(sys.engine_version == "", do: String.slice(engine_version, 0, 50), else: sys.engine_version)
+    }
+
+    {sys, if(key_platform in [nil, "other", "web"] or engine != "", do: "web", else: key_platform)}
+  end
+
+  defp web(%{os_name: ""} = sys, key_platform, _user_agent), do: {sys, key_platform || "other"}
+  defp web(sys, key_platform, _user_agent), do: {sys, platform(sys.os_name, key_platform)}
 
   @doc "Human-readable English text of a rejection reason (API responses)."
   @spec reason(atom()) :: String.t()
@@ -209,7 +248,7 @@ defmodule MetriOwl.ProductAnalytics.Payload do
 
   defp prop(_key, _value), do: :error
 
-  defp redact(value), do: if(Regex.match?(@email, value), do: "[redacted]", else: value)
+  defp redact(value), do: MetriOwl.ProductAnalytics.PII.clean(value)
 
   defp installation(props) do
     case Map.pop(props, installation_prop()) do

@@ -10,8 +10,10 @@ defmodule MetriOwl.ProductAnalytics.Maintenance do
   3. **Feature snapshot** – today's row of `pa_feature_daily` (last known states, fresh only, debug builds excluded).
   4. **Retention cohorts** – cohorts whose day 30 is over and whose raw data still exists are stored in
      `pa_retention_cohorts` (debug builds excluded).
-  5. **Deletion** – raw events of days before `Retention.raw_from/2` (only days already aggregated), sessions and
-     installations without activity since then, and aggregates older than `aggregate_retention_days` (if set).
+  5. **Deletion** – raw events of days before `Retention.raw_from/2` (only days already aggregated; debug builds
+     after `debug_raw_retention_days` if set), sessions, installations and error reports without activity since
+     then, user hash salts older than two days, rejection statistics older than 90 days, and aggregates older than
+     `aggregate_retention_days` (if set).
      Raw events are deleted in chunks of 20 000 rows (at most 50 chunks per run) to keep locks short.
 
   All statements are idempotent; a failed run is simply repeated by the next one.
@@ -20,7 +22,7 @@ defmodule MetriOwl.ProductAnalytics.Maintenance do
   import MetriOwl.ProductAnalytics.SQLMacros
 
   alias MetriOwl.Insights.SQL
-  alias MetriOwl.ProductAnalytics.{Config, Keys, Retention}
+  alias MetriOwl.ProductAnalytics.{Config, Keys, Retention, UserHash}
 
   @chunk 20_000
   @max_chunks 50
@@ -93,14 +95,17 @@ defmodule MetriOwl.ProductAnalytics.Maintenance do
     sql(
       """
       INSERT INTO pa_daily_rollups (app_id, day, platform, app_version, os_name, is_debug, events, sessions,
-                                    active_installations, new_installations, events_with_installation, updated_at)
+                                    active_installations, new_installations, events_with_installation, users,
+                                    updated_at)
       SELECT e.app_id, e.day, e.platform, e.app_version, e.os_name, e.is_debug, COUNT(*), COUNT(DISTINCT e.session_id COLLATE "C"),
-             COUNT(DISTINCT e.installation_id COLLATE "C"), 0, COUNT(e.installation_id), now() AT TIME ZONE 'utc'
+             COUNT(DISTINCT e.installation_id COLLATE "C"), 0, COUNT(e.installation_id),
+             COUNT(DISTINCT e.user_hash COLLATE "C"), now() AT TIME ZONE 'utc'
       FROM pa_events e WHERE e.day BETWEEN $1::date AND $2::date
       GROUP BY 1, 2, 3, 4, 5, 6
       UNION ALL
       SELECT e.app_id, e.day, '*', '*', '*', e.is_debug, COUNT(*), COUNT(DISTINCT e.session_id COLLATE "C"),
-             COUNT(DISTINCT e.installation_id COLLATE "C"), 0, COUNT(e.installation_id), now() AT TIME ZONE 'utc'
+             COUNT(DISTINCT e.installation_id COLLATE "C"), 0, COUNT(e.installation_id),
+             COUNT(DISTINCT e.user_hash COLLATE "C"), now() AT TIME ZONE 'utc'
       FROM pa_events e WHERE e.day BETWEEN $1::date AND $2::date
       GROUP BY 1, 2, 6
       """,
@@ -127,9 +132,10 @@ defmodule MetriOwl.ProductAnalytics.Maintenance do
     sql(
       """
       INSERT INTO pa_daily_event_rollups (app_id, day, event_name, platform, app_version, is_debug, events, sessions,
-                                          installations, updated_at)
+                                          installations, users, updated_at)
       SELECT e.app_id, e.day, e.event_name, e.platform, e.app_version, e.is_debug, COUNT(*),
-             COUNT(DISTINCT e.session_id COLLATE "C"), COUNT(DISTINCT e.installation_id COLLATE "C"), now() AT TIME ZONE 'utc'
+             COUNT(DISTINCT e.session_id COLLATE "C"), COUNT(DISTINCT e.installation_id COLLATE "C"),
+             COUNT(DISTINCT e.user_hash COLLATE "C"), now() AT TIME ZONE 'utc'
       FROM pa_events e WHERE e.day BETWEEN $1::date AND $2::date
       GROUP BY 1, 2, 3, 4, 5, 6
       """,
@@ -229,11 +235,15 @@ defmodule MetriOwl.ProductAnalytics.Maintenance do
 
     events = if limit, do: delete_events(tenant_id, limit), else: 0
 
-    {sessions, installations} =
+    debug_events = delete_debug_events(tenant_id, today, settings, limit)
+
+    {sessions, installations, errors, salts} =
       SQL.run(tenant_id, fn ->
         s = sql("DELETE FROM pa_sessions WHERE last_event_at < $1::date RETURNING 1", [raw_from]) |> length()
         i = sql("DELETE FROM pa_installations WHERE last_seen_at < $1::date RETURNING 1", [raw_from]) |> length()
-        {s, i}
+        e = SQL.affected(MetriOwl.Repo.query!("DELETE FROM pa_errors WHERE day < $1::date", [raw_from]))
+        sql("DELETE FROM pa_rejections_daily WHERE day < $1::date", [Date.add(today, -90)])
+        {s, i, e, UserHash.purge(today)}
       end)
 
     aggregates =
@@ -254,7 +264,29 @@ defmodule MetriOwl.ProductAnalytics.Maintenance do
           end)
       end
 
-    %{events: events, sessions: sessions, installations: installations, aggregates: aggregates}
+    %{
+      events: events + debug_events,
+      sessions: sessions,
+      installations: installations,
+      errors: errors,
+      salts: salts,
+      aggregates: aggregates
+    }
+  end
+
+  # Debug builds may be kept shorter than release builds (`debug_raw_retention_days`, 0 = the same period); only
+  # aggregated days are touched.
+  defp delete_debug_events(_tenant_id, _today, %{debug_raw_retention_days: 0}, _limit), do: 0
+  defp delete_debug_events(_tenant_id, _today, _settings, nil), do: 0
+
+  defp delete_debug_events(tenant_id, today, settings, limit) do
+    before = Enum.min([Date.add(today, 1 - settings.debug_raw_retention_days), limit], Date)
+
+    SQL.run(tenant_id, fn ->
+      "DELETE FROM pa_events WHERE id IN (SELECT id FROM pa_events WHERE is_debug AND day < $1::date LIMIT $2)"
+      |> MetriOwl.Repo.query!([before, @chunk])
+      |> SQL.affected()
+    end)
   end
 
   defp delete_events(tenant_id, before) do

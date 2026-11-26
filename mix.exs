@@ -76,6 +76,9 @@ defmodule MetriOwl.MixProject do
       {:gen_smtp, "~> 1.3"},
       {:web_push_elixir, "~> 0.8.0"},
       {:hammer, "~> 7.5"},
+      # GeoIP lookups (DB-IP Lite MMDB) for product analytics, only when a workspace enables it
+      {:geolix, "~> 2.1"},
+      {:geolix_adapter_mmdb2, "~> 0.7.0"},
       {:credo, "~> 1.7", only: [:dev, :test], runtime: false},
       {:sobelow, "~> 0.18.1", only: [:dev, :test], runtime: false}
     ]

@@ -37,6 +37,9 @@ defmodule MetriOwlWeb.Endpoint do
   plug Plug.RequestId
   plug Plug.Telemetry, event_prefix: [:phoenix, :endpoint]
 
+  # CORS for the Aptabase web SDK (`/api/v0/*` only), before the limits so 413/429 carry the headers too.
+  plug MetriOwlWeb.Plugs.IngestCORS
+
   # Global upper bound for chunked bodies without Content-Length (largest legitimate POST: 9 MB support hand-off).
   # MetriOwlWeb.Plugs.EarlyBodyLimit rejects by Content-Length before parsing; routes apply their own limits.
   plug MetriOwlWeb.Plugs.EarlyBodyLimit

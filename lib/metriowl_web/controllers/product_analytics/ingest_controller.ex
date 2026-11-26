@@ -1,6 +1,7 @@
 defmodule MetriOwlWeb.ProductAnalytics.IngestController do
   @moduledoc """
-  Aptabase-compatible ingestion (pipeline `:machine_api`, no session, no CSRF, no CORS):
+  Aptabase-compatible ingestion (pipeline `:machine_api`, no session, no CSRF; CORS for every origin by
+  `MetriOwlWeb.Plugs.IngestCORS`, so the Aptabase web SDK works from browsers):
 
   * `POST /api/v0/event` – one event object (official Kotlin SDK)
   * `POST /api/v0/events` – a JSON array of at most 25 events (official Swift SDK); a single object is accepted too
@@ -20,14 +21,16 @@ defmodule MetriOwlWeb.ProductAnalytics.IngestController do
   | 429 | `rate_limited`, `quota_exceeded` | per-IP/per-key rate limit (`MetriOwlWeb.Plugs.MachineRateLimit`), daily tenant quota |
 
   The Swift SDK retries only on status ≥ 500 and network errors, the Kotlin SDK never retries, so a 4xx (also 429)
-  drops the events on the device. The body is only read after the key is known; IP address and User-Agent are never
-  stored.
+  drops the events on the device. The body is only read after the key is known. IP address and User-Agent are never
+  stored: the User-Agent completes events of the web SDK (OS, browser), the IP address feeds the daily user hash and
+  the GeoIP lookup when the workspace enabled them (in memory only). Rejections are counted per key
+  (`MetriOwl.ProductAnalytics.Rejections`).
   """
   use MetriOwlWeb, :controller
 
   import MetriOwlWeb.Public.APIHelpers
 
-  alias MetriOwl.ProductAnalytics.{ErrorReports, Flags, Ingest, Keys, Payload}
+  alias MetriOwl.ProductAnalytics.{ErrorReports, Flags, Ingest, Keys, Payload, Rejections}
 
   @max_body 128_000
 
@@ -84,7 +87,7 @@ defmodule MetriOwlWeb.ProductAnalytics.IngestController do
     with {:ok, conn, resolved} <- precheck(conn),
          {:ok, body, conn} <- body(conn),
          {:ok, events} <- events_of(conn, body, mode) do
-      case Ingest.ingest_resolved(resolved, events) do
+      case Ingest.ingest_resolved(resolved, events, client: client(conn)) do
         {:ok, result} ->
           json_resp(conn, 200, result)
 
@@ -112,12 +115,26 @@ defmodule MetriOwlWeb.ProductAnalytics.IngestController do
     end
   end
 
+  @doc false
+  # What the request reveals about the sender, used in memory only (see the moduledoc).
+  def client(conn) do
+    peer = conn.remote_ip && to_string(:inet.ntoa(conn.remote_ip))
+
+    %{
+      ip: MetriOwl.Auth.ClientIP.from_conn(conn),
+      user_agent: conn |> get_req_header("user-agent") |> List.first() |> then(&(&1 && String.slice(&1, 0, 512))),
+      headers: conn.req_headers,
+      trusted_proxy: MetriOwl.Auth.ClientIP.trusted_proxy?(peer)
+    }
+  end
+
   # Content type, size and key before the body is read.
   defp precheck(conn) do
     type = content_type(conn)
 
     cond do
       content_length(conn) > @max_body ->
+        Rejections.record_raw(app_key(conn), "payload_too_large")
         {:halt, fail(conn, 413, "payload_too_large", "The request body exceeds 128 KB.")}
 
       not (type == "" or String.contains?(type, "application/json")) ->
@@ -125,17 +142,30 @@ defmodule MetriOwlWeb.ProductAnalytics.IngestController do
 
       true ->
         case Keys.resolve(app_key(conn)) do
-          {:ok, resolved} -> {:ok, conn, resolved}
-          {:error, reason} -> {:halt, key_error(conn, reason)}
+          {:ok, resolved} ->
+            {:ok, conn, resolved}
+
+          {:error, :key_disabled} ->
+            Rejections.record_raw(app_key(conn), "key_disabled")
+            {:halt, key_error(conn, :key_disabled)}
+
+          {:error, reason} ->
+            {:halt, key_error(conn, reason)}
         end
     end
   end
 
   defp body(conn) do
     case json_body(conn, @max_body) do
-      {:ok, body, conn} -> {:ok, body, conn}
-      {:error, :too_large, conn} -> {:halt, fail(conn, 413, "payload_too_large", "The request body exceeds 128 KB.")}
-      {:error, _, conn} -> {:halt, fail(conn, 400, "invalid_json", "The request body is not valid JSON.")}
+      {:ok, body, conn} ->
+        {:ok, body, conn}
+
+      {:error, :too_large, conn} ->
+        {:halt, fail(conn, 413, "payload_too_large", "The request body exceeds 128 KB.")}
+
+      {:error, _, conn} ->
+        Rejections.record_raw(app_key(conn), "invalid_json")
+        {:halt, fail(conn, 400, "invalid_json", "The request body is not valid JSON.")}
     end
   end
 

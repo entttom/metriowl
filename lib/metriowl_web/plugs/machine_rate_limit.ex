@@ -92,6 +92,12 @@ defmodule MetriOwlWeb.Plugs.MachineRateLimit do
   end
 
   defp too_many(conn, retry_after_ms) do
+    # Observability hook (product analytics counts rejections per app key); the key value never leaves the process.
+    :telemetry.execute([:metriowl, :machine_rate_limit, :rejected], %{count: 1}, %{
+      path: conn.request_path,
+      app_key: conn |> get_req_header("app-key") |> List.first("")
+    })
+
     conn =
       conn
       |> put_resp_header("retry-after", Integer.to_string(div(retry_after_ms + 999, 1000)))
