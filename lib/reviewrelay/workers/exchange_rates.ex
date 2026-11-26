@@ -26,9 +26,16 @@ defmodule ReviewRelay.Workers.ExchangeRates do
     if ReviewRelay.DemoMode.enabled?() do
       :ok
     else
-      case ReviewRelay.Sales.FX.Fetch.run() do
-        {:ok, _result} -> :ok
-        {:error, error} -> {:error, error.en}
+      try do
+        case ReviewRelay.Sales.FX.Fetch.run() do
+          {:ok, _result} -> :ok
+          {:error, error} -> {:error, error.en}
+        end
+      rescue
+        # Oban records a crash without logging it; the log line makes a failed fetch visible in the server logs.
+        error ->
+          Logger.warning("[fx] exchange rate fetch crashed: #{error |> Exception.message() |> String.slice(0, 300)}")
+          reraise error, __STACKTRACE__
       end
     end
   end

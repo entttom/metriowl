@@ -44,6 +44,7 @@ defmodule ReviewRelay.Sales.FX.Fetch do
       {:ok, %{source: :demo, rows: 0, newest: nil}}
     else
       source = Keyword.get_lazy(opts, :source, &pick_source/0)
+      Logger.info("[fx] fetching ECB exchange rates (#{source})")
 
       with {:ok, rows} <- download(source),
            :ok <- store(rows) do
@@ -123,7 +124,10 @@ defmodule ReviewRelay.Sales.FX.Fetch do
       Ash.bulk_create(rows, ExchangeRate, :upsert,
         actor: ReviewRelay.Actor.system("fx"),
         batch_size: @batch_size,
-        transaction: :all,
+        # One transaction per batch: the full history (about 200k rows) in one transaction can exceed the database
+        # timeout on a slow server. The upsert is idempotent, so a run that stops halfway is simply repeated.
+        transaction: :batch,
+        timeout: :timer.minutes(2),
         return_records?: false,
         return_errors?: true,
         stop_on_error?: true
