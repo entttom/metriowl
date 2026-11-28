@@ -126,6 +126,16 @@ input[type="checkbox"],input[type="radio"]{
 input[type="file"]{padding:6px;cursor:pointer}
 input[type="color"]{padding:3px;width:56px}
 input[type="range"]{padding:0;box-shadow:none;border:0;accent-color:var(--accent-solid)}
+/* Date and time fields: iOS Safari gives the native control its own minimum width and height and centres the value,
+   so in narrow columns the field overflows its cell and looks taller than the fields next to it. */
+input:is([type="date"],[type="datetime-local"],[type="month"],[type="week"],[type="time"]){
+  -webkit-appearance:none;
+  appearance:none;
+  display:block;
+  text-align:left;
+}
+input::-webkit-date-and-time-value{min-width:0;margin:0;text-align:left}
+input::-webkit-datetime-edit{padding:0}
 label > :is(input,select,textarea){margin-top:0}
 
 fieldset{margin:0;padding:var(--space-4);border:1px solid var(--line);border-radius:var(--radius-lg);min-width:0}
