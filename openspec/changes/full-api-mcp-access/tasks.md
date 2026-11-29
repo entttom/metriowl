@@ -54,9 +54,9 @@ mit `Req.Test.stub` gemockt.
 
 ## 7. Intelligence, Feedback und Insights
 
-- [ ] 7.1 Admin- und Editor-Prüfungen aus `IntelligenceLive.Actions` in die Domänenfunktionen ziehen; Domänentests je Endpunkt und Aktion
-- [ ] 7.2 `MetriOwl.Intelligence.APIOperations`: Lesen (Incidents, bekannte Probleme, Releases, Signale, Feedback, Automatisierung) mit `incidents:read`, Feedback mit `intelligence:write`, alle Admin-Aktionen mit `intelligence:manage`; Controller- und MCP-Tests
-- [ ] 7.3 `MetriOwl.Insights.APIOperations`: Analysen, Trends, Berichte, Analyst-Listen mit `analytics:read`; Analysen starten, Aktualisieren, Fakten, Simulationen und Freigabelinks mit `analytics:manage`; Tests für Viewer und Admin
+- [x] 7.1 Admin- und Editor-Prüfungen aus `IntelligenceLive.Actions` in die Domänenfunktionen ziehen; Domänentests je Endpunkt und Aktion
+- [x] 7.2 `MetriOwl.Intelligence.APIOperations`: Lesen (Incidents, bekannte Probleme, Releases, Signale, Feedback, Automatisierung) mit `incidents:read`, Feedback mit `intelligence:write`, alle Admin-Aktionen mit `intelligence:manage`; Controller- und MCP-Tests
+- [x] 7.3 `MetriOwl.Insights.APIOperations`: Analysen, Trends, Berichte, Analyst-Listen mit `analytics:read`; Analysen starten, Aktualisieren, Fakten, Simulationen und Freigabelinks mit `analytics:manage`; Tests für Viewer und Admin
 
 ## 8. Verkaufsdaten
 
