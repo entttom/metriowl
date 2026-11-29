@@ -46,15 +46,23 @@ defmodule MetriOwl.Public.Operations do
   def by_name(name) when is_binary(name), do: Enum.find(all(), &(&1.name == name))
   def by_name(_), do: nil
 
-  @doc "Operation and path parameters for a REST request, or nil."
+  @doc """
+  Operation and path parameters for a REST request, or nil. When several operations match, fixed segments win over
+  parameters, compared from the left (`GET /v1/apps/duplicates` beats `GET /v1/apps/:id`).
+  """
   def route(method, segments) when is_binary(method) and is_list(segments) do
-    Enum.find_value(all(), fn op ->
+    all()
+    |> Enum.flat_map(fn op ->
       case op.path && Operation.match(op, method, segments) do
-        {:ok, params} -> {op, params}
-        _ -> nil
+        {:ok, params} -> [{op, params}]
+        _ -> []
       end
     end)
+    |> Enum.max_by(fn {op, _} -> specificity(op) end, fn -> nil end)
   end
+
+  # One digit per segment: 1 for a fixed segment, 0 for a parameter; compared as a list (left to right).
+  defp specificity(op), do: Enum.map(Operation.segments(op), &if(String.starts_with?(&1, ":"), do: 0, else: 1))
 
   @doc "True when some operation has this path with another method (405 instead of 404)."
   def path_exists?(segments) do

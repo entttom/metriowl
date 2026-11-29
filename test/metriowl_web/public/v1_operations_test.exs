@@ -246,8 +246,20 @@ defmodule MetriOwlWeb.Public.V1OperationsTest do
     end
 
     test "write limit per credential", %{conn: conn, tenant: t, editor: e} do
-      Application.put_env(:metriowl, MetriOwlWeb.Plugs.MachineRateLimit, write_credential: 2)
-      on_exit(fn -> Application.delete_env(:metriowl, MetriOwlWeb.Plugs.MachineRateLimit) end)
+      previous = Application.get_env(:metriowl, MetriOwlWeb.Plugs.MachineRateLimit)
+
+      Application.put_env(
+        :metriowl,
+        MetriOwlWeb.Plugs.MachineRateLimit,
+        Keyword.put(previous || [], :write_credential, 2)
+      )
+
+      on_exit(fn ->
+        if previous,
+          do: Application.put_env(:metriowl, MetriOwlWeb.Plugs.MachineRateLimit, previous),
+          else: Application.delete_env(:metriowl, MetriOwlWeb.Plugs.MachineRateLimit)
+      end)
+
       token = api_token(t, e, ["reviews:read", "reviews:write"])
 
       assert call(conn, :post, "/v1/test/items", t, token, %{title: "1"}).status == 201
@@ -376,6 +388,22 @@ defmodule MetriOwlWeb.Public.V1OperationsTest do
     end
   end
 
+  defmodule RouteOps do
+    @moduledoc false
+    def operations do
+      [
+        MetriOwl.Public.Operation.new(
+          name: "test_items_special",
+          method: :get,
+          path: "/v1/test/items/special",
+          permissions: ["reviews:read"],
+          summary: "Special",
+          run: fn _, _ -> {:ok, %{}} end
+        )
+      ]
+    end
+  end
+
   defmodule BigOps do
     @moduledoc false
     def operations do
@@ -391,6 +419,14 @@ defmodule MetriOwlWeb.Public.V1OperationsTest do
   end
 
   describe "directory" do
+    test "fixed segments win over parameters" do
+      Application.put_env(:metriowl, :extra_api_operations, [TestOps, __MODULE__.RouteOps])
+      assert {%Operation{name: "test_items_special"}, %{}} = Operations.route("GET", ["v1", "test", "items", "special"])
+
+      assert {%Operation{name: "test_item_get"}, %{"id" => "other"}} =
+               Operations.route("GET", ["v1", "test", "items", "other"])
+    end
+
     test "has no consistency problems" do
       assert Operations.problems() == []
     end
