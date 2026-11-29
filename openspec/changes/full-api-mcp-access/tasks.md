@@ -41,8 +41,8 @@ mit `Req.Test.stub` gemockt.
 
 ## 5. Apps und Store-Verbindungen (Reviews, Sales)
 
-- [ ] 5.1 Prüfungen aus `AppsLive`, `StoresLive.*` und `Sales.SourceSetup` in den Domänencode ziehen; Domänentests für Viewer, Editor und Admin
-- [ ] 5.2 `MetriOwl.Reviews.APIOperations` für Apps lesen und ändern, Zusammenführen, Android anlegen und übernehmen, Apple- und Google-Verbindungen (anlegen, ändern, testen, synchronisieren, löschen) und Abruf starten anlegen; Controller- und MCP-Tests inklusive Schlüsseldatei als JSON und keiner Rückgabe von Geheimnissen
+- [x] 5.1 Prüfungen aus `AppsLive`, `StoresLive.*` und `Sales.SourceSetup` in den Domänencode ziehen; Domänentests für Viewer, Editor und Admin
+- [x] 5.2 `MetriOwl.Reviews.APIOperations` für Apps lesen und ändern, Zusammenführen, Android anlegen und übernehmen, Apple- und Google-Verbindungen (anlegen, ändern, testen, synchronisieren, löschen) und Abruf starten anlegen; Controller- und MCP-Tests inklusive Schlüsseldatei als JSON und keiner Rückgabe von Geheimnissen
 - [ ] 5.3 Operationen für Verkaufsquellen (verbinden, ändern, Zugriff prüfen, neu synchronisieren, Analysen anfordern, trennen, löschen) in `MetriOwl.Sales.APIOperations` anlegen; Tests für `apps:manage` und Mandant B
 
 ## 6. Review-Workflow, Antworten, Vorlagen (Reviews, Notifications)
