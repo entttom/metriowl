@@ -234,34 +234,53 @@ defmodule MetriOwl.Onboarding do
     rows != []
   end
 
-  @doc "Tenant-wide decisions (admins); audit-logged only when something actually changed."
+  @doc """
+  Tenant-wide decisions, only for admins of the tenant (web session or API credential; `{:error, :forbidden}`
+  otherwise); audit-logged only when something actually changed.
+  """
   def skip_step(tenant_id, actor, step) do
-    if step in @skippable do
-      if set_flag(tenant_id, nil, "skipped:" <> step, actor.user_id),
-        do: audit(tenant_id, actor, "onboarding.step_skipped", step)
+    cond do
+      not admin_of?(actor, tenant_id) ->
+        {:error, :forbidden}
 
-      :ok
-    else
-      {:error, :not_skippable}
+      step in @skippable ->
+        if set_flag(tenant_id, nil, "skipped:" <> step, actor.user_id),
+          do: audit(tenant_id, actor, "onboarding.step_skipped", step)
+
+        :ok
+
+      true ->
+        {:error, :not_skippable}
     end
   end
 
   def resume_step(tenant_id, actor, step) do
-    if clear_flag(tenant_id, nil, "skipped:" <> step), do: audit(tenant_id, actor, "onboarding.step_resumed", step)
-    :ok
+    with :ok <- admin(actor, tenant_id) do
+      if clear_flag(tenant_id, nil, "skipped:" <> step), do: audit(tenant_id, actor, "onboarding.step_resumed", step)
+      :ok
+    end
   end
 
   def dismiss(tenant_id, actor) do
-    if set_flag(tenant_id, nil, "dismissed", actor.user_id),
-      do: audit(tenant_id, actor, "onboarding.dismissed", "tenant")
+    with :ok <- admin(actor, tenant_id) do
+      if set_flag(tenant_id, nil, "dismissed", actor.user_id),
+        do: audit(tenant_id, actor, "onboarding.dismissed", "tenant")
 
-    :ok
+      :ok
+    end
   end
 
   def restore(tenant_id, actor) do
-    if clear_flag(tenant_id, nil, "dismissed"), do: audit(tenant_id, actor, "onboarding.restored", "tenant")
-    :ok
+    with :ok <- admin(actor, tenant_id) do
+      if clear_flag(tenant_id, nil, "dismissed"), do: audit(tenant_id, actor, "onboarding.restored", "tenant")
+      :ok
+    end
   end
+
+  defp admin(actor, tenant_id), do: if(admin_of?(actor, tenant_id), do: :ok, else: {:error, :forbidden})
+
+  defp admin_of?(%MetriOwl.Actor{tenant_id: tenant_id} = actor, tenant_id), do: MetriOwl.Actor.admin?(actor)
+  defp admin_of?(_actor, _tenant_id), do: false
 
   defp audit(tenant_id, actor, event, entity_id),
     do: MetriOwl.Audit.log(tenant_id, event, entity_type: "onboarding", entity_id: entity_id, actor: actor)

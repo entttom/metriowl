@@ -8,9 +8,11 @@ defmodule MetriOwl.Auth.Users do
     (`MetriOwl.Auth.StepUp.verify/3`, sudo window or inline password/2FA).
   * The last active admin cannot be disabled or demoted.
   * App access rows are replaced on every update.
+  * An API credential cannot change the role or app access of its own user (`{:error, error, :permission_escalation}`).
 
   All functions take the admin actor; writes run with that actor, so the resource policies apply.
-  Results: `{:ok, %UserError{} = success_text}` or `{:error, %UserError{} = error, detail :: %UserError{} | nil}`.
+  Results: `{:ok, %UserError{} = success_text}` or `{:error, %UserError{} = error, detail :: %UserError{} | nil}`
+  (detail `:permission_escalation` for the rule above).
   """
 
   require Ash.Query
@@ -142,6 +144,7 @@ defmodule MetriOwl.Auth.Users do
     with :ok <- validate_display_name(display_name),
          :ok <- validate_email(email),
          :ok <- own_password_guard(actor, target, new_password),
+         :ok <- own_access_guard(actor, target, %{role: role, access_all: access_all, app_ids: app_ids}),
          :ok <- if(new_password == "", do: :ok, else: validate_password(new_password, :reset)),
          :ok <- last_admin_guard(tenant_id, target, enabled, role),
          :ok <- validate_apps(tenant_id, app_ids),
@@ -256,6 +259,24 @@ defmodule MetriOwl.Auth.Users do
   end
 
   defp own_password_guard(_actor, _target, _new_password), do: :ok
+
+  # An API credential (token or AI connection) must not change the role or the app access of its own user: that
+  # would let a credential widen what it can reach. The third element tells the API to answer 403
+  # `permission_escalation`; web sessions are not affected.
+  defp own_access_guard(
+         %Actor{kind: :api_token, user_id: user_id, tenant_id: tenant_id},
+         %User{id: user_id} = target,
+         next
+       )
+       when is_binary(user_id) do
+    changed? =
+      Access.normalize_role(target.role) != next.role or target.access_all_apps != next.access_all or
+        MapSet.new(app_ids_of(tenant_id, target.id)) != MapSet.new(next.app_ids)
+
+    if changed?, do: {:error, MetriOwl.Auth.ApiTokens.escalation_error(), :permission_escalation}, else: :ok
+  end
+
+  defp own_access_guard(_actor, _target, _next), do: :ok
 
   defp last_admin_guard(tenant_id, target, enabled, role) do
     if target.role == "admin" and target.enabled and (not enabled or role != "admin") and
