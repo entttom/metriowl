@@ -25,4 +25,18 @@ defmodule MetriOwl.ProductAnalytics.DashboardLayoutTest do
     other = actor(tenant, user_fixture(tenant))
     assert DashboardLayout.events(DashboardLayout.get(other)) == []
   end
+
+  test "an API token reads and stores the layout of its own user" do
+    tenant = TestTenants.a()
+    user = user_fixture(tenant)
+    web = actor(tenant, user)
+    token = %{web | kind: :api_token, scopes: ["dashboards:write"]}
+
+    DashboardLayout.save(token, DashboardLayout.put_events(DashboardLayout.default(), ["signup"]))
+    assert DashboardLayout.events(DashboardLayout.get(web)) == ["signup"]
+    assert DashboardLayout.events(DashboardLayout.get(token)) == ["signup"]
+
+    other = actor(tenant, user_fixture(tenant))
+    assert DashboardLayout.events(DashboardLayout.get(other)) == []
+  end
 end

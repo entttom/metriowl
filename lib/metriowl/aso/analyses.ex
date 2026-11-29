@@ -6,8 +6,8 @@ defmodule MetriOwl.ASO.Analyses do
   * `run/3` analyses every listing of the app (one analysis per store and locale) plus an overall one
     (`locale: nil`, per store: completeness across locales, see `ASO.Rules.analyze_set/2`). Results are stored per
     `listing_hash` (the listing's content hash) and a context hash (the other locales, forbidden terms, primary locale,
-    review languages), so an unchanged listing is not analysed twice (`force: true` re-runs). Needs app access;
-    audited as `aso.analysis_run`. Returns `{:ok, analyses}` (possibly `[]` when the app has no listing yet – the UI
+    review languages), so an unchanged listing is not analysed twice (`force: true` re-runs). Needs app access and
+    editor rights (as every ASO write; viewers only read `latest/2`); audited as `aso.analysis_run`. Returns `{:ok, analyses}` (possibly `[]` when the app has no listing yet – the UI
     then offers sync/manual entry).
   * The cross-locale checks: identical texts in locales of another language, texts that do not look like the
     language of their locale, and missing localisations for the app's primary locale and for the languages in which
@@ -43,7 +43,7 @@ defmodule MetriOwl.ASO.Analyses do
   @doc "Runs and stores the analyses (see the moduledoc)."
   @spec run(Actor.t(), String.t(), opts()) :: {:ok, [analysis()]} | {:error, UserError.t()}
   def run(actor, app_id, opts \\ []) do
-    with {:ok, app} <- Access.fetch_app(actor, app_id),
+    with {:ok, app} <- Access.fetch_app_for_edit(actor, app_id),
          {:ok, tenant_id} <- Access.tenant_id(actor) |> tenant_result() do
       listings = Listings.list(actor, app.id)
 
