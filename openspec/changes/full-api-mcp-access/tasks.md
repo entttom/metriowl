@@ -71,11 +71,11 @@ mit `Req.Test.stub` gemockt.
 ## 10. Dashboards und Benachrichtigungen
 
 - [ ] 10.1 Operationen für eigene Startseite, Verkaufs- und Nutzungsdashboards, angeheftete Diagramme und eigene Währung mit `dashboards:write` sowie Vorlagen mit `dashboards:manage`; Tests, dass Layouts nur dem Token-Benutzer gehören
-- [ ] 10.2 `MetriOwl.Notifications.APIOperations` für Posteingang und eigene Einstellungen (`notifications:read`/`write`) sowie SMTP, Web-Push und Telegram (`notifications:manage`, Geheimnisse nur schreibbar); Tests für Isolation zwischen Benutzern und `passwordConfigured`
+- [x] 10.2 `MetriOwl.Notifications.APIOperations` für Posteingang und eigene Einstellungen (`notifications:read`/`write`) sowie SMTP, Web-Push und Telegram (`notifications:manage`, Geheimnisse nur schreibbar); Tests für Isolation zwischen Benutzern und `passwordConfigured`
 
 ## 11. Integrationen, KI, Benutzer, Sicherheit, Einrichtung
 
-- [ ] 11.1 Operationen für Webhooks, Slack und Teams, Support-, Issue-, Telemetrie- und Statusintegrationen sowie GitHub App prüfen und entfernen mit `integrations:manage`; Tests für SSRF-Ablehnung über `MetriOwl.TestDNS`
+- [x] 11.1 Operationen für Webhooks, Slack und Teams, Support-, Issue-, Telemetrie- und Statusintegrationen sowie GitHub App prüfen und entfernen mit `integrations:manage`; Tests für SSRF-Ablehnung über `MetriOwl.TestDNS`
 - [x] 11.2 `MetriOwl.AI.APIOperations` für Anbieter, Schlüssel, Budget, Datenschutz, Preise, Markenregeln, Stil-Lernen und Kosten mit `ai:manage`; Test, dass vom Server festgelegte Werte 403 ergeben
 - [x] 11.3 Benutzer (`users:manage`), Tokens, KI-Verbindungen inklusive Ausschalten und SSO (`security:manage`), eigener Token-Widerruf und Aktivitätsprotokoll (`audit:read`) in `MetriOwl.Auth.APIOperations`; Tests für Rechteausweitung, `manage` über die API, letzten Admin, eigene Rolle und Einschalten der KI-Verbindungen
 - [x] 11.4 `MetriOwl.Settings.APIOperations` für Einrichtungsstand, Warnungen, Schritte und Diagnosetests mit `settings:manage`; Tests für 202 beim Abruf und Ablehnung ohne Berechtigung
