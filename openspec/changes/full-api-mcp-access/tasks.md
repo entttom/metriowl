@@ -65,8 +65,8 @@ mit `Req.Test.stub` gemockt.
 
 ## 9. ASO und Nutzungsanalyse
 
-- [ ] 9.1 Editor-Prüfung aus `AsoLive.App` in den Domänencode ziehen und `MetriOwl.ASO.APIOperations` für Lesen und alle Aktionen mit `aso:write` anlegen; Tests für Viewer und Editor
-- [ ] 9.2 `MetriOwl.ProductAnalytics.APIOperations`: bestehende Usage-Tools übernehmen, dazu Schlüssel, Funktionen, Flags, Einstellungen und Löschen mit `confirm` und `usage:manage`; Tests für einmalige Rückgabe des Schlüssels und fehlendes `confirm`
+- [x] 9.1 Editor-Prüfung aus `AsoLive.App` in den Domänencode ziehen und `MetriOwl.ASO.APIOperations` für Lesen und alle Aktionen mit `aso:write` anlegen; Tests für Viewer und Editor
+- [x] 9.2 `MetriOwl.ProductAnalytics.APIOperations`: bestehende Usage-Tools übernehmen, dazu Schlüssel, Funktionen, Flags, Einstellungen und Löschen mit `confirm` und `usage:manage`; Tests für einmalige Rückgabe des Schlüssels und fehlendes `confirm`
 
 ## 10. Dashboards und Benachrichtigungen
 
