@@ -95,3 +95,29 @@ Pro Minute: 300 Aufrufe je IP, 120 je Token, davon höchstens 60 schreibende (al
 
 Jede verändernde Aktion erscheint im Aktivitätsprotokoll mit dem Token als Akteur (`api:<token-id>`, bei KI-Apps
 `oauth:<verbindungs-id>`) und demselben Ereignisnamen wie im Web.
+
+## Bereiche und Endpunkte
+
+370 Operationen, jede als REST-Endpunkt und gleichnamiges MCP-Werkzeug. Die genauen Eingaben stehen in
+`/api/v1/openapi.json`; hier die Übersicht.
+
+| Bereich | Pfade | Berechtigungen |
+|---|---|---|
+| Berechtigungen | `/v1/permissions/catalog`, `/me`, `/matrix` | keine bzw. `security:manage` |
+| Apps und Stores | `/v1/apps…`, `/v1/stores/apple…`, `/v1/stores/google…`, `/v1/stores/poll` | `apps:read`, `apps:manage` |
+| Reviews | `/v1/reviews/queue`, `/v1/reviews/:id…` (Status, Zurückstellen, Labels, Priorität, Entwürfe, Werkzeuge, Eskalation, Tickets, Support-Links), `/v1/reviews/bulk`, `/v1/reviews/export`, `/v1/inbox-zero…`, `/v1/views…` | `reviews:read`, `reviews:write`, `responses:write` |
+| Freigaben, Vorlagen, Labels | `/v1/approvals…`, `/v1/templates…`, `/v1/labels…`, `/v1/reviews/:id/assign` | `reviews:publish`, `reviews:manage` |
+| Intelligence und Feedback | `/v1/intelligence/…` (Incidents, bekannte Probleme, Releases, Signale, Automatisierung, Triage, Freigaberegeln, Wettbewerber, Release-Gates), `/v1/feedback/…` | `incidents:read`, `intelligence:write`, `intelligence:manage` |
+| Insights und Analyst | `/v1/insights/…`, `/v1/analyst/…` | `analytics:read`, `analytics:manage` |
+| Verkaufsdaten | `/v1/sales/…` (Übersicht, Apps, Länder, Produkte, Abos, Funnel, Hinweise, Berichte, Export, Auszahlungen, Finanzfreigaben, Warnregeln, Ziele, Quellen) | `sales:read`, `sales:financial`, `sales:write`, `sales:manage` |
+| Dashboards | `/v1/home/…`, `/v1/dashboards/…`, `/v1/usage/dashboard/…` | `dashboards:write`, `dashboards:manage` |
+| ASO | `/v1/aso/…` | `aso:read`, `aso:write` |
+| Nutzungsanalyse | `/v1/usage/*` (Lesen, wie bisher), `/v1/usage/keys…`, `/feature-definitions…`, `/flags…`, `/settings`, Löschen | `usage:read`, `usage:manage` |
+| Benachrichtigungen | `/v1/notifications…` (eigene) | `notifications:read`, `notifications:write` |
+| Zustellung | `/v1/delivery/smtp…`, `/v1/delivery/push…`, `/v1/telegram/…` | `notifications:manage` |
+| Integrationen | `/v1/webhooks…`, `/v1/channels…`, `/v1/integrations/{support,issues,telemetry,status,github}…` | `integrations:manage` |
+| KI | `/v1/ai/…` (Einstellungen, Budget, Kosten, Preise, Datenschutz, Markenregeln, Stil-Lernen) | `ai:manage` |
+| Benutzer | `/v1/users…` | `users:manage` |
+| Sicherheit | `/v1/tokens…`, `/v1/tokens/self`, `/v1/ai-connections…`, `/v1/sso` | `security:manage` (Selbst-Widerruf ohne) |
+| Aktivitätsprotokoll | `/v1/activity` | `audit:read` |
+| Einrichtung und Diagnose | `/v1/onboarding…`, `/v1/config-warnings`, `/v1/diagnostics…` | `settings:manage` |
