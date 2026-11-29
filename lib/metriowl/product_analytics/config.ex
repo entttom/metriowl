@@ -15,7 +15,7 @@ defmodule MetriOwl.ProductAnalytics.Config do
   | `debug_raw_retention_days` | 0 | 0 or 7–730 | raw events of debug builds are deleted earlier; 0 = like release builds |
   | `max_errors_per_day` | 10 000 | 100–1 000 000 | error reports per tenant and UTC day (per node), then 403 |
 
-  `update/2` is admin-only and audited as `product_analytics.settings_updated`.
+  `update/2` is admin-only (`require_admin/1`) and audited as `product_analytics.settings_updated`.
   """
 
   alias MetriOwl.{Actor, Audit, Tenancy, UserError}
@@ -209,9 +209,16 @@ defmodule MetriOwl.ProductAnalytics.Config do
       {:error,
        UserError.new("Gültigkeit des Funktionsstatus: 1 bis 365 Tage.", "Feature state validity: 1 to 365 days.")}
 
-  @doc false
+  @doc """
+  `:ok` for admins: a signed-in admin, or an API token of an admin with the effective permission `usage:manage`
+  (REST/MCP, `MetriOwl.ProductAnalytics.APIOperations`); everyone else gets the user error.
+  """
   def require_admin(%Actor{kind: :user} = actor) do
     if Actor.admin?(actor), do: :ok, else: {:error, forbidden()}
+  end
+
+  def require_admin(%Actor{kind: :api_token} = actor) do
+    if Actor.admin?(actor) and Actor.permitted?(actor, "usage:manage"), do: :ok, else: {:error, forbidden()}
   end
 
   def require_admin(_actor), do: {:error, forbidden()}

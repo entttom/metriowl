@@ -116,8 +116,8 @@ defmodule MetriOwl.ProductAnalytics.DashboardLayout do
 
   # ------------------------------------------------------------------------------------------------ storage
 
-  @doc "The layout of the actor's user (the default without a stored one or for API tokens)."
-  def get(%Actor{kind: :user, user_id: user_id} = actor) when is_binary(user_id) do
+  @doc "The layout of the actor's user, also through an API token of that user (the default without a stored one)."
+  def get(%Actor{kind: kind, user_id: user_id} = actor) when kind in [:user, :api_token] and is_binary(user_id) do
     case record(actor) do
       %DashboardLayoutRecord{layout_json: json} ->
         case Jason.decode(json) do
@@ -132,8 +132,9 @@ defmodule MetriOwl.ProductAnalytics.DashboardLayout do
 
   def get(_actor), do: default()
 
-  @doc "Stores the layout of the actor's user. Returns the normalised layout."
-  def save(%Actor{kind: :user, user_id: user_id} = actor, layout) when is_binary(user_id) do
+  @doc "Stores the layout of the actor's user (also through an API token of that user). Returns the normalised layout."
+  def save(%Actor{kind: kind, user_id: user_id} = actor, layout)
+      when kind in [:user, :api_token] and is_binary(user_id) do
     layout = layout |> Enum.map(&Map.new(&1, fn {k, v} -> {to_string(k), v} end)) |> normalize()
     json = Jason.encode!(Enum.map(layout, &Map.take(&1, [:id, :width, :collapsed, :hidden, :settings])))
     opts = Tenancy.opts(actor)

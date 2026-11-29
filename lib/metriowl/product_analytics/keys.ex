@@ -47,7 +47,7 @@ defmodule MetriOwl.ProductAnalytics.Keys do
   @doc "Keys of the tenant (optionally of one app), newest first, revoked keys last."
   @spec list(Actor.t(), String.t() | nil) :: [AppKey.t()]
   def list(%Actor{} = actor, app_id \\ nil) do
-    if Actor.admin?(actor) do
+    if Config.require_admin(actor) == :ok do
       AppKey
       |> then(fn q -> if app_id, do: Ash.Query.filter(q, app_id == ^app_id), else: q end)
       |> Ash.Query.sort(created_at: :desc)
@@ -61,7 +61,7 @@ defmodule MetriOwl.ProductAnalytics.Keys do
   @doc "One key of the tenant (admins) or nil."
   @spec get(Actor.t(), String.t()) :: AppKey.t() | nil
   def get(%Actor{} = actor, id) when is_binary(id) do
-    if Actor.admin?(actor) do
+    if Config.require_admin(actor) == :ok do
       case Ash.get(AppKey, id, Tenancy.opts(actor, not_found_error?: false)) do
         {:ok, key} -> key
         _ -> nil

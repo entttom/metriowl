@@ -67,6 +67,18 @@ defmodule MetriOwl.ASO.Conversion do
   @kpi_keys [:impressions, :page_views, :first_downloads, :view_rate, :download_rate]
 
   @doc """
+  Filters of a conversion report from request parameters (`from`, `to`, `period`, `country`, string or atom keys;
+  everything else uses the defaults of `Sales.Filters.normalize_filters/2`). Options: `today` (a `Date`).
+  """
+  @spec filters(map(), keyword()) :: Filters.t()
+  def filters(params, opts \\ []) when is_map(params) do
+    params
+    |> Map.new(fn {key, value} -> {to_string(key), value} end)
+    |> Map.take(["from", "to", "period", "country"])
+    |> Filters.normalize_filters(today: Keyword.get_lazy(opts, :today, &Filters.pacific_today/0))
+  end
+
+  @doc """
   Conversion report of one app for the filters (the app is forced into `filters.app_ids`). Options: `window_days`
   (default #{@default_window}), `today` (a `Date`, default today in Pacific time – for tests), `metrics` (the module that
   answers `funnel/2`, default `Sales.Metrics` – tests inject a fake).

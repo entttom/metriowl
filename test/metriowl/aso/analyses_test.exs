@@ -128,16 +128,18 @@ defmodule MetriOwl.ASO.AnalysesTest do
     assert Enum.any?(de.findings, &(&1.id == "competitor_or_store_name" and &1.severity == "error"))
   end
 
-  test "viewers may run and read analyses of their apps, restricted users and other tenants may not", %{
+  test "viewers read but do not run analyses of their apps, restricted users and other tenants do neither", %{
     tenant: tenant,
     app: app,
     editor: editor
   } do
     save(editor, app, "apple", "de-DE", %{name: "Kochbuch Pro", description: @de})
     {:ok, _} = Analyses.run(editor, app.id)
+    before = length(all(tenant, AsoAnalysis))
 
     viewer = SalesFixtures.actor_for(tenant, "viewer")
-    assert {:ok, [_ | _]} = Analyses.run(viewer, app.id)
+    assert {:error, %UserError{}} = Analyses.run(viewer, app.id, force: true)
+    assert length(all(tenant, AsoAnalysis)) == before
     assert [_ | _] = Analyses.latest(viewer, app.id)
 
     restricted = SalesFixtures.actor_for(tenant, "viewer", apps: [app_fixture(tenant)])

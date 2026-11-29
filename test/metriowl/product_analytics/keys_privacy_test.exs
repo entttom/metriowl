@@ -27,14 +27,25 @@ defmodule MetriOwl.ProductAnalytics.KeysPrivacyTest do
       refute Keys.valid_format?("A-EU-0123456789")
     end
 
-    test "only admins manage keys; editors and API tokens cannot", %{tenant: t, app: app} do
+    test "only admins manage keys; editors and API tokens without usage:manage cannot", %{tenant: t, app: app} do
       editor = actor(t, user_fixture(t, %{role: "editor"}))
       assert {:error, %MetriOwl.UserError{}} = Keys.create(editor, %{app_id: app.id, platform: "ios"})
       assert Keys.list(editor) == []
 
       admin_user = TestTenants.admin(t)
-      token_actor = %{actor(t, admin_user) | kind: :api_token}
+      token_actor = %{actor(t, admin_user) | kind: :api_token, scopes: ["usage:read"]}
       assert {:error, _} = Keys.create(token_actor, %{app_id: app.id, platform: "ios"})
+      assert Keys.list(token_actor) == []
+
+      # an admin's token with the effective permission usage:manage (REST/MCP) may
+      manage = %{token_actor | scopes: ["usage:read", "usage:manage"]}
+      assert {:ok, key} = Keys.create(manage, %{app_id: app.id, platform: "ios"})
+      assert [%{id: id}] = Keys.list(manage)
+      assert id == key.id
+
+      # an editor's token never, whatever it carries
+      editor_token = %{editor | kind: :api_token, scopes: ["usage:manage"]}
+      assert {:error, _} = Keys.revoke(editor_token, key.id)
     end
 
     test "an admin of tenant B cannot touch keys of tenant A", %{tenant: t, app: app} do

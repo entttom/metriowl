@@ -56,6 +56,23 @@ defmodule MetriOwl.ASO.Access do
 
   def fetch_app(_actor, _app_id), do: not_found()
 
+  @doc "The apps of the actor's tenant the actor may access, by name (empty for actors without a tenant)."
+  @spec accessible_apps(Actor.t() | term()) :: [App.t()]
+  def accessible_apps(actor) do
+    case read_opts(actor) do
+      nil ->
+        []
+
+      opts ->
+        App
+        |> Ash.Query.sort(name: :asc)
+        |> Ash.read!(opts)
+        |> Enum.filter(&Actor.can_access_app?(actor, &1.id))
+    end
+  rescue
+    Ash.Error.Forbidden -> []
+  end
+
   @doc "`:ok` for editors and admins of a tenant; otherwise a user error."
   @spec require_editor(Actor.t() | term()) :: :ok | {:error, UserError.t()}
   def require_editor(actor) do
