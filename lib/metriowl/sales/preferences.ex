@@ -32,10 +32,10 @@ defmodule MetriOwl.Sales.Preferences do
 
   def team_currency(_actor), do: nil
 
-  @doc "The personal choice of the actor's user (`nil` when unset or without a user)."
+  @doc "The personal choice of the actor's user (`nil` when unset or without a user; API credentials: their user's)."
   @spec personal_currency(Actor.t()) :: String.t() | nil
-  def personal_currency(%Actor{kind: :user, user_id: user_id, tenant_id: tenant_id} = actor)
-      when is_binary(user_id) and is_binary(tenant_id) do
+  def personal_currency(%Actor{kind: kind, user_id: user_id, tenant_id: tenant_id} = actor)
+      when kind in [:user, :api_token] and is_binary(user_id) and is_binary(tenant_id) do
     case row(actor, user_id) do
       %{target_currency: code} -> code
       nil -> nil
@@ -67,7 +67,8 @@ defmodule MetriOwl.Sales.Preferences do
 
   @doc "Sets the personal choice of the actor's user. `nil`/blank falls back to the team default."
   @spec set_personal_currency(Actor.t(), String.t() | nil) :: {:ok, String.t() | nil} | {:error, UserError.t()}
-  def set_personal_currency(%Actor{kind: :user, user_id: user_id} = actor, code) when is_binary(user_id) do
+  def set_personal_currency(%Actor{kind: kind, user_id: user_id} = actor, code)
+      when kind in [:user, :api_token] and is_binary(user_id) do
     with {:ok, code} <- validate(code), do: save(actor, user_id, code)
   end
 

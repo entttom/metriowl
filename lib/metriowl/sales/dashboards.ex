@@ -57,10 +57,11 @@ defmodule MetriOwl.Sales.Dashboards do
 
   @doc """
   The personal dashboards, creating the first one when there is none. `locale` names it ("Überblick"/"Overview").
-  Actors without a user (API tokens) get `[]`.
+  Web users and API credentials (the dashboards of the credential's user); actors without a user get `[]`.
   """
   @spec ensure(Actor.t(), String.t()) :: [SalesDashboard.t()]
-  def ensure(%Actor{kind: :user, user_id: user_id} = actor, locale) when is_binary(user_id) do
+  def ensure(%Actor{kind: kind, user_id: user_id} = actor, locale)
+      when kind in [:user, :api_token] and is_binary(user_id) do
     case list(actor) do
       [] ->
         preset = DashboardLayout.preset("overview")
@@ -109,7 +110,8 @@ defmodule MetriOwl.Sales.Dashboards do
   @spec create(Actor.t(), String.t() | nil, term()) :: {:ok, SalesDashboard.t()} | {:error, UserError.t()}
   def create(actor, name, from \\ :blank)
 
-  def create(%Actor{kind: :user, user_id: user_id} = actor, name, from) when is_binary(user_id) do
+  def create(%Actor{kind: kind, user_id: user_id} = actor, name, from)
+      when kind in [:user, :api_token] and is_binary(user_id) do
     existing = list(actor)
 
     with :ok <- below_limit(length(existing), @max_personal, :personal),

@@ -6,9 +6,11 @@ defmodule MetriOwl.Sales.Access do
     aggregation (`Sales.Metrics`, `Sales.Combined`, ...) restricts itself to `app_ids` and omits money unless
     `financial?`, because raw SQL bypasses the Ash policies.
   * `financial?/1` – may the actor see proceeds, revenue and payouts? System actor, admins and users with an explicit
-    grant. API tokens never.
+    grant; API credentials only with the effective permission `sales:financial` (see `MetriOwl.Actor.financial?/1`).
   * `grant/2`, `revoke/2`, `list_grants/1` – admin-only management of explicit grants (table `sales_financial_access`),
-    audited as `sales.financial_access_granted` / `sales.financial_access_revoked`.
+    audited as `sales.financial_access_granted` / `sales.financial_access_revoked`. Web sessions of admins (the page
+    asks for step-up first); API credentials of an admin only with the effective permission `sales:manage`, and
+    `grant/2` / `revoke/2` additionally pass `MetriOwl.Auth.StepUp.verify/3` (a confirmed credential).
 
   A grant takes effect with the next actor that is built for the user. Web actors are rebuilt on every request and on
   every LiveView mount/event re-verification (`MetriOwlWeb.UserAuth.resolve/2` calls `Auth.Access.actor_for_user/3`),
@@ -94,6 +96,7 @@ defmodule MetriOwl.Sales.Access do
     opts = Tenancy.opts(actor)
 
     with :ok <- require_admin(actor),
+         :ok <- credential_step_up(actor),
          {:ok, user} <- fetch_user(actor.tenant_id, user_id),
          :ok <- reject_admin_target(user) do
       case existing(actor, user_id) do
@@ -121,7 +124,7 @@ defmodule MetriOwl.Sales.Access do
   @doc "Withdraws an explicit grant. Idempotent: without a grant nothing happens and nothing is audited."
   @spec revoke(Actor.t(), String.t()) :: :ok | {:error, UserError.t()}
   def revoke(%Actor{} = actor, user_id) when is_binary(user_id) do
-    with :ok <- require_admin(actor) do
+    with :ok <- require_admin(actor), :ok <- credential_step_up(actor) do
       case existing(actor, user_id) do
         nil ->
           :ok
@@ -146,12 +149,22 @@ defmodule MetriOwl.Sales.Access do
 
   # ------------------------------------------------------------------------------------------------ helpers
 
-  # Only real tenant admins (web sessions) manage grants; an admin API token must not hand out financial access.
+  # Tenant admins (web sessions) manage grants. An admin's API credential only with the effective `sales:manage`
+  # permission (a plain admin token must not hand out financial access).
   defp require_admin(%Actor{kind: :user} = actor) do
     if Actor.admin?(actor), do: :ok, else: {:error, forbidden()}
   end
 
+  defp require_admin(%Actor{kind: :api_token} = actor) do
+    if Actor.admin?(actor) and Actor.permitted?(actor, "sales:manage"), do: :ok, else: {:error, forbidden()}
+  end
+
   defp require_admin(_actor), do: {:error, forbidden()}
+
+  # The web page asks for step-up before a grant or revoke (`MetriOwlWeb.StepUpGuard`); an API credential stands in
+  # for it only when it was confirmed by step-up (`StepUp.verify/3`, audited).
+  defp credential_step_up(%Actor{kind: :api_token} = actor), do: MetriOwl.Auth.StepUp.verify(actor, %{})
+  defp credential_step_up(_actor), do: :ok
 
   defp forbidden do
     UserError.new(

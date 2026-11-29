@@ -8,7 +8,9 @@ defmodule MetriOwl.Sales.Sources do
 
   * Every function takes the actor. All of it is **tenant-admin only** (sources, imports and capabilities are admin
     data); non-admins get `{:error, UserError}` (mutations) or `[]` / "not found" (reads). The sync itself runs as the
-    system actor (`Sales.Sync`).
+    system actor (`Sales.Sync`). API credentials of an admin need the effective permission `sales:manage`;
+    `disconnect/2` and `purge/2` additionally need a credential confirmed by step-up (`MetriOwl.Auth.StepUp.verify/3`),
+    like the step-up the web asks for.
   * Plain maps are returned (`t:source/0`), never Ash structs, **never** secrets (no key, no token, no connection
     credentials). `last_error` is sanitised text `"<code>: <english text>"`; `last_error_code` is the stable code, use
     `error_message/2` for the localised text.
@@ -702,6 +704,7 @@ defmodule MetriOwl.Sales.Sources do
   @spec disconnect(Actor.t(), String.t()) :: :ok | {:error, UserError.t()}
   def disconnect(actor, id) do
     with :ok <- require_admin(actor),
+         :ok <- credential_step_up(actor),
          {:ok, source} <- fetch(actor, id),
          {:ok, updated} <-
            save(actor, source, %{
@@ -725,6 +728,7 @@ defmodule MetriOwl.Sales.Sources do
   @spec purge(Actor.t(), String.t()) :: :ok | {:error, UserError.t()}
   def purge(actor, id) do
     with :ok <- require_admin(actor),
+         :ok <- credential_step_up(actor),
          {:ok, source} <- fetch(actor, id),
          :ok <- destroy(actor, source) do
       audit(actor, "sales.source_purged", source, %{
@@ -1444,7 +1448,17 @@ defmodule MetriOwl.Sales.Sources do
     if Actor.admin?(actor), do: :ok, else: {:error, forbidden()}
   end
 
+  # An admin's API credential with the effective permission `sales:manage` (REST/MCP, `Sales.APIOperations`).
+  defp require_admin(%Actor{kind: :api_token, tenant_id: tenant_id} = actor) when is_binary(tenant_id) do
+    if Actor.admin?(actor) and Actor.permitted?(actor, "sales:manage"), do: :ok, else: {:error, forbidden()}
+  end
+
   defp require_admin(_), do: {:error, forbidden()}
+
+  # The web asks for step-up before disconnect and purge (`MetriOwlWeb.StepUpGuard` in the LiveView); an API
+  # credential stands in for it only when it was confirmed by step-up (`StepUp.verify/3`, audited).
+  defp credential_step_up(%Actor{kind: :api_token} = actor), do: MetriOwl.Auth.StepUp.verify(actor, %{})
+  defp credential_step_up(_actor), do: :ok
 
   defp forbidden do
     UserError.new(

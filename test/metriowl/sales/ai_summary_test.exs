@@ -38,8 +38,10 @@ defmodule MetriOwl.Sales.AISummaryTest do
     app = app_fixture(tenant, %{name: "Pulse"})
     admin = SalesFixtures.actor_for(tenant, "admin")
     viewer = SalesFixtures.actor_for(tenant, "viewer", apps: [app])
+    # a non-financial editor (editors and admins request explanations)
+    editor = SalesFixtures.actor_for(tenant, "editor", apps: [app])
     insight = SalesFixtures.insight_fixture(tenant, app)
-    %{tenant: tenant, app: app, admin: admin, viewer: viewer, insight: insight}
+    %{tenant: tenant, app: app, admin: admin, viewer: viewer, editor: editor, insight: insight}
   end
 
   defp stored(tenant, insight) do
@@ -188,8 +190,14 @@ defmodule MetriOwl.Sales.AISummaryTest do
   end
 
   describe "access" do
+    test "viewers cannot request explanations (editors and admins only)", %{viewer: viewer, insight: insight} do
+      assert {:error, %UserError{en: en}} = AISummary.explain(viewer, {:insight, insight.id})
+      assert en =~ "Only editors and admins"
+      refute_received {:ai_called, _, _, _, _}
+    end
+
     test "a non-financial actor can neither request nor receive an explanation of a financial insight",
-         %{tenant: tenant, app: app, admin: admin, viewer: viewer} do
+         %{tenant: tenant, app: app, admin: admin, editor: editor} do
       financial =
         SalesFixtures.insight_fixture(tenant, app, %{
           financial: true,
@@ -198,7 +206,7 @@ defmodule MetriOwl.Sales.AISummaryTest do
           kind: "sales_drop"
         })
 
-      assert {:error, %UserError{}} = AISummary.explain(viewer, {:insight, financial.id})
+      assert {:error, %UserError{}} = AISummary.explain(editor, {:insight, financial.id})
       refute_received {:ai_called, _, _, _, _}
 
       reply =
@@ -215,7 +223,7 @@ defmodule MetriOwl.Sales.AISummaryTest do
       assert {:error, %UserError{}} = AISummary.explain(b_admin, {:insight, insight.id})
 
       other = app_fixture(tenant)
-      restricted = SalesFixtures.actor_for(tenant, "viewer", apps: [other])
+      restricted = SalesFixtures.actor_for(tenant, "editor", apps: [other])
       assert {:error, %UserError{}} = AISummary.explain(restricted, {:insight, insight.id})
     end
 
@@ -236,7 +244,7 @@ defmodule MetriOwl.Sales.AISummaryTest do
 
     test "a report explanation never includes money (the stored text is shared with every reader)", %{
       admin: admin,
-      viewer: viewer,
+      editor: editor,
       app: app
     } do
       [report] = Reports.list(admin, kind: "weekly", app_id: app.id, limit: 1)
@@ -246,7 +254,7 @@ defmodule MetriOwl.Sales.AISummaryTest do
 
       Application.put_env(:metriowl, :sales_ai_fake_reply, reply)
 
-      assert {:ok, text} = AISummary.explain(viewer, {:report, report.id})
+      assert {:ok, text} = AISummary.explain(editor, {:report, report.id})
       assert text =~ "700 Downloads"
       assert_received {:ai_called, _, _, viewer_params, _}
       refute viewer_params.input =~ "\"finance\""
