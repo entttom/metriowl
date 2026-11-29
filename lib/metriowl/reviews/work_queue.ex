@@ -267,6 +267,26 @@ defmodule MetriOwl.Reviews.WorkQueue do
 
   defp ceil_div(a, b), do: div(a + b - 1, b)
 
+  @doc """
+  Rows `offset..offset+limit` of the filtered view in view order (API paging) with app, assignee, triage state and
+  labels loaded. Returns `%{rows, more?}`; `more?` is true when further rows follow.
+  """
+  def page(%Actor{} = actor, filters, offset, limit, opts \\ []) do
+    now = Keyword.get(opts, :now, DateTime.utc_now())
+    limit = max(1, limit)
+
+    rows =
+      actor
+      |> scoped(filters, now)
+      |> sort_query(filters.sort)
+      |> Ash.Query.offset(max(0, offset))
+      |> Ash.Query.limit(limit + 1)
+      |> Ash.Query.load([:app, :assigned_user, :triage_state, label_assignments: :label])
+      |> Ash.read!(opts(actor))
+
+    %{rows: Enum.take(rows, limit), more?: length(rows) > limit}
+  end
+
   @scope_keys %{"all" => :all, "open" => :open, "mine" => :mine, "unassigned" => :unassigned, "overdue" => :overdue}
 
   @doc "Atom key of a scope in `scope_counts`."

@@ -112,6 +112,32 @@ defmodule MetriOwl.Reviews.Export do
 
   def json_suffix, do: "]}\n"
 
+  @doc """
+  The whole export of the filtered view as one binary (API download; the web controller streams the same chunks).
+  `format` is "csv" or "json". Returns `%{body, count, filename, content_type}`.
+  """
+  def build(%MetriOwl.Actor{} = actor, filters, format, exported_at \\ DateTime.utc_now()) do
+    ids = WorkQueue.export_ids(actor, filters)
+    rows = WorkQueue.export_stream(actor, ids)
+
+    body =
+      if format == "json" do
+        {parts, _} = Enum.map_reduce(rows, true, fn review, first? -> {json_row(review, first?), false} end)
+        IO.iodata_to_binary([json_prefix(DateTime.to_iso8601(exported_at), length(ids)), parts, json_suffix()])
+      else
+        IO.iodata_to_binary([csv_header() | Enum.map(rows, &csv_line/1)])
+      end
+
+    extension = if format == "json", do: "json", else: "csv"
+
+    %{
+      body: body,
+      count: length(ids),
+      filename: "metriowl-reviews-#{stamp(exported_at)}.#{extension}",
+      content_type: if(format == "json", do: "application/json", else: "text/csv")
+    }
+  end
+
   @doc "File name stamp like the Node.js version (`2026-10-31-14-05-00`)."
   def stamp(%DateTime{} = at) do
     at |> DateTime.to_iso8601() |> String.slice(0, 19) |> String.replace(~r/[:T]/, "-")

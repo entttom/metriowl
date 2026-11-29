@@ -64,6 +64,20 @@ defmodule MetriOwl.Reviews.Labels do
   @doc "Updates name, description and enabled through `MetriOwl.AI.Labels.update/2` (audit `label.updated`)."
   def update(%Actor{} = actor, params), do: actor |> AILabels.update(params) |> to_result()
 
+  @doc "Like `create/2` for the API: `{:ok, label}` or `{:error, %MetriOwl.UserError{}}` (message and detail joined)."
+  def create_label(%Actor{} = actor, params), do: actor |> AILabels.create(params) |> to_record()
+
+  @doc "Like `update/2` for the API: `{:ok, label}` or `{:error, %MetriOwl.UserError{}}`."
+  def update_label(%Actor{} = actor, params), do: actor |> AILabels.update(params) |> to_record()
+
+  defp to_record({:ok, label, _feedback}), do: {:ok, label}
+  defp to_record({:error, %UserError{} = error}), do: {:error, error}
+
+  defp to_record({:error, %Feedback{message: %UserError{} = message, detail: %UserError{} = detail}}),
+    do: {:error, UserError.new(message.de <> " " <> detail.de, message.en <> " " <> detail.en)}
+
+  defp to_record({:error, %Feedback{message: %UserError{} = message}}), do: {:error, message}
+
   defp to_result({:ok, _label, %Feedback{message: message}}), do: {:ok, pair(message)}
   defp to_result({:error, %Feedback{message: message, detail: detail}}), do: {:error, pair(message), pair(detail)}
   defp to_result({:error, %UserError{} = error}), do: {:error, pair(error), nil}

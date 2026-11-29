@@ -39,6 +39,14 @@ defmodule MetriOwl.Reviews.SavedViews do
   end
 
   def save(%Actor{} = actor, name, query) do
+    case create_view(actor, name, query) do
+      {:ok, view} -> {:ok, {"Ansicht „#{view.name}“ wurde gespeichert.", "View “#{view.name}” was saved."}}
+      error -> error
+    end
+  end
+
+  @doc "Saves a view like `save/3`; returns `{:ok, view}` or `{:error, {de, en}}`."
+  def create_view(%Actor{} = actor, name, query) do
     name = String.trim(to_string(name || ""))
 
     if name == "" or String.length(name) > 80 do
@@ -60,7 +68,7 @@ defmodule MetriOwl.Reviews.SavedViews do
         detail: %{name: name, queryString: query_string}
       )
 
-      {:ok, {"Ansicht „#{name}“ wurde gespeichert.", "View “#{name}” was saved."}}
+      {:ok, view}
     end
   end
 
