@@ -119,20 +119,25 @@ defmodule MetriOwlWeb.MCPController do
         })
 
       true ->
-        case MCP.call(name, args, actor) do
-          {:ok, value} ->
-            case Jason.encode(value) do
-              {:ok, text} -> result(conn, id, %{content: [%{type: "text", text: text}], structuredContent: value})
-              {:error, _} -> error(conn, id, -32_000, "Tool result could not be encoded")
-            end
-
-          {:error, message} ->
-            result(conn, id, %{content: [%{type: "text", text: message}], isError: true})
-        end
+        conn = if MCP.read_only?(name), do: conn, else: MetriOwlWeb.Plugs.MachineRateLimit.check_write(conn)
+        if conn.halted, do: conn, else: call_tool(conn, id, name, args, actor)
     end
   end
 
   defp method(conn, _method, id, _params, _actor), do: error(conn, id, -32_601, "Method not found")
+
+  defp call_tool(conn, id, name, args, actor) do
+    case MCP.call(name, args, actor) do
+      {:ok, value} ->
+        case Jason.encode(value) do
+          {:ok, text} -> result(conn, id, %{content: [%{type: "text", text: text}], structuredContent: value})
+          {:error, _} -> error(conn, id, -32_000, "Tool result could not be encoded")
+        end
+
+      {:error, message} ->
+        result(conn, id, %{content: [%{type: "text", text: message}], isError: true})
+    end
+  end
 
   defp version, do: :metriowl |> Application.spec(:vsn) |> to_string()
 

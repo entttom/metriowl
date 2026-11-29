@@ -9,17 +9,29 @@ defmodule MetriOwlWeb.Plugs.MachineRateLimit do
   * Slack callbacks: per tenant and channel path (Slack sends from shared addresses for every workspace).
   * Product analytics ingestion (`/api/v0/`): per client IP and per `App-Key` (keyed by its sha256).
 
-  Defaults per minute: 300 per IP, 120 per credential, 300 per Slack channel, 600 per IP and 6000 per app key for
-  analytics ingestion. Over the limit: 429 with
+  * Writing REST v1 calls (every method but `GET`/`HEAD`) and MCP calls of writing tools: additionally per credential
+    with the tighter `write_credential` limit (`check_write/2`, also called by the MCP controller once the tool name
+    is known).
+
+  Defaults per minute: 300 per IP, 120 per credential, 60 writing calls per credential, 300 per Slack channel, 600 per
+  IP and 6000 per app key for analytics ingestion. Over the limit: 429 with
   `Retry-After` and `{"error":"rate_limited"}` (plain text "Too many requests" for telemetry ingest, whose errors
   are plain text). Limits can be overridden with `config :metriowl, MetriOwlWeb.Plugs.MachineRateLimit,
-  ip: n, credential: n, slack: n, ingest_ip: n, ingest_key: n, window_ms: n`.
+  ip: n, credential: n, write_credential: n, slack: n, ingest_ip: n, ingest_key: n, window_ms: n`.
   """
   import Plug.Conn
 
   alias MetriOwl.MachineRateLimit
 
-  @defaults [ip: 300, credential: 120, slack: 300, ingest_ip: 600, ingest_key: 6000, window_ms: 60_000]
+  @defaults [
+    ip: 300,
+    credential: 120,
+    write_credential: 60,
+    slack: 300,
+    ingest_ip: 600,
+    ingest_key: 6000,
+    window_ms: 60_000
+  ]
   @prefixes [
     "/api/v1/",
     "/api/mcp",
@@ -64,8 +76,37 @@ defmodule MetriOwlWeb.Plugs.MachineRateLimit do
     ip_key = {"ip:" <> ip, limits[:ip]}
 
     case credential(conn) do
-      nil -> [ip_key]
-      credential -> [ip_key, {"credential:" <> MetriOwl.Crypto.sha256_hex(credential), limits[:credential]}]
+      nil ->
+        [ip_key]
+
+      credential ->
+        digest = MetriOwl.Crypto.sha256_hex(credential)
+        base = [ip_key, {"credential:" <> digest, limits[:credential]}]
+
+        if String.starts_with?(conn.request_path, "/api/v1/") and conn.method not in ["GET", "HEAD"],
+          do: base ++ [{"write:" <> digest, limits[:write_credential]}],
+          else: base
+    end
+  end
+
+  @doc """
+  Counts one writing call of the request's credential against `write_credential`. Returns the conn, or a halted conn
+  with 429 when the limit is reached (used by the MCP controller for writing tools).
+  """
+  def check_write(conn) do
+    limits = Keyword.merge(@defaults, Application.get_env(:metriowl, __MODULE__, []))
+
+    case credential(conn) do
+      nil ->
+        conn
+
+      credential ->
+        key = {"write:" <> MetriOwl.Crypto.sha256_hex(credential), limits[:write_credential]}
+
+        case deny(key, limits[:window_ms]) do
+          nil -> conn
+          retry_after_ms -> too_many(conn, retry_after_ms)
+        end
     end
   end
 

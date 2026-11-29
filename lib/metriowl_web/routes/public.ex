@@ -49,6 +49,10 @@ defmodule MetriOwlWeb.Routes.Public do
       get "/mcp", MetriOwlWeb.MCPController, :method_not_allowed
       delete "/mcp", MetriOwlWeb.MCPController, :method_not_allowed
       post "/telemetry/ingest/:tenant/:integration_id", MetriOwlWeb.TelemetryIngestController, :create
+      # Every other /api/v1 endpoint comes from the operation directory (MetriOwl.Public.Operations). Keep this
+      # catch-all last: areas expanded after Public must not add /v1 routes.
+      get "/v1/openapi.json", MetriOwlWeb.API.V1.OpenAPIController, :show
+      match :*, "/v1/*path", MetriOwlWeb.API.V1.OperationController, :dispatch
     end
   end
 end

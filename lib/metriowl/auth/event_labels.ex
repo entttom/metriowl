@@ -19,6 +19,9 @@ defmodule MetriOwl.Auth.EventLabels do
     "user.passkey_registered" => {"Passkey registriert", "Passkey registered"},
     "user.passkey_deleted" => {"Passkey entfernt", "Passkey removed"},
     "api_token.created" => {"API-Token erstellt", "API token created"},
+    "api_permissions.updated" => {"API-Berechtigungsmatrix geändert", "API permission matrix changed"},
+    "security.step_up_credential" =>
+      {"Kritische Aktion mit bestätigtem API-Zugang", "Critical action with a confirmed API credential"},
     "api_token.revoked" => {"API-Token widerrufen", "API token revoked"},
     "oauth_app.connected" => {"KI-App verbunden", "AI app connected"},
     "oauth_app.denied" => {"Verbinden einer KI-App abgelehnt", "AI app connection declined"},

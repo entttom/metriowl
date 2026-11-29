@@ -8,6 +8,9 @@ defmodule MetriOwlWeb.SettingsLive.Api do
   `/settings/api/webhooks`, `/settings/api/channels`, `/settings/api/ai`) with a back link to the overview.
   `/settings/api/ai` switches the sign-in connection of AI apps to the MCP endpoint on or off for the tenant (on needs a
   step-up, off ends every connection) and lists all connected apps of the tenant (`MetriOwl.Auth.OAuth`).
+  `/settings/api/permissions` is the permission matrix of the tenant (`MetriOwl.Auth.Permissions`): per role which API
+  permissions tokens and AI apps may use; saving needs a step-up. The token form offers only what the matrix allows
+  for the chosen user's role.
   """
   use MetriOwlWeb, :live_view
 
@@ -15,7 +18,7 @@ defmodule MetriOwlWeb.SettingsLive.Api do
   import MetriOwlWeb.AuthComponents, only: [connected_apps_section: 1]
   import MetriOwlWeb.SettingsComponents, only: [copy_button: 1]
 
-  alias MetriOwl.Auth.{ApiTokens, Integrations, OAuth, StepUp}
+  alias MetriOwl.Auth.{ApiTokens, Integrations, OAuth, Permissions, StepUp}
   alias MetriOwl.{Tenancy, UserError}
   alias MetriOwlWeb.AuthLive.Helpers
 
@@ -36,6 +39,7 @@ defmodule MetriOwlWeb.SettingsLive.Api do
   defp title(:webhooks), do: "Webhooks / n8n"
   defp title(:channels), do: dgettext("auth", "Slack & Teams")
   defp title(:ai), do: dgettext("auth", "AI apps (MCP)")
+  defp title(:permissions), do: dgettext("auth", "Permissions")
   defp title(_), do: dgettext("auth", "API & webhooks")
 
   defp load(socket) do
@@ -64,6 +68,17 @@ defmodule MetriOwlWeb.SettingsLive.Api do
     |> assign(:oauth_apps, OAuth.list_grants(actor, :tenant))
     |> assign(:owners, Map.new(all_users, &{&1.id, &1.display_name}))
     |> assign(:min_date, Date.utc_today() |> Date.add(1) |> Date.to_iso8601())
+    |> assign(:max_manage_date, Date.utc_today() |> Date.add(Permissions.max_manage_days()) |> Date.to_iso8601())
+    |> assign(:matrix_rows, Permissions.matrix_rows(actor.tenant_id))
+    |> assign_new(:token_user_id, fn -> users |> List.first() |> then(&(&1 && &1.id)) end)
+    |> assign_token_scopes()
+  end
+
+  defp assign_token_scopes(socket) do
+    user = Enum.find(socket.assigns.users, &(&1.id == socket.assigns.token_user_id)) || List.first(socket.assigns.users)
+    role = if user, do: MetriOwl.Auth.Access.normalize_role(user.role), else: "viewer"
+    allowed = Permissions.allowed_for_role(socket.assigns.current_actor.tenant_id, role)
+    assign(socket, :token_scopes, allowed)
   end
 
   defp recent_reviews(opts, apps) do
@@ -100,6 +115,31 @@ defmodule MetriOwlWeb.SettingsLive.Api do
       {:error, error, detail} -> {:noreply, socket |> Helpers.flash(:error, error, detail) |> load()}
       {:error, %UserError{} = error} -> {:noreply, Helpers.flash(socket, :error, error)}
       _ -> {:noreply, Helpers.flash(socket, :error, failed())}
+    end
+  end
+
+  def handle_event("token_form_change", params, socket) do
+    {:noreply, socket |> assign(:token_user_id, params["userId"]) |> assign_token_scopes()}
+  end
+
+  def handle_event("matrix_save", params, socket) do
+    actor = socket.assigns.current_actor
+
+    result =
+      if params["reset"] == "true",
+        do: Permissions.reset_matrix(actor, params, socket.assigns.client_ip),
+        else: Permissions.set_matrix(actor, matrix_cells(params["cells"]), params, socket.assigns.client_ip)
+
+    case result do
+      {:ok, []} ->
+        {:noreply, socket |> Helpers.flash(:info, UserError.new("Keine Änderungen.", "No changes.")) |> load()}
+
+      {:ok, _changed} ->
+        message = UserError.new("Berechtigungen gespeichert.", "Permissions saved.")
+        {:noreply, socket |> Helpers.flash(:info, message) |> load()}
+
+      {:error, %UserError{} = error} ->
+        {:noreply, socket |> Helpers.flash(:error, error, StepUp.detail(error)) |> load()}
     end
   end
 
@@ -273,6 +313,15 @@ defmodule MetriOwlWeb.SettingsLive.Api do
     end
   end
 
+  # `cells[permission][role]` = "true" | "false" (a hidden "false" precedes every checkbox).
+  defp matrix_cells(cells) when is_map(cells) do
+    for {name, roles} <- cells, is_map(roles), {role, value} <- roles, into: %{} do
+      {{name, role}, value |> List.wrap() |> List.last() == "true"}
+    end
+  end
+
+  defp matrix_cells(_), do: %{}
+
   defp step_up(actor, params, ip) do
     case StepUp.verify(actor, params, ip) do
       :ok -> :ok
@@ -288,18 +337,25 @@ defmodule MetriOwlWeb.SettingsLive.Api do
 
   # ------------------------------------------------------------------------------------------- view helpers
 
-  defp scope_label(scope) do
-    case scope do
-      "reviews:read" -> dgettext("auth", "Read reviews")
-      "analytics:read" -> dgettext("auth", "Read analytics")
-      "incidents:read" -> dgettext("auth", "Read incidents")
-      "usage:read" -> dgettext("auth", "Read product analytics")
-      "notes:write" -> dgettext("auth", "Write notes")
-      "responses:write" -> dgettext("auth", "Write and send responses")
-      "reviews:publish" -> dgettext("auth", "Publish responses (admin tokens only)")
-      other -> other
+  defp scope_label(scope, locale \\ Gettext.get_locale(MetriOwlWeb.Gettext)) do
+    case Permissions.get(scope) do
+      nil -> scope
+      permission -> Permissions.label(permission, locale)
     end
   end
+
+  # Catalog permissions grouped by area: `[{area_key, [permission]}]`, keeping the catalog order.
+  defp grouped(permissions) do
+    permissions
+    |> Enum.chunk_by(& &1.area)
+    |> Enum.map(fn [first | _] = list -> {first.area, list} end)
+  end
+
+  defp matrix_changes(rows),
+    do: Enum.count(rows, fn row -> Enum.any?(row.roles, fn {_, c} -> c.eligible and c.allowed != c.default end) end)
+
+  defp level_label(:manage), do: dgettext("auth", "Manage")
+  defp level_label(:financial), do: dgettext("auth", "Financial data")
 
   defp event_label(event) do
     case event do
@@ -331,6 +387,10 @@ defmodule MetriOwlWeb.SettingsLive.Api do
   defp day(value, locale), do: MetriOwlWeb.Format.date(value, locale)
 
   # One-line summaries of the overview rows.
+  defp ngettext_changes(0), do: dgettext("auth", "default")
+  defp ngettext_changes(1), do: dgettext("auth", "1 permission changed")
+  defp ngettext_changes(n), do: dgettext("auth", "%{count} permissions changed", count: n)
+
   defp tokens_meta([], _locale), do: dgettext("auth", "No API tokens yet")
 
   defp tokens_meta(tokens, locale) do
@@ -557,7 +617,7 @@ defmodule MetriOwlWeb.SettingsLive.Api do
           <summary>
             <span class="admAddLabel">{dgettext("auth", "Create token")}</span><span class="admChevron" aria-hidden="true"></span>
           </summary>
-          <form phx-submit="api_token_create" class="admDisclosureBody" id="token-form">
+          <form phx-submit="api_token_create" phx-change="token_form_change" class="admDisclosureBody" id="token-form">
             <div class="admGrid3">
               <.field label={dgettext("auth", "Name")} error={dgettext("auth", "Please enter a name.")}>
                 <input
@@ -570,27 +630,54 @@ defmodule MetriOwlWeb.SettingsLive.Api do
               </.field>
               <.field label={dgettext("auth", "User")} hint={dgettext("auth", "The token acts with this user's rights.")}>
                 <select name="userId" required>
-                  <option :for={user <- @users} value={user.id}>{user.display_name} · {role_label(user.role)}</option>
+                  <option :for={user <- @users} value={user.id} selected={user.id == @token_user_id}>
+                    {user.display_name} · {role_label(user.role)}
+                  </option>
                 </select>
               </.field>
               <.field
                 label={dgettext("auth", "Valid until (end of day, UTC)")}
                 optional={dgettext("auth", "optional")}
-                hint={dgettext("auth", "Blank = never expires.")}
+                hint={
+                  dgettext("auth", "Blank = never expires. With a Manage permission at most %{days} days.",
+                    days: Permissions.max_manage_days()
+                  )
+                }
               >
                 <input type="date" name="expiresAt" min={@min_date} />
               </.field>
             </div>
-            <fieldset class="admFieldset">
+            <fieldset class="admFieldset" id="token-scopes">
               <legend>{dgettext("auth", "Permissions")}</legend>
-              <div class="admCheckGrid">
-                <label :for={scope <- ApiTokens.scopes()} class="admCheck">
-                  <input type="checkbox" name="scopes[]" value={scope} />
-                  <span>
-                    <span class="admCheckLabel">{scope_label(scope)}</span>
-                    <small class="fieldHint admHint"><span class="admMono">{scope}</span></small>
-                  </span>
-                </label>
+              <p class="admHint">
+                {dgettext(
+                  "auth",
+                  "Only what the permission matrix allows for the user's role. Manage permissions need an expiry date."
+                )}
+                <.link navigate={~p"/settings/api/permissions"}>{dgettext("auth", "Permission matrix")}</.link>
+              </p>
+              <p :if={@token_scopes == []} class="admHint">
+                {dgettext("auth", "The matrix allows no permissions for this user's role.")}
+              </p>
+              <div
+                :for={{area, perms} <- grouped(Enum.filter(Permissions.catalog(), &(&1.name in @token_scopes)))}
+                class="authScopeGroup"
+              >
+                <h4 class="authScopeArea">{Permissions.area_label(area, @locale)}</h4>
+                <div class="admCheckGrid">
+                  <label :for={p <- perms} class="admCheck">
+                    <input type="checkbox" name="scopes[]" value={p.name} />
+                    <span>
+                      <span class="admCheckLabel">
+                        {Permissions.label(p, @locale)}
+                        <.status_pill :if={p.level == :manage} tone="warn">{level_label(:manage)}</.status_pill>
+                      </span>
+                      <small class="fieldHint admHint">
+                        <span class="admMono">{p.name}</span> · {Permissions.description(p, @locale)}
+                      </small>
+                    </span>
+                  </label>
+                </div>
               </div>
             </fieldset>
             <.step_up_fields actor={@current_actor} locale={@locale} active={@step_up_active} />
@@ -603,6 +690,108 @@ defmodule MetriOwlWeb.SettingsLive.Api do
           </form>
         </details>
       </.adm_section>
+    </Layouts.settings>
+    """
+  end
+
+  def render(%{live_action: :permissions} = assigns) do
+    ~H"""
+    <Layouts.settings
+      flash={@flash}
+      current_actor={@current_actor}
+      nav_counts={@nav_counts}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+      title={dgettext("auth", "Permissions")}
+      description={
+        dgettext(
+          "auth",
+          "Per role, what API tokens and AI apps (MCP) may do. A switched-off permission applies at once to every token; switching one on adds it only to new tokens and connections."
+        )
+      }
+      back={back()}
+    >
+      <form id="matrix-form" phx-submit="matrix_save">
+        <.adm_section
+          :for={{area, rows} <- grouped(@matrix_rows)}
+          id={"matrix-#{area}"}
+          flush
+          title={Permissions.area_label(area, @locale)}
+        >
+          <div class="admTableWrap admStackTable">
+            <table class="authMatrix">
+              <thead>
+                <tr>
+                  <th>{dgettext("auth", "Permission")}</th>
+                  <th :for={role <- Permissions.roles()} class="authMatrixRole">{role_label(role)}</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr :for={row <- rows} id={"matrix-row-#{String.replace(row.name, ":", "-")}"}>
+                  <td data-label={dgettext("auth", "Permission")}>
+                    <strong>{scope_label(row.name, @locale)}</strong>
+                    <.status_pill :if={row.level in [:manage, :financial]} tone="warn">
+                      {level_label(row.level)}
+                    </.status_pill>
+                    <br /><small class="admHint">
+                      <span class="admMono">{row.name}</span>
+                      · {Permissions.description(
+                        Permissions.get(row.name),
+                        @locale
+                      )}
+                    </small>
+                  </td>
+                  <td :for={role <- Permissions.roles()} data-label={role_label(role)} class="authMatrixCell">
+                    <%= if row.roles[role].eligible do %>
+                      <input type="hidden" name={"cells[#{row.name}][#{role}]"} value="false" />
+                      <input
+                        type="checkbox"
+                        name={"cells[#{row.name}][#{role}]"}
+                        value="true"
+                        checked={row.roles[role].allowed}
+                        aria-label={"#{row.name} · #{role_label(role)}"}
+                      />
+                    <% else %>
+                      <span
+                        class="authMatrixOff"
+                        title={dgettext("auth", "Needs at least the %{role} role.", role: role_label(row.min_role))}
+                      >
+                        —
+                      </span>
+                      <small class="admVisuallyHidden">
+                        {dgettext("auth", "Needs at least the %{role} role.", role: role_label(row.min_role))}
+                      </small>
+                    <% end %>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </.adm_section>
+        <.adm_section id="matrix-save" title={dgettext("auth", "Save")}>
+          <p class="admHint">
+            {dgettext(
+              "auth",
+              "Manage permissions are off by default, only for admins, and need tokens with an expiry date of at most %{days} days. The matrix can only be changed here, never through the API.",
+              days: Permissions.max_manage_days()
+            )}
+          </p>
+          <.step_up_fields actor={@current_actor} locale={@locale} active={@step_up_active} />
+          <div class="admRowActions">
+            <button class="button" type="submit">{dgettext("auth", "Save permissions")}</button>
+            <button
+              class="button secondary"
+              type="submit"
+              name="reset"
+              value="true"
+              data-confirm={dgettext("auth", "Reset all permissions to the default?")}
+            >
+              {dgettext("auth", "Reset to default")}
+            </button>
+          </div>
+        </.adm_section>
+      </form>
     </Layouts.settings>
     """
   end
@@ -995,6 +1184,14 @@ defmodule MetriOwlWeb.SettingsLive.Api do
             <:title>{dgettext("auth", "AI apps (MCP)")}</:title>
             <:meta>{ai_meta(@oauth_enabled, @oauth_apps)}</:meta>
             <:status><.ai_pill enabled={@oauth_enabled} /></:status>
+          </.link_row>
+          <.link_row id="api-permissions-row" navigate={~p"/settings/api/permissions"}>
+            <:title>{dgettext("auth", "Permissions")}</:title>
+            <:meta>
+              {dgettext("auth", "What tokens and AI apps may do per role")} · {ngettext_changes(
+                matrix_changes(@matrix_rows)
+              )}
+            </:meta>
           </.link_row>
           <.link_row id="api-channels-row" navigate={~p"/settings/api/channels"}>
             <:title>{dgettext("auth", "Slack & Teams")}</:title>

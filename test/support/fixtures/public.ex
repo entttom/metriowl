@@ -7,6 +7,7 @@ defmodule MetriOwl.PublicFixtures do
   """
   import Plug.Conn
 
+  alias MetriOwl.Auth.{ApiPermission, Permissions}
   alias MetriOwl.Fixtures
 
   @doc "Creates an API token for `user` and returns the raw token (`mo_…`)."
@@ -30,6 +31,36 @@ defmodule MetriOwl.PublicFixtures do
     )
 
     raw
+  end
+
+  @doc """
+  Opens the tenant's permission matrix: every permission is allowed for every role that reaches its minimum role
+  (written directly, without step-up). Cells that already have a row keep it.
+  """
+  def open_matrix!(tenant) do
+    existing =
+      ApiPermission
+      |> Ash.read!(MetriOwl.Tenancy.system_opts(tenant.id))
+      |> MapSet.new(&{&1.permission, &1.role})
+
+    for p <- Permissions.catalog(),
+        role <- Permissions.roles(),
+        Permissions.role_at_least?(role, p.min_role),
+        role not in p.defaults,
+        not MapSet.member?(existing, {p.name, role}) do
+      Fixtures.create!(tenant, ApiPermission, %{permission: p.name, role: role, allowed: true})
+    end
+
+    :ok
+  end
+
+  @doc "A confirmed token (web, 30 days) of `user` with every permission of the catalog; opens the matrix first."
+  def full_token(tenant, user) do
+    open_matrix!(tenant)
+
+    api_token(tenant, user, Permissions.names(), %{
+      expires_at: DateTime.add(DateTime.utc_now(), 30 * 86_400, :second)
+    })
   end
 
   @doc "Request headers of the public API."

@@ -62,6 +62,26 @@ Die Werkzeuge richten sich nach den Scopes. Bei der Anmeldung wählt der Nutzer 
 
 Unabhängig davon gelten App-Zugriff und Rolle des Nutzers.
 
+### Alle weiteren Werkzeuge und die Berechtigungsmatrix
+
+Zu jedem Endpunkt der REST-API gibt es ein gleichnamiges Werkzeug (`<bereich>_<objekt>_<aktion>`, z. B.
+`reviews_review_snooze`, `sales_overview_get`, `apps_connection_sync`), mit denselben Eingaben, derselben
+Berechtigung und denselben Regeln (siehe [API.md](API.md) und `GET /api/v1/openapi.json`). Dazu gehören Apps und
+Stores, der ganze Review-Workflow, Intelligence, Verkaufsdaten, ASO, Nutzungsanalyse, Dashboards, Benachrichtigungen,
+Integrationen, KI, Benutzer und Sicherheit.
+
+- **Matrix:** Welche Rolle welche Berechtigung über KI-Apps und Tokens nutzen darf, legt der Admin unter
+  Einstellungen → API & Webhooks → Berechtigungen fest. Die Zustimmungsseite bietet nur an, was die Matrix der Rolle
+  erlaubt; Leserechte sind vorausgewählt. Schaltet der Admin etwas aus, fehlt es der Verbindung ab dem nächsten
+  Aufruf.
+- **Verwalten (`manage`):** standardmäßig aus und nur für Admins. Wer einer App eine Verwalten-Berechtigung gibt,
+  bestätigt immer mit Passwort oder 2FA; die Verbindung endet spätestens nach 90 Tagen.
+- `tools/list` zeigt nur Werkzeuge, die die Verbindung wirksam aufrufen darf. Jedes Werkzeug trägt die Hinweise
+  `readOnlyHint`, `destructiveHint` und `idempotentHint`, damit die App vor verändernden Aufrufen nachfragen kann.
+- Listen nehmen `limit` und `cursor` und liefern `nextCursor`. Ergebnisse über 256 KB werden auf ganze Einträge
+  gekürzt (`truncated: true`).
+- Schreibende Werkzeuge zählen gegen die Grenze von 60 Aufrufen pro Minute und Zugang.
+
 ### Rezensionen und Antworten
 
 - **`reviews_list`:** neueste zuerst; Filter `appId`, `ratingMin`/`ratingMax`, `since`/`until` (Datum oder ISO 8601),

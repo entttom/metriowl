@@ -183,8 +183,10 @@ defmodule MetriOwlWeb.Public.MCPReviewsTest do
 
   describe "review_respond" do
     test "viewers cannot respond; the scope is required", %{tenant: t, viewer: viewer, admin: admin, crash: crash} do
-      assert tool_error(call(t, api_token(t, viewer, @all), "review_respond", %{reviewId: crash.id, body: "Hi"})) ==
-               "Viewer accounts cannot respond to reviews"
+      # responses:write needs the editor role (permission matrix): a viewer's token never has it effectively.
+      viewer_response = call(t, api_token(t, viewer, @all), "review_respond", %{reviewId: crash.id, body: "Hi"})
+      assert viewer_response["error"]["code"] == -32_001
+      assert viewer_response["error"]["data"]["missingScopes"] == ["responses:write"]
 
       response =
         call(t, api_token(t, admin, ["analytics:read", "reviews:read"]), "review_respond", %{reviewId: crash.id})

@@ -1,0 +1,140 @@
+defmodule MetriOwlWeb.API.V1.OperationController do
+  @moduledoc """
+  Every REST endpoint under `/api/v1/` that is described by `MetriOwl.Public.Operations` (all except the earlier
+  hand-written v1 controllers, which keep their routes and formats).
+
+  Order: find the operation (404, or 405 with `Allow` when only the method is wrong), authenticate the bearer token
+  with `X-MetriOwl-Tenant` (401), check content type (415) and size (413) of a non-empty body, parse it (400), then
+  `MetriOwl.Public.Executor` (permissions 403, role 403, validation 422, the operation). `POST` honours
+  `Idempotency-Key`. `detail` follows `Accept-Language` (German for `de`, else English).
+  """
+  use MetriOwlWeb, :controller
+
+  import MetriOwlWeb.Public.APIHelpers
+
+  alias MetriOwl.Public.{Executor, Idempotency, Operations}
+
+  def dispatch(conn, %{"path" => rest}) do
+    segments = ["v1" | rest]
+    method = conn.method
+    locale = locale(conn)
+
+    case Operations.route(method, segments) do
+      {op, path_params} ->
+        with {:auth, {:ok, actor}} <- {:auth, authenticate_any(conn)},
+             {:body, {:ok, body, conn}} <- {:body, read_input(conn, method, op.max_body)} do
+          input = conn.query_params |> Map.merge(body) |> Map.merge(path_params)
+          respond(conn, op, actor, input, locale)
+        else
+          {:auth, _} ->
+            unauthorized(conn, Enum.join(op.permissions, " "))
+
+          {:body, {:error, status, code, conn}} ->
+            json_resp(conn, status, %{error: code})
+        end
+
+      nil ->
+        if Operations.path_exists?(segments) do
+          conn |> put_resp_header("allow", allowed(segments)) |> json_resp(405, %{error: "method_not_allowed"})
+        else
+          json_resp(conn, 404, %{error: "not_found"})
+        end
+    end
+  end
+
+  defp respond(conn, op, actor, input, locale) do
+    run = fn -> answer(Executor.run(op, actor, input, locale)) end
+
+    case {conn.method, get_req_header(conn, "idempotency-key")} do
+      {"POST", [key | _]} when byte_size(key) in 1..200 and op.response == :json ->
+        fingerprint = op.name <> "\n" <> Jason.encode!(input)
+
+        case Idempotency.run(actor.tenant_id, actor.token_id || "", key, fingerprint, fn ->
+               case run.() do
+                 {:json, status, body} -> {status, body}
+               end
+             end) do
+          {:run, status, body} -> json_resp(conn, status, body)
+          {:replay, status, body} -> conn |> put_resp_header("idempotent-replayed", "true") |> json_resp(status, body)
+          {:conflict, code} -> json_resp(conn, 409, %{error: code})
+        end
+
+      _ ->
+        case run.() do
+          {:json, status, body} -> json_resp(conn, status, body)
+          {:file, type, filename, body} -> send_file_resp(conn, type, filename, body)
+        end
+    end
+  end
+
+  defp answer({:ok, status, body}), do: {:json, status, body}
+  defp answer({:file, type, filename, body}), do: {:file, type, filename, body}
+
+  defp answer({:error, status, code, detail, extra}),
+    do: {:json, status, Map.merge(%{error: code, detail: detail}, extra)}
+
+  # Always a download (attachment, nosniff), never rendered by the browser.
+  defp send_file_resp(conn, type, filename, body) do
+    conn
+    |> no_store()
+    |> put_resp_header("x-content-type-options", "nosniff")
+    |> send_download({:binary, body}, filename: filename, content_type: type, disposition: :attachment)
+  end
+
+  defp authenticate_any(conn), do: MetriOwl.Auth.ApiTokens.authenticate(conn.req_headers)
+
+  defp read_input(conn, "GET", _max), do: {:ok, %{}, conn}
+  defp read_input(conn, "DELETE", max), do: maybe_body(conn, max)
+  defp read_input(conn, _method, max), do: maybe_body(conn, max)
+
+  defp maybe_body(conn, max) do
+    if content_length(conn) > max do
+      {:error, 413, "payload_too_large", conn}
+    else
+      case raw_body(conn, max) do
+        {:ok, "", conn} ->
+          {:ok, %{}, conn}
+
+        {:ok, body, conn} ->
+          cond do
+            String.trim(body) == "" ->
+              {:ok, %{}, conn}
+
+            not String.contains?(content_type(conn), "application/json") ->
+              {:error, 415, "content_type_required", conn}
+
+            true ->
+              decode(body, conn)
+          end
+
+        {:error, :too_large, conn} ->
+          {:error, 413, "payload_too_large", conn}
+
+        {:error, _, conn} ->
+          {:error, 400, "invalid_json", conn}
+      end
+    end
+  end
+
+  defp decode(body, conn) do
+    case Jason.decode(body) do
+      {:ok, map} when is_map(map) -> {:ok, map, conn}
+      {:ok, _} -> {:error, 400, "json_object_required", conn}
+      _ -> {:error, 400, "invalid_json", conn}
+    end
+  end
+
+  defp allowed(segments) do
+    ~w(GET POST PUT PATCH DELETE)
+    |> Enum.filter(&Operations.route(&1, segments))
+    |> Enum.join(", ")
+  end
+
+  @doc false
+  def locale(conn) do
+    case get_req_header(conn, "accept-language") do
+      [value | _] -> if value |> String.downcase() |> String.trim() |> String.starts_with?("de"), do: "de", else: "en"
+      _ -> "en"
+    end
+  end
+end

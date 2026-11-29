@@ -1,0 +1,93 @@
+defmodule MetriOwl.Public.APIOperations do
+  @moduledoc """
+  Operations of the Public area itself: what a credential may do (`/v1/permissions/*`). The matrix can be read with
+  `security:manage` but never changed through the API.
+  """
+
+  alias MetriOwl.Actor
+  alias MetriOwl.Auth.Permissions
+  alias MetriOwl.Public.Operation
+
+  def operations do
+    [
+      Operation.new(
+        name: "permissions_catalog_list",
+        method: :get,
+        path: "/v1/permissions/catalog",
+        permissions: [],
+        summary: "List all API permissions with minimum role and level",
+        input: %{type: "object", properties: %{locale: %{type: "string", enum: ["de", "en"]}}},
+        run: &catalog/2
+      ),
+      Operation.new(
+        name: "permissions_me_get",
+        method: :get,
+        path: "/v1/permissions/me",
+        permissions: [],
+        summary: "Effective permissions of the calling credential and why the others are missing",
+        input: %{type: "object", properties: %{locale: %{type: "string", enum: ["de", "en"]}}},
+        run: &me/2
+      ),
+      Operation.new(
+        name: "permissions_matrix_get",
+        method: :get,
+        path: "/v1/permissions/matrix",
+        permissions: ["security:manage"],
+        min_role: "admin",
+        summary: "Read the workspace's permission matrix (changing it is only possible in the web interface)",
+        run: &matrix/2
+      )
+    ]
+  end
+
+  @doc false
+  def catalog(_actor, input) do
+    locale = input["locale"] || "en"
+
+    {:ok,
+     Enum.map(Permissions.catalog(), fn p ->
+       %{
+         name: p.name,
+         area: p.area,
+         area_label: Permissions.area_label(p.area, locale),
+         level: p.level,
+         min_role: p.min_role,
+         default_roles: p.defaults,
+         label: Permissions.label(p, locale),
+         description: Permissions.description(p, locale)
+       }
+     end)}
+  end
+
+  @doc false
+  def me(%Actor{} = actor, input) do
+    locale = input["locale"] || "en"
+
+    {:ok,
+     %{
+       role: actor.role,
+       effective: actor.scopes,
+       confirmed: actor.credential_confirmed?,
+       missing:
+         actor.denied
+         |> Enum.sort()
+         |> Enum.map(fn {name, reason} ->
+           %{permission: name, reason: reason, detail: Permissions.reason_text(reason, locale)}
+         end)
+     }}
+  end
+
+  @doc false
+  def matrix(%Actor{tenant_id: tenant_id}, _input) do
+    {:ok,
+     Enum.map(Permissions.matrix_rows(tenant_id), fn row ->
+       %{
+         name: row.name,
+         area: row.area,
+         level: row.level,
+         min_role: row.min_role,
+         roles: Map.new(row.roles, fn {role, cell} -> {role, cell} end)
+       }
+     end)}
+  end
+end

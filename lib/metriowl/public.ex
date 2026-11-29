@@ -4,6 +4,7 @@ defmodule MetriOwl.Public do
 
   resources do
     resource MetriOwl.Public.EvidenceShareLink
+    resource MetriOwl.Public.IdempotencyKey
     resource MetriOwl.Public.PublicRateLimit
     resource MetriOwl.Public.ReviewTelemetryCorrelation
     resource MetriOwl.Public.SupportHandoff

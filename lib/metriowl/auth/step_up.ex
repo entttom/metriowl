@@ -14,6 +14,8 @@ defmodule MetriOwl.Auth.StepUp do
   * Security review finding 4 added (via `MetriOwlWeb.StepUpGuard`): webhooks, SMTP, Telegram bots/targets,
     Slack/Teams channels and user links, App Store Connect and Google Play credentials, a new OpenAI key and the
     GitHub App (window), and server tenant create/enable/disable and runtime settings (per action).
+  * API credentials (`kind: :api_token`) pass when they were confirmed by step-up at creation and hold an effective
+    `manage` permission (`MetriOwl.Auth.Permissions`); audited as `security.step_up_credential`.
   * `verify/3` re-checks the stored account for tenant users (enabled admin of an enabled tenant), also inside the
     window (finding 1), and audits every outcome (finding 8).
   """
@@ -90,6 +92,29 @@ defmodule MetriOwl.Auth.StepUp do
       password == "" and code == "" -> {:error, required_error()}
       verify_server(aid, %{password: password, code: code}, client_ip) == :ok -> :ok
       true -> {:error, incorrect_error()}
+    end
+  end
+
+  # API credentials cannot answer a step-up per call. A credential that was confirmed by step-up when it was created
+  # (web, with expiry) and holds an effective `manage` permission stands in for it; the API operation has already
+  # checked the specific `manage` permission of the action. Audited on every use.
+  def verify(%Actor{kind: :api_token, credential_confirmed?: true, tenant_id: tid, user_id: uid} = actor, _params, _ip)
+      when is_binary(tid) and is_binary(uid) do
+    cond do
+      not Enum.any?(actor.scopes, &MetriOwl.Auth.Permissions.manage?/1) ->
+        {:error, required_error()}
+
+      not current_admin?(tid, uid) ->
+        {:error, forbidden_error()}
+
+      true ->
+        MetriOwl.Audit.log(tid, "security.step_up_credential",
+          entity_type: "api_token",
+          entity_id: actor.token_id,
+          actor: actor
+        )
+
+        :ok
     end
   end
 

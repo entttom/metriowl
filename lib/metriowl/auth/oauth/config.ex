@@ -40,12 +40,14 @@ defmodule MetriOwl.Auth.OAuth.Config do
   @doc "OAuth scopes of the authorization server; `mcp` is the only one with meaning, `offline_access` asks for refresh."
   def oauth_scopes, do: ["mcp", "offline_access"]
 
-  @doc "API scopes a connected app can be given (the MCP tools need them; `analytics:read` is always included)."
-  def api_scopes,
-    do: ["analytics:read", "reviews:read", "incidents:read", "usage:read", "notes:write", "responses:write"]
+  @doc """
+  API permissions a connected app can be given: the catalog of `MetriOwl.Auth.Permissions` (the MCP tools need
+  them; `analytics:read` is always included). What a user can grant is limited by the tenant's matrix.
+  """
+  def api_scopes, do: MetriOwl.Auth.Permissions.names()
 
-  @doc "Scopes that write; only admins and editors can grant them, and they are off by default on the consent page."
-  def write_scopes, do: ["notes:write", "responses:write"]
+  @doc "Permissions that are not plain reads; they are off by default on the consent page."
+  def write_scopes, do: Enum.reject(api_scopes(), &(MetriOwl.Auth.Permissions.get(&1).level == :read))
 
   def required_api_scope, do: "analytics:read"
 

@@ -113,6 +113,8 @@ defmodule MetriOwlWeb.Auth.OAuthTest do
     |> json_response(200)
     |> get_in(["result", "tools"])
     |> Enum.map(& &1["name"])
+    # Tools of the operation directory are tested in test/metriowl_web/public/v1_operations_test.exs.
+    |> Enum.reject(&MetriOwl.Public.Operations.by_name/1)
     |> Enum.sort()
   end
 
@@ -588,6 +590,52 @@ defmodule MetriOwlWeb.Auth.OAuthTest do
   end
 
   # ------------------------------------------------------------------------------------------- client metadata documents
+
+  describe "permission matrix" do
+    test "limits what the consent page offers and what a connection may do", %{tenant: t, admin: admin, viewer: viewer} do
+      create!(t, MetriOwl.Auth.ApiPermission, %{permission: "aso:read", role: "viewer", allowed: false})
+      {_v, challenge} = pkce()
+      conn = log_in_user(build_conn(), t, viewer)
+      id = conn |> authorize(authorize_query(client_id(), challenge)) |> request_id()
+      {:ok, _view, html} = live(conn, "/oauth/consent?request=#{id}")
+      refute html =~ ~s(value="aso:read")
+      assert html =~ ~s(value="sales:read")
+      refute html =~ ~s(value="users:manage")
+
+      body = tokens(t, admin, %{"scopes" => ["reviews:read"]})
+      assert "reviews_search" in tool_names(body["access_token"])
+
+      create!(t, MetriOwl.Auth.ApiPermission, %{permission: "reviews:read", role: "admin", allowed: false})
+      refute "reviews_search" in tool_names(body["access_token"])
+    end
+
+    test "manage always needs the confirmation and ends within 90 days", %{tenant: t, admin: admin} do
+      create!(t, MetriOwl.Auth.ApiPermission, %{permission: "users:manage", role: "admin", allowed: true})
+      {_v, challenge} = pkce()
+      conn = log_in_user(build_conn(), t, admin)
+      id = conn |> authorize(authorize_query(client_id(), challenge)) |> request_id()
+      {:ok, view, html} = live(conn, "/oauth/consent?request=#{id}")
+      assert html =~ ~s(value="users:manage")
+
+      html = view |> element("#oauth-consent-form") |> render_submit(%{"scopes" => ["users:manage"]})
+      assert html =~ "Passwort" or html =~ "password"
+
+      assert {:error, {:redirect, %{to: url}}} =
+               view
+               |> element("#oauth-consent-form")
+               |> render_submit(%{"scopes" => ["users:manage"], "stepUpPassword" => TestTenants.password()})
+
+      assert callback_params(url)["code"]
+
+      %{rows: [[days]]} =
+        MetriOwl.Repo.query!(
+          "SELECT EXTRACT(EPOCH FROM (absolute_expires_at - now())) / 86400 FROM oauth_grants WHERE user_id = $1 ORDER BY created_at DESC LIMIT 1",
+          [admin.id]
+        )
+
+      assert days |> Decimal.new() |> Decimal.to_float() <= 90.01
+    end
+  end
 
   describe "client metadata documents" do
     @cimd "https://claude.ai/oauth/claude-code-client-metadata"

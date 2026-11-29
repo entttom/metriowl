@@ -1144,3 +1144,64 @@ msgstr "Passwort zurücksetzen"
 
 msgid "Leave empty to keep the password. At least 10 characters."
 msgstr "Leer lassen, um das Passwort zu behalten. Mindestens 10 Zeichen."
+
+## API permission matrix (/settings/api/permissions), token form and consent page
+msgid "Manage"
+msgstr "Verwalten"
+
+msgid "Financial data"
+msgstr "Finanzdaten"
+
+msgid "default"
+msgstr "Standard"
+
+msgid "1 permission changed"
+msgstr "1 Berechtigung geändert"
+
+msgid "%{count} permissions changed"
+msgstr "%{count} Berechtigungen geändert"
+
+msgid "Blank = never expires. With a Manage permission at most %{days} days."
+msgstr "Leer = läuft nie ab. Mit einer Verwalten-Berechtigung höchstens %{days} Tage."
+
+msgid "Only what the permission matrix allows for the user's role. Manage permissions need an expiry date."
+msgstr "Nur was die Berechtigungsmatrix für die Rolle des Benutzers erlaubt. Verwalten-Berechtigungen brauchen ein Ablaufdatum."
+
+msgid "Permission matrix"
+msgstr "Berechtigungsmatrix"
+
+msgid "The matrix allows no permissions for this user's role."
+msgstr "Die Matrix erlaubt für die Rolle dieses Benutzers keine Berechtigungen."
+
+msgid "Per role, what API tokens and AI apps (MCP) may do. A switched-off permission applies at once to every token; switching one on adds it only to new tokens and connections."
+msgstr "Pro Rolle, was API-Tokens und KI-Apps (MCP) dürfen. Eine ausgeschaltete Berechtigung gilt sofort für alle Tokens; eine eingeschaltete bekommen nur neue Tokens und Verbindungen."
+
+msgid "Permission"
+msgstr "Berechtigung"
+
+msgid "Needs at least the %{role} role."
+msgstr "Braucht mindestens die Rolle %{role} (Mindestrolle)."
+
+msgid "Save"
+msgstr "Speichern"
+
+msgid "Manage permissions are off by default, only for admins, and need tokens with an expiry date of at most %{days} days. The matrix can only be changed here, never through the API."
+msgstr "Verwalten-Berechtigungen sind standardmäßig aus, nur für Admins und brauchen Tokens mit einem Ablaufdatum in höchstens %{days} Tagen. Die Matrix lässt sich nur hier ändern, nie über die API."
+
+msgid "Save permissions"
+msgstr "Berechtigungen speichern"
+
+msgid "Reset all permissions to the default?"
+msgstr "Alle Berechtigungen auf den Standard zurücksetzen?"
+
+msgid "Reset to default"
+msgstr "Auf Standard zurücksetzen"
+
+msgid "What tokens and AI apps may do per role"
+msgstr "Was Tokens und KI-Apps pro Rolle dürfen"
+
+msgid "Only needed when you give the app a Manage permission."
+msgstr "Nur nötig, wenn du der App eine Verwalten-Berechtigung gibst."
+
+msgid "Manage: needs your confirmation and ends after 90 days."
+msgstr "Verwalten: braucht deine Bestätigung und endet nach 90 Tagen."

@@ -10,7 +10,7 @@ defmodule MetriOwlWeb.AuthLive.OAuthConsent do
 
   import MetriOwlWeb.SecurityComponents, only: [login_brand: 1, login_error: 1]
 
-  alias MetriOwl.Auth.OAuth
+  alias MetriOwl.Auth.{OAuth, Permissions}
   alias MetriOwl.UserError
   alias MetriOwlWeb.AuthLive.Helpers
 
@@ -143,21 +143,27 @@ defmodule MetriOwlWeb.AuthLive.OAuthConsent do
         </p>
         <fieldset class="admFieldset">
           <legend>{dgettext("auth", "The app may")}</legend>
-          <div class="admCheckGrid">
-            <.check_field
-              :for={scope <- @info.scopes}
-              name="scopes[]"
-              value={scope}
-              label={scope_label(scope)}
-              description={scope_hint(scope)}
-              checked={scope in @info.default_scopes}
-              disabled={scope == "analytics:read"}
-            />
+          <div :for={{area, perms} <- grouped(@info.scopes)} class="authScopeGroup">
+            <h4 class="authScopeArea">{Permissions.area_label(area, @locale)}</h4>
+            <div class="admCheckGrid">
+              <.check_field
+                :for={p <- perms}
+                name="scopes[]"
+                value={p.name}
+                label={scope_label(p.name, @locale)}
+                description={scope_hint(p.name, @locale)}
+                checked={p.name in @info.default_scopes}
+                disabled={p.name == "analytics:read"}
+              />
+            </div>
           </div>
           <input type="hidden" name="scopes[]" value="analytics:read" />
         </fieldset>
-        <fieldset :if={@info.confirm_required} class="stepUpFields">
+        <fieldset :if={@info.confirm_required or manage_offered?(@info.scopes)} class="stepUpFields">
           <legend>{dgettext("auth", "Confirm with your password or 2FA code")}</legend>
+          <p :if={!@info.confirm_required} class="admHint">
+            {dgettext("auth", "Only needed when you give the app a Manage permission.")}
+          </p>
           <input type="text" autocomplete="username" value={login_name(@actor)} hidden readonly />
           <label>
             {dgettext("auth", "Current password")}<input
@@ -198,25 +204,45 @@ defmodule MetriOwlWeb.AuthLive.OAuthConsent do
     """
   end
 
-  defp scope_label("analytics:read"), do: dgettext("auth", "Read analytics")
-  defp scope_label("reviews:read"), do: dgettext("auth", "Read reviews")
-  defp scope_label("incidents:read"), do: dgettext("auth", "Read incidents")
-  defp scope_label("usage:read"), do: dgettext("auth", "Read product analytics")
-  defp scope_label("notes:write"), do: dgettext("auth", "Write notes")
-  defp scope_label("responses:write"), do: dgettext("auth", "Write and send responses")
-  defp scope_label(scope), do: scope
+  defp scope_label(scope, locale) do
+    case Permissions.get(scope) do
+      nil -> scope
+      permission -> Permissions.label(permission, locale)
+    end
+  end
 
-  defp scope_hint("analytics:read"), do: dgettext("auth", "Always included: product health, executive briefs.")
-  defp scope_hint("notes:write"), do: dgettext("auth", "Adds internal notes to reviews.")
+  defp scope_hint("analytics:read", _locale),
+    do: dgettext("auth", "Always included: product health, executive briefs.")
 
-  defp scope_hint("responses:write"),
+  defp scope_hint("responses:write", _locale),
     do:
       dgettext(
         "auth",
         "Public responses in the App Store and Google Play, as your role allows: admins publish at once, editors may need an approval."
       )
 
-  defp scope_hint(_), do: nil
+  defp scope_hint(scope, locale) do
+    case Permissions.get(scope) do
+      %{level: :manage} = p ->
+        Permissions.description(p, locale) <>
+          " · " <> dgettext("auth", "Manage: needs your confirmation and ends after 90 days.")
+
+      %{} = p ->
+        Permissions.description(p, locale)
+
+      nil ->
+        nil
+    end
+  end
+
+  defp grouped(scopes) do
+    Permissions.catalog()
+    |> Enum.filter(&(&1.name in scopes))
+    |> Enum.chunk_by(& &1.area)
+    |> Enum.map(fn [first | _] = list -> {first.area, list} end)
+  end
+
+  defp manage_offered?(scopes), do: Enum.any?(scopes, &Permissions.manage?/1)
 
   defp signed_in_as(%MetriOwl.Actor{user: user, tenant_slug: slug}) do
     name = Map.get(user || %{}, :display_name) || login_name(%{user: user}) || "—"

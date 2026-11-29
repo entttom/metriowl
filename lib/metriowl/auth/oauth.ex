@@ -21,7 +21,7 @@ defmodule MetriOwl.Auth.OAuth do
   require Logger
 
   alias MetriOwl.{Actor, Audit, Repo, UserError}
-  alias MetriOwl.Auth.{Access, Session, StepUp}
+  alias MetriOwl.Auth.{Access, ApiTokens, Permissions, Session, StepUp}
   alias MetriOwl.Auth.OAuth.{Clients, Config, Error, Secrets}
 
   @now "(now() AT TIME ZONE 'utc')"
@@ -276,9 +276,14 @@ defmodule MetriOwl.Auth.OAuth do
     end
   end
 
-  @doc "API scopes the actor's role allows a connected app to have (write scopes only for admins and editors)."
-  def grantable_scopes(%Actor{role: role}) when role in ["admin", "editor"], do: Config.api_scopes()
-  def grantable_scopes(_actor), do: Config.api_scopes() -- Config.write_scopes()
+  @doc """
+  API permissions the actor can give a connected app: what the tenant's permission matrix allows for the actor's
+  role (`Permissions.allowed_for_role/2`).
+  """
+  def grantable_scopes(%Actor{tenant_id: tenant_id, role: role}) when is_binary(tenant_id) and is_binary(role),
+    do: Permissions.allowed_for_role(tenant_id, role)
+
+  def grantable_scopes(_actor), do: []
 
   defp may_connect(%Actor{kind: :user, tenant_id: tenant_id}) when is_binary(tenant_id) do
     if enabled?(tenant_id),
@@ -351,8 +356,9 @@ defmodule MetriOwl.Auth.OAuth do
   def approve(request_id, %Actor{} = actor, session, params, ip) do
     with :ok <- may_connect(actor),
          {:ok, request, client} <- open_request(request_id),
-         :ok <- confirm(actor, session, params, ip),
          {:ok, scopes} <- chosen_scopes(actor, params),
+         manage? = Enum.any?(scopes, &Permissions.manage?/1),
+         :ok <- confirm(actor, session, params, ip, manage?),
          version when is_binary(version) <- Session.tenant_version(actor.tenant_id, actor.user_id) do
       code = Secrets.authorization_code()
       redirect_host = Clients.redirect_host(request.redirect_uri)
@@ -389,7 +395,10 @@ defmodule MetriOwl.Auth.OAuth do
                 request.scope,
                 scopes,
                 version,
-                Config.get(:refresh_absolute_days),
+                if(manage?,
+                  do: min(Config.get(:refresh_absolute_days), Permissions.max_manage_days()),
+                  else: Config.get(:refresh_absolute_days)
+                ),
                 ip_text(ip)
               ]
             )
@@ -433,8 +442,9 @@ defmodule MetriOwl.Auth.OAuth do
     end
   end
 
-  defp confirm(actor, session, params, ip) do
-    if confirm_required?(session) do
+  # A `manage` permission always needs the confirmation, however fresh the sign-in is.
+  defp confirm(actor, session, params, ip, manage?) do
+    if manage? or confirm_required?(session) do
       input = %{password: params["stepUpPassword"], code: params["stepUpCode"]}
 
       case StepUp.verify_tenant(actor.tenant_id, actor.user_id, input, ip) do
@@ -791,18 +801,24 @@ defmodule MetriOwl.Auth.OAuth do
 
   # ------------------------------------------------------------------------------------------- 4. MCP endpoint
 
+  defp to_datetime(%DateTime{} = value), do: value
+  defp to_datetime(%NaiveDateTime{} = value), do: DateTime.from_naive!(value, "Etc/UTC")
+  defp to_datetime(_), do: nil
+
   @doc """
   Checks an access token presented at `POST /api/mcp`: `{:ok, %Actor{kind: :api_token}}` or `:error`. The actor has
-  the scopes the user granted, limited to what the role allows today.
+  the effective permissions (`Permissions.effective/1`): what the user granted, limited by the
+  tenant's matrix for the user's role today.
   """
   def verify_access_token(token, ip) when is_binary(token) do
     with true <- Secrets.access_token?(token),
-         %{rows: [[grant_id, tenant_id, user_id, version, resource, api_scopes, revoked_at, valid, touch]]} <-
+         %{rows: [[grant_id, tenant_id, user_id, version, resource, api_scopes, revoked_at, valid, touch, absolute]]} <-
            Repo.query!(
              """
              SELECT g.id::text, g.tenant_id, g.user_id, g.user_version, g.resource, g.api_scopes, g.revoked_at,
                     (t.expires_at > #{@now}),
-                    (g.last_used_at IS NULL OR g.last_used_at < #{@now} - make_interval(secs => $2))
+                    (g.last_used_at IS NULL OR g.last_used_at < #{@now} - make_interval(secs => $2)),
+                    g.absolute_expires_at
                FROM oauth_access_tokens t JOIN oauth_grants g ON g.id = t.grant_id
               WHERE t.token_hash = $1
              """,
@@ -828,7 +844,21 @@ defmodule MetriOwl.Auth.OAuth do
           label: "oauth:#{grant_id}"
         )
 
-      {:ok, %{actor | scopes: Enum.filter(api_scopes, &(&1 in grantable_scopes(actor)))}}
+      granted = List.wrap(api_scopes)
+      # A grant with `manage` was confirmed by step-up on the consent page and ends within 90 days.
+      confirmed? = Enum.any?(granted, &Permissions.manage?/1)
+
+      {scopes, denied} =
+        Permissions.effective(
+          tenant_id: tenant_id,
+          role: actor.role,
+          granted: granted,
+          financial?: "sales:financial" in granted and ApiTokens.financial_access?(tenant_id, user, actor.role),
+          confirmed?: confirmed?,
+          expires_at: to_datetime(absolute)
+        )
+
+      {:ok, %{actor | scopes: scopes, denied: denied, credential_confirmed?: confirmed? and not is_nil(absolute)}}
     else
       _ -> :error
     end

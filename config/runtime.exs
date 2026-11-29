@@ -64,7 +64,11 @@ end
 
 # Machine API rate limits per minute (REST v1, MCP, telemetry, Slack): per credential and per client IP.
 api_limits =
-  [credential: app_env.("API_RATE_LIMIT"), ip: app_env.("API_RATE_LIMIT_IP")]
+  [
+    credential: app_env.("API_RATE_LIMIT"),
+    ip: app_env.("API_RATE_LIMIT_IP"),
+    write_credential: app_env.("API_WRITE_RATE_LIMIT")
+  ]
   |> Enum.flat_map(fn
     {_key, nil} -> []
     {key, value} -> [{key, value |> String.trim() |> String.to_integer() |> max(1)}]

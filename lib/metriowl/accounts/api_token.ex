@@ -1,5 +1,5 @@
 defmodule MetriOwl.Accounts.ApiToken do
-  @moduledoc "Table `api_tokens` (ported 1:1 from the SQLite schema of the Node.js version)."
+  @moduledoc "Table `api_tokens` (ported from the SQLite schema of the Node.js version, plus `created_via`)."
   use Ash.Resource,
     otp_app: :metriowl,
     domain: MetriOwl.Accounts,
@@ -86,6 +86,14 @@ defmodule MetriOwl.Accounts.ApiToken do
     attribute :scopes_json, :string, allow_nil?: false, constraints: [allow_empty?: true, trim?: false], public?: true
     attribute :enabled, :boolean, allow_nil?: false, default: true, public?: true
     attribute :expires_at, :utc_datetime_usec, allow_nil?: true, public?: true
+
+    # `web` (created after step-up in the settings) or `api` (created by another credential, never `manage`).
+    attribute :created_via, :string,
+      allow_nil?: false,
+      default: "web",
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
     attribute :last_used_at, :utc_datetime_usec, allow_nil?: true, public?: true
     create_timestamp :created_at, writable?: true, public?: true
     attribute :revoked_at, :utc_datetime_usec, allow_nil?: true, public?: true

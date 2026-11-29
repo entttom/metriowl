@@ -19,3 +19,38 @@
 .oauthConsent .oauthActions{display:flex;flex-wrap:wrap;gap:var(--space-2,8px)}
 .oauthConsent .oauthActions .button{flex:1 1 160px}
 .oauthConsent .oauthConsentHint{color:var(--text-secondary)}
+
+/* API permission matrix (/settings/api/permissions) and grouped token permissions */
+.authMatrix .authMatrixRole,
+.authMatrix .authMatrixCell {
+  text-align: center;
+  width: 6.5rem;
+}
+
+.authMatrix .authMatrixCell input[type="checkbox"] {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+
+.authMatrixOff {
+  color: var(--muted);
+}
+
+.authScopeGroup + .authScopeGroup {
+  margin-top: var(--space-3, 0.75rem);
+}
+
+.authScopeArea {
+  margin: 0 0 0.35rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--muted);
+}
+
+@media (max-width: 720px) {
+  .authMatrix .authMatrixRole,
+  .authMatrix .authMatrixCell {
+    width: auto;
+    text-align: left;
+  }
+}

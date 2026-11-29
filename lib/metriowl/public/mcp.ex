@@ -10,11 +10,20 @@ defmodule MetriOwl.Public.MCP do
   `review_respond` (scope `responses:write`, publishing by role) live in `MetriOwl.Public.MCPReviews`.
 
   Analytics, search and graph logic come from the Insights contract `MetriOwl.Insights.Analyst` (replaceable through `MetriOwl.Public.Contracts` in tests).
+
+  All other tools come from the operation directory `MetriOwl.Public.Operations` (one tool per REST operation, run
+  through `MetriOwl.Public.Executor`). Every tool carries the MCP annotations `readOnlyHint`, `destructiveHint` and
+  `idempotentHint`; results larger than #{div(256_000, 1000)} KB are cut to whole list entries with `truncated: true`.
   """
 
   alias MetriOwl.Actor
   alias MetriOwl.ProductAnalytics.Tools, as: UsageTools
-  alias MetriOwl.Public.{API, MCPReviews}
+  alias MetriOwl.Public.{API, Executor, MCPReviews, Operation, Operations}
+
+  @max_result 256_000
+
+  # MCP annotations of the tools defined in this module and in the usage tools (all others: Operation).
+  @writes %{"review_respond" => :destructive, "review_add_note" => :write}
 
   @tools [
     %{
@@ -154,18 +163,56 @@ defmodule MetriOwl.Public.MCP do
     defexception [:message]
   end
 
-  def tool_names, do: Map.keys(tool_scopes())
-  def known_tool?(name), do: Map.has_key?(tool_scopes(), name)
-  def required_scopes(name), do: Map.get(tool_scopes(), name, [])
+  def tool_names, do: Map.keys(tool_scopes()) ++ Enum.map(Operations.all(), & &1.name)
+  def known_tool?(name), do: Map.has_key?(tool_scopes(), name) or not is_nil(Operations.by_name(name))
+
+  def required_scopes(name) do
+    case Map.fetch(tool_scopes(), name) do
+      {:ok, scopes} -> scopes
+      :error -> (Operations.by_name(name) || %{permissions: []}).permissions
+    end
+  end
 
   @doc "Scopes of `name` the actor lacks."
-  def missing_scopes(name, %Actor{scopes: granted}), do: Enum.reject(required_scopes(name), &(&1 in granted))
+  def missing_scopes(name, %Actor{} = actor), do: Enum.reject(required_scopes(name), &Actor.permitted?(actor, &1))
+
+  @doc "True when the tool only reads (rate limits for writing tools)."
+  def read_only?(name) do
+    cond do
+      Map.has_key?(@writes, name) -> false
+      Map.has_key?(tool_scopes(), name) -> true
+      op = Operations.by_name(name) -> op.read_only?
+      true -> true
+    end
+  end
 
   @doc "Tool descriptors (without scopes) the actor can call."
   def list_tools(%Actor{} = actor) do
-    all_tools()
-    |> Enum.filter(&(missing_scopes(&1.name, actor) == []))
-    |> Enum.map(&Map.delete(&1, :scopes))
+    own =
+      all_tools()
+      |> Enum.filter(&(missing_scopes(&1.name, actor) == []))
+      |> Enum.map(&(&1 |> Map.delete(:scopes) |> Map.put(:annotations, annotations(&1.name))))
+
+    ops =
+      Operations.all()
+      |> Enum.filter(fn op ->
+        missing_scopes(op.name, actor) == [] and
+          MetriOwl.Auth.Permissions.role_at_least?(actor.role || "", op.min_role)
+      end)
+      |> Enum.map(&Operation.tool/1)
+
+    own ++ ops
+  end
+
+  defp annotations(name) do
+    kind = Map.get(@writes, name, :read)
+
+    %{
+      readOnlyHint: kind == :read,
+      destructiveHint: kind == :destructive,
+      idempotentHint: kind == :read,
+      openWorldHint: false
+    }
   end
 
   defp analyst, do: MetriOwl.Public.Contracts.analyst()
@@ -177,9 +224,12 @@ defmodule MetriOwl.Public.MCP do
   def call(name, args, %Actor{} = actor) do
     args = if is_map(args), do: args, else: %{}
 
-    if UsageTools.tool?(name),
-      do: UsageTools.call(name, args, actor),
-      else: {:ok, run(name, args, actor, API.accessible_apps(actor))}
+    cond do
+      UsageTools.tool?(name) -> UsageTools.call(name, args, actor)
+      Map.has_key?(tool_scopes(), name) -> {:ok, run(name, args, actor, API.accessible_apps(actor))}
+      op = Operations.by_name(name) -> call_operation(op, args, actor)
+      true -> {:error, "Unknown tool"}
+    end
   rescue
     error in ToolError ->
       {:error, error.message}
@@ -192,6 +242,43 @@ defmodule MetriOwl.Public.MCP do
       require Logger
       Logger.error("[mcp] tool #{inspect(name)} failed: #{Exception.message(error) |> String.slice(0, 500)}")
       {:error, "Internal error"}
+  end
+
+  defp call_operation(op, args, actor) do
+    case Executor.run(op, actor, args, "en") do
+      {:ok, _status, body} -> {:ok, fit(body)}
+      {:file, _type, _filename, _body} -> {:error, "This operation returns a file and is only available over REST"}
+      {:error, _status, _code, detail, extra} -> {:error, error_text(detail, extra)}
+    end
+  end
+
+  defp error_text(detail, %{fields: fields}) when map_size(fields) > 0,
+    do: detail <> " " <> Enum.map_join(fields, "; ", fn {k, v} -> "#{k} #{v}" end)
+
+  defp error_text(detail, _), do: detail
+
+  # Cuts list results to whole entries so the answer stays below @max_result bytes.
+  defp fit(%{data: data} = body) when is_list(data) do
+    if byte_size(Jason.encode!(body)) <= @max_result do
+      body
+    else
+      keep = shrink(data, body)
+
+      body
+      |> Map.put(:data, keep)
+      |> Map.put(:truncated, true)
+      |> Map.put(:hint, "Result cut to fit; repeat with a smaller limit or narrower filters.")
+    end
+  end
+
+  defp fit(body), do: body
+
+  defp shrink(data, body) do
+    Enum.reduce_while(length(data)..0//-1, [], fn n, _ ->
+      part = Enum.take(data, n)
+      # Room for the truncation fields added afterwards.
+      if byte_size(Jason.encode!(%{body | data: part})) <= @max_result - 512, do: {:halt, part}, else: {:cont, []}
+    end)
   end
 
   defp run("reviews_search", args, actor, _apps) do

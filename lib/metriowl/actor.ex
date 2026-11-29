@@ -9,7 +9,12 @@ defmodule MetriOwl.Actor do
 
   `financial?` is filled when a tenant user's actor is built (`MetriOwl.Auth.Access.actor_for_user/3`): true for
   admins and for users with an explicit `sales_financial_access` grant. Ask with `financial?/1`, which also covers
-  the system actor and never says yes to API tokens.
+  the system actor; an API token says yes only with the effective permission `sales:financial` (which the token
+  authentication grants only to users with financial access).
+
+  For `:api_token` actors `scopes` are the effective permissions (`MetriOwl.Auth.Permissions.effective/1`), `denied`
+  maps the others to a reason, and `credential_confirmed?` is true for a credential confirmed by step-up when it was
+  created and carrying an expiry date (what `manage` permissions and `MetriOwl.Auth.StepUp.verify/3` require).
 
   `app_ids` is `:all` for admins and users with `access_all_apps`, otherwise the list of accessible app ids.
   Policy checks compare `tenant_id` with the tenant of the query, so a user of tenant A can never read tenant B
@@ -29,7 +34,9 @@ defmodule MetriOwl.Actor do
             server_admin: nil,
             session_jti: nil,
             label: nil,
-            financial?: false
+            financial?: false,
+            denied: %{},
+            credential_confirmed?: false
 
   @type t :: %__MODULE__{}
 
@@ -54,12 +61,20 @@ defmodule MetriOwl.Actor do
 
   @doc """
   True when the actor may see financial data (proceeds, revenue, payouts of the sales area): the system actor, admin
-  users and users with an explicit grant. API tokens and server administrators never may.
+  users, users with an explicit grant and API tokens with the effective permission `sales:financial`. Server
+  administrators never may.
   """
   def financial?(%__MODULE__{kind: :system}), do: true
   def financial?(%__MODULE__{kind: :user, role: "admin"}), do: true
   def financial?(%__MODULE__{kind: :user, financial?: true}), do: true
+  def financial?(%__MODULE__{kind: :api_token, scopes: scopes}) when is_list(scopes), do: "sales:financial" in scopes
   def financial?(_), do: false
+
+  @doc "True when the actor's effective permissions include `permission` (always true for the system actor)."
+  def permitted?(%__MODULE__{kind: :system}, _permission), do: true
+  def permitted?(%__MODULE__{kind: :api_token, scopes: scopes}, permission), do: permission in scopes
+  def permitted?(%__MODULE__{kind: :user}, _permission), do: true
+  def permitted?(_, _), do: false
 
   def server_admin?(%__MODULE__{kind: :server_admin, server_admin_id: id}), do: is_binary(id)
   def server_admin?(_), do: false

@@ -64,9 +64,11 @@ defmodule MetriOwlWeb.Public.MCPTest do
     text
   end
 
+  # The tools of the Node.js version (operation-directory tools are tested in v1_operations_test.exs).
   defp tool_names(tenant, token) do
     call(tenant, token, %{method: "tools/list"})["result"]["tools"]
     |> Enum.map(& &1["name"])
+    |> Enum.reject(&MetriOwl.Public.Operations.by_name/1)
     |> Enum.sort()
     |> Enum.join(",")
   end

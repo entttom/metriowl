@@ -38,6 +38,7 @@ defmodule MetriOwlWeb.Routes.Auth do
       live "/settings/api/webhooks", MetriOwlWeb.SettingsLive.Api, :webhooks
       live "/settings/api/channels", MetriOwlWeb.SettingsLive.Api, :channels
       live "/settings/api/ai", MetriOwlWeb.SettingsLive.Api, :ai
+      live "/settings/api/permissions", MetriOwlWeb.SettingsLive.Api, :permissions
       live "/settings/sso", MetriOwlWeb.SettingsLive.Sso, :index
       live "/activity", MetriOwlWeb.ActivityLive.Index, :index
     end

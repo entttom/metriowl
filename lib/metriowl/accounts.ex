@@ -4,6 +4,7 @@ defmodule MetriOwl.Accounts do
 
   resources do
     resource MetriOwl.Accounts.ApiToken
+    resource MetriOwl.Auth.ApiPermission
     resource MetriOwl.Accounts.AuditLog
     resource MetriOwl.Accounts.OidcIdentity
     resource MetriOwl.Accounts.OidcSetting
