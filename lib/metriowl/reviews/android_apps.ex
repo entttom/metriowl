@@ -122,6 +122,21 @@ defmodule MetriOwl.Reviews.AndroidApps do
     plan(apps, discovered)
   end
 
+  @doc """
+  The apps a Google Play connection lists (`GooglePlay.list_apps/2`), each with its `:status` from
+  `plan_discovered/2` (admin). Returns `{:ok, planned}` or `{:error, %UserError{}}`.
+  """
+  def discover(%Actor{} = actor, connection_id) do
+    tenant_id = actor.tenant_id
+    connection_id = connection_id |> to_string() |> String.trim()
+
+    with :ok <- admin(actor),
+         :ok <- connection_exists(tenant_id, connection_id),
+         {:ok, discovered} <- MetriOwl.Reviews.GooglePlay.list_apps(tenant_id, connection_id) do
+      {:ok, plan_discovered(tenant_id, discovered)}
+    end
+  end
+
   defp plan(apps, discovered) do
     {planned, _claimed} =
       Enum.map_reduce(discovered, MapSet.new(), fn entry, claimed ->

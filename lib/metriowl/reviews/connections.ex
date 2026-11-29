@@ -41,7 +41,10 @@ defmodule MetriOwl.Reviews.Connections do
   when the connection was kept although the test failed (Apple unreachable); `{:error, text, detail}` when nothing
   was stored.
   """
-  def create_connection(%Actor{} = actor, params, upload \\ nil) do
+  def create_connection(%Actor{} = actor, params, upload \\ nil),
+    do: admin_only(actor, fn -> do_create_connection(actor, params, upload) end)
+
+  defp do_create_connection(actor, params, upload) do
     name = str(params, "name")
     key_type = str(params, "keyType") |> then(&if(&1 == "", do: "team", else: &1))
     issuer_id = str(params, "issuerId")
@@ -133,7 +136,9 @@ defmodule MetriOwl.Reviews.Connections do
   Tests a stored connection again (the "Test again" button): success clears `last_error`, a failure stores the
   friendly error line. `{:ok, text}` or `{:error, text, detail}`.
   """
-  def test(%Actor{} = actor, connection_id) do
+  def test(%Actor{} = actor, connection_id), do: admin_only(actor, fn -> do_test(actor, connection_id) end)
+
+  defp do_test(actor, connection_id) do
     case get(actor, connection_id) do
       nil ->
         {:error, {"Die App-Store-Verbindung wurde nicht gefunden.", "The App Store connection was not found."}, nil}
@@ -184,7 +189,10 @@ defmodule MetriOwl.Reviews.Connections do
     end
   end
 
-  def update(%Actor{} = actor, params, upload \\ nil) do
+  def update(%Actor{} = actor, params, upload \\ nil),
+    do: admin_only(actor, fn -> do_update(actor, params, upload) end)
+
+  defp do_update(actor, params, upload) do
     connection = get(actor, Map.get(params, "connectionId"))
     name = str(params, "name") |> String.slice(0, 100)
     key_type = str(params, "keyType") |> then(&if(&1 == "", do: "team", else: &1))
@@ -279,7 +287,9 @@ defmodule MetriOwl.Reviews.Connections do
     end
   end
 
-  def delete(%Actor{} = actor, connection_id) do
+  def delete(%Actor{} = actor, connection_id), do: admin_only(actor, fn -> do_delete(actor, connection_id) end)
+
+  defp do_delete(actor, connection_id) do
     connection = get(actor, connection_id)
 
     if is_nil(connection) do
@@ -305,7 +315,9 @@ defmodule MetriOwl.Reviews.Connections do
     end
   end
 
-  def sync(%Actor{} = actor, connection_id) do
+  def sync(%Actor{} = actor, connection_id), do: admin_only(actor, fn -> do_sync(actor, connection_id) end)
+
+  defp do_sync(actor, connection_id) do
     connection = get(actor, connection_id)
 
     cond do
@@ -338,6 +350,18 @@ defmodule MetriOwl.Reviews.Connections do
             {:error, message, detail}
         end
     end
+  end
+
+  @doc "One App Store Connect connection the actor may see (tenant admins only), or nil."
+  def fetch(%Actor{} = actor, id), do: get(actor, id)
+
+  # Store accounts are tenant-admin work. The web pages sit in the `tenant_admin` live session; this check keeps
+  # the rule when another caller (REST, MCP) reaches the functions.
+  defp admin_only(%Actor{} = actor, fun) do
+    if Actor.admin?(actor),
+      do: fun.(),
+      else:
+        {:error, {"Nur Admins dürfen Store-Verbindungen verwalten.", "Only admins may manage store connections."}, nil}
   end
 
   defp get(%Actor{} = actor, id) when is_binary(id) and id != "" do
