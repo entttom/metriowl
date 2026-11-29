@@ -18,6 +18,7 @@ defmodule MetriOwl.Sales.AISummary do
     phrases ("caused by", "verursacht", ...) are refused; the correlation wording must be present. A failed validation
     or an unparsable answer falls back to the deterministic, rule-based text (labelled as such) - the user never sees
     an unchecked claim and never raw upstream text.
+  * Only editors and admins (web sessions and API credentials) request explanations; viewers get a `UserError`.
   * Demo mode never calls the AI: the rule-based text is returned, labelled as an example.
   * The text is stored in `ai_summary`/`ai_model` of the record (the first stored text wins unless `force: true`; it
     is stored in the language it was requested in) and the call is audited as `sales.ai_summary_created`.
@@ -45,7 +46,8 @@ defmodule MetriOwl.Sales.AISummary do
   def explain(actor, target, opts \\ []) do
     locale = if to_string(Keyword.get(opts, :locale, "de")) == "en", do: "en", else: "de"
 
-    with {:ok, {type, record}} <- load(actor, target, locale) do
+    with :ok <- require_editor(actor),
+         {:ok, {type, record}} <- load(actor, target, locale) do
       cond do
         is_binary(record.ai_summary) and record.ai_summary != "" and not Keyword.get(opts, :force, false) ->
           {:ok, record.ai_summary}
@@ -58,6 +60,20 @@ defmodule MetriOwl.Sales.AISummary do
       end
     end
   end
+
+  # The web page offers the button to editors and admins only; the rule lives here so that every caller obeys it.
+  defp require_editor(%Actor{} = actor) do
+    if Actor.editor?(actor) or Actor.system?(actor),
+      do: :ok,
+      else:
+        {:error,
+         UserError.new(
+           "Nur Bearbeiter und Administratoren können Erklärungen anfordern.",
+           "Only editors and admins can request explanations."
+         )}
+  end
+
+  defp require_editor(_actor), do: {:error, UserError.new("Eintrag nicht gefunden", "Record not found")}
 
   # ------------------------------------------------------------------------------------------------ loading
 

@@ -25,9 +25,13 @@ defmodule MetriOwl.Sales.HomeViews do
 
   # ------------------------------------------------------------------------------------------------ reading
 
-  @doc "The user's overview view, created when missing (`nil` for actors without a user)."
+  @doc """
+  The user's overview view, created when missing (web users and API credentials, whose view is the one of their
+  user; `nil` for actors without a user).
+  """
   @spec ensure(Actor.t(), String.t()) :: SalesDashboard.t() | nil
-  def ensure(%Actor{kind: :user, user_id: user_id} = actor, locale) when is_binary(user_id) do
+  def ensure(%Actor{kind: kind, user_id: user_id} = actor, locale)
+      when kind in [:user, :api_token] and is_binary(user_id) do
     case own(actor) do
       nil ->
         {layout, filters} =

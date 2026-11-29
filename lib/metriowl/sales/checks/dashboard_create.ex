@@ -10,11 +10,11 @@ defmodule MetriOwl.Sales.Checks.DashboardCreate do
 
   @impl true
   def match?(
-        %MetriOwl.Actor{kind: :user, user_id: user_id} = actor,
+        %MetriOwl.Actor{kind: kind, user_id: user_id} = actor,
         %{changeset: %Ash.Changeset{action_type: :create} = cs},
         _opts
       )
-      when is_binary(user_id) do
+      when kind in [:user, :api_token] and is_binary(user_id) do
     case Ash.Changeset.get_attribute(cs, :user_id) do
       nil -> MetriOwl.Actor.admin?(actor)
       ^user_id -> true
