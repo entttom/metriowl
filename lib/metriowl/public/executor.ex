@@ -148,7 +148,7 @@ defmodule MetriOwl.Public.Executor do
     do: {:error, status, code, UserError.localized(e, locale), %{}}
 
   def error({:status, status, code, %UserError{} = e, extra}, locale),
-    do: {:error, status, code, UserError.localized(e, locale), extra}
+    do: {:error, status, code, UserError.localized(e, locale), APIJSON.clean(extra)}
 
   def error({:validation, fields}, locale) when is_map(fields),
     do:

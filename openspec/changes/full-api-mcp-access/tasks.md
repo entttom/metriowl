@@ -47,10 +47,10 @@ mit `Req.Test.stub` gemockt.
 
 ## 6. Review-Workflow, Antworten, Vorlagen (Reviews, Notifications)
 
-- [ ] 6.1 Lesende Operationen: Liste mit allen Filtern der Arbeitsliste, Detail mit Entwürfen, Notizen, Verlauf und Quality Gate, Kontext (ähnliche Reviews, Journey, Eskalationen, Tickets, Übersetzungen), gespeicherte Ansichten, Inbox Zero, zuweisbare Benutzer; Tests für App-Zugriff
-- [ ] 6.2 Schreibende Operationen mit `reviews:write`: zuweisen an sich, freigeben, Status, Zurückstellen, Labels, Priorität, Bulk mit Ergebnis pro ID, Inbox-Zero-Entscheidung, KI- und Vorlagenentwurf, Entwurf löschen, Klassifizieren, Eskalieren und Lösen, Ticket, Detailanfrage, GitHub-Issue, Support-Link, Ansichten speichern und löschen; Tests inklusive Zuweisungsregel und erschöpftem KI-Budget
-- [ ] 6.3 `reviews:manage` (Zuweisen an andere, Übernehmen, Vorlagen, Labels) und `reviews:publish` (Freigaben in `MetriOwl.Notifications.APIOperations`, Übersteuern des Quality Gates) anlegen; Tests für Editor ohne Recht und Admin
-- [ ] 6.4 REST-only-Operationen für den CSV-Export der Reviews und für Anhänge von Support-Übergaben anlegen; Tests für Inhaltstyp, App-Zugriff und fehlende Berechtigung
+- [x] 6.1 Lesende Operationen: Liste mit allen Filtern der Arbeitsliste, Detail mit Entwürfen, Notizen, Verlauf und Quality Gate, Kontext (ähnliche Reviews, Journey, Eskalationen, Tickets, Übersetzungen), gespeicherte Ansichten, Inbox Zero, zuweisbare Benutzer; Tests für App-Zugriff
+- [x] 6.2 Schreibende Operationen mit `reviews:write`: zuweisen an sich, freigeben, Status, Zurückstellen, Labels, Priorität, Bulk mit Ergebnis pro ID, Inbox-Zero-Entscheidung, KI- und Vorlagenentwurf, Entwurf löschen, Klassifizieren, Eskalieren und Lösen, Ticket, Detailanfrage, GitHub-Issue, Support-Link, Ansichten speichern und löschen; Tests inklusive Zuweisungsregel und erschöpftem KI-Budget
+- [x] 6.3 `reviews:manage` (Zuweisen an andere, Übernehmen, Vorlagen, Labels) und `reviews:publish` (Freigaben in `MetriOwl.Notifications.APIOperations`, Übersteuern des Quality Gates) anlegen; Tests für Editor ohne Recht und Admin
+- [x] 6.4 REST-only-Operationen für den CSV-Export der Reviews und für Anhänge von Support-Übergaben anlegen; Tests für Inhaltstyp, App-Zugriff und fehlende Berechtigung
 
 ## 7. Intelligence, Feedback und Insights
 
