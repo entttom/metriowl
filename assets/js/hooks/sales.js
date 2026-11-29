@@ -12,6 +12,8 @@
 // AdminKeyFile – reads a chosen .p8 file in the browser into the form's private_key field (the file input has no name,
 //   so the file itself is never sent or stored) and takes the Key ID from a file name like AuthKey_ABCDE12345.p8.
 
+import {fitIntoViewport} from "../viewport_fit"
+
 const SalesChart = {
   mounted() {
     this.plot = this.el.querySelector("[data-sx-plot]")
@@ -159,9 +161,12 @@ const SalesChart = {
       tip.appendChild(row)
     }
 
+    // Right of the crosshair, or left of it in the right part of the plot; offsets instead of a transform, so the
+    // tooltip never widens the page (see viewport_fit.js).
     tip.hidden = false
-    tip.style.left = `${x}%`
-    tip.classList.toggle("sxTipLeft", x > 60)
+    tip.style.left = x > 60 ? "auto" : `calc(${x}% + 10px)`
+    tip.style.right = x > 60 ? `calc(${100 - x}% + 10px)` : "auto"
+    fitIntoViewport(tip)
   },
 
   row(color, dashed, value, label) {

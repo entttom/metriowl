@@ -100,8 +100,7 @@
 .sxMarker::before{content:"";position:absolute;top:-1px;left:-4px;width:7px;height:7px;background:var(--accent);transform:rotate(45deg)}
 .sxDot{position:absolute;width:8px;height:8px;margin:-4px 0 0 -4px;border-radius:50%;background:var(--sx-c,var(--chart-1));box-shadow:0 0 0 2px var(--panel);pointer-events:none}
 .sxCross{position:absolute;top:0;bottom:0;width:1px;margin-left:-.5px;background:var(--line-strong);pointer-events:none}
-.sxTip{position:absolute;top:4px;z-index:var(--z-dropdown);min-width:150px;max-width:min(280px,72vw);padding:8px 10px;border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--panel);box-shadow:var(--shadow-lg);color:var(--text);font-size:var(--text-sm);pointer-events:none;transform:translateX(10px)}
-.sxTip.sxTipLeft{transform:translateX(calc(-100% - 10px))}
+.sxTip{position:absolute;top:4px;z-index:var(--z-dropdown);min-width:150px;max-width:min(280px,72vw);padding:8px 10px;border:1px solid var(--line-strong);border-radius:var(--radius-md);background:var(--panel);box-shadow:var(--shadow-lg);color:var(--text);font-size:var(--text-sm);pointer-events:none}
 .sxTipHead{margin-bottom:4px;color:var(--muted-strong);font-size:var(--text-xs);font-weight:var(--weight-medium)}
 .sxTipRow{display:flex;align-items:center;gap:6px;line-height:1.5}
 .sxTipRow strong{font-variant-numeric:tabular-nums;font-weight:var(--weight-semibold);white-space:nowrap}

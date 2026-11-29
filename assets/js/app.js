@@ -18,6 +18,7 @@ import demo from "./hooks/demo"
 import {installScrollMemory} from "./scroll_memory"
 import {installPageTransitions} from "./page_transitions"
 import {installFormReset} from "./form_reset"
+import {installViewportFit} from "./viewport_fit"
 
 const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute("content")
 const liveSocket = new LiveSocket("/live", Socket, {
@@ -43,6 +44,7 @@ if (/^\/(login|server\/login|demo)(\/|$)/.test(window.location.pathname)) {
 installScrollMemory()
 installPageTransitions()
 installFormReset()
+installViewportFit()
 liveSocket.connect()
 window.liveSocket = liveSocket
 registerServiceWorker()
