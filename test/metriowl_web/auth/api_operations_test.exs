@@ -128,17 +128,44 @@ defmodule MetriOwlWeb.Auth.APIOperationsTest do
                |> json_response(422)
     end
 
-    test "creating an admin passes the step-up with the confirmed credential", %{a: a, token: token} do
-      assert %{"data" => %{"role" => "admin"}} =
+    test "admins are made only in the web: no admin creation, promotion or admin password over the API", %{
+      a: a,
+      token: token
+    } do
+      assert %{"error" => "confirmation_required"} =
                call(a, token, :post, "/v1/users", %{
                  displayName: "Second Admin",
                  email: "second.admin@example.test",
                  password: "a-long-password-123",
                  role: "admin"
                })
-               |> json_response(201)
+               |> json_response(403)
 
-      assert [_ | _] = audit(a, "security.step_up_credential")
+      refute Enum.any?(
+               MetriOwl.Auth.Users.list(actor(a, TestTenants.admin(a))),
+               &(&1.email == "second.admin@example.test")
+             )
+
+      editor = user_fixture(a, role: "editor")
+
+      assert %{"error" => "confirmation_required"} =
+               call(a, token, :patch, "/v1/users/#{editor.id}", %{role: "admin"}) |> json_response(403)
+
+      assert reload(a, editor).role == "editor"
+
+      other_admin = user_fixture(a, role: "admin")
+      old_hash = reload(a, other_admin).password_hash
+
+      assert %{"error" => "confirmation_required"} =
+               call(a, token, :patch, "/v1/users/#{other_admin.id}", %{newPassword: "another-long-pass-1"})
+               |> json_response(403)
+
+      assert reload(a, other_admin).password_hash == old_hash
+
+      # Other changes of an admin still work (and pass the step-up with the confirmed credential).
+      assert %{"data" => %{"displayName" => "Renamed Admin"}} =
+               call(a, token, :patch, "/v1/users/#{other_admin.id}", %{displayName: "Renamed Admin"})
+               |> json_response(200)
     end
 
     test "change role, app access, deactivate and reset the password of another user", %{a: a, token: token} do
@@ -424,6 +451,24 @@ defmodule MetriOwlWeb.Auth.APIOperationsTest do
   # ------------------------------------------------------------------------------------------------ SSO
 
   describe "SSO" do
+    test "an SSO set-up that provisions admins stays web-only", %{a: a, token: token} do
+      MetriOwl.TestDNS.put("sso.example.com", [{93, 184, 216, 34}])
+
+      assert %{"error" => "confirmation_required"} =
+               call(a, token, :patch, "/v1/sso", %{
+                 enabled: true,
+                 issuer: "https://sso.example.com/",
+                 clientId: "metriowl",
+                 clientSecret: "super-secret-value",
+                 allowedDomains: "example.com",
+                 autoProvision: true,
+                 defaultRole: "admin"
+               })
+               |> json_response(403)
+
+      refute MetriOwl.Auth.OIDC.settings(a.id).enabled
+    end
+
     test "read without the secret, change with the secret write-only", %{a: a, b: b, token: token} = ctx do
       MetriOwl.TestDNS.put("sso.example.com", [{93, 184, 216, 34}])
 

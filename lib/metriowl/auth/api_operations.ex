@@ -11,7 +11,8 @@ defmodule MetriOwl.Auth.APIOperations do
   `OIDC`), so role, last-admin rule, step-up and audit apply as in the web. Rules that only exist for API credentials:
   a credential cannot change the role or app access of its own user, never grants more than it has or any `manage`
   permission to a new token, and cannot switch the AI connections on (403 `permission_escalation` /
-  `confirmation_required`). Passwords, token hashes and the SSO client secret are never returned.
+  `confirmation_required`). Creating an admin, raising a user to admin, setting an admin's password and an SSO
+  set-up that provisions admins are web-only as well (403 `confirmation_required`). Passwords, token hashes and the SSO client secret are never returned.
   """
 
   require Ash.Query
@@ -140,6 +141,8 @@ defmodule MetriOwl.Auth.APIOperations do
   end
 
   @doc false
+  def create_user(%Actor{} = actor, %{"role" => "admin"}), do: admin_web_only(actor)
+
   def create_user(%Actor{} = actor, input) do
     params = %{
       "displayName" => input["displayName"],
@@ -169,24 +172,32 @@ defmodule MetriOwl.Auth.APIOperations do
         {:error, :not_found}
 
       %User{} = user ->
-        current_apps = actor |> Users.access_map() |> Map.get(user.id, MapSet.new()) |> Enum.sort()
+        if raises_admin?(user, input), do: admin_web_only(actor), else: do_update_user(actor, user, input)
+    end
+  end
 
-        params = %{
-          "userId" => user.id,
-          "displayName" => value(input, "displayName", user.display_name),
-          "email" => value(input, "email", user.email || ""),
-          "role" => value(input, "role", user.role),
-          "enabled" => flag(value(input, "enabled", user.enabled)),
-          "accessAllApps" => flag(value(input, "accessAllApps", user.access_all_apps)),
-          "appIds" => value(input, "appIds", current_apps),
-          "newPassword" => input["newPassword"] || ""
-        }
+  # Raising a user to admin or setting an admin's password.
+  defp raises_admin?(%User{role: role}, input),
+    do: (role != "admin" and input["role"] == "admin") or (role == "admin" and input["newPassword"] not in [nil, ""])
 
-        case Users.update(actor, params, nil) do
-          {:ok, _message} -> get_user(actor, %{"id" => user.id})
-          {:error, error, :permission_escalation} -> {:error, {:status, 403, "permission_escalation", error}}
-          {:error, error, detail} -> user_error(error, detail)
-        end
+  defp do_update_user(actor, user, input) do
+    current_apps = actor |> Users.access_map() |> Map.get(user.id, MapSet.new()) |> Enum.sort()
+
+    params = %{
+      "userId" => user.id,
+      "displayName" => value(input, "displayName", user.display_name),
+      "email" => value(input, "email", user.email || ""),
+      "role" => value(input, "role", user.role),
+      "enabled" => flag(value(input, "enabled", user.enabled)),
+      "accessAllApps" => flag(value(input, "accessAllApps", user.access_all_apps)),
+      "appIds" => value(input, "appIds", current_apps),
+      "newPassword" => input["newPassword"] || ""
+    }
+
+    case Users.update(actor, params, nil) do
+      {:ok, _message} -> get_user(actor, %{"id" => user.id})
+      {:error, error, :permission_escalation} -> {:error, {:status, 403, "permission_escalation", error}}
+      {:error, error, detail} -> user_error(error, detail)
     end
   end
 
@@ -541,8 +552,10 @@ defmodule MetriOwl.Auth.APIOperations do
       default_role: value(input, "defaultRole", current.default_role)
     }
 
-    # The web asks for a step-up here; a confirmed credential with `security:manage` stands in for it.
-    with :ok <- StepUp.verify(actor, %{}, nil),
+    # The web asks for a step-up here; a confirmed credential with `security:manage` stands in for it. An SSO set-up
+    # that would sign new people in as admins stays web-only (it would turn a credential into an interactive admin).
+    with :ok <- no_admin_provisioning(attrs),
+         :ok <- StepUp.verify(actor, %{}, nil),
          {:ok, row} <- OIDC.save_settings(actor, attrs) do
       {:ok, sso_json(row)}
     else
@@ -551,6 +564,16 @@ defmodule MetriOwl.Auth.APIOperations do
       {:error, other} -> {:error, other}
     end
   end
+
+  defp no_admin_provisioning(%{auto_provision: true, default_role: "admin"}),
+    do: {:error, {:status, 403, "confirmation_required", ApiTokens.confirmation_required_error()}}
+
+  defp no_admin_provisioning(_attrs), do: :ok
+
+  # Creating an admin, raising someone to admin and setting an admin's password stay in the web interface: a
+  # credential must not be able to turn itself into an interactive admin session outside the permission matrix.
+  defp admin_web_only(_actor),
+    do: {:error, {:status, 403, "confirmation_required", ApiTokens.confirmation_required_error()}}
 
   defp sso_json(settings) do
     %{

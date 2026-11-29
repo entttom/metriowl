@@ -74,6 +74,24 @@ Berechtigungen noch die Matrix ändern können.
 - **WHEN** ein beliebiger Token `DELETE /api/v1/tokens/self` aufruft
 - **THEN** widerruft das System genau diesen Token, auch ohne `security:manage`
 
+### Requirement: Admins entstehen nur im Web
+
+Über REST und MCP SHALL kein Zugang einen Admin anlegen, einen Benutzer zum Admin machen, das Passwort eines Admins
+setzen oder SSO so einrichten, dass neue Benutzer als Admin angelegt werden. Das System MUST solche Aufrufe mit 403
+`confirmation_required` ablehnen, damit kein Zugang zu einer interaktiven Admin-Sitzung außerhalb der Matrix wird.
+
+#### Scenario: Admin über die API anlegen
+- **WHEN** ein Token mit wirksamer Berechtigung `users:manage` einen Benutzer mit Rolle Admin anlegen will
+- **THEN** antwortet das System mit 403 `confirmation_required` und legt niemanden an
+
+#### Scenario: Passwort eines Admins setzen
+- **WHEN** ein Token mit `users:manage` das Passwort eines anderen Admins setzen will
+- **THEN** antwortet das System mit 403 `confirmation_required` und das Passwort bleibt unverändert
+
+#### Scenario: SSO mit Admin-Anlage
+- **WHEN** ein Token mit `security:manage` SSO mit automatischer Anlage und Standardrolle Admin speichern will
+- **THEN** antwortet das System mit 403 `confirmation_required`
+
 ### Requirement: Berechtigungen bei KI-Verbindungen
 
 Auf der Zustimmungsseite SHALL ein Benutzer einer KI-App nur Berechtigungen geben können, die die Matrix seiner Rolle

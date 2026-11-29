@@ -41,6 +41,10 @@ der Admin unter **Einstellungen → API & Webhooks → Berechtigungen** fest.
 - `GET /api/v1/permissions/me` zeigt die wirksamen Berechtigungen und warum die anderen fehlen,
   `GET /api/v1/permissions/catalog` alle Berechtigungen. Die Matrix ist mit `security:manage` lesbar
   (`GET /api/v1/permissions/matrix`), aber nie über die API änderbar.
+- **Admins entstehen nur im Web:** Admin anlegen, zum Admin machen, Passwort eines Admins setzen und SSO mit
+  automatischer Admin-Anlage antworten über die API mit 403 `confirmation_required`.
+- Verkaufs-Warnungen und -Berichte im Posteingang zeigen Beträge nur mit `sales:financial` (sonst
+  `textWithheld: true`).
 - Über die API angelegte Tokens (`POST /api/v1/tokens`) bekommen höchstens die Rechte des aufrufenden Tokens, nie
   `manage`, und laufen nach höchstens 90 Tagen ab. `DELETE /api/v1/tokens/self` widerruft den eigenen Token.
 

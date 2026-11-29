@@ -151,6 +151,36 @@ defmodule MetriOwlWeb.Notifications.APIOperationsTest do
       assert call(:get, "/v1/notifications", t, api_token(t, v, ["reviews:read"])) |> json_response(403)
     end
 
+    test "sales amounts in alerts and sales reports need sales:financial", %{tenant: t, admin: admin} do
+      notification_fixture(t, admin,
+        type: "sales_alert",
+        title: "Revenue drop: 1.234,00 €",
+        body: "1.234,00 € instead of 2.000,00 €"
+      )
+
+      notification_fixture(t, admin,
+        type: "report",
+        group_key: "report:sales:monthly",
+        title: "Sales report",
+        body: "Proceeds after Apple's share: 999 €"
+      )
+
+      notification_fixture(t, admin, type: "assigned", title: "Assigned to you", body: "A review")
+
+      plain = api_token(t, admin, ["notifications:read"])
+      %{"data" => rows} = call(:get, "/v1/notifications", t, plain) |> json_response(200)
+      text = Jason.encode!(rows)
+      refute text =~ "1.234,00" or text =~ "999 €"
+      assert Enum.count(rows, & &1["textWithheld"]) == 2
+      assert Enum.any?(rows, &(&1["body"] == "A review"))
+
+      open_matrix!(t)
+      financial = api_token(t, admin, ["notifications:read", "sales:financial"])
+      %{"data" => rows} = call(:get, "/v1/notifications", t, financial) |> json_response(200)
+      assert Jason.encode!(rows) =~ "999 €"
+      refute Enum.any?(rows, & &1["textWithheld"])
+    end
+
     test "a token of tenant B sees nothing of tenant A", %{tenant: t, viewer: v} do
       row = notification_fixture(t, v, title: "Tenant A only")
       b = TestTenants.b()

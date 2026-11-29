@@ -218,6 +218,15 @@ Standard setzen.
 - **WHEN** ein Token mit `dashboards:write` ein Verkaufsdashboard anlegt
 - **THEN** gehört es dem Token-Benutzer und ist im Web für ihn sichtbar
 
+### Requirement: Beträge in Benachrichtigungen
+
+Verkaufs-Warnungen und Verkaufsberichte im Posteingang SHALL über die API nur mit wirksamem `sales:financial`
+Titel und Text mit Beträgen zeigen; sonst MUST der Text zurückgehalten werden (`textWithheld: true`).
+
+#### Scenario: Posteingang ohne Finanzberechtigung
+- **WHEN** ein Admin-Token nur mit `notifications:read` den Posteingang abruft, in dem eine Umsatzwarnung liegt
+- **THEN** enthält die Antwort die Warnung ohne Beträge, mit `textWithheld: true`
+
 ### Requirement: Benachrichtigungen, Zustellung und Integrationen
 
 Die API SHALL den eigenen Posteingang und die eigenen Einstellungen lesen (`notifications:read`) und ändern
@@ -248,7 +257,7 @@ Die API SHALL mit `users:manage` Benutzer anlegen, ändern, deaktivieren und mit
 mit Filtern liefern.
 
 #### Scenario: Benutzer anlegen
-- **WHEN** ein Token mit `users:manage` einen Benutzer mit Rolle Editor und Zugriff auf zwei Apps anlegt
+- **WHEN** ein Token mit `users:manage` einen Benutzer mit Rolle Editor und Zugriff auf zwei Apps anlegt (Admins entstehen nur im Web)
 - **THEN** legt das System ihn an, protokolliert die Aktion und gibt kein Passwort zurück
 
 #### Scenario: Letzten Admin herabstufen

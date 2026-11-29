@@ -207,7 +207,7 @@ defmodule MetriOwl.Notifications.APIOperations do
   @doc false
   def inbox_list(%Actor{} = actor, input) do
     page = Inbox.page(actor, input["unread"] == true, class_atom(input["class"]))
-    {:ok, Enum.map(page.rows, &notification/1)}
+    {:ok, Enum.map(page.rows, &notification(actor, &1))}
   end
 
   @doc false
@@ -237,7 +237,7 @@ defmodule MetriOwl.Notifications.APIOperations do
   def read_one(%Actor{} = actor, %{"id" => id}) do
     with %Notification{} <- own(actor, id) || {:error, :not_found},
          {:ok, _message} <- Inbox.mark_read(actor, id) do
-      {:ok, notification(own(actor, id))}
+      {:ok, notification(actor, own(actor, id))}
     end
   end
 
@@ -245,7 +245,7 @@ defmodule MetriOwl.Notifications.APIOperations do
   def retry(%Actor{} = actor, %{"id" => id, "channel" => channel}) do
     with %Notification{} <- own(actor, id) || {:error, :not_found},
          {:ok, _message} <- Inbox.retry(actor, id, channel) do
-      {:accepted, notification(own(actor, id))}
+      {:accepted, notification(actor, own(actor, id))}
     end
   end
 
@@ -260,13 +260,18 @@ defmodule MetriOwl.Notifications.APIOperations do
   defp class_atom("report"), do: :report
   defp class_atom(_), do: nil
 
-  defp notification(row) do
+  # Sales alerts and sales report announcements of a financial user carry amounts in title and body (see
+  # `MetriOwl.Sales.Access`): without the effective permission `sales:financial` the text is withheld.
+  defp notification(%Actor{} = actor, row) do
+    withheld? = financial_text?(row) and not Actor.financial?(actor)
+
     %{
       id: row.id,
       type: row.type,
       class: Preferences.class(row.type),
-      title: row.title,
-      body: row.body,
+      title: if(withheld?, do: withheld_title(row), else: row.title),
+      body: if(withheld?, do: nil, else: row.body),
+      text_withheld: withheld?,
       review_id: row.review_id,
       app_id: row.app_id,
       read: not is_nil(row.read_at),
@@ -279,6 +284,16 @@ defmodule MetriOwl.Notifications.APIOperations do
       }
     }
   end
+
+  defp financial_text?(%{type: "sales_alert"}), do: true
+
+  defp financial_text?(%{type: "report", group_key: key}) when is_binary(key),
+    do: String.contains?(key, "report:sales:")
+
+  defp financial_text?(_), do: false
+
+  defp withheld_title(%{type: "sales_alert"}), do: "Sales alert (needs sales:financial)"
+  defp withheld_title(_), do: "Sales report (needs sales:financial)"
 
   # ------------------------------------------------------------------------------------------- own settings
 
