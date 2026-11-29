@@ -157,39 +157,51 @@ defmodule MetriOwl.Notifications.SmtpSettings do
     end
   end
 
-  @doc "Verifies the saved configuration and sends a test email to `to` (defaults to the admin's email)."
+  @doc """
+  Verifies the saved configuration and sends a test email to `to` (defaults to the admin's email). Admins only (the
+  web page is admin-only; the check lives here so the API applies it as well).
+  """
   def test_email(%Actor{tenant_id: tenant_id} = actor, to) do
     to = to |> to_string() |> String.trim() |> String.downcase()
     to = if to == "", do: actor_email(actor), else: to
 
-    if Regex.match?(@email, to) do
-      body =
-        "Diese Test-E-Mail bestätigt, dass MetriOwl den konfigurierten SMTP-Server erreichen und E-Mails versenden kann."
+    cond do
+      not Actor.admin?(actor) ->
+        err("Nur Admins können eine Test-E-Mail senden.", "Only admins can send a test email.")
 
-      with :ok <- Mailer.verify(tenant_id),
-           :ok <-
-             Mailer.deliver(tenant_id, %{
-               to: to,
-               subject: "[MetriOwl] SMTP-Test erfolgreich",
-               text: body,
-               html: "<h2>SMTP-Test erfolgreich</h2><p>#{body}</p>"
-             }) do
-        MetriOwl.Audit.log(tenant_id, "notifications.smtp_test_sent",
-          entity_type: "smtp",
-          entity_id: "1",
-          actor: actor,
-          detail: %{to: to}
+      Regex.match?(@email, to) ->
+        send_test_email(tenant_id, actor, to)
+
+      true ->
+        err(
+          "Bitte eine gültige Empfänger-E-Mail-Adresse für den Test angeben.",
+          "Please enter a valid recipient email address for the test."
         )
+    end
+  end
 
-        {:ok, UserError.new("Test-E-Mail wurde an #{to} gesendet.", "Test email sent to #{to}."), nil}
-      else
-        {:error, %{message: message, detail: detail}} -> {:error, message, detail}
-      end
-    else
-      err(
-        "Bitte eine gültige Empfänger-E-Mail-Adresse für den Test angeben.",
-        "Please enter a valid recipient email address for the test."
+  defp send_test_email(tenant_id, actor, to) do
+    body =
+      "Diese Test-E-Mail bestätigt, dass MetriOwl den konfigurierten SMTP-Server erreichen und E-Mails versenden kann."
+
+    with :ok <- Mailer.verify(tenant_id),
+         :ok <-
+           Mailer.deliver(tenant_id, %{
+             to: to,
+             subject: "[MetriOwl] SMTP-Test erfolgreich",
+             text: body,
+             html: "<h2>SMTP-Test erfolgreich</h2><p>#{body}</p>"
+           }) do
+      MetriOwl.Audit.log(tenant_id, "notifications.smtp_test_sent",
+        entity_type: "smtp",
+        entity_id: "1",
+        actor: actor,
+        detail: %{to: to}
       )
+
+      {:ok, UserError.new("Test-E-Mail wurde an #{to} gesendet.", "Test email sent to #{to}."), nil}
+    else
+      {:error, %{message: message, detail: detail}} -> {:error, message, detail}
     end
   end
 

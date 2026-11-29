@@ -91,6 +91,17 @@ defmodule MetriOwl.Notifications.SmtpSettingsTest do
     assert de =~ "gültige Empfänger-E-Mail-Adresse"
   end
 
+  test "only admins can send a test email (role check in the domain, also for the API)", %{tenant: tenant} do
+    fake_smtp()
+    smtp_fixture(tenant)
+    editor = user_fixture(tenant, %{role: "editor"})
+
+    assert {:error, %{en: "Only admins can send a test email."}, nil} =
+             SmtpSettings.test_email(actor(tenant, editor), "ops@example.com")
+
+    refute_received {:smtp, _, _, _}
+  end
+
   test "test email reports SMTP failures with a friendly message", %{tenant: tenant, actor: actor} do
     fake_smtp({:error, {:permanent_failure, "535 authentication failed"}})
     smtp_fixture(tenant)
