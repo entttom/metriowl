@@ -22,9 +22,9 @@ defmodule MetriOwl.Notifications.Inbox do
   def broadcast_changed(tenant_id, user_id),
     do: Phoenix.PubSub.broadcast(MetriOwl.PubSub, topic(tenant_id, user_id), :notifications_changed)
 
-  @doc "Unread notifications of the actor whose web channel is enabled (navigation badge)."
-  def unread_count(%Actor{kind: :user, tenant_id: tenant_id, user_id: user_id} = actor)
-      when is_binary(tenant_id) and is_binary(user_id) do
+  @doc "Unread notifications of the actor whose web channel is enabled (navigation badge, API summary)."
+  def unread_count(%Actor{kind: kind, tenant_id: tenant_id, user_id: user_id} = actor)
+      when kind in [:user, :api_token] and is_binary(tenant_id) and is_binary(user_id) do
     ctx = Preferences.load(tenant_id, user_id)
 
     if ctx.prefs.web_enabled do
