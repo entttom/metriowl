@@ -75,9 +75,13 @@ defmodule MetriOwl.Reviews.Bulk do
   end
 
   defp empty_result(count),
-    do: %{requested: count, updated: 0, unchanged: 0, skipped: Map.new(@reasons, &{&1, 0})}
+    do: %{requested: count, updated: 0, unchanged: 0, skipped: Map.new(@reasons, &{&1, 0}), results: []}
 
-  @doc "Applies the action to every id. Returns `%{requested, updated, unchanged, skipped: %{reason => n}}`."
+  @doc """
+  Applies the action to every id. Returns `%{requested, updated, unchanged, skipped: %{reason => n}, results}` where
+  `results` lists `%{id, outcome: :updated | :unchanged | :skipped, reason: reason | nil}` per id in request order.
+  Options: `:actor_label`, `:takeover?` (passed to `MetriOwl.Reviews.Actions.assign/6` and Inbox Zero claims).
+  """
   def apply(tenant_id, %Actor{} = actor, ids, action, opts \\ []) do
     ids = ids |> Enum.uniq() |> Enum.take(@max_ids)
     result = empty_result(length(ids))
@@ -87,7 +91,9 @@ defmodule MetriOwl.Reviews.Bulk do
         result
 
       not (enabled?(actor) and Access.can_edit_reviews?(actor)) ->
-        put_in(result, [:skipped, :forbidden], length(ids))
+        result
+        |> put_in([:skipped, :forbidden], length(ids))
+        |> Map.put(:results, Enum.map(ids, &%{id: &1, outcome: :skipped, reason: :forbidden}))
 
       true ->
         label = load_label(tenant_id, action)
@@ -100,18 +106,26 @@ defmodule MetriOwl.Reviews.Bulk do
               |> Ash.Query.load(:app)
               |> Ash.read!(Tenancy.system_opts(tenant_id))
 
-            result = update_in(result, [:skipped, :no_access], &(&1 + length(ids) - length(rows)))
+            by_id = Map.new(rows, &{&1.id, &1})
 
-            Enum.reduce(rows, result, fn review, acc ->
-              if review.app && Actor.can_access_app?(actor, review.app_id),
-                do: tally(acc, apply_one(tenant_id, actor, review, action, label, opts)),
-                else: update_in(acc, [:skipped, :no_access], &(&1 + 1))
+            ids
+            |> Enum.reduce(result, fn id, acc ->
+              tally(acc, id, apply_id(tenant_id, actor, Map.get(by_id, id), action, label, opts))
             end)
+            |> Map.update!(:results, &Enum.reverse/1)
           end)
 
         result
     end
   end
+
+  defp apply_id(tenant_id, actor, %Review{app: app} = review, action, label, opts) when not is_nil(app) do
+    if Actor.can_access_app?(actor, review.app_id),
+      do: apply_one(tenant_id, actor, review, action, label, opts),
+      else: :no_access
+  end
+
+  defp apply_id(_tenant_id, _actor, _review, _action, _label, _opts), do: :no_access
 
   defp enabled?(%Actor{user: %{enabled: enabled}}), do: enabled
   defp enabled?(_), do: true
@@ -124,7 +138,8 @@ defmodule MetriOwl.Reviews.Bulk do
 
   defp load_label(_tenant_id, _action), do: nil
 
-  defp actor_opts(opts), do: [actor_label: opts[:actor_label]] |> Enum.reject(fn {_k, v} -> is_nil(v) end)
+  defp actor_opts(opts),
+    do: [actor_label: opts[:actor_label], takeover?: opts[:takeover?]] |> Enum.reject(fn {_k, v} -> is_nil(v) end)
 
   defp apply_one(tenant_id, actor, review, {:unassign}, _label, opts) do
     if is_nil(review.assigned_user_id),
@@ -186,16 +201,24 @@ defmodule MetriOwl.Reviews.Bulk do
   defp apply_one(tenant_id, actor, review, {:priority, priority}, _label, opts),
     do: Actions.set_priority(tenant_id, actor, review, priority, actor_opts(opts))
 
-  defp tally(acc, :unchanged), do: Map.update!(acc, :unchanged, &(&1 + 1))
-  defp tally(acc, reason) when reason in @reasons, do: update_in(acc, [:skipped, reason], &(&1 + 1))
-  defp tally(acc, {:ok, %{changed: true}}), do: Map.update!(acc, :updated, &(&1 + 1))
-  defp tally(acc, {:ok, _}), do: Map.update!(acc, :unchanged, &(&1 + 1))
-  defp tally(acc, {:error, :conflict}), do: update_in(acc, [:skipped, :conflict], &(&1 + 1))
+  defp tally(acc, id, outcome) do
+    case outcome(outcome) do
+      :updated -> acc |> Map.update!(:updated, &(&1 + 1)) |> add_result(id, :updated, nil)
+      :unchanged -> acc |> Map.update!(:unchanged, &(&1 + 1)) |> add_result(id, :unchanged, nil)
+      reason -> acc |> update_in([:skipped, reason], &(&1 + 1)) |> add_result(id, :skipped, reason)
+    end
+  end
 
-  defp tally(acc, {:error, reason}) when reason in [:invalid_assignee, :label_unavailable],
-    do: update_in(acc, [:skipped, :not_applicable], &(&1 + 1))
+  defp add_result(acc, id, outcome, reason),
+    do: Map.update!(acc, :results, &[%{id: id, outcome: outcome, reason: reason} | &1])
 
-  defp tally(acc, {:error, _}), do: update_in(acc, [:skipped, :forbidden], &(&1 + 1))
+  defp outcome(:unchanged), do: :unchanged
+  defp outcome(reason) when reason in @reasons, do: reason
+  defp outcome({:ok, %{changed: true}}), do: :updated
+  defp outcome({:ok, _}), do: :unchanged
+  defp outcome({:error, :conflict}), do: :conflict
+  defp outcome({:error, reason}) when reason in [:invalid_assignee, :label_unavailable], do: :not_applicable
+  defp outcome({:error, _}), do: :forbidden
 
   @doc "Locale pair feedback: `%{success: {de, en}}` or `%{error: {de, en}}`, optionally `detail: {de, en}`."
   def feedback(result) do

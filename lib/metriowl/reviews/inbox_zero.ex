@@ -77,7 +77,9 @@ defmodule MetriOwl.Reviews.InboxZero do
 
   @doc """
   Applies a decision. Returns `:ok` or `{:error, %UserError{} | :not_found | :already_assigned | :invalid_action}`.
-  Options: `:snooze_hours`, `:actor_label`, `:detail` (extra audit detail).
+  Options: `:snooze_hours`, `:snooze_until` (a future `DateTime`, at most 720 hours ahead; wins over
+  `:snooze_hours`), `:actor_label`, `:detail` (extra audit detail) and `:takeover?` (default true; with `false` an
+  admin cannot claim a review someone else holds).
   """
   def apply(tenant_id, %Actor{} = actor, review_id, action, opts \\ []) do
     with :ok <- can_edit(actor),
@@ -148,7 +150,9 @@ defmodule MetriOwl.Reviews.InboxZero do
   end
 
   defp do_apply(tenant_id, actor, review, "claim", opts) do
-    if review.assigned_user_id && review.assigned_user_id != actor.user_id && actor.role != "admin" do
+    takeover? = actor.role == "admin" and Keyword.get(opts, :takeover?, true) != false
+
+    if review.assigned_user_id && review.assigned_user_id != actor.user_id && not takeover? do
       {:error, :already_assigned}
     else
       now = Records.now()
@@ -164,8 +168,7 @@ defmodule MetriOwl.Reviews.InboxZero do
   end
 
   defp do_apply(tenant_id, actor, review, "snooze", opts) do
-    hours = snooze_hours(opts[:snooze_hours])
-    until = DateTime.add(Records.now(), hours * 3600, :second)
+    {hours, until} = snooze_target(opts)
     {:ok, _} = Records.bump_version(tenant_id, review.id, %{snoozed_until: until})
     record(tenant_id, actor, review, "snooze", Keyword.put(opts, :snooze_detail, hours))
   end
@@ -173,6 +176,21 @@ defmodule MetriOwl.Reviews.InboxZero do
   defp do_apply(tenant_id, actor, review, "unsnooze", opts) do
     {:ok, _} = Records.bump_version(tenant_id, review.id, %{snoozed_until: nil})
     record(tenant_id, actor, review, "unsnooze", opts)
+  end
+
+  defp snooze_target(opts) do
+    now = Records.now()
+
+    case opts[:snooze_until] do
+      %DateTime{} = until ->
+        until = Enum.min([until, DateTime.add(now, 720 * 3600, :second)], DateTime)
+        until = Enum.max([until, DateTime.add(now, 60, :second)], DateTime)
+        {max(1, ceil(DateTime.diff(until, now, :second) / 3600)), until}
+
+      _ ->
+        hours = snooze_hours(opts[:snooze_hours])
+        {hours, DateTime.add(now, hours * 3600, :second)}
+    end
   end
 
   defp record(tenant_id, actor, review, action, opts) do

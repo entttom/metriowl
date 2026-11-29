@@ -75,6 +75,14 @@ defmodule MetriOwl.Reviews.Templates do
 
   @doc "Creates a template (admin). Params: name, appId, kind, body. Returns `{:ok | :error, {de, en}}`."
   def create(%Actor{} = actor, params) do
+    case create_template(actor, params) do
+      {:ok, _template, text} -> {:ok, text}
+      error -> error
+    end
+  end
+
+  @doc "Like `create/2`, but returns `{:ok, template, {de, en}}` on success."
+  def create_template(%Actor{} = actor, params) do
     name = params |> param("name") |> String.trim()
     app_id = blank(params |> param("appId") |> String.trim())
     kind = if param(params, "kind") == "ai_instruction", do: "ai_instruction", else: "text"
@@ -104,12 +112,20 @@ defmodule MetriOwl.Reviews.Templates do
           detail: %{appId: app_id, name: name, kind: kind}
         )
 
-        {:ok, {"Vorlage „#{name}“ wurde angelegt.", "Template “#{name}” was created."}}
+        {:ok, template, {"Vorlage „#{name}“ wurde angelegt.", "Template “#{name}” was created."}}
     end
   end
 
   @doc "Updates a template (admin), including the enabled flag."
   def update(%Actor{} = actor, params) do
+    case update_template(actor, params) do
+      {:ok, _template, text} -> {:ok, text}
+      error -> error
+    end
+  end
+
+  @doc "Like `update/2`, but returns `{:ok, template, {de, en}}` on success."
+  def update_template(%Actor{} = actor, params) do
     template = get(actor.tenant_id, param(params, "templateId"))
     name = params |> param("name") |> String.trim()
     app_id = blank(params |> param("appId") |> String.trim())
@@ -128,9 +144,10 @@ defmodule MetriOwl.Reviews.Templates do
         {:error, {"Die ausgewählte App existiert nicht mehr.", "The selected app no longer exists."}}
 
       true ->
-        template
-        |> Ash.Changeset.for_update(:update, %{name: name, app_id: app_id, kind: kind, body: body, enabled: enabled})
-        |> Ash.update!(Tenancy.opts(actor))
+        updated =
+          template
+          |> Ash.Changeset.for_update(:update, %{name: name, app_id: app_id, kind: kind, body: body, enabled: enabled})
+          |> Ash.update!(Tenancy.opts(actor))
 
         MetriOwl.Audit.log(actor.tenant_id, "template.updated",
           entity_type: "response_template",
@@ -140,7 +157,7 @@ defmodule MetriOwl.Reviews.Templates do
           detail: %{appId: app_id, name: name, kind: kind, enabled: enabled}
         )
 
-        {:ok, {"Vorlage „#{name}“ wurde gespeichert.", "Template \"#{name}\" was saved."}}
+        {:ok, updated, {"Vorlage „#{name}“ wurde gespeichert.", "Template \"#{name}\" was saved."}}
     end
   end
 

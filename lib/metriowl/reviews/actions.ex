@@ -25,7 +25,9 @@ defmodule MetriOwl.Reviews.Actions do
   @doc """
   Claim (unless someone else holds it; admins may take over), release (own only unless admin) or assign to someone
   (admin only; the assignee must be an enabled editor/admin with access to the app). Options: `:assigned_user_id`,
-  `:expected_version`, `:skip_unchanged`, `:actor_label`.
+  `:expected_version`, `:skip_unchanged`, `:actor_label` and `:takeover?` (default true): with `false` even an admin
+  cannot claim a review someone else holds (`:already_assigned`) or release someone else's assignment (`:not_own`);
+  the API passes it for credentials without `reviews:manage`.
   """
   def assign(tenant_id, %Actor{} = actor, review, app, action, opts \\ []) do
     with :ok <- can_edit(actor),
@@ -52,14 +54,14 @@ defmodule MetriOwl.Reviews.Actions do
   defp enabled?(%Actor{user: %User{enabled: enabled}}), do: enabled
   defp enabled?(_), do: true
 
-  defp assign_target(actor, review, :claim, _opts) do
-    if review.assigned_user_id && review.assigned_user_id != actor.user_id && actor.role != "admin",
+  defp assign_target(actor, review, :claim, opts) do
+    if review.assigned_user_id && review.assigned_user_id != actor.user_id && not takeover?(actor, opts),
       do: {:error, :already_assigned},
       else: {:ok, actor.user_id}
   end
 
-  defp assign_target(actor, review, :release, _opts) do
-    if actor.role != "admin" and review.assigned_user_id != actor.user_id,
+  defp assign_target(actor, review, :release, opts) do
+    if review.assigned_user_id != actor.user_id and not takeover?(actor, opts),
       do: {:error, :not_own},
       else: {:ok, nil}
   end
@@ -74,6 +76,9 @@ defmodule MetriOwl.Reviews.Actions do
       end
     end
   end
+
+  # Admins may take over or release reviews of others unless the caller switched it off.
+  defp takeover?(actor, opts), do: actor.role == "admin" and Keyword.get(opts, :takeover?, true) != false
 
   defp valid_assignee(_tenant_id, _actor, _app, nil), do: :ok
 
