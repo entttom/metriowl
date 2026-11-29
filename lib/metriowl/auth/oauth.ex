@@ -85,9 +85,16 @@ defmodule MetriOwl.Auth.OAuth do
 
   def enabled?(_), do: false
 
-  @doc "Tenant admin switches the connections on or off. Off ends every connection of the tenant at once."
-  def set_enabled(%Actor{kind: :user, role: "admin", tenant_id: tenant_id} = actor, enabled, _ip)
-      when is_boolean(enabled) do
+  @doc """
+  Tenant admin switches the connections on or off. Off ends every connection of the tenant at once. An API
+  credential (`security:manage`) may only switch them off; switching on widens access and stays with the web
+  interface (step-up): `{:error, ApiTokens.confirmation_required_error()}`.
+  """
+  def set_enabled(%Actor{kind: :api_token, role: "admin"}, true, _ip),
+    do: {:error, ApiTokens.confirmation_required_error()}
+
+  def set_enabled(%Actor{kind: kind, role: "admin", tenant_id: tenant_id} = actor, enabled, _ip)
+      when kind in [:user, :api_token] and is_boolean(enabled) do
     Repo.query!(
       """
       INSERT INTO oauth_tenant_settings (tenant_id, enabled, updated_at) VALUES ($1, $2, #{@now})
@@ -919,10 +926,33 @@ defmodule MetriOwl.Auth.OAuth do
     end
   end
 
+  # API credentials of tenant admins (`security:manage`, checked by the operation) see the connections of their
+  # tenant; the Grant policies only know web users, so the read runs as the system with the tenant filter.
+  def list_grants(%Actor{kind: :api_token, role: "admin", tenant_id: tenant_id} = actor, which)
+      when which in [:own, :tenant] and is_binary(tenant_id) do
+    require Ash.Query
+    now = DateTime.utc_now()
+
+    query =
+      MetriOwl.Auth.OAuth.Grant
+      |> Ash.Query.filter(
+        tenant_id == ^tenant_id and is_nil(revoked_at) and absolute_expires_at > ^now and
+          not is_nil(refresh_expires_at) and refresh_expires_at > ^now
+      )
+      |> Ash.Query.sort(created_at: :desc)
+
+    query = if which == :own, do: Ash.Query.filter(query, user_id == ^actor.user_id), else: query
+
+    case Ash.read(query, actor: Actor.system()) do
+      {:ok, grants} -> grants
+      _ -> []
+    end
+  end
+
   def list_grants(_actor, _which), do: []
 
   @doc "\"Disconnect\" in the settings: the user's own connection, or any connection of the tenant for an admin."
-  def disconnect(%Actor{kind: :user} = actor, grant_id) when is_binary(grant_id) do
+  def disconnect(%Actor{kind: kind} = actor, grant_id) when kind in [:user, :api_token] and is_binary(grant_id) do
     visible =
       Enum.find(list_grants(actor, :own), &(&1.id == grant_id)) ||
         (actor.role == "admin" && Enum.find(list_grants(actor, :tenant), &(&1.id == grant_id)))
@@ -946,6 +976,30 @@ defmodule MetriOwl.Auth.OAuth do
   end
 
   def disconnect(_actor, _grant_id), do: {:error, UserError.new("Verbindung nicht gefunden.", "Connection not found.")}
+
+  @doc """
+  The connected app ends its own connection (`DELETE /api/v1/tokens/self` with an OAuth access token): the grant of
+  the calling actor (`label: "oauth:<grant id>"`) is revoked like a disconnect in the settings.
+  """
+  def disconnect_self(%Actor{kind: :api_token, label: "oauth:" <> grant_id, tenant_id: tenant_id} = actor)
+      when is_binary(tenant_id) do
+    case revoke({:grant, grant_id}, "self_revoked") do
+      [_] ->
+        Audit.log(tenant_id, "oauth_app.disconnected",
+          entity_type: "oauth_grant",
+          entity_id: grant_id,
+          actor: actor,
+          detail: %{owner: actor.user_id, selfRevoked: true}
+        )
+
+        :ok
+
+      _ ->
+        {:error, UserError.new("Verbindung nicht gefunden.", "Connection not found.")}
+    end
+  end
+
+  def disconnect_self(_actor), do: {:error, UserError.new("Verbindung nicht gefunden.", "Connection not found.")}
 
   # Revocation the server triggers itself (code replay, refresh reuse, changed credentials …), audited so it stays
   # traceable why an app was disconnected.

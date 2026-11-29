@@ -165,6 +165,9 @@ defmodule MetriOwl.Auth.EventLabels do
     "debug.appstore_test_completed" => {"App-Store-Verbindung getestet", "App Store connection tested"},
     "debug.openai_test_completed" => {"OpenAI-Verbindung getestet", "OpenAI connection tested"},
     "debug.review_poll_completed" => {"Review-Abruf manuell ausgeführt", "Review poll run manually"},
+    "debug.review_poll_queued" => {"Review-Abruf angestoßen", "Review poll requested"},
+    "debug.release_notes_synced" => {"Release Notes manuell synchronisiert", "Release notes synced manually"},
+    "debug.processing_run" => {"Verarbeitung manuell ausgeführt", "Processing run manually"},
     "debug.telegram_callback_received" => {"Telegram-Callback empfangen", "Telegram callback received"},
     "debug.telegram_openai_test_completed" => {"Telegram-KI-Test ausgeführt", "Telegram AI test run"},
     "debug.telegram_test_sent" => {"Telegram-Testnachricht gesendet", "Telegram test message sent"},
@@ -392,6 +395,19 @@ defmodule MetriOwl.Auth.EventLabels do
       true -> "settings"
     end
   end
+
+  @doc "Categories of `category/1`."
+  def categories, do: ~w(reviews intelligence account settings system)
+
+  @doc """
+  Which event prefixes (the entity before the first dot) belong to a category, for filtering in the database:
+  `{:in, prefixes}`, or `{:not_in, prefixes}` for `settings` (everything that is in no other category).
+  """
+  def category_prefixes("reviews"), do: {:in, @reviews}
+  def category_prefixes("intelligence"), do: {:in, @intelligence}
+  def category_prefixes("account"), do: {:in, @account}
+  def category_prefixes("system"), do: {:in, @system}
+  def category_prefixes("settings"), do: {:not_in, @reviews ++ @intelligence ++ @account ++ @system}
 
   def humanize(value) do
     text = value |> to_string() |> String.replace(~r/[_-]+/, " ") |> String.trim()

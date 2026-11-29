@@ -199,15 +199,16 @@ defmodule MetriOwl.Auth.ApiTokens do
            "The publish scope can only be granted to admin users."
          )}
 
+      # Through the API a `manage` permission is never granted, whoever the token is for.
+      via_api? and manage? ->
+        {:error, confirmation_required_error()}
+
       manage? and role != "admin" ->
         {:error,
          UserError.new(
            "Verwalten-Berechtigungen können nur Admin-Benutzer erhalten.",
            "Manage permissions can only be granted to admin users."
          )}
-
-      via_api? and manage? ->
-        {:error, confirmation_required_error()}
 
       via_api? and scopes -- actor.scopes != [] ->
         {:error, escalation_error()}
@@ -250,7 +251,13 @@ defmodule MetriOwl.Auth.ApiTokens do
         "A credential cannot grant permissions it does not have itself."
       )
 
-  @doc "Revokes the calling token itself (`DELETE /api/v1/tokens/self`)."
+  @doc """
+  Revokes the calling credential itself (`DELETE /api/v1/tokens/self`): an API token, or the AI connection (OAuth
+  grant) a connected app calls with.
+  """
+  def revoke_self(%Actor{kind: :api_token, label: "oauth:" <> _} = actor),
+    do: MetriOwl.Auth.OAuth.disconnect_self(actor)
+
   def revoke_self(%Actor{kind: :api_token, token_id: id, tenant_id: tenant_id} = actor) when is_binary(id) do
     opts = Tenancy.system_opts(tenant_id)
 
