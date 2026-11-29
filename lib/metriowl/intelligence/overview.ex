@@ -1,13 +1,17 @@
-defmodule MetriOwlWeb.IntelligenceLive.IndexData do
+defmodule MetriOwl.Intelligence.Overview do
   @moduledoc """
-  Data of the `/intelligence` tabs (the queries of `src/components/intelligence/*Tab.tsx`). Every query is limited to
-  the apps in `scope.ids` (the viewer's accessible apps); entity lists additionally go through the Ash policies.
+  Data of the `/intelligence` tabs (the queries of `src/components/intelligence/*Tab.tsx`) and of the incident page,
+  shared by the LiveViews and the public API. Every query is limited to the apps in `scope.ids` (the viewer's
+  accessible apps, see `scope/2`); entity lists additionally go through the Ash policies.
   """
 
   import Ecto.Query
 
+  alias MetriOwl.Actor
+
   alias MetriOwl.Intelligence.{
     AbuseDetection,
+    Apps,
     FeedbackHub,
     ProductIntelligence,
     ReleaseSignals,
@@ -15,6 +19,210 @@ defmodule MetriOwlWeb.IntelligenceLive.IndexData do
     Util,
     VocManagement
   }
+
+  @doc """
+  The viewer scope of the pages: tenant, actor, admin flag, whether the actor is restricted to some apps, the
+  accessible apps (`app_rows`, `ids`, `names`) and `locale`.
+  """
+  def scope(%Actor{} = actor, locale \\ "de") do
+    app_rows = Apps.list(actor.tenant_id, actor)
+
+    %{
+      tenant_id: actor.tenant_id,
+      actor: actor,
+      locale: locale,
+      is_admin: Actor.admin?(actor),
+      restricted: actor.app_ids != :all,
+      app_rows: app_rows,
+      ids: Enum.map(app_rows, & &1.id),
+      names: Map.new(app_rows, &{&1.id, &1.name})
+    }
+  end
+
+  # -- Incident page -------------------------------------------------------------------------------------------------
+
+  @doc """
+  Investigation data of an incident visible to the actor: `incident`, `brief_row` (stored investigation brief,
+  `body_json` + `generated_at`), `intel` (confidence, canary, regression), `known_issue`, the latest `decision` and the
+  `timeline` (oldest first). `{:error, %UserError{}}` when the incident is not visible.
+  """
+  def incident_detail(%Actor{tenant_id: tenant_id} = actor, id) do
+    with {:ok, incident} <- ProductIntelligence.get_incident(tenant_id, id, actor) do
+      brief_row =
+        Util.one(
+          tenant_id,
+          from(b in "investigation_briefs",
+            where: b.incident_id == ^incident.id,
+            select: %{body_json: b.body_json, generated_at: b.generated_at}
+          )
+        )
+
+      intel =
+        Util.one(
+          tenant_id,
+          from(x in "incident_intelligence",
+            where: x.incident_id == ^incident.id,
+            select: %{
+              confidence_score: x.confidence_score,
+              canary_score: x.canary_score,
+              regression_of_known_issue_id: x.regression_of_known_issue_id
+            }
+          )
+        )
+
+      known_issue =
+        incident.known_issue_id &&
+          case ProductIntelligence.get_known_issue(tenant_id, incident.known_issue_id) do
+            {:ok, issue} -> issue
+            _ -> nil
+          end
+
+      {:ok,
+       %{
+         incident: incident,
+         brief_row: brief_row,
+         intel: intel,
+         known_issue: known_issue,
+         decision: VocManagement.latest_decisions(tenant_id, "incident", [incident.id])[incident.id],
+         timeline: incident_timeline(tenant_id, incident)
+       }}
+    end
+  end
+
+  # incidentTimeline: detection, linked reviews, audit trail of the incident and its known issue, known-issue status
+  # and follow-up campaigns, oldest first.
+  defp incident_timeline(tenant_id, incident) do
+    reviews =
+      Util.all(
+        tenant_id,
+        from(x in "incident_reviews",
+          join: r in "reviews",
+          on: r.id == x.review_id,
+          where: x.incident_id == ^incident.id,
+          order_by: [asc: fragment("COALESCE(?, ?)", r.apple_created_at, r.created_at)],
+          limit: 50,
+          select: %{
+            id: r.id,
+            rating: r.rating,
+            title: r.title,
+            at: fragment("COALESCE(?, ?)", r.apple_created_at, r.created_at)
+          }
+        )
+      )
+
+    known_id = incident.known_issue_id || ""
+
+    audits =
+      Util.all(
+        tenant_id,
+        from(l in "audit_logs",
+          where:
+            (l.entity_type == "incident" and l.entity_id == ^incident.id) or
+              (l.entity_type == "known_issue" and l.entity_id == ^known_id),
+          order_by: [asc: l.created_at],
+          select: %{event: l.event, at: l.created_at}
+        )
+      )
+
+    ([%{at: incident.created_at, type: "incident_created", title: incident.title}] ++
+       Enum.map(
+         reviews,
+         &%{at: &1.at, type: "review", review_id: &1.id, title: "#{&1.rating}★ #{&1.title || "Review"}"}
+       ) ++
+       Enum.map(audits, &%{at: &1.at, type: &1.event}) ++ known_issue_events(tenant_id, incident.known_issue_id))
+    |> Enum.map(&Map.update!(&1, :at, fn at -> to_datetime(at) end))
+    |> Enum.reject(&is_nil(&1.at))
+    |> Enum.sort_by(& &1.at, DateTime)
+  end
+
+  defp known_issue_events(_tenant_id, nil), do: []
+
+  defp known_issue_events(tenant_id, known_id) do
+    issue =
+      Util.one(
+        tenant_id,
+        from(k in "known_issues",
+          where: k.id == ^known_id,
+          select: %{status: k.status, fixed_version: k.fixed_version, at: coalesce(k.resolved_at, k.updated_at)}
+        )
+      )
+
+    campaigns =
+      Util.all(
+        tenant_id,
+        from(c in "followup_campaigns",
+          where: c.known_issue_id == ^known_id,
+          select: %{status: c.status, at: coalesce(c.updated_at, c.created_at)}
+        )
+      )
+
+    if(issue,
+      do: [%{at: issue.at, type: "known_issue", status: issue.status, fixed_version: issue.fixed_version}],
+      else: []
+    ) ++ Enum.map(campaigns, &%{at: &1.at, type: "followup", status: &1.status})
+  end
+
+  defp to_datetime(%DateTime{} = dt), do: dt
+  defp to_datetime(%NaiveDateTime{} = n), do: DateTime.from_naive!(n, "Etc/UTC")
+  defp to_datetime(%Date{} = d), do: DateTime.new!(d, ~T[00:00:00], "Etc/UTC")
+  defp to_datetime(ms) when is_integer(ms), do: DateTime.from_unix!(ms, :millisecond)
+
+  defp to_datetime(value) when is_binary(value) and value != "" do
+    case {DateTime.from_iso8601(value), Date.from_iso8601(value)} do
+      {{:ok, dt, _}, _} -> dt
+      {_, {:ok, d}} -> to_datetime(d)
+      _ -> nil
+    end
+  end
+
+  defp to_datetime(_), do: nil
+
+  # -- Feature requests ----------------------------------------------------------------------------------------------
+
+  @doc """
+  Feature requests of the given apps (app access applied in SQL before the limit of 300), open ones first by demand,
+  joined with their roadmap link.
+  """
+  def feature_requests(_tenant_id, []), do: []
+
+  def feature_requests(tenant_id, app_ids) do
+    Util.all(
+      tenant_id,
+      from(f in "feature_requests",
+        left_join: r in "feature_roadmap_links",
+        on: r.feature_request_id == f.id,
+        where: f.app_id in ^app_ids,
+        order_by: [
+          asc: fragment("CASE WHEN ? = 'shipped' THEN 1 ELSE 0 END", f.status),
+          desc: f.demand_score,
+          desc: f.review_count,
+          desc: f.updated_at
+        ],
+        limit: 300,
+        select: %{
+          id: f.id,
+          app_id: f.app_id,
+          title: f.title,
+          summary: f.summary,
+          status: f.status,
+          review_count: f.review_count,
+          demand_score: f.demand_score,
+          growth_score: f.growth_score,
+          unique_territories: f.unique_territories,
+          unique_versions: f.unique_versions,
+          github_issue_number: f.github_issue_number,
+          github_issue_url: f.github_issue_url,
+          updated_at: f.updated_at,
+          milestone: r.milestone,
+          project_url: r.project_url,
+          target_version: r.target_version,
+          roadmap_status: r.roadmap_status
+        }
+      )
+    )
+  end
+
+  # -- Tabs ----------------------------------------------------------------------------------------------------------
 
   @doc "Active incidents of the visible apps (tab count)."
   def active_incident_count(%{ids: []}), do: 0

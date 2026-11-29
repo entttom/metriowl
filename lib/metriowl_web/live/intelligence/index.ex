@@ -9,9 +9,8 @@ defmodule MetriOwlWeb.IntelligenceLive.Index do
   import MetriOwlWeb.IntelligenceComponents
   import MetriOwlWeb.IntelligenceTabs
 
-  alias MetriOwl.Actor
-  alias MetriOwl.Intelligence.Apps
-  alias MetriOwlWeb.IntelligenceLive.{Actions, IndexData}
+  alias MetriOwl.Intelligence.Overview
+  alias MetriOwlWeb.IntelligenceLive.Actions
 
   @tabs ~w(incidents releases signals status)
 
@@ -65,34 +64,21 @@ defmodule MetriOwlWeb.IntelligenceLive.Index do
   end
 
   defp load(socket) do
-    actor = socket.assigns.current_actor
-    locale = socket.assigns.locale
-    app_rows = Apps.list(actor.tenant_id, actor)
-
-    scope = %{
-      tenant_id: actor.tenant_id,
-      actor: actor,
-      locale: locale,
-      is_admin: Actor.admin?(actor),
-      restricted: actor.app_ids != :all,
-      app_rows: app_rows,
-      ids: Enum.map(app_rows, & &1.id),
-      names: Map.new(app_rows, &{&1.id, &1.name})
-    }
+    scope = Overview.scope(socket.assigns.current_actor, socket.assigns.locale)
 
     data =
       case socket.assigns.tab do
-        "incidents" -> IndexData.incidents(scope)
-        "releases" -> IndexData.releases(scope)
-        "signals" -> IndexData.signals(scope)
-        "status" -> IndexData.status(scope)
+        "incidents" -> Overview.incidents(scope)
+        "releases" -> Overview.releases(scope)
+        "signals" -> Overview.signals(scope)
+        "status" -> Overview.status(scope)
       end
 
     assign(socket,
       scope: scope,
       data: data,
-      incident_count: IndexData.active_incident_count(scope),
-      status_count: IndexData.status_attention_count(scope)
+      incident_count: Overview.active_incident_count(scope),
+      status_count: Overview.status_attention_count(scope)
     )
   end
 

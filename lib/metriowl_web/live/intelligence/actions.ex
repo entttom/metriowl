@@ -4,7 +4,8 @@ defmodule MetriOwlWeb.IntelligenceLive.Actions do
   `/api/intelligence/automation`, `/api/feedback`, the abuse/gate/status actions of `/api/operations` and the approval
   rules of `/api/platform`). Forms send `endpoint` (which former route) and `action` (last value wins, like
   `form.getAll("action").at(-1)`); the same role checks, validations and success texts apply. Field renames forced by
-  LiveView: `_id` for `id`, `endpoint_url` for a feedback source's `endpoint`.
+  LiveView: `_id` for `id`, `endpoint_url` for a feedback source's `endpoint`. The role checks live in the domain
+  (`MetriOwl.Intelligence.Commands`), which the public API uses as well.
 
   `run/3` returns `{:ok, flash}` or `{:error, flash}` where `flash` is a string or `%{message:, detail:}` for the
   current locale.
@@ -13,19 +14,7 @@ defmodule MetriOwlWeb.IntelligenceLive.Actions do
   import MetriOwlWeb.I18n, only: [tr: 3]
 
   alias MetriOwl.Actor
-
-  alias MetriOwl.Intelligence.{
-    AbuseDetection,
-    ApprovalRules,
-    FeatureRequests,
-    FeedbackHub,
-    Followups,
-    ProductIntelligence,
-    SeveritySla,
-    Triage,
-    Util,
-    VocManagement
-  }
+  alias MetriOwl.Intelligence.Commands
 
   @doc "Runs an action for the actor. `params` are the submitted form params (string keys)."
   def run(params, %Actor{} = actor, locale) do
@@ -55,34 +44,18 @@ defmodule MetriOwlWeb.IntelligenceLive.Actions do
   defp text(params, key), do: String.trim(to_string(params[key] || ""))
   defp opt(params, key), do: if(text(params, key) == "", do: nil, else: text(params, key))
   defp yes(params, key), do: params[key] in ["1", "on", "true"]
-  defp tid(actor), do: actor.tenant_id
-
-  defp admin?(actor), do: Actor.admin?(actor)
-  defp editor?(actor), do: Actor.editor?(actor)
 
   defp ok(de, en, detail \\ nil), do: {:ok, {de, en}, detail}
 
   # ---------------------------------------------------------------------------------------------------------------
 
-  defp dispatch("intelligence", action, params, actor) do
-    if admin?(actor), do: intelligence(action, params, actor), else: {:error, :forbidden}
-  end
-
-  defp dispatch("advanced", action, params, actor) do
-    if admin?(actor), do: advanced(action, params, actor), else: {:error, :forbidden}
-  end
-
-  defp dispatch("automation", action, params, actor) do
-    if admin?(actor), do: automation(action, params, actor), else: {:error, :forbidden}
-  end
-
-  defp dispatch("operations", action, params, actor) do
-    if admin?(actor), do: operations(action, params, actor), else: {:error, :forbidden}
-  end
-
-  defp dispatch("platform", action, params, actor) do
-    if admin?(actor), do: platform(action, params, actor), else: {:error, :forbidden}
-  end
+  # Every action below goes through `MetriOwl.Intelligence.Commands`, which applies the role checks (admins; editors
+  # for the feedback actions of `/api/feedback`).
+  defp dispatch("intelligence", action, params, actor), do: intelligence(action, params, actor)
+  defp dispatch("advanced", action, params, actor), do: advanced(action, params, actor)
+  defp dispatch("automation", action, params, actor), do: automation(action, params, actor)
+  defp dispatch("operations", action, params, actor), do: operations(action, params, actor)
+  defp dispatch("platform", action, params, actor), do: platform(action, params, actor)
 
   defp dispatch("feedback", action, params, actor), do: feedback(action, params, actor)
   defp dispatch(_endpoint, _action, _params, _actor), do: {:error, {"Unbekannte Aktion.", "Unknown action."}}
@@ -102,80 +75,61 @@ defmodule MetriOwlWeb.IntelligenceLive.Actions do
   end
 
   defp intelligence("known_issue_create", params, actor) do
-    if text(params, "appId") == "" or text(params, "title") == "" do
-      {:error, {"App und Titel sind erforderlich.", "App and title are required."}}
-    else
-      attrs = params |> known_issue_attrs() |> Map.put(:app_id, text(params, "appId"))
+    attrs = params |> known_issue_attrs() |> Map.put(:app_id, text(params, "appId"))
 
-      with {:ok, _} <- ProductIntelligence.create_known_issue(tid(actor), attrs, actor),
-           do: ok("Known Issue wurde angelegt.", "Known issue was created.")
-    end
+    with {:ok, _} <- Commands.create_known_issue(actor, attrs),
+         do: ok("Known Issue wurde angelegt.", "Known issue was created.")
   end
 
   defp intelligence("known_issue_update", params, actor) do
-    case text(params, "knownIssueId") do
-      "" ->
-        {:error, {"Known Issue fehlt.", "Known issue is missing."}}
-
-      id ->
-        with :ok <- ProductIntelligence.update_known_issue(tid(actor), id, known_issue_attrs(params), actor),
-             do: ok("Known Issue wurde gespeichert.", "Known issue was saved.")
-    end
+    with :ok <- Commands.update_known_issue(actor, text(params, "knownIssueId"), known_issue_attrs(params)),
+         do: ok("Known Issue wurde gespeichert.", "Known issue was saved.")
   end
 
   defp intelligence("incident_monitor", params, actor) do
-    with :ok <- ProductIntelligence.set_incident_status(tid(actor), text(params, "incidentId"), "monitoring", actor),
+    with :ok <- Commands.set_incident_status(actor, text(params, "incidentId"), "monitoring"),
          do: ok("Incident wird beobachtet.", "Incident is being monitored.")
   end
 
   defp intelligence("incident_resolve", params, actor) do
-    with :ok <- ProductIntelligence.set_incident_status(tid(actor), text(params, "incidentId"), "resolved", actor),
+    with :ok <- Commands.set_incident_status(actor, text(params, "incidentId"), "resolved"),
          do: ok("Incident wurde erledigt.", "Incident was resolved.")
   end
 
   defp intelligence("incident_promote", params, actor) do
-    with {:ok, _} <- ProductIntelligence.promote_incident(tid(actor), text(params, "incidentId"), actor),
+    with {:ok, _} <- Commands.promote_incident(actor, text(params, "incidentId")),
          do: ok("Incident wurde als Known Issue übernommen.", "Incident was promoted to a known issue.")
   end
 
   defp intelligence("incident_github", params, actor),
-    do: github_result(ProductIntelligence.create_github_issue(tid(actor), :incident, text(params, "incidentId"), actor))
+    do: github_result(Commands.create_github_issue(actor, :incident, text(params, "incidentId")))
 
   defp intelligence("known_issue_github", params, actor),
-    do:
-      github_result(
-        ProductIntelligence.create_github_issue(tid(actor), :known_issue, text(params, "knownIssueId"), actor)
-      )
+    do: github_result(Commands.create_github_issue(actor, :known_issue, text(params, "knownIssueId")))
 
-  defp intelligence(_action, _params, _actor),
-    do: {:error, {"Unbekannte Product-Intelligence-Aktion.", "Unknown product intelligence action."}}
+  defp intelligence(_action, _params, actor),
+    do: unknown(actor, {"Unbekannte Product-Intelligence-Aktion.", "Unknown product intelligence action."})
 
   defp github_result({:ok, %{number: number}}),
     do: ok("GitHub-Issue ##{number} wurde erstellt.", "GitHub issue ##{number} was created.")
 
   defp github_result(error), do: error
 
+  # Unknown actions of the admin-only endpoints answer "forbidden" to everybody else (as before).
+  defp unknown(actor, message) do
+    with :ok <- Commands.admin(actor), do: {:error, message}
+  end
+
   # -- /api/intelligence/advanced -------------------------------------------------------------------------------------
 
   defp advanced("run_now", _params, actor) do
-    case Util.contract(MetriOwl.Insights.Processing).run_tenant(tid(actor), %{advanced: true}) do
-      # A failed step is stored as `{:error, message}` under its name (already logged by the processing module).
-      {:ok, %{advanced: {:error, _}}} ->
-        {:error,
-         {"Die Analysen konnten nicht neu berechnet werden. Bitte später erneut versuchen.",
-          "The analyses could not be recalculated. Please try again later."}}
-
-      {:ok, insights} ->
-        severity = SeveritySla.apply(tid(actor))
-        reviews = advanced_count(insights, [:reviews, :processed])
-        incidents = advanced_count(insights, [:incidents, :updated])
-
-        ok(
-          "Advanced Intelligence neu berechnet.",
-          "Advanced Intelligence recalculated.",
-          {"Reviews #{reviews} · Incidents #{incidents} · SLA-Eskalationen #{severity.escalated}",
-           "Reviews #{reviews} · Incidents #{incidents} · SLA escalations #{severity.escalated}"}
-        )
+    with {:ok, r} <- Commands.run_analyses(actor) do
+      ok(
+        "Advanced Intelligence neu berechnet.",
+        "Advanced Intelligence recalculated.",
+        {"Reviews #{r.reviews} · Incidents #{r.incidents} · SLA-Eskalationen #{r.escalated}",
+         "Reviews #{r.reviews} · Incidents #{r.incidents} · SLA escalations #{r.escalated}"}
+      )
     end
   end
 
@@ -190,12 +144,12 @@ defmodule MetriOwlWeb.IntelligenceLive.Actions do
       active: yes(params, "active")
     }
 
-    with {:ok, _} <- VocManagement.save_watchlist(tid(actor), input, actor),
+    with {:ok, _} <- Commands.save_watchlist(actor, input),
          do: ok("Release-Watchlist gespeichert.", "Release watchlist saved.")
   end
 
   defp advanced("watchlist_delete", params, actor) do
-    with :ok <- VocManagement.delete_watchlist(tid(actor), text(params, "id"), actor),
+    with :ok <- Commands.delete_watchlist(actor, text(params, "id")),
          do: ok("Watchlist gelöscht.", "Watchlist deleted.")
   end
 
@@ -208,12 +162,12 @@ defmodule MetriOwlWeb.IntelligenceLive.Actions do
       sla_hours: if(text(params, "slaHours") == "", do: "1", else: text(params, "slaHours"))
     }
 
-    with {:ok, _} <- VocManagement.start_outage(tid(actor), input, actor),
+    with {:ok, _} <- Commands.start_outage(actor, input),
          do: ok("Outage Mode aktiviert.", "Outage mode activated.")
   end
 
   defp advanced("outage_end", params, actor) do
-    with :ok <- VocManagement.end_outage(tid(actor), text(params, "id"), actor),
+    with :ok <- Commands.end_outage(actor, text(params, "id")),
          do: ok("Outage Mode beendet.", "Outage mode ended.")
   end
 
@@ -226,7 +180,7 @@ defmodule MetriOwlWeb.IntelligenceLive.Actions do
       status: text(params, "roadmapStatus")
     }
 
-    with :ok <- VocManagement.save_roadmap_link(tid(actor), input, actor),
+    with :ok <- Commands.save_roadmap_link(actor, input),
          do: ok("Roadmap-Link gespeichert.", "Roadmap link saved.")
   end
 
@@ -238,18 +192,17 @@ defmodule MetriOwlWeb.IntelligenceLive.Actions do
       rationale: opt(params, "rationale")
     }
 
-    with :ok <- decision_target_visible(input, actor),
-         {:ok, _} <- VocManagement.record_decision(tid(actor), input, actor),
+    with {:ok, _} <- Commands.record_decision(actor, input),
          do: ok("Produktentscheidung gespeichert.", "Product decision saved.")
   end
 
   defp advanced("known_issue_link", params, actor) do
-    with :ok <- VocManagement.link_known_issue(tid(actor), text(params, "knownIssueId"), text(params, "appId"), actor),
+    with :ok <- Commands.link_known_issue(actor, text(params, "knownIssueId"), text(params, "appId")),
          do: ok("Known Issue mit weiterer App verknüpft.", "Known issue linked to another app.")
   end
 
   defp advanced("known_issue_unlink", params, actor) do
-    with :ok <- VocManagement.unlink_known_issue(tid(actor), text(params, "knownIssueId"), text(params, "appId"), actor),
+    with :ok <- Commands.unlink_known_issue(actor, text(params, "knownIssueId"), text(params, "appId")),
          do: ok("App-Verknüpfung entfernt.", "App link removed.")
   end
 
@@ -264,7 +217,7 @@ defmodule MetriOwlWeb.IntelligenceLive.Actions do
       custom_rules: opt(params, "customRules")
     }
 
-    with :ok <- VocManagement.save_guardrails(tid(actor), input, actor),
+    with :ok <- Commands.save_guardrails(actor, input),
          do: ok("Policy-Guardrails gespeichert.", "Policy guardrails saved.")
   end
 
@@ -276,13 +229,12 @@ defmodule MetriOwlWeb.IntelligenceLive.Actions do
       unsupported_capabilities: opt(params, "unsupportedCapabilities")
     }
 
-    with :ok <- VocManagement.save_metadata(tid(actor), input, actor),
+    with :ok <- Commands.save_metadata(actor, input),
          do: ok("Store-Erwartungen gespeichert.", "Store expectations saved.")
   end
 
   defp advanced("evidence_pack", params, actor) do
-    with {:ok, id} <-
-           VocManagement.generate_evidence_pack(tid(actor), text(params, "entityType"), text(params, "entityId"), actor),
+    with {:ok, id} <- Commands.generate_evidence_pack(actor, text(params, "entityType"), text(params, "entityId")),
          do: ok("Evidence Pack erzeugt.", "Evidence pack generated.", "ID #{id}")
   end
 
@@ -295,20 +247,20 @@ defmodule MetriOwlWeb.IntelligenceLive.Actions do
       enabled: yes(params, "enabled")
     }
 
-    with {:ok, _} <- FeedbackHub.save_competitor(tid(actor), input, actor),
+    with {:ok, _} <- Commands.save_competitor(actor, input),
          do: ok("Wettbewerber gespeichert.", "Competitor saved.")
   end
 
   defp advanced("competitor_delete", params, actor) do
-    with :ok <- FeedbackHub.delete_competitor(tid(actor), text(params, "id"), actor),
+    with :ok <- Commands.delete_competitor(actor, text(params, "id")),
          do: ok("Wettbewerber gelöscht.", "Competitor deleted.")
   end
 
   defp advanced("competitor_poll", params, actor) do
     result =
       case opt(params, "id") do
-        nil -> {:ok, FeedbackHub.poll_all_competitors(tid(actor))}
-        id -> FeedbackHub.poll_competitor(tid(actor), id)
+        nil -> Commands.poll_all_competitors(actor)
+        id -> Commands.poll_competitor(actor, id)
       end
 
     with {:ok, %{created: created}} <- result,
@@ -323,15 +275,15 @@ defmodule MetriOwlWeb.IntelligenceLive.Actions do
   defp advanced("feedback_source_save", params, actor), do: save_source(params, actor, "id")
 
   defp advanced("feedback_source_delete", params, actor) do
-    with :ok <- FeedbackHub.delete_feedback_source(tid(actor), text(params, "id"), actor),
+    with :ok <- Commands.delete_feedback_source(actor, text(params, "id")),
          do: ok("Feedback-Quelle gelöscht.", "Feedback source deleted.")
   end
 
   defp advanced("feedback_poll", params, actor) do
     result =
       case opt(params, "id") do
-        nil -> {:ok, FeedbackHub.poll_all_feedback_sources(tid(actor))}
-        id -> FeedbackHub.poll_feedback_source(tid(actor), id)
+        nil -> Commands.poll_all_feedback_sources(actor)
+        id -> Commands.poll_feedback_source(actor, id)
       end
 
     with {:ok, %{created: created}} <- result,
@@ -339,44 +291,21 @@ defmodule MetriOwlWeb.IntelligenceLive.Actions do
   end
 
   defp advanced("feedback_add", params, actor) do
-    with {:ok, _} <- FeedbackHub.add_manual_feedback(tid(actor), manual_input(params), actor),
+    with {:ok, _} <- Commands.add_feedback(actor, manual_input(params), :admin),
          do: ok("Feedback hinzugefügt.", "Feedback added.")
   end
 
   defp advanced("feedback_status", params, actor) do
-    with :ok <- FeedbackHub.set_feedback_status(tid(actor), text(params, "id"), text(params, "status"), actor),
+    with :ok <- Commands.set_feedback_status(actor, text(params, "id"), text(params, "status"), :admin),
          do: ok("Feedback-Status aktualisiert.", "Feedback status updated.")
   end
 
   defp advanced("feedback_link", params, actor) do
-    with :ok <- FeedbackHub.link_feedback_item(tid(actor), link_input(params), actor),
+    with :ok <- Commands.link_feedback(actor, link_input(params), :admin),
          do: ok("Feedback verknüpft.", "Feedback linked.")
   end
 
-  defp advanced(_action, _params, _actor), do: {:error, {"Unbekannte Aktion.", "Unknown action."}}
-
-  defp advanced_count(insights, path) do
-    nested = if is_map(insights[:advanced]), do: get_in(insights, [:advanced | path])
-    top = if is_map(insights[hd(path)]), do: get_in(insights, path)
-    nested || top || 0
-  end
-
-  defp decision_target_visible(%{entity_type: "incident", entity_id: id}, actor),
-    do: visible(ProductIntelligence.get_incident(tid(actor), id, actor))
-
-  defp decision_target_visible(%{entity_type: "known_issue", entity_id: id}, actor),
-    do: visible(ProductIntelligence.get_known_issue(tid(actor), id, actor))
-
-  defp decision_target_visible(%{entity_type: "feature_request", entity_id: id}, actor),
-    do: visible(FeatureRequests.get(tid(actor), id, actor))
-
-  defp decision_target_visible(%{entity_type: "feedback_item", entity_id: id}, actor),
-    do: visible(FeedbackHub.get_item(tid(actor), id, actor))
-
-  defp decision_target_visible(_input, _actor), do: :ok
-
-  defp visible({:ok, _}), do: :ok
-  defp visible(error), do: error
+  defp advanced(_action, _params, actor), do: unknown(actor, {"Unbekannte Aktion.", "Unknown action."})
 
   defp manual_input(params) do
     %{
@@ -410,7 +339,7 @@ defmodule MetriOwlWeb.IntelligenceLive.Actions do
       enabled: yes(params, "enabled")
     }
 
-    with {:ok, _} <- FeedbackHub.save_feedback_source(tid(actor), input, actor),
+    with {:ok, _} <- Commands.save_feedback_source(actor, input),
          do: ok("Feedback-Quelle gespeichert.", "Feedback source saved.")
   end
 
@@ -437,7 +366,7 @@ defmodule MetriOwlWeb.IntelligenceLive.Actions do
       sla_hours: text(params, "slaHours")
     }
 
-    with {:ok, _} <- Triage.save_rule(tid(actor), input, actor) do
+    with {:ok, _} <- Commands.save_triage_rule(actor, input) do
       if id,
         do: ok("Triage-Regel wurde gespeichert.", "Triage rule was saved."),
         else: ok("Triage-Regel wurde angelegt.", "Triage rule was created.")
@@ -445,22 +374,22 @@ defmodule MetriOwlWeb.IntelligenceLive.Actions do
   end
 
   defp automation("triage_delete", params, actor) do
-    with :ok <- Triage.delete_rule(tid(actor), text(params, "ruleId"), actor),
+    with :ok <- Commands.delete_triage_rule(actor, text(params, "ruleId")),
          do: ok("Triage-Regel wurde gelöscht.", "Triage rule was deleted.")
   end
 
   defp automation("feature_update", params, actor) do
     attrs = %{title: text(params, "title"), summary: text(params, "summary"), status: text(params, "status")}
 
-    with :ok <- FeatureRequests.update(tid(actor), text(params, "featureRequestId"), attrs, actor),
+    with :ok <- Commands.update_feature_request(actor, text(params, "featureRequestId"), attrs),
          do: ok("Feature-Wunsch wurde gespeichert.", "Feature request was saved.")
   end
 
   defp automation("feature_github", params, actor),
-    do: github_result(FeatureRequests.create_github_issue(tid(actor), text(params, "featureRequestId"), actor))
+    do: github_result(Commands.create_github_issue(actor, :feature_request, text(params, "featureRequestId")))
 
   defp automation("followup_create", params, actor) do
-    with {:ok, _} <- Followups.create_campaign(tid(actor), text(params, "knownIssueId"), actor),
+    with {:ok, _} <- Commands.create_followup(actor, text(params, "knownIssueId")),
          do:
            ok(
              "Follow-up-Kampagne wurde angelegt. Die Entwürfe werden vom Worker vorbereitet.",
@@ -468,53 +397,50 @@ defmodule MetriOwlWeb.IntelligenceLive.Actions do
            )
   end
 
-  defp automation(_action, _params, _actor),
-    do: {:error, {"Unbekannte Automations-Aktion.", "Unknown automation action."}}
+  defp automation(_action, _params, actor),
+    do: unknown(actor, {"Unbekannte Automations-Aktion.", "Unknown automation action."})
 
   # -- /api/operations (abuse, release gates, service status) ---------------------------------------------------------
 
   defp operations("abuse_run", _params, actor) do
-    result = AbuseDetection.detect(tid(actor))
-
-    ok(
-      "Anomalieprüfung abgeschlossen: #{result.created} neu, #{result.updated} aktualisiert.",
-      "Anomaly check finished: #{result.created} new, #{result.updated} updated."
-    )
+    with {:ok, result} <- Commands.detect_anomalies(actor),
+         do:
+           ok(
+             "Anomalieprüfung abgeschlossen: #{result.created} neu, #{result.updated} aktualisiert.",
+             "Anomaly check finished: #{result.created} new, #{result.updated} updated."
+           )
   end
 
   defp operations("abuse_state", params, actor) do
-    state = opt(params, "state") || "acknowledged"
-
-    with :ok <- AbuseDetection.set_state(tid(actor), text(params, "id"), state, actor),
+    with :ok <- Commands.set_anomaly_state(actor, text(params, "id"), opt(params, "state")),
          do: ok("Anomalie-Status aktualisiert.", "Anomaly status updated.")
   end
 
   # Release gates and service status belong to Settings (`release-gates.ts`, `service-status.ts`).
   defp operations("gate_ack", params, actor) do
-    with {:ok, _gate} <-
-           Util.contract(MetriOwl.Settings.ReleaseGates).acknowledge(tid(actor), actor, text(params, "id")),
+    with {:ok, _gate} <- Commands.acknowledge_gate(actor, text(params, "id")),
          do: ok("Release Gate bestätigt.", "Release gate acknowledged.")
   end
 
   defp operations("gate_run", _params, actor) do
-    r = Util.contract(MetriOwl.Settings.ReleaseGates).evaluate(tid(actor))
-
-    ok(
-      "Release Gates bewertet: #{r.evaluated}, Warnungen #{r.warnings}, Hold #{r.holds}.",
-      "Release gates evaluated: #{r.evaluated}, warnings #{r.warnings}, hold #{r.holds}."
-    )
+    with {:ok, r} <- Commands.evaluate_gates(actor),
+         do:
+           ok(
+             "Release Gates bewertet: #{r.evaluated}, Warnungen #{r.warnings}, Hold #{r.holds}.",
+             "Release gates evaluated: #{r.evaluated}, warnings #{r.warnings}, hold #{r.holds}."
+           )
   end
 
   defp operations("status_sync", _params, actor) do
-    r = Util.contract(MetriOwl.Settings.ServiceStatus).sync(tid(actor))
-
-    ok(
-      "Service-Status synchronisiert: #{r.checked} Quellen, #{r.active} aktive Meldungen, #{r.failed} Fehler.",
-      "Service status synced: #{r.checked} sources, #{r.active} active incidents, #{r.failed} errors."
-    )
+    with {:ok, r} <- Commands.sync_service_status(actor),
+         do:
+           ok(
+             "Service-Status synchronisiert: #{r.checked} Quellen, #{r.active} aktive Meldungen, #{r.failed} Fehler.",
+             "Service status synced: #{r.checked} sources, #{r.active} active incidents, #{r.failed} errors."
+           )
   end
 
-  defp operations(_action, _params, _actor), do: {:error, {"Unbekannte Aktion.", "Unknown action."}}
+  defp operations(_action, _params, actor), do: unknown(actor, {"Unbekannte Aktion.", "Unknown action."})
 
   # -- /api/platform (approval rules) ---------------------------------------------------------------------------------
 
@@ -534,49 +460,39 @@ defmodule MetriOwlWeb.IntelligenceLive.Actions do
       require_admin: yes(params, "requireAdmin")
     }
 
-    with {:ok, _} <- ApprovalRules.save(tid(actor), input, actor),
+    with {:ok, _} <- Commands.save_approval_rule(actor, input),
          do: ok("Freigaberegel gespeichert.", "Approval rule saved.")
   end
 
   defp platform("approval_delete", params, actor) do
-    with :ok <- ApprovalRules.delete(tid(actor), text(params, "policyId"), actor),
+    with :ok <- Commands.delete_approval_rule(actor, text(params, "policyId")),
          do: ok("Freigaberegel gelöscht.", "Approval rule deleted.")
   end
 
-  defp platform(_action, _params, _actor), do: {:error, {"Unbekannte Aktion.", "Unknown action."}}
+  defp platform(_action, _params, actor), do: unknown(actor, {"Unbekannte Aktion.", "Unknown action."})
 
   # -- /api/feedback --------------------------------------------------------------------------------------------------
 
-  defp feedback(action, params, actor) when action in ["sync", "source_save", "source_delete", "source_sync"] do
-    if admin?(actor), do: feedback_admin(action, params, actor), else: {:error, :forbidden}
+  defp feedback("sync", _params, actor) do
+    with {:ok, r} <- Commands.poll_all_feedback_sources(actor),
+         do:
+           ok(
+             "Feedback synchronisiert.",
+             "Feedback synced.",
+             {"Neu #{r.created} · Aktualisiert #{r.updated} · Fehler #{r.failed}",
+              "New #{r.created} · Updated #{r.updated} · Errors #{r.failed}"}
+           )
   end
 
-  defp feedback(action, params, actor) when action in ["add", "status", "link", "decision"] do
-    if editor?(actor), do: feedback_edit(action, params, actor), else: {:error, :forbidden}
-  end
+  defp feedback("source_save", params, actor), do: save_source(params, actor, "sourceId")
 
-  defp feedback(_action, _params, _actor), do: {:error, {"Unbekannte Aktion.", "Unknown action."}}
-
-  defp feedback_admin("sync", _params, actor) do
-    r = FeedbackHub.poll_all_feedback_sources(tid(actor))
-
-    ok(
-      "Feedback synchronisiert.",
-      "Feedback synced.",
-      {"Neu #{r.created} · Aktualisiert #{r.updated} · Fehler #{r.failed}",
-       "New #{r.created} · Updated #{r.updated} · Errors #{r.failed}"}
-    )
-  end
-
-  defp feedback_admin("source_save", params, actor), do: save_source(params, actor, "sourceId")
-
-  defp feedback_admin("source_delete", params, actor) do
-    with :ok <- FeedbackHub.delete_feedback_source(tid(actor), text(params, "sourceId"), actor),
+  defp feedback("source_delete", params, actor) do
+    with :ok <- Commands.delete_feedback_source(actor, text(params, "sourceId")),
          do: ok("Feedback-Quelle gelöscht.", "Feedback source deleted.")
   end
 
-  defp feedback_admin("source_sync", params, actor) do
-    with {:ok, r} <- FeedbackHub.poll_feedback_source(tid(actor), text(params, "sourceId")),
+  defp feedback("source_sync", params, actor) do
+    with {:ok, r} <- Commands.poll_feedback_source(actor, text(params, "sourceId")),
          do:
            ok(
              "Quelle synchronisiert.",
@@ -586,59 +502,28 @@ defmodule MetriOwlWeb.IntelligenceLive.Actions do
   end
 
   # Editors act on feedback of apps they can access (app-less feedback and sources are admin-only).
-  defp feedback_edit("add", params, actor) do
-    input = manual_input(params)
-    source = Enum.find(FeedbackHub.list_sources(tid(actor)), &(&1.id == input.source_id))
-
-    cond do
-      is_nil(source) or not can_access?(actor, source.app_id) ->
-        {:error, :forbidden}
-
-      input.app_id && not can_access?(actor, input.app_id) ->
-        {:error, :forbidden}
-
-      true ->
-        with {:ok, _} <- FeedbackHub.add_manual_feedback(tid(actor), input, actor),
-             do: ok("Feedback hinzugefügt.", "Feedback added.")
-    end
+  defp feedback("add", params, actor) do
+    with {:ok, _} <- Commands.add_feedback(actor, manual_input(params)),
+         do: ok("Feedback hinzugefügt.", "Feedback added.")
   end
 
-  defp feedback_edit("status", params, actor) do
-    with :ok <- require_feedback_access(actor, text(params, "id")),
-         :ok <- FeedbackHub.set_feedback_status(tid(actor), text(params, "id"), text(params, "status"), actor),
+  defp feedback("status", params, actor) do
+    with :ok <- Commands.set_feedback_status(actor, text(params, "id"), text(params, "status")),
          do: ok("Status aktualisiert.", "Status updated.")
   end
 
-  defp feedback_edit("link", params, actor) do
-    with :ok <- require_feedback_access(actor, text(params, "id")),
-         :ok <- FeedbackHub.link_feedback_item(tid(actor), link_input(params), actor),
+  defp feedback("link", params, actor) do
+    with :ok <- Commands.link_feedback(actor, link_input(params)),
          do: ok("Feedback verknüpft.", "Feedback linked.")
   end
 
-  defp feedback_edit("decision", params, actor) do
-    id = text(params, "id")
-
-    input = %{
-      entity_type: "feedback_item",
-      entity_id: id,
-      decision: text(params, "decision"),
-      rationale: opt(params, "rationale")
-    }
-
-    with :ok <- require_feedback_access(actor, id),
-         {:ok, _} <- VocManagement.record_decision(tid(actor), input, actor),
+  defp feedback("decision", params, actor) do
+    with {:ok, _} <-
+           Commands.decide_feedback(actor, text(params, "id"), text(params, "decision"), opt(params, "rationale")),
          do: ok("Produktentscheidung gespeichert.", "Product decision saved.")
   end
 
-  defp can_access?(actor, nil), do: admin?(actor)
-  defp can_access?(actor, app_id), do: Actor.can_access_app?(actor, app_id)
-
-  defp require_feedback_access(actor, id) do
-    case FeedbackHub.get_item(tid(actor), id, actor) do
-      {:ok, item} -> if can_access?(actor, item.app_id), do: :ok, else: {:error, :forbidden}
-      _ -> {:error, :forbidden}
-    end
-  end
+  defp feedback(_action, _params, _actor), do: {:error, {"Unbekannte Aktion.", "Unknown action."}}
 
   # ---------------------------------------------------------------------------------------------------------------
 

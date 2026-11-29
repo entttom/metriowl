@@ -6,11 +6,10 @@ defmodule MetriOwlWeb.IntelligenceLive.IncidentShow do
   """
   use MetriOwlWeb, :live_view
 
-  import Ecto.Query
   import MetriOwlWeb.IntelligenceComponents
 
   alias MetriOwl.Actor
-  alias MetriOwl.Intelligence.{Apps, ProductIntelligence, Util, VocManagement}
+  alias MetriOwl.Intelligence.{Apps, Overview, ProductIntelligence, Util}
   alias MetriOwlWeb.{AuditLabels, Format, IntelI18n, UILabels}
   alias MetriOwlWeb.IntelligenceLive.Actions
 
@@ -41,42 +40,13 @@ defmodule MetriOwlWeb.IntelligenceLive.IncidentShow do
     tenant_id = actor.tenant_id
     id = socket.assigns.incident_id
 
-    case ProductIntelligence.get_incident(tenant_id, id, actor) do
-      {:ok, incident} ->
+    case Overview.incident_detail(actor, id) do
+      {:ok, detail} ->
+        incident = detail.incident
         app = Apps.get(tenant_id, incident.app_id)
-
-        brief_row =
-          Util.one(
-            tenant_id,
-            from(b in "investigation_briefs",
-              where: b.incident_id == ^id,
-              select: %{body_json: b.body_json, generated_at: b.generated_at}
-            )
-          )
-
+        brief_row = detail.brief_row
         brief = brief_row && IntelI18n.value(Util.json(brief_row.body_json, %{}), locale)
-
-        intel =
-          Util.one(
-            tenant_id,
-            from(x in "incident_intelligence",
-              where: x.incident_id == ^id,
-              select: %{
-                confidence_score: x.confidence_score,
-                canary_score: x.canary_score,
-                regression_of_known_issue_id: x.regression_of_known_issue_id
-              }
-            )
-          )
-
-        known_issue =
-          incident.known_issue_id &&
-            case ProductIntelligence.get_known_issue(tenant_id, incident.known_issue_id) do
-              {:ok, issue} -> issue
-              _ -> nil
-            end
-
-        events = tenant_id |> timeline(incident) |> Enum.reject(&(&1.type == "incident.detected"))
+        events = Enum.reject(detail.timeline, &(&1.type == "incident.detected"))
 
         assign(socket,
           page_title: incident.title,
@@ -84,9 +54,9 @@ defmodule MetriOwlWeb.IntelligenceLive.IncidentShow do
           app_name: (app && app.name) || incident.app_id,
           brief: brief,
           brief_row: brief_row,
-          intel: intel,
-          known_issue: known_issue,
-          decision: VocManagement.latest_decisions(tenant_id, "incident", [id])[id],
+          intel: detail.intel,
+          known_issue: detail.known_issue,
+          decision: detail.decision,
           events: events,
           review_events: Enum.filter(events, &(&1.type == "review")),
           graph: graph(tenant_id, actor, id),
@@ -96,81 +66,6 @@ defmodule MetriOwlWeb.IntelligenceLive.IncidentShow do
       _ ->
         push_navigate(socket, to: "/intelligence?tab=incidents")
     end
-  end
-
-  # incidentTimeline: detection, linked reviews, audit trail of the incident and its known issue, known-issue status
-  # and follow-up campaigns, oldest first.
-  defp timeline(tenant_id, incident) do
-    reviews =
-      Util.all(
-        tenant_id,
-        from(x in "incident_reviews",
-          join: r in "reviews",
-          on: r.id == x.review_id,
-          where: x.incident_id == ^incident.id,
-          order_by: [asc: fragment("COALESCE(?, ?)", r.apple_created_at, r.created_at)],
-          limit: 50,
-          select: %{
-            id: r.id,
-            rating: r.rating,
-            title: r.title,
-            at: fragment("COALESCE(?, ?)", r.apple_created_at, r.created_at)
-          }
-        )
-      )
-
-    known_id = incident.known_issue_id || ""
-
-    audits =
-      Util.all(
-        tenant_id,
-        from(l in "audit_logs",
-          where:
-            (l.entity_type == "incident" and l.entity_id == ^incident.id) or
-              (l.entity_type == "known_issue" and l.entity_id == ^known_id),
-          order_by: [asc: l.created_at],
-          select: %{event: l.event, at: l.created_at}
-        )
-      )
-
-    known =
-      if incident.known_issue_id do
-        issue =
-          Util.one(
-            tenant_id,
-            from(k in "known_issues",
-              where: k.id == ^known_id,
-              select: %{status: k.status, fixed_version: k.fixed_version, at: coalesce(k.resolved_at, k.updated_at)}
-            )
-          )
-
-        campaigns =
-          Util.all(
-            tenant_id,
-            from(c in "followup_campaigns",
-              where: c.known_issue_id == ^known_id,
-              select: %{status: c.status, at: coalesce(c.updated_at, c.created_at)}
-            )
-          )
-
-        if(issue,
-          do: [%{at: issue.at, type: "known_issue", status: issue.status, fixed_version: issue.fixed_version}],
-          else: []
-        ) ++
-          Enum.map(campaigns, &%{at: &1.at, type: "followup", status: &1.status})
-      else
-        []
-      end
-
-    ([%{at: incident.created_at, type: "incident_created", title: incident.title}] ++
-       Enum.map(
-         reviews,
-         &%{at: &1.at, type: "review", review_id: &1.id, title: "#{&1.rating}★ #{&1.title || "Review"}"}
-       ) ++
-       Enum.map(audits, &%{at: &1.at, type: &1.event}) ++ known)
-    |> Enum.map(&Map.update!(&1, :at, fn at -> Format.to_datetime(at) end))
-    |> Enum.reject(&is_nil(&1.at))
-    |> Enum.sort_by(& &1.at, DateTime)
   end
 
   defp graph(tenant_id, actor, id) do

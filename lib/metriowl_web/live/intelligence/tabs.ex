@@ -1,7 +1,7 @@
 defmodule MetriOwlWeb.IntelligenceTabs do
   @moduledoc """
   The four tabs of `/intelligence` (ports of `src/components/intelligence/{Incidents,Releases,Signals,Status}Tab.tsx`),
-  markup and CSS classes 1:1. Data comes from `MetriOwlWeb.IntelligenceLive.IndexData`.
+  markup and CSS classes 1:1. Data comes from `MetriOwl.Intelligence.Overview`.
   """
   use MetriOwlWeb, :html
 
