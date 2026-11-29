@@ -39,6 +39,36 @@ defmodule MetriOwl.Reviews.Poller do
     end
   end
 
+  @doc """
+  "Fetch reviews" outside the dashboard (REST, MCP): queues a poll pass of the actor's tenant, followed by the
+  processing pass (`MetriOwl.Workers.StorePoll`), tenant admins only. Returns `{:ok, %{queued: true, already_queued:
+  boolean}}` (a pass that is already queued or running is not queued twice) or `{:error, %UserError{}}`.
+  """
+  def request_poll(%MetriOwl.Actor{} = actor) do
+    if MetriOwl.Actor.admin?(actor) do
+      case MetriOwl.Workers.StorePoll.enqueue_now(actor.tenant_id) do
+        {:ok, job} ->
+          MetriOwl.Audit.log(actor.tenant_id, "reviews.poll_requested",
+            entity_type: "reviews",
+            user_id: actor.user_id,
+            actor: Records.actor_label(actor),
+            detail: %{alreadyQueued: job.conflict?}
+          )
+
+          {:ok, %{queued: true, already_queued: job.conflict?}}
+
+        {:error, _reason} ->
+          {:error,
+           MetriOwl.UserError.new(
+             "Der Abruf konnte nicht gestartet werden. Bitte erneut versuchen.",
+             "The fetch could not be started. Please try again."
+           )}
+      end
+    else
+      {:error, MetriOwl.UserError.new("Nur Admins dürfen Reviews abrufen.", "Only admins may fetch reviews.")}
+    end
+  end
+
   defp run(tenant_id, _opts) do
     snoozes = process_due_snoozes(tenant_id)
     reconciled = safe(fn -> Publishing.reconcile_attempts(tenant_id) end, 0)

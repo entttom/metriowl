@@ -20,6 +20,40 @@ defmodule MetriOwl.Reviews.AppSettings do
 
   def apps(%Actor{} = actor), do: App |> Ash.Query.sort(name: :asc) |> Ash.read!(Tenancy.opts(actor))
 
+  @doc "One app the actor may see (App policies: tenant member with access to the app), or nil."
+  def app(%Actor{} = actor, id) when is_binary(id) and id != "" do
+    case Ash.get(App, id, Tenancy.opts(actor, error?: false)) do
+      {:ok, %App{} = app} -> app
+      _ -> nil
+    end
+  rescue
+    _ -> nil
+  end
+
+  def app(_actor, _id), do: nil
+
+  @doc "One Google Play connection the actor may see (tenant admins only), or nil."
+  def google_connection(%Actor{} = actor, id) when is_binary(id) and id != "" do
+    case Ash.get(GooglePlayConnection, id, Tenancy.opts(actor, error?: false)) do
+      {:ok, %GooglePlayConnection{} = connection} -> connection
+      _ -> nil
+    end
+  rescue
+    _ -> nil
+  end
+
+  def google_connection(_actor, _id), do: nil
+
+  # App settings and store accounts are tenant-admin work. The web pages sit in the `tenant_admin` live session;
+  # this check keeps the rule when another caller (REST, MCP) reaches the functions.
+  defp admin_only(%Actor{} = actor, fun) do
+    if Actor.admin?(actor),
+      do: fun.(),
+      else:
+        {:error,
+         {"Nur Admins dürfen Apps und Store-Konten verwalten.", "Only admins may manage apps and store accounts."}, nil}
+  end
+
   def telegram_targets(tenant_id) do
     TelegramTarget |> Ash.read!(Tenancy.system_opts(tenant_id)) |> Enum.sort_by(&String.downcase(to_string(&1.name)))
   rescue
@@ -52,7 +86,9 @@ defmodule MetriOwl.Reviews.AppSettings do
   end
 
   @doc "Saves the per-app settings form (`/api/apps/update`)."
-  def update_app(%Actor{} = actor, params) do
+  def update_app(%Actor{} = actor, params), do: admin_only(actor, fn -> do_update_app(actor, params) end)
+
+  defp do_update_app(actor, params) do
     tenant_id = actor.tenant_id
     app_id = str(params, "appId")
     app = app_id != "" && Records.get_app(tenant_id, app_id)
@@ -228,7 +264,7 @@ defmodule MetriOwl.Reviews.AppSettings do
 
   @doc "Creates or updates a Google Play connection (blank JSON keeps the stored service account)."
   def save_google_connection(%Actor{} = actor, params) do
-    case store_google_connection(actor, params) do
+    case admin_only(actor, fn -> store_google_connection(actor, params) end) do
       {:ok, text, _id} -> {:ok, text}
       error -> error
     end
@@ -236,7 +272,7 @@ defmodule MetriOwl.Reviews.AppSettings do
 
   @doc "Creates a Google Play connection like `save_google_connection/2` and returns its id: `{:ok, text, id}`."
   def create_google_connection(%Actor{} = actor, params),
-    do: store_google_connection(actor, Map.delete(params, "connectionId"))
+    do: admin_only(actor, fn -> store_google_connection(actor, Map.delete(params, "connectionId")) end)
 
   defp store_google_connection(%Actor{} = actor, params) do
     tenant_id = actor.tenant_id
@@ -311,7 +347,10 @@ defmodule MetriOwl.Reviews.AppSettings do
     end
   end
 
-  def delete_google_connection(%Actor{} = actor, id) do
+  def delete_google_connection(%Actor{} = actor, id),
+    do: admin_only(actor, fn -> do_delete_google_connection(actor, id) end)
+
+  defp do_delete_google_connection(actor, id) do
     connection = GooglePlay.get_connection(actor.tenant_id, id)
 
     if is_nil(connection) do
@@ -341,7 +380,9 @@ defmodule MetriOwl.Reviews.AppSettings do
   end
 
   @doc "Maps an app to a Google Play connection and package name."
-  def save_google_app(%Actor{} = actor, params) do
+  def save_google_app(%Actor{} = actor, params), do: admin_only(actor, fn -> do_save_google_app(actor, params) end)
+
+  defp do_save_google_app(actor, params) do
     tenant_id = actor.tenant_id
     app = Records.get_app(tenant_id, str(params, "appId"))
     connection_id = blank(str(params, "googleConnectionId"))
@@ -463,7 +504,9 @@ defmodule MetriOwl.Reviews.AppSettings do
     end
   end
 
-  def test_google(%Actor{} = actor, params) do
+  def test_google(%Actor{} = actor, params), do: admin_only(actor, fn -> do_test_google(actor, params) end)
+
+  defp do_test_google(actor, params) do
     case GooglePlay.test_connection(actor.tenant_id, str(params, "googleConnectionId"), str(params, "packageName")) do
       {:ok, _} ->
         {:ok, {"Google-Play-Verbindung erfolgreich getestet.", "Google Play connection tested successfully."}}
