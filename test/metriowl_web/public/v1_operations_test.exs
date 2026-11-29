@@ -390,9 +390,11 @@ defmodule MetriOwlWeb.Public.V1OperationsTest do
 
   defmodule RouteOps do
     @moduledoc false
+    alias MetriOwl.Public.Operation
+
     def operations do
       [
-        MetriOwl.Public.Operation.new(
+        Operation.new(
           name: "test_items_special",
           method: :get,
           path: "/v1/test/items/special",
@@ -406,9 +408,11 @@ defmodule MetriOwlWeb.Public.V1OperationsTest do
 
   defmodule BigOps do
     @moduledoc false
+    alias MetriOwl.Public.Operation
+
     def operations do
       [
-        MetriOwl.Public.Operation.new(
+        Operation.new(
           name: "test_big_get",
           permissions: ["reviews:read"],
           summary: "Big",
