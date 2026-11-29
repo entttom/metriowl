@@ -43,7 +43,7 @@ mit `Req.Test.stub` gemockt.
 
 - [x] 5.1 Prüfungen aus `AppsLive`, `StoresLive.*` und `Sales.SourceSetup` in den Domänencode ziehen; Domänentests für Viewer, Editor und Admin
 - [x] 5.2 `MetriOwl.Reviews.APIOperations` für Apps lesen und ändern, Zusammenführen, Android anlegen und übernehmen, Apple- und Google-Verbindungen (anlegen, ändern, testen, synchronisieren, löschen) und Abruf starten anlegen; Controller- und MCP-Tests inklusive Schlüsseldatei als JSON und keiner Rückgabe von Geheimnissen
-- [ ] 5.3 Operationen für Verkaufsquellen (verbinden, ändern, Zugriff prüfen, neu synchronisieren, Analysen anfordern, trennen, löschen) in `MetriOwl.Sales.APIOperations` anlegen; Tests für `apps:manage` und Mandant B
+- [x] 5.3 Operationen für Verkaufsquellen (verbinden, ändern, Zugriff prüfen, neu synchronisieren, Analysen anfordern, trennen, löschen) in `MetriOwl.Sales.APIOperations` anlegen; Tests für `apps:manage` und Mandant B
 
 ## 6. Review-Workflow, Antworten, Vorlagen (Reviews, Notifications)
 
@@ -60,8 +60,8 @@ mit `Req.Test.stub` gemockt.
 
 ## 8. Verkaufsdaten
 
-- [ ] 8.1 Lesende Operationen in `MetriOwl.Sales.APIOperations` (Übersicht, Apps, Länder, Plattformen, Produkte, Abos, Funnel, Release-Wirkung, Hinweise, Berichte) mit Entfernen aller Betragsfelder ohne wirksames `sales:financial`; Test, der die Antworten mit und ohne Finanzberechtigung auf Betragsfelder vergleicht
-- [ ] 8.2 Auszahlungen mit `sales:financial`, Hinweise bestätigen, erledigen und erklären mit `sales:write`, Finanzfreigaben, Warnregeln, Ziele und Teamwährung mit `sales:manage`; Tests inklusive 403 und Finanzfreigabe für einen Editor
+- [x] 8.1 Lesende Operationen in `MetriOwl.Sales.APIOperations` (Übersicht, Apps, Länder, Plattformen, Produkte, Abos, Funnel, Release-Wirkung, Hinweise, Berichte) mit Entfernen aller Betragsfelder ohne wirksames `sales:financial`; Test, der die Antworten mit und ohne Finanzberechtigung auf Betragsfelder vergleicht
+- [x] 8.2 Auszahlungen mit `sales:financial`, Hinweise bestätigen, erledigen und erklären mit `sales:write`, Finanzfreigaben, Warnregeln, Ziele und Teamwährung mit `sales:manage`; Tests inklusive 403 und Finanzfreigabe für einen Editor
 
 ## 9. ASO und Nutzungsanalyse
 
