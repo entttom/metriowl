@@ -83,7 +83,7 @@ mit `Req.Test.stub` gemockt.
 
 ## 12. Integration
 
-- [ ] 12.1 Ende-zu-Ende-Lauf gegen eine lokale Instanz: Matrix im Web ändern, Token anlegen, über REST und MCP (Claude Code mit `claude mcp add`) je Bereich eine lesende und eine schreibende Operation ausführen, Matrix einschränken und die Ablehnung beobachten; Ergebnis in der PR-Beschreibung festhalten
+- [x] 12.1 Ende-zu-Ende-Lauf gegen eine lokale Instanz: Matrix im Web ändern, Token anlegen, über REST und MCP (Claude Code mit `claude mcp add`) je Bereich eine lesende und eine schreibende Operation ausführen, Matrix einschränken und die Ablehnung beobachten; Ergebnis in der PR-Beschreibung festhalten
 - [ ] 12.2 Sicherheitsprüfung der neuen Angriffsfläche mit `/security-review` und `mix sobelow --exit`; alle Befunde behoben oder begründet dokumentiert
 
 ## Workflow follow-up

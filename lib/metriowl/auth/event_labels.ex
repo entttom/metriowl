@@ -19,6 +19,7 @@ defmodule MetriOwl.Auth.EventLabels do
     "user.passkey_registered" => {"Passkey registriert", "Passkey registered"},
     "user.passkey_deleted" => {"Passkey entfernt", "Passkey removed"},
     "api_token.created" => {"API-Token erstellt", "API token created"},
+    "reviews.poll_requested" => {"Store-Abruf über die API angestoßen", "Store poll requested via the API"},
     "api_permissions.updated" => {"API-Berechtigungsmatrix geändert", "API permission matrix changed"},
     "security.step_up_credential" =>
       {"Kritische Aktion mit bestätigtem API-Zugang", "Critical action with a confirmed API credential"},
