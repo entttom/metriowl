@@ -5,7 +5,8 @@ defmodule MetriOwl.Public.Idempotency do
   `run/5` writes a pending row first; the unique index on `(credential_id, key_hash)` lets exactly one of several
   parallel requests run. A repeat with the same key and body gets the stored answer; a different body answers 409
   `idempotency_conflict`, a repeat while the first is still running 409 `idempotency_in_progress`. Only answers up to
-  64 KB are stored; larger ones are not replayed (the row is removed).
+  64 KB are stored; larger ones are not replayed (the row is removed). Stored answers are encrypted with the tenant key
+  (`MetriOwl.Crypto.encrypt_secret/2`), because some contain a secret shown once (a new token or app key).
   """
 
   require Ash.Query
@@ -41,7 +42,7 @@ defmodule MetriOwl.Public.Idempotency do
     case Ash.create(changeset, opts) do
       {:ok, row} ->
         {status, body} = fun.()
-        store(row, status, body, opts)
+        store(tenant_id, row, status, body, opts)
         {:run, status, body}
 
       {:error, _} ->
@@ -52,17 +53,25 @@ defmodule MetriOwl.Public.Idempotency do
   defp existing(tenant_id, credential_id, key_hash, request_hash) do
     case find(tenant_id, credential_id, key_hash) do
       %{request_hash: ^request_hash, status: 0} -> {:conflict, "idempotency_in_progress"}
-      %{request_hash: ^request_hash, status: status, body: body} -> {:replay, status, Jason.decode!(body || "{}")}
+      %{request_hash: ^request_hash, status: status, body: body} -> {:replay, status, decode(tenant_id, body)}
       %{} -> {:conflict, "idempotency_conflict"}
       nil -> {:conflict, "idempotency_in_progress"}
     end
   end
 
-  defp store(row, status, body, opts) do
+  defp decode(tenant_id, body) do
+    case Crypto.decrypt_secret_or_nil(tenant_id, body) do
+      json when is_binary(json) -> Jason.decode!(json)
+      _ -> %{}
+    end
+  end
+
+  defp store(tenant_id, row, status, body, opts) do
     encoded = Jason.encode!(body)
 
     if byte_size(encoded) <= @max_body and status < 500 do
-      row |> Ash.Changeset.for_update(:update, %{status: status, body: encoded}) |> Ash.update!(opts)
+      sealed = Crypto.encrypt_secret(tenant_id, encoded)
+      row |> Ash.Changeset.for_update(:update, %{status: status, body: sealed}) |> Ash.update!(opts)
     else
       Ash.destroy!(row, opts)
     end

@@ -70,4 +70,8 @@ config :metriowl,
 config :metriowl, openai_retry_backoff_ms: 0
 
 # Machine API limits are exercised by their own tests with explicit values.
-config :metriowl, MetriOwlWeb.Plugs.MachineRateLimit, ip: 1_000_000, credential: 1_000_000, slack: 1_000_000
+config :metriowl, MetriOwlWeb.Plugs.MachineRateLimit,
+  ip: 1_000_000,
+  credential: 1_000_000,
+  write_credential: 1_000_000,
+  slack: 1_000_000

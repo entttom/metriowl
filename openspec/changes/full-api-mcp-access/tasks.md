@@ -76,10 +76,10 @@ mit `Req.Test.stub` gemockt.
 ## 11. Integrationen, KI, Benutzer, Sicherheit, Einrichtung
 
 - [ ] 11.1 Operationen für Webhooks, Slack und Teams, Support-, Issue-, Telemetrie- und Statusintegrationen sowie GitHub App prüfen und entfernen mit `integrations:manage`; Tests für SSRF-Ablehnung über `MetriOwl.TestDNS`
-- [ ] 11.2 `MetriOwl.AI.APIOperations` für Anbieter, Schlüssel, Budget, Datenschutz, Preise, Markenregeln, Stil-Lernen und Kosten mit `ai:manage`; Test, dass vom Server festgelegte Werte 403 ergeben
-- [ ] 11.3 Benutzer (`users:manage`), Tokens, KI-Verbindungen inklusive Ausschalten und SSO (`security:manage`), eigener Token-Widerruf und Aktivitätsprotokoll (`audit:read`) in `MetriOwl.Auth.APIOperations`; Tests für Rechteausweitung, `manage` über die API, letzten Admin, eigene Rolle und Einschalten der KI-Verbindungen
-- [ ] 11.4 `MetriOwl.Settings.APIOperations` für Einrichtungsstand, Warnungen, Schritte und Diagnosetests mit `settings:manage`; Tests für 202 beim Abruf und Ablehnung ohne Berechtigung
-- [ ] 11.5 Test, dass es für Server-Verwaltung, Backups, Wiederherstellung, eigene Anmeldedaten, OAuth-Zustimmung, GitHub-App-Registrierung und Demo-Modus weder Endpunkt noch Tool gibt
+- [x] 11.2 `MetriOwl.AI.APIOperations` für Anbieter, Schlüssel, Budget, Datenschutz, Preise, Markenregeln, Stil-Lernen und Kosten mit `ai:manage`; Test, dass vom Server festgelegte Werte 403 ergeben
+- [x] 11.3 Benutzer (`users:manage`), Tokens, KI-Verbindungen inklusive Ausschalten und SSO (`security:manage`), eigener Token-Widerruf und Aktivitätsprotokoll (`audit:read`) in `MetriOwl.Auth.APIOperations`; Tests für Rechteausweitung, `manage` über die API, letzten Admin, eigene Rolle und Einschalten der KI-Verbindungen
+- [x] 11.4 `MetriOwl.Settings.APIOperations` für Einrichtungsstand, Warnungen, Schritte und Diagnosetests mit `settings:manage`; Tests für 202 beim Abruf und Ablehnung ohne Berechtigung
+- [x] 11.5 Test, dass es für Server-Verwaltung, Backups, Wiederherstellung, eigene Anmeldedaten, OAuth-Zustimmung, GitHub-App-Registrierung und Demo-Modus weder Endpunkt noch Tool gibt
 
 ## 12. Integration
 

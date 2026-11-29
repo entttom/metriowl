@@ -98,7 +98,7 @@ einzelne Verbindungen trennen können. Das Einschalten MUST der Weboberfläche v
 
 #### Scenario: Ausschalten über die API
 - **WHEN** ein Token mit `security:manage` die KI-Verbindungen ausschaltet
-- **THEN** trennt das System alle KI-Verbindungen des Arbeitsbereichs sofort und protokolliert `oauth_app.disabled`
+- **THEN** trennt das System alle KI-Verbindungen des Arbeitsbereichs sofort und protokolliert dasselbe Ereignis wie beim Ausschalten im Web
 
 #### Scenario: Einschalten über die API
 - **WHEN** ein Zugang versucht, die KI-Verbindungen über die API einzuschalten

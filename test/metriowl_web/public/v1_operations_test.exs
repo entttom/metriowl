@@ -225,6 +225,10 @@ defmodule MetriOwlWeb.Public.V1OperationsTest do
       assert get_resp_header(replay, "idempotent-replayed") == ["true"]
       refute_received {:created, _}
 
+      # The stored answer is encrypted (it can hold a secret shown once).
+      [row] = Ash.read!(MetriOwl.Public.IdempotencyKey, MetriOwl.Tenancy.system_opts(t.id))
+      refute row.body =~ "once"
+
       assert %{"error" => "idempotency_conflict"} =
                call(build_conn(), :post, "/v1/test/items", t, token, %{title: "other"}, key) |> json_response(409)
     end
