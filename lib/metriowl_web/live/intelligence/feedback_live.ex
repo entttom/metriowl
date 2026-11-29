@@ -6,11 +6,10 @@ defmodule MetriOwlWeb.FeedbackLive.Index do
   """
   use MetriOwlWeb, :live_view
 
-  import Ecto.Query
   import MetriOwlWeb.FeedbackComponents
 
   alias MetriOwl.Actor
-  alias MetriOwl.Intelligence.{Apps, FeedbackHub, Util}
+  alias MetriOwl.Intelligence.{Apps, FeedbackHub, Overview}
   alias MetriOwlWeb.IntelligenceLive.Actions
 
   @page 40
@@ -76,7 +75,7 @@ defmodule MetriOwlWeb.FeedbackLive.Index do
       tenant_id |> FeedbackHub.inbox(300, if(admin?, do: nil, else: ids)) |> Enum.filter(&visible?.(&1.app_id))
 
     sources = tenant_id |> FeedbackHub.list_sources() |> Enum.filter(&visible?.(&1.app_id))
-    features = load_features(tenant_id, ids)
+    features = Overview.feature_requests(tenant_id, ids)
 
     # Observed usage of linked product analytics features (interface of the product_analytics area).
     usage = MetriOwl.ProductAnalytics.Signals.feature_request_usage_map(actor, Enum.map(features, & &1.id))
@@ -117,46 +116,6 @@ defmodule MetriOwlWeb.FeedbackLive.Index do
       feature_options: feature_options,
       new_count: Enum.count(all_items, &(&1.status == "new")),
       open_features: open_feature_count(features)
-    )
-  end
-
-  # Feature requests the user may see (app access applied in SQL before the limit), joined with their roadmap link.
-  defp load_features(_tenant_id, []), do: []
-
-  defp load_features(tenant_id, app_ids) do
-    Util.all(
-      tenant_id,
-      from(f in "feature_requests",
-        left_join: r in "feature_roadmap_links",
-        on: r.feature_request_id == f.id,
-        where: f.app_id in ^app_ids,
-        order_by: [
-          asc: fragment("CASE WHEN ? = 'shipped' THEN 1 ELSE 0 END", f.status),
-          desc: f.demand_score,
-          desc: f.review_count,
-          desc: f.updated_at
-        ],
-        limit: 300,
-        select: %{
-          id: f.id,
-          app_id: f.app_id,
-          title: f.title,
-          summary: f.summary,
-          status: f.status,
-          review_count: f.review_count,
-          demand_score: f.demand_score,
-          growth_score: f.growth_score,
-          unique_territories: f.unique_territories,
-          unique_versions: f.unique_versions,
-          github_issue_number: f.github_issue_number,
-          github_issue_url: f.github_issue_url,
-          updated_at: f.updated_at,
-          milestone: r.milestone,
-          project_url: r.project_url,
-          target_version: r.target_version,
-          roadmap_status: r.roadmap_status
-        }
-      )
     )
   end
 

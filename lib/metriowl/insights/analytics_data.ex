@@ -11,6 +11,29 @@ defmodule MetriOwl.Insights.AnalyticsData do
   alias MetriOwl.Insights.SQL
   alias MetriOwl.Repo
 
+  @day 86_400_000
+
+  @doc """
+  Time buckets of the overview for a period of 7, 30 or 90 days (14 daily, 12 or 26 weekly buckets ending today):
+  `{bucket_days, [%{from_ms, to_ms, from, to}]}` with `from`/`to` as naive UTC datetimes.
+  """
+  def buckets(period) when period in [7, 30, 90] do
+    bucket_days = if period == 7, do: 1, else: 7
+    bucket_count = %{7 => 14, 30 => 12, 90 => 26}[period]
+    end_ms = Date.utc_today() |> NaiveDateTime.new!(~T[23:59:59.999]) |> SQL.ms()
+
+    buckets =
+      for i <- 0..(bucket_count - 1) do
+        to_ms = end_ms - (bucket_count - 1 - i) * bucket_days * @day
+        from_ms = to_ms - bucket_days * @day
+        %{from_ms: from_ms, to_ms: to_ms, from: naive(from_ms), to: naive(to_ms)}
+      end
+
+    {bucket_days, buckets}
+  end
+
+  defp naive(ms), do: ms |> DateTime.from_unix!(:millisecond) |> DateTime.to_naive()
+
   @doc "Average rating per app and week for the last 8 weeks (`{app_id, weeks_ago} => %{avg, n}`) and open incidents per app."
   def weekly_and_incidents(tenant_id, app_ids) do
     SQL.run(tenant_id, fn ->

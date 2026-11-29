@@ -26,6 +26,14 @@ defmodule MetriOwl.Insights.AnalystActions do
     end
   end
 
+  @doc """
+  Recalculates insights and reports (`InsightEngine.run/1`, the `insights_run` action of `/analytics`; admins only).
+  Returns `{:ok, summary}`.
+  """
+  def run_insights(actor) do
+    with :ok <- admin(actor), do: {:ok, MetriOwl.Insights.InsightEngine.run(actor.tenant_id)}
+  end
+
   @doc "Saves a manual fact with provenance (`knowledge.fact_saved`)."
   def save_fact(actor, params) do
     opts = MetriOwl.Tenancy.opts(actor)

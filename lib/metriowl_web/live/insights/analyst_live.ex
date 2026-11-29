@@ -10,15 +10,11 @@ defmodule MetriOwlWeb.InsightsLive.Analyst do
 
   import MetriOwlWeb.InsightsComponents
 
-  require Ash.Query
-
   alias MetriOwl.Insights.{
-    Analyst,
     AnalystActions,
-    KnowledgeFact,
+    AnalystData,
     Predictive,
     ProductAnalyst,
-    SimulationRun,
     SQL
   }
 
@@ -82,7 +78,7 @@ defmodule MetriOwlWeb.InsightsLive.Analyst do
     %{current_actor: actor, locale: locale, q: q, mode: mode, app_param: app_param} = socket.assigns
     tenant_id = actor.tenant_id
     admin? = MetriOwl.Actor.admin?(actor)
-    allowed = apps(tenant_id, actor)
+    allowed = AnalystData.apps(tenant_id, actor)
     ids = Enum.map(allowed, & &1.id)
     selected = Enum.find(allowed, &(&1.id == app_param)) || List.first(allowed)
 
@@ -102,54 +98,12 @@ defmodule MetriOwlWeb.InsightsLive.Analyst do
       risks: Predictive.release_risk_list(tenant_id, ids),
       questions: Predictive.unanswered_question_queue(tenant_id, 30, ids),
       stale: Predictive.stale_responses(tenant_id, ids),
-      facts: facts(actor, allowed),
-      packs: if(admin? and ids != [], do: packs(actor, ids, allowed), else: []),
+      facts: AnalystData.facts(actor, allowed),
+      packs: if(admin? and ids != [], do: AnalystData.packs(actor, allowed), else: []),
       snapshot: selected && ProductAnalyst.snapshot_for_app(tenant_id, selected.id),
-      simulations: if(admin?, do: simulations(actor), else: []),
+      simulations: if(admin?, do: AnalystData.simulations(actor), else: []),
       effectiveness: Predictive.response_effectiveness(tenant_id, if(selected, do: selected.id, else: []), locale)
     )
-  end
-
-  defp apps(tenant_id, actor) do
-    ids = Analyst.allowed_app_ids(tenant_id, actor)
-
-    SQL.run(tenant_id, fn ->
-      MetriOwl.Repo.query!("SELECT id,name FROM apps WHERE id=ANY($1) ORDER BY name,id", [ids])
-      |> SQL.rows()
-      |> Enum.map(&%{id: &1["id"], name: &1["name"]})
-    end)
-  end
-
-  defp facts(_actor, []), do: []
-
-  defp facts(actor, allowed) do
-    names = Map.new(allowed, &{&1.id, &1.name})
-
-    KnowledgeFact
-    |> Ash.Query.filter(status != "rejected")
-    |> Ash.Query.sort(status: :asc, confidence: :desc, updated_at: :desc)
-    |> Ash.Query.limit(80)
-    |> Ash.read!(MetriOwl.Tenancy.opts(actor))
-    |> Enum.filter(&(is_nil(&1.app_id) or Map.has_key?(names, &1.app_id)))
-    |> Enum.map(&Map.put(Map.from_struct(&1), :app_name, Map.get(names, &1.app_id)))
-  end
-
-  defp packs(actor, ids, allowed) do
-    names = Map.new(allowed, &{&1.id, &1.name})
-
-    MetriOwl.Intelligence.EvidencePack
-    |> Ash.Query.filter(is_nil(app_id) or app_id in ^ids)
-    |> Ash.Query.sort(created_at: :desc)
-    |> Ash.Query.limit(50)
-    |> Ash.read!(MetriOwl.Tenancy.opts(actor))
-    |> Enum.map(&%{id: &1.id, title: &1.title, created_at: &1.created_at, app_name: Map.get(names, &1.app_id)})
-  end
-
-  defp simulations(actor) do
-    SimulationRun
-    |> Ash.Query.sort(created_at: :desc)
-    |> Ash.Query.limit(20)
-    |> Ash.read!(MetriOwl.Tenancy.opts(actor))
   end
 
   # ------------------------------------------------------------------ events
