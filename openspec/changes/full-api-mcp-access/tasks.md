@@ -70,7 +70,7 @@ mit `Req.Test.stub` gemockt.
 
 ## 10. Dashboards und Benachrichtigungen
 
-- [ ] 10.1 Operationen für eigene Startseite, Verkaufs- und Nutzungsdashboards, angeheftete Diagramme und eigene Währung mit `dashboards:write` sowie Vorlagen mit `dashboards:manage`; Tests, dass Layouts nur dem Token-Benutzer gehören
+- [x] 10.1 Operationen für eigene Startseite, Verkaufs- und Nutzungsdashboards, angeheftete Diagramme und eigene Währung mit `dashboards:write` sowie Vorlagen mit `dashboards:manage`; Tests, dass Layouts nur dem Token-Benutzer gehören
 - [x] 10.2 `MetriOwl.Notifications.APIOperations` für Posteingang und eigene Einstellungen (`notifications:read`/`write`) sowie SMTP, Web-Push und Telegram (`notifications:manage`, Geheimnisse nur schreibbar); Tests für Isolation zwischen Benutzern und `passwordConfigured`
 
 ## 11. Integrationen, KI, Benutzer, Sicherheit, Einrichtung
