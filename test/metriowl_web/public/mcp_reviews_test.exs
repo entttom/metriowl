@@ -167,7 +167,7 @@ defmodule MetriOwlWeb.Public.MCPReviewsTest do
     end
 
     test "apps with GitHub repository and issue integrations", %{tenant: t, admin: admin, viewer: viewer, app: app} do
-      apps = ok(call(t, api_token(t, admin, ["analytics:read"]), "apps_list", %{}))
+      %{"data" => apps} = ok(call(t, api_token(t, admin, ["analytics:read"]), "apps_list", %{}))
       alpha = Enum.find(apps, &(&1["name"] == "Alpha"))
       beta = Enum.find(apps, &(&1["name"] == "Beta"))
       assert alpha["githubRepository"] == "acme/alpha"
@@ -176,7 +176,7 @@ defmodule MetriOwlWeb.Public.MCPReviewsTest do
       assert [%{"provider" => "github", "repository" => "acme/beta", "enabled" => true}] = beta["issueIntegrations"]
       refute Enum.any?(beta["issueIntegrations"], &Map.has_key?(&1, "token"))
 
-      assert [%{"id" => id}] = ok(call(t, api_token(t, viewer, ["analytics:read"]), "apps_list", %{}))
+      assert %{"data" => [%{"id" => id}]} = ok(call(t, api_token(t, viewer, ["analytics:read"]), "apps_list", %{}))
       assert id == app.id
     end
   end

@@ -60,8 +60,13 @@ trennen, widerrufen oder nach außen veröffentlichen, MUST `destructiveHint: tr
 ### Requirement: Eingaben und Ergebnisse
 
 Jedes Tool SHALL ein JSON-Schema für die Eingaben und, wo das Ergebnis strukturiert ist, ein `outputSchema` haben.
-Ergebnisse MUST als `structuredContent` und als Text zurückkommen; fachliche Fehler kommen als Ergebnis mit
+Ergebnisse MUST als `structuredContent` und als Text zurückkommen. `structuredContent` MUST ein JSON-Objekt sein:
+Listen, einzelne Werte und `null` stehen darin unter `data`, der Text enthält das Ergebnis unverpackt. Fachliche Fehler kommen als Ergebnis mit
 `isError: true` und einer lesbaren Meldung.
+
+#### Scenario: Liste als Ergebnis
+- **WHEN** ein Client `apps_list` aufruft
+- **THEN** ist `structuredContent` ein Objekt mit der Liste unter `data`
 
 #### Scenario: Ungültige Eingabe
 - **WHEN** ein Client `sales_alert_rule_save` ohne Schwellenwert aufruft

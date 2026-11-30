@@ -130,14 +130,22 @@ defmodule MetriOwlWeb.MCPController do
     case MCP.call(name, args, actor) do
       {:ok, value} ->
         case Jason.encode(value) do
-          {:ok, text} -> result(conn, id, %{content: [%{type: "text", text: text}], structuredContent: value})
-          {:error, _} -> error(conn, id, -32_000, "Tool result could not be encoded")
+          {:ok, text} ->
+            result(conn, id, %{content: [%{type: "text", text: text}], structuredContent: structured(value, text)})
+
+          {:error, _} ->
+            error(conn, id, -32_000, "Tool result could not be encoded")
         end
 
       {:error, message} ->
         result(conn, id, %{content: [%{type: "text", text: message}], isError: true})
     end
   end
+
+  # MCP requires `structuredContent` to be a JSON object; strict clients reject the whole result otherwise. Lists and
+  # `null` are wrapped like the results of the operation tools (`data`); the text content keeps the plain result.
+  defp structured(value, "{" <> _), do: value
+  defp structured(value, _text), do: %{data: value}
 
   defp version, do: :metriowl |> Application.spec(:vsn) |> to_string()
 

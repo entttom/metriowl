@@ -149,11 +149,11 @@ defmodule MetriOwlWeb.Public.MCPTest do
       end
 
       response = call(tenant, token, %{method: "tools/call", params: %{name: "incidents_list", arguments: %{}}})
-      assert [incident] = response["result"]["structuredContent"]
+      assert [incident] = response["result"]["structuredContent"]["data"]
       assert incident["app_id"] == app_a.id
       assert incident["app_name"] == "A app"
       assert [%{"type" => "text", "text" => text}] = response["result"]["content"]
-      assert Jason.decode!(text) == response["result"]["structuredContent"]
+      assert Jason.decode!(text) == response["result"]["structuredContent"]["data"]
     end
 
     test "knowledge graph strips review nodes without reviews:read", %{tenant: tenant, analytics_only: token} do
@@ -224,7 +224,7 @@ defmodule MetriOwlWeb.Public.MCPTest do
     response =
       call(tenant, token, %{method: "tools/call", params: %{name: "knowledge_graph", arguments: %{type: "x", id: "y"}}})
 
-    assert response["result"]["structuredContent"] == nil
+    assert response["result"]["structuredContent"] == %{"data" => nil}
 
     response =
       call(tenant, token, %{method: "tools/call", params: %{name: "knowledge_graph", arguments: %{type: "", id: "y"}}})
@@ -309,8 +309,32 @@ defmodule MetriOwlWeb.Public.MCPTest do
         do: create!(tenant, MetriOwl.Insights.AppHealthScore, %{app_id: app.id, score: 70, components_json: "{}"})
 
     response = call(tenant, token, %{method: "tools/call", params: %{name: "apps_health", arguments: %{}}})
-    assert [%{"app_id" => app_id, "name" => "A app", "score" => 70}] = response["result"]["structuredContent"]
+    assert [%{"app_id" => app_id, "name" => "A app", "score" => 70}] = response["result"]["structuredContent"]["data"]
     assert app_id == app_a.id
+  end
+
+  # MCP verlangt ein JSON-Objekt als `structuredContent`; strenge Clients verwerfen Listen und `null`.
+  test "list and null results are wrapped as an object; the text keeps the plain result", %{
+    tenant: tenant,
+    viewer_token: token,
+    app_a: app_a
+  } do
+    result = call(tenant, token, %{method: "tools/call", params: %{name: "apps_list", arguments: %{}}})["result"]
+
+    assert %{"data" => [%{"id" => id}]} = result["structuredContent"]
+    assert id == app_a.id
+    assert [%{"type" => "text", "text" => text}] = result["content"]
+    assert Jason.decode!(text) == result["structuredContent"]["data"]
+
+    FakeAnalyst.put_graph(nil)
+
+    result =
+      call(tenant, token, %{method: "tools/call", params: %{name: "knowledge_graph", arguments: %{type: "x", id: "y"}}})[
+        "result"
+      ]
+
+    assert result["structuredContent"] == %{"data" => nil}
+    assert [%{"text" => "null"}] = result["content"]
   end
 
   defmodule FailingAnalyst do

@@ -143,7 +143,7 @@ defmodule MetriOwlWeb.ProductAnalytics.WebTest do
       assert tool_failure(denied) == "App not found or not authorized"
 
       apps = rpc(t, with_scope, %{method: "tools/call", params: %{name: "usage_apps", arguments: %{}}})
-      assert [%{"appId" => id}] = apps["result"]["structuredContent"]
+      assert [%{"appId" => id}] = apps["result"]["structuredContent"]["data"]
       assert id == app.id
     end
   end
