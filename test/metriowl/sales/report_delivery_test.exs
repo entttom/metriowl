@@ -84,7 +84,8 @@ defmodule MetriOwl.Sales.ReportDeliveryTest do
     all_apps = user(ctx.tenant, "viewer")
     restricted = user(ctx.tenant, "viewer", apps: [ctx.app])
 
-    deliver(ctx)
+    # Fester Zeitpunkt: Berichte, deren Zeitraum länger als 31 Tage zurückliegt, werden nicht mehr zugestellt.
+    deliver(ctx, now: ~U[2026-11-05 08:00:00Z])
 
     assert [%{title: "Monatsbericht: Alle Apps", app_id: nil, body: body}] = alerts_of(ctx.tenant, all_apps)
     assert body =~ "Zeitraum: 01.10.2026–31.10.2026"

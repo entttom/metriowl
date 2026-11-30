@@ -167,8 +167,8 @@ defmodule MetriOwlWeb.ProductAnalytics.AptabaseIngestTest do
     post_event(build_conn(), key, web_event("ok"))
     Rejections.flush()
 
-    assert [%{key_id: id, reason: "invalid_event", count: 1}] = Rejections.summary(t.id)
-    assert id == key.id
+    # Die Zähler liegen in ETS und überleben den Sandbox-Rollback: `flush` schreibt auch Reste anderer Tests.
+    assert [%{reason: "invalid_event", count: 1}] = Enum.filter(Rejections.summary(t.id), &(&1.key_id == key.id))
   end
 
   test "User-Agent parsing" do

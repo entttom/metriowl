@@ -36,14 +36,17 @@ defmodule MetriOwl.Sales.FX.Fetch do
 
   @doc """
   Fetches and stores the rates. `source:` forces `:recent` or `:history`; by default the full history is loaded
-  when the table is empty or stale. `{:ok, %{source:, rows:, newest:}}` or `{:error, %UserError{}}`.
+  when the table is empty or stale (as of `today:`, default the current UTC day).
+  `{:ok, %{source:, rows:, newest:}}` or `{:error, %UserError{}}`.
   """
   @spec run(keyword()) :: {:ok, result()} | {:error, UserError.t()}
   def run(opts \\ []) do
     if MetriOwl.DemoMode.enabled?() do
       {:ok, %{source: :demo, rows: 0, newest: nil}}
     else
-      source = Keyword.get_lazy(opts, :source, &pick_source/0)
+      source =
+        Keyword.get_lazy(opts, :source, fn -> opts |> Keyword.get_lazy(:today, &Date.utc_today/0) |> pick_source() end)
+
       Logger.info("[fx] fetching ECB exchange rates (#{source})")
 
       with {:ok, rows} <- download(source),

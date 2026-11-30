@@ -185,6 +185,8 @@ defmodule MetriOwl.Intelligence.PoliciesTest do
   test "competitor poll imports the iTunes RSS feed via the vendor host", %{a: a} do
     {:ok, id} = FeedbackHub.save_competitor(a.id, %{name: "Rival", apple_id: "999", country: "AT"}, admin_actor(a))
     test_pid = self()
+    # Relativ zu heute: die Auswertung zählt nur die letzten 30 Tage.
+    yesterday = DateTime.utc_now() |> DateTime.add(-86_400) |> DateTime.to_iso8601()
 
     Req.Test.stub(MetriOwl.ExternalHTTP, fn conn ->
       send(test_pid, {:host, conn.host, conn.request_path})
@@ -198,7 +200,7 @@ defmodule MetriOwl.Intelligence.PoliciesTest do
               title: %{label: "Langsam"},
               content: %{label: "Die App ist langsam geworden"},
               author: %{name: %{label: "Kim"}},
-              updated: %{label: "2026-10-30T10:00:00-07:00"}
+              updated: %{label: yesterday}
             }
           ]
         }

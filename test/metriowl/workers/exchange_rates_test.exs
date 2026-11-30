@@ -73,9 +73,10 @@ defmodule MetriOwl.Workers.ExchangeRatesTest do
 
     assert {:ok, %{source: :history}} = Fetch.run()
     assert Fetch.pick_source(~D[2026-11-26]) == :recent
-    assert {:ok, %{source: :recent, rows: 4, newest: ~D[2026-11-25]}} = Fetch.run()
+    # Ohne `source:` entscheidet das Alter des Bestands; mit festem `today:` bleibt der Test unabhängig vom Kalender.
+    assert {:ok, %{source: :recent, rows: 4, newest: ~D[2026-11-25]}} = Fetch.run(today: ~D[2026-11-26])
     assert count() == 11
-    assert {:ok, %{source: :recent}} = Fetch.run()
+    assert {:ok, %{source: :recent}} = Fetch.run(today: ~D[2026-11-26])
     assert count() == 11
 
     table = FX.table(~D[2026-11-26], ~D[2026-11-26])
