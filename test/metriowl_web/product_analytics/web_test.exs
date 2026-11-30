@@ -148,6 +148,85 @@ defmodule MetriOwlWeb.ProductAnalytics.WebTest do
     end
   end
 
+  describe "usage tools of an app without installation ids" do
+    # Nur wenige Ereignisse, eine Version "2.0 (1)", keine `installation_id`: `activeInstallations` ist null.
+    setup %{tenant: t} do
+      app = app_fixture(t, %{name: "Neu"})
+      key = key_fixture(t, app)
+      session = swift_session_id()
+
+      ingest!(key, [
+        swift_event("app_started", session_id: session, version: "2.0", build: "1"),
+        swift_event("export_done", session_id: session, version: "2.0", build: "1", props: %{"rows" => 3})
+      ])
+
+      {:ok, resolved} = Keys.resolve(key.key)
+
+      {:ok, _} =
+        MetriOwl.ProductAnalytics.ErrorReports.ingest(resolved, %{
+          "errorMessage" => "Timeout",
+          "errorType" => "URLError",
+          "sessionId" => session,
+          "appVersion" => "2.0"
+        })
+
+      token = api_token(t, TestTenants.admin(t), ["analytics:read", "usage:read"])
+      %{new_app: app, token: token, session: session}
+    end
+
+    defp call_tool(tenant, token, name, args),
+      do: rpc(tenant, token, %{method: "tools/call", params: %{name: name, arguments: args}})
+
+    test "usage_versions returns the releases with their date ranges", %{tenant: t, token: token, new_app: app} do
+      response = call_tool(t, token, "usage_versions", %{appId: app.id, range: "90d", debug: "1"})
+
+      assert %{"breakdown" => [%{"activeInstallations" => nil}], "releases" => [release]} =
+               response["result"]["structuredContent"]
+
+      today = Date.utc_today()
+
+      assert %{"version" => "2.0", "firstSeen" => first_seen, "adoption" => nil} = release
+      assert first_seen == Date.to_iso8601(today)
+      assert %{"avgDailyActive" => nil} = release["after"]
+
+      # Zeiträume stehen wie in `/api/v1/sales/apps/:app_id/releases` als `[von, bis]`.
+      assert release["ranges"] == %{
+               "before" => Enum.map([-14, -1], &(today |> Date.add(&1) |> Date.to_iso8601())),
+               "after" => [first_seen, first_seen]
+             }
+    end
+
+    # Jedes Werkzeug muss kodierbar sein und MCP-konform ein Objekt als `structuredContent` liefern.
+    test "every usage tool answers with an object", %{tenant: t, token: token, new_app: app, session: session} do
+      args = %{
+        "usage_events" => %{appId: app.id, event: "export_done"},
+        "usage_breakdown" => %{appId: app.id, by: "version"}
+      }
+
+      calls =
+        Enum.map(MetriOwl.ProductAnalytics.Tools.definitions(), &{&1.name, Map.get(args, &1.name, %{appId: app.id})}) ++
+          [{"usage_sessions", %{appId: app.id, sessionId: session}}]
+
+      for {name, arguments} <- calls do
+        response = call_tool(t, token, name, arguments)
+
+        assert %{"result" => %{"content" => [%{"type" => "text"}], "structuredContent" => structured} = result} =
+                 response,
+               "#{name}: #{inspect(response)}"
+
+        refute result["isError"], "#{name}: #{inspect(result)}"
+        assert is_map(structured), "#{name}: #{inspect(structured)}"
+      end
+    end
+
+    test "REST /api/v1/usage/versions answers for the same filters", %{tenant: t, token: token, new_app: app} do
+      for by <- ~w(version build) do
+        path = "/api/v1/usage/versions?appId=#{app.id}&range=90d&debug=1&by=#{by}"
+        assert %{"data" => [%{"activeInstallations" => nil}]} = get_api(t, token, path) |> json_response(200)
+      end
+    end
+  end
+
   describe "dashboard" do
     test "every tab renders for a viewer with app access", %{conn: conn, tenant: t, viewer: viewer, app: app} do
       conn = log_in_user(conn, t, viewer)
