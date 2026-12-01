@@ -225,6 +225,7 @@ defmodule MetriOwlWeb.SettingsNav do
               <.link
                 navigate="/settings"
                 class="admSubnavLink"
+                data-label={tr(@locale, "Übersicht", "Overview")}
                 aria-current={if @current_path == "/settings", do: "page"}
               >{tr(@locale, "Übersicht", "Overview")}</.link>
             </li>
@@ -237,6 +238,7 @@ defmodule MetriOwlWeb.SettingsNav do
               <.link
                 navigate={link.href}
                 class="admSubnavLink"
+                data-label={link.label}
                 aria-current={if active?(@current_path, link.href), do: "page"}
               >{link.label}</.link>
             </li>

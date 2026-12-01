@@ -8,9 +8,11 @@
  */
 
 /* ---------- Layout ---------- */
-.admLayout{display:grid;grid-template-columns:200px minmax(0,1fr);gap:clamp(24px,3vw,44px);align-items:start;max-width:1200px;margin:0 auto}
+.admLayout{display:grid;grid-template-columns:max-content minmax(0,1fr);gap:var(--space-6);align-items:start}
 .admContent{min-width:0;max-width:880px;display:grid;gap:var(--space-5);align-content:start}
 .admContentWide{max-width:1040px}
+/* Settings pages are not centred: the sub-nav sits right next to the app sidebar. */
+.main.admMain:has(.admLayout){max-width:none;margin:0}
 .admContent>*{min-width:0}
 
 /* ---------- Settings sub-nav ---------- */
@@ -20,10 +22,12 @@
 .admSubnavGroup{display:grid;gap:2px}
 .admSubnavGroup>ul{display:grid;gap:1px}
 .admSubnavLabel{padding:0 10px 4px;color:var(--muted);font-size:var(--text-2xs);font-weight:var(--weight-semibold);letter-spacing:var(--tracking-overline);text-transform:uppercase}
-.admSubnav a.admSubnavLink{display:flex;align-items:center;min-height:32px;padding:5px 10px;border-radius:var(--radius-md);color:var(--text-secondary);font-size:13px;font-weight:var(--weight-medium);line-height:1.25;text-decoration:none;transition:background-color var(--dur-fast) ease,color var(--dur-fast) ease}
+.admSubnav a.admSubnavLink{display:grid;align-content:center;min-height:32px;padding:5px 10px;border-radius:var(--radius-md);color:var(--text-secondary);font-size:13px;font-weight:var(--weight-medium);line-height:1.25;text-decoration:none;transition:background-color var(--dur-fast) ease,color var(--dur-fast) ease}
 .admSubnav a.admSubnavLink:hover{background:var(--hover);color:var(--text)}
 .admSubnav a.admSubnavLink:focus-visible{outline:2px solid var(--focus-ring);outline-offset:1px}
 .admSubnav a.admSubnavLink[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:var(--weight-semibold)}
+/* Reserves the width of the bold (current) label, so the column does not shift between pages. */
+.admSubnav a.admSubnavLink::after{content:attr(data-label);height:0;overflow:hidden;visibility:hidden;font-weight:var(--weight-semibold)}
 
 /* ---------- Page header ---------- */
 .admPageHead{display:flex;align-items:flex-end;justify-content:space-between;gap:var(--space-4) var(--space-6);flex-wrap:wrap;padding-bottom:var(--space-5);border-bottom:1px solid var(--line)}
