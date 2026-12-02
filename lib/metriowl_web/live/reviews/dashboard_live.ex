@@ -124,6 +124,7 @@ defmodule MetriOwlWeb.DashboardLive do
           {:ok,
            %{
              sales_data: %{
+               today: MetriOwl.Notifications.Core.local_today(actor.tenant_id, actor.user_id),
                summary: if(on?.("earnings"), do: Sales.Home.summary(actor, opts)),
                top: if(on?.("top_apps"), do: Sales.Home.top_apps(actor, opts)),
                goal: if(on?.("goal"), do: Sales.Home.goal_progress(actor, opts))
@@ -1087,7 +1088,12 @@ defmodule MetriOwlWeb.DashboardLive do
   defp home_block(%{block: %{id: "earnings"}} = assigns) do
     ~H"""
     <.async_boundary :let={data} result={@sales_data}>
-      <HomeBlocks.earnings :if={data[:summary]} summary={data.summary} locale={@locale} />
+      <HomeBlocks.earnings
+        :if={data[:summary]}
+        summary={data.summary}
+        today={data.today}
+        locale={@locale}
+      />
     </.async_boundary>
     """
   end

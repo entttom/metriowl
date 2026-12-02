@@ -70,6 +70,33 @@ defmodule MetriOwl.Sales.SyncTest do
     assert requests() == []
   end
 
+  test "yesterday's report is first requested at 5 a.m. Pacific and then on the next pass", %{
+    tenant: tenant,
+    source: source
+  } do
+    update!(tenant, source, %{history_from: ~D[2026-11-02]})
+    stub_apple(sales_handler(days([{~D[2026-11-02], one_sale(~D[2026-11-02])}])))
+
+    # 04:59 PST on 2026-11-04: only the older day is requested.
+    Sync.pass(tenant.id, now: ~U[2026-11-04 12:59:00Z], skip_analysis: true)
+    assert report_dates(requests()) == ["2026-11-02"]
+    refute imports(tenant)[~D[2026-11-03]]
+
+    Sync.pass(tenant.id, now: ~U[2026-11-04 13:00:00Z], skip_analysis: true)
+    assert report_dates(requests()) == ["2026-11-03"]
+    pending = imports(tenant)[~D[2026-11-03]]
+    assert pending.status == "pending"
+    assert_in_delta DateTime.diff(pending.next_attempt_at, DateTime.utc_now()), 25 * 60, 60
+  end
+
+  test "a forced pass asks for yesterday's report at once", %{tenant: tenant, source: source} do
+    update!(tenant, source, %{history_from: ~D[2026-11-03]})
+    stub_apple(sales_handler(days([{~D[2026-11-03], one_sale(~D[2026-11-03])}])))
+
+    Sync.pass(tenant.id, now: ~U[2026-11-04 08:30:00Z], force: true, skip_analysis: true)
+    assert report_dates(requests()) == ["2026-11-03"]
+  end
+
   test "yesterday's 404 is retried later, never an error; the pointer waits for it", %{tenant: tenant, source: source} do
     update!(tenant, source, %{history_from: ~D[2026-11-02]})
     stub_apple(sales_handler(days([{~D[2026-11-02], one_sale(~D[2026-11-02])}])))

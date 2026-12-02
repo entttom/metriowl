@@ -1394,7 +1394,7 @@ defmodule MetriOwlWeb.SalesComponents do
     ~H"""
     <ol class="sxBarRows" id={@id} aria-label={@title}>
       <li :for={row <- @shown} class="sxBarRow">
-        <span class="sxBarLabel" title={row.label}>{row.label}</span>
+        <span class="sxBarName" title={row.label}>{row.label}</span>
         <span class="sxBarValue"><strong>{row.display}</strong><small :if={row[:sub]}>{row.sub}</small></span>
         <.meter value={row.share || 0} max={1} tone="accent" />
       </li>

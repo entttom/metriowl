@@ -125,7 +125,8 @@ defmodule MetriOwlWeb.Sales.EarningsLiveTest do
       {view, html} = open(conn, tenant, admin, "/")
 
       assert html =~ "Einnahmen"
-      assert html =~ "Gestern"
+      # Which of the two the day tile says depends on the calendar (see `HomeBlocksTest`).
+      assert html =~ ~r/(Gestern|Letzter Berichtstag) \(/
       assert html =~ "Monatsziel"
       assert html =~ "Top-Apps nach Einnahmen"
       assert html =~ "Alpha App"

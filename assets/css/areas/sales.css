@@ -125,7 +125,7 @@
 .sxBarRows{list-style:none;margin:0;padding:0;display:grid;gap:9px}
 .sxBarRow{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 12px;align-items:center;font-size:var(--text-base)}
 .sxBarRow .ixMeter{grid-column:1 / -1}
-.sxBarLabel{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.sxBarName{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .sxBarValue{display:inline-flex;align-items:baseline;gap:6px;font-variant-numeric:tabular-nums;white-space:nowrap}
 .sxBarValue small{color:var(--muted)}
 .sxMore{margin-top:8px}

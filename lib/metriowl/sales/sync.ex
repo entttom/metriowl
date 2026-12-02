@@ -28,9 +28,12 @@ defmodule MetriOwl.Sales.Sync do
 
   1. **Sales** (`SALES`/`SUMMARY`/`DAILY`, version `1_0`): the days `history_from..yesterday (PT)`, **newest first**.
      Missing days and failed/pending days whose retry time arrived are due; the last 7 days are re-fetched every 6
-     hours to catch Apple's corrections (changed checksum: the day is replaced, `revision` bumped). A `404` means "no
-     sales or not published yet": for yesterday and the day before the import stays `pending` and is retried later, for
-     older days it becomes `not_available` (final, retried only by a resync). A 404 is never an error and never a zero.
+     hours to catch Apple's corrections (changed checksum: the day is replaced, `revision` bumped). Apple publishes a
+     day's report the next morning ("generally by 8 a.m. PT"): it is first requested at 5 a.m. PT of the following day
+     (`force` asks at once). A `404` means "no sales or not published yet": for yesterday the import stays `pending` and
+     is retried on the next pass (every 30 minutes), for the day before after 2 hours, for older days it becomes
+     `not_available` (final, retried only by a resync). A 404 is never an error and never a zero. The same applies to
+     the daily subscription reports.
   2. **Subscriptions** (`SUBSCRIPTION_EVENT` and `SUBSCRIPTION`, version `1_3`, daily), only when the sales reports
      showed a subscription product and the key may read them.
   3. **Finance** (`FINANCIAL`, Apple fiscal months, regions from `config :metriowl, :sales_finance_regions`, default
@@ -53,6 +56,7 @@ defmodule MetriOwl.Sales.Sync do
   * `source_id: id` – only this source
   * `skip_analysis: true` – import only, do not run insights/reports/alerts afterwards
   * `today: Date` – the current Pacific day (tests)
+  * `now: DateTime` – the current time (tests)
   * `time_budget_ms`, `request_budget`, `rate_margin` – budgets (tests)
   """
 
@@ -70,6 +74,7 @@ defmodule MetriOwl.Sales.Sync do
           source_id: String.t(),
           skip_analysis: boolean(),
           today: Date.t(),
+          now: DateTime.t(),
           time_budget_ms: pos_integer(),
           request_budget: pos_integer(),
           rate_margin: non_neg_integer()
@@ -83,6 +88,10 @@ defmodule MetriOwl.Sales.Sync do
   @max_instances 100
   @upstream_stop 3
   @invalid_stop 3
+  # Pacific hour of the following day from which a daily report is requested; a little before Apple's "by 8 a.m.".
+  @report_ready_hour 5
+  # Below the 30 minutes between two passes, so the next pass asks again.
+  @yesterday_retry_seconds 25 * 60
   @analytics_recheck_seconds 24 * 3600
   @reports_recheck_seconds 6 * 3600
 
@@ -262,7 +271,8 @@ defmodule MetriOwl.Sales.Sync do
   end
 
   defp new_pass(tenant_id, source, connection, now, opts) do
-    today = opts[:today] || Filters.pacific_today()
+    now = opts[:now] || now
+    today = opts[:today] || Filters.pacific_date(now)
 
     %{
       tenant_id: tenant_id,
@@ -422,10 +432,10 @@ defmodule MetriOwl.Sales.Sync do
     end
   end
 
-  defp due(_pass, day, nil), do: [{day, :backlog}]
+  defp due(pass, day, nil), do: if(requestable?(pass, day), do: [{day, :backlog}], else: [])
 
   defp due(pass, day, %{status: status} = imp) when status in ["pending", "error", "partial"] do
-    if pass.force? or retry_due?(imp, pass.now), do: [{day, :backlog}], else: []
+    if pass.force? or (requestable?(pass, day) and retry_due?(imp, pass.now)), do: [{day, :backlog}], else: []
   end
 
   defp due(pass, day, %{status: "complete"} = imp) do
@@ -433,6 +443,12 @@ defmodule MetriOwl.Sales.Sync do
   end
 
   defp due(_pass, _day, _imp), do: []
+
+  # Asking before Apple can have published the report only yields a 404 and postpones the next try.
+  defp requestable?(pass, day) do
+    pass.force? or
+      Date.compare(day, Filters.pacific_date(DateTime.add(pass.now, -@report_ready_hour * 3600, :second))) == :lt
+  end
 
   defp retry_due?(%{next_attempt_at: nil}, _now), do: true
   defp retry_due?(%{next_attempt_at: at}, now), do: DateTime.compare(at, now) != :gt
@@ -503,7 +519,8 @@ defmodule MetriOwl.Sales.Sync do
 
   defp apply_result(pass, cfg, day, {:error, :not_found}) do
     spec = Importer.daily_spec(cfg.kind, day)
-    Importer.mark_not_available(pass.tenant_id, pass.source, spec, final: final_day?(pass, day))
+    retry = if Date.diff(pass.today, day) == 1, do: [retry_in: @yesterday_retry_seconds], else: []
+    Importer.mark_not_available(pass.tenant_id, pass.source, spec, [final: final_day?(pass, day)] ++ retry)
     %{pass | upstream_errors: 0} |> bump(:not_available)
   end
 

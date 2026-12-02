@@ -5,7 +5,8 @@ defmodule MetriOwl.Sales.Home do
   (`nil` otherwise); the callers hide the blocks.
 
   * **"Yesterday"** is the last complete day: the oldest `sales_synced_through` of the enabled sales sources (every
-    store has delivered it), at most yesterday (Pacific time). There is no "today" (the stores report with a delay).
+    store has delivered it), at most yesterday (Pacific time). There is no "today" (the stores report with a delay). The tile only says
+    "yesterday" when this day is the viewer's yesterday, otherwise "last report day".
   * Money follows the view's `amounts` (`nil` per currency, `"converted"`, `"payouts"`, see
     `MetriOwl.Sales.Filters`). Per currency the values are `Money.t()` maps; converted they are amounts in the
     target currency (plus `leftover` per currency without a rate). In the payouts mode the tiles are the last month

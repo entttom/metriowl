@@ -15,7 +15,16 @@ defmodule MetriOwl.Notifications.Core do
   """
 
   require Ash.Query
-  alias MetriOwl.Notifications.{Data, Notification, Preferences, PushSubscription}
+  alias MetriOwl.Notifications.{Data, LocalTime, Notification, Preferences, PushSubscription}
+
+  @doc """
+  The calendar day of a user, in the time zone of their notification settings (default Europe/Vienna), for texts
+  such as "yesterday".
+  """
+  @spec local_today(String.t(), String.t(), DateTime.t()) :: Date.t()
+  def local_today(tenant_id, user_id, now \\ DateTime.utc_now()) do
+    Date.from_iso8601!(LocalTime.parts(Preferences.for_user(tenant_id, user_id).timezone, now).date_key)
+  end
 
   @doc """
   Notify one user (`type` e.g. \"assigned\", \"mention\", \"approval_required\", \"escalation\"; \"assignment\" is

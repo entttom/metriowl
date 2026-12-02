@@ -22,8 +22,9 @@ defmodule MetriOwlWeb.SalesLive.HomeBlocks do
 
   attr :summary, :map, required: true
   attr :locale, :string, required: true
+  attr :today, Date, required: true, doc: "calendar day of the viewer; decides whether the day tile says \"yesterday\""
 
-  @doc "Earnings of yesterday, the last 7 days and the month (or the payouts), with refunds and change."
+  @doc "Earnings of the last report day, the last 7 days and the month (or the payouts), with refunds and change."
   def earnings(assigns) do
     ~H"""
     <section class="sxHomeBlock" id="home-earnings" aria-labelledby="home-earnings-title">
@@ -34,7 +35,7 @@ defmodule MetriOwlWeb.SalesLive.HomeBlocks do
       <p :if={@summary.tiles == []} class="muted">{dgettext("sales", "No payouts imported yet.")}</p>
       <div :if={@summary.tiles != []} class="sxHomeTiles">
         <div :for={tile <- @summary.tiles} class="sxHomeTile" data-tile={tile.key}>
-          <span class="sxHomeTileLabel">{tile_label(tile, @locale)}</span>
+          <span class="sxHomeTileLabel">{tile_label(tile, @today, @locale)}</span>
           <strong class="sxHomeTileValue">{main_amount(tile.earnings, @summary.currency, @locale)}</strong>
           <span :for={{currency, amount} <- other_amounts(tile.earnings, @summary.currency)} class="sxHomeTileExtra">
             + {money(amount, @locale, currency)}
@@ -67,18 +68,22 @@ defmodule MetriOwlWeb.SalesLive.HomeBlocks do
   defp head_note(summary, locale),
     do: dgettext("sales", "Report days up to %{day}", day: Format.date(summary.last_day, locale))
 
-  defp tile_label(%{key: "day", from: day}, locale),
-    do: dgettext("sales", "Yesterday (%{day})", day: Format.short_date(day, locale))
+  # The stores report late: the last complete report day is often older than the viewer's yesterday.
+  defp tile_label(%{key: "day", from: day}, today, locale) do
+    if day == Date.add(today, -1),
+      do: dgettext("sales", "Yesterday (%{day})", day: Format.short_date(day, locale)),
+      else: dgettext("sales", "Last report day (%{day})", day: Format.short_date(day, locale))
+  end
 
-  defp tile_label(%{key: "week"}, _locale), do: dgettext("sales", "Last 7 days")
-  defp tile_label(%{key: "month", from: from}, locale), do: month_label(from, locale)
+  defp tile_label(%{key: "week"}, _today, _locale), do: dgettext("sales", "Last 7 days")
+  defp tile_label(%{key: "month", from: from}, _today, locale), do: month_label(from, locale)
 
-  defp tile_label(%{key: "payout_month", from: from}, locale),
+  defp tile_label(%{key: "payout_month", from: from}, _today, locale),
     do: dgettext("sales", "Payout %{month}", month: month_label(from, locale))
 
-  defp tile_label(%{key: "payout_previous", from: from}, locale), do: month_label(from, locale)
+  defp tile_label(%{key: "payout_previous", from: from}, _today, locale), do: month_label(from, locale)
 
-  defp tile_label(%{key: "payout_year", from: from}, _locale),
+  defp tile_label(%{key: "payout_year", from: from}, _today, _locale),
     do: dgettext("sales", "Year %{year} so far", year: from.year)
 
   defp compare_label("day"), do: dgettext("sales", "vs. a week earlier")
@@ -276,7 +281,7 @@ defmodule MetriOwlWeb.SalesLive.HomeBlocks do
       <p :if={@top.rows == []} class="muted">{dgettext("sales", "No earnings in this period.")}</p>
       <ol :if={@top.rows != []} class="sxBarRows">
         <li :for={row <- @top.rows} class="sxBarRow">
-          <.link class="sxBarLabel" navigate={"/sales/apps/#{row.app_id}"} title={row.name}>{row.name}</.link>
+          <.link class="sxBarName" navigate={"/sales/apps/#{row.app_id}"} title={row.name}>{row.name}</.link>
           <span class="sxBarValue"><strong>{money(row.earnings, @locale, @top.currency)}</strong><small :if={row.share}>{Format.pct(
             row.share,
             @locale,

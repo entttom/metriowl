@@ -2196,6 +2196,9 @@ msgstr "Berichtstage bis %{day}"
 msgid "Yesterday (%{day})"
 msgstr "Gestern (%{day})"
 
+msgid "Last report day (%{day})"
+msgstr "Letzter Berichtstag (%{day})"
+
 msgid "Last 7 days"
 msgstr "Letzte 7 Tage"
 
