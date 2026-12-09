@@ -1,14 +1,14 @@
 # Nutzungsanalyse – Kurzanleitung für Administratoren
 
 So aktivierst du die Nutzungsanalyse für eine neue App. Ausführlich (englisch): [`PRODUCT_ANALYTICS.md`](PRODUCT_ANALYTICS.md),
-SDK-Anleitungen: [`PRODUCT_ANALYTICS_SDK.md`](PRODUCT_ANALYTICS_SDK.md), Datenschutz:
+SDK-Anleitungen: [`PRODUCT_ANALYTICS_SDK.md`](PRODUCT_ANALYTICS_SDK.md) (englisch; empfohlen ist das MetriOwl SDK, das Aptabase-SDK bleibt möglich), In-App-Support und Push: [`SUPPORT_SDK.md`](SUPPORT_SDK.md), Datenschutz:
 [`PRODUCT_ANALYTICS_PRIVACY.md`](PRODUCT_ANALYTICS_PRIVACY.md).
 
 1. **Schlüssel erstellen:** *Einstellungen → Nutzungsanalyse → App-Schlüssel* → App und Plattform (iOS/iPadOS, macOS,
    Android) wählen → *Schlüssel erstellen* → *Kopieren*. Der Schlüssel (`A-SH-…`) steckt später in der App und ist
    deshalb **öffentlich**: Er erlaubt nur das Senden von Ereignissen dieser App, nie das Lesen von Daten. Für Web-Apps
    die Plattform *Web* wählen, für Desktop-Apps *Windows*/*Linux* oder *Andere*.
-2. **SDK einbinden:** das offizielle Aptabase-SDK unverändert hinzufügen (Swift Package
+2. **SDK einbinden:** das MetriOwl SDK (empfohlen, siehe SDK-Anleitung) oder das offizielle Aptabase-SDK unverändert hinzufügen (Swift Package
    `https://github.com/aptabase/aptabase-swift`, Android `com.github.aptabase:aptabase-kotlin:0.1.0` über JitPack) und mit
    dem Schlüssel und der Adresse dieses Servers als `host` initialisieren. Die Seite *Nutzungsanalyse → SDK einbinden*
    (`/usage/setup`) führt Schritt für Schritt durch iOS/iPadOS, macOS, Android und Web (`@aptabase/web`) – mit deinem

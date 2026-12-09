@@ -68,7 +68,10 @@ Zu jedem Endpunkt der REST-API gibt es ein gleichnamiges Werkzeug (`<bereich>_<o
 `reviews_review_snooze`, `sales_overview_get`, `apps_connection_sync`), mit denselben Eingaben, derselben
 Berechtigung und denselben Regeln (siehe [API.md](API.md) und `GET /api/v1/openapi.json`). Dazu gehören Apps und
 Stores, der ganze Review-Workflow, Intelligence, Verkaufsdaten, ASO, Nutzungsanalyse, Dashboards, Benachrichtigungen,
-Integrationen, KI, Benutzer und Sicherheit.
+Integrationen, KI, Benutzer und Sicherheit sowie der In-App-Support (`support_*`: Konversationen lesen und
+beantworten, Status, Zuweisen, Sperren, Ankündigungen, Einstellungen, Push-Zugangsdaten; Senden, Sperren und Löschen
+sind als destruktiv gekennzeichnet). Dateidownloads (`support_attachment_download`, `reviews_export_download`,
+`reviews_handoff_attachment_download`, `sales_export_get`) gibt es nur per REST.
 
 - **Matrix:** Welche Rolle welche Berechtigung über KI-Apps und Tokens nutzen darf, legt der Admin unter
   Einstellungen → API & Webhooks → Berechtigungen fest. Die Zustimmungsseite bietet nur an, was die Matrix der Rolle

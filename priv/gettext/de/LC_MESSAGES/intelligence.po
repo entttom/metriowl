@@ -688,6 +688,9 @@ msgstr "Status setzen"
 msgid "Open on GitHub"
 msgstr "Auf GitHub öffnen"
 
+msgid "Open conversation"
+msgstr "Konversation öffnen"
+
 msgid "Details & triage"
 msgstr "Details & Einordnung"
 
@@ -1572,3 +1575,15 @@ msgstr "%{count} Verwendungen in 30 Tagen"
 
 msgid "shows what happened, not why"
 msgstr "zeigt, was passiert ist, nicht warum"
+
+msgid "Text for app users (in-app support)"
+msgstr "Text für App-Nutzer (In-App-Support)"
+
+msgid "Sent to users who write about this problem from inside the app. Public: no internal details."
+msgstr "Wird Nutzern geschickt, die aus der App zu diesem Problem schreiben. Öffentlich: keine internen Details."
+
+msgid "Closing text for app users (in-app support)"
+msgstr "Abschlusstext für App-Nutzer (In-App-Support)"
+
+msgid "Sent when the problem is fixed. Leave empty for a standard text."
+msgstr "Wird gesendet, wenn das Problem behoben ist. Leer lassen für einen Standardtext."

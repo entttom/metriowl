@@ -1,0 +1,24 @@
+{
+  "description": "A conversation of another installation or app, or an unknown id.",
+  "name": "error_not_found",
+  "request": {
+    "headers": {
+      "App-Key": "{app_key}",
+      "X-Installation-Id": "{installation_id}",
+      "X-Installation-Secret": "{installation_secret}"
+    },
+    "method": "GET",
+    "path": "/api/v0/support/conversations/00000000-0000-4000-8000-000000000000"
+  },
+  "response": {
+    "body": {
+      "detail": "Not found.",
+      "error": "not_found"
+    },
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 404
+  }
+}

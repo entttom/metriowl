@@ -137,6 +137,11 @@ the MetriOwl host must not be listed under `NSPrivacyTrackingDomains`. The code 
 `FileManager`/`UserDefaults` (required-reason API category `NSPrivacyAccessedAPICategoryUserDefaults`, reason `CA92.1`
 for UserDefaults access of your own app) – declare it if your manifest does not already.
 
+The MetriOwl Swift SDK (`MetriOwl` target) ships the same kind of manifest (Product Interaction, not linked, not tracking,
+analytics; no tracking domains, no required-reason APIs) and adds the installation id to every event itself, so add
+*Device ID* to your manifest as above. If you also use its support, announcement and push modules, more data types apply:
+see [`SUPPORT_SDK.md`](SUPPORT_SDK.md#privacy-declarations-app-store-and-google-play).
+
 App Tracking Transparency (ATT) is **not** required: no tracking in Apple's sense takes place.
 
 ## 8. Google Play – Data safety section

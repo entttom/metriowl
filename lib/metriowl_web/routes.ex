@@ -11,6 +11,7 @@ defmodule MetriOwlWeb.Routes do
     MetriOwlWeb.Routes.Sales,
     MetriOwlWeb.Routes.ASO,
     MetriOwlWeb.Routes.ProductAnalytics,
+    MetriOwlWeb.Routes.Support,
     MetriOwlWeb.Routes.Settings,
     MetriOwlWeb.Routes.Public,
     MetriOwlWeb.Routes.Demo

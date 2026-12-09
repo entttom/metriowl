@@ -1,0 +1,880 @@
+## German translations of the "support" area. msgid = English text, msgstr = German text.
+## Owned by the support area; edit by hand (do not run a global gettext.extract --merge).
+msgid ""
+msgstr ""
+"Language: de\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Plural-Forms: nplurals=2; plural=(n != 1);\n"
+
+# App endpoints (/api/v0/support/*): error texts, see MetriOwl.Support.AppErrors
+
+msgid "The App-Key header is missing."
+msgstr "Der Header App-Key fehlt."
+
+msgid "The app key is not valid."
+msgstr "Der App-Schlüssel ist ungültig."
+
+msgid "The installation is unknown or the installation secret is missing or wrong."
+msgstr "Die Installation ist unbekannt oder das Installationsgeheimnis fehlt oder ist falsch."
+
+msgid "The request body could not be read. Send valid JSON or multipart/form-data."
+msgstr "Der Inhalt der Anfrage konnte nicht gelesen werden. Sende gültiges JSON oder multipart/form-data."
+
+msgid "Content-Type must be application/json or multipart/form-data."
+msgstr "Der Content-Type muss application/json oder multipart/form-data sein."
+
+msgid "The request is too large."
+msgstr "Die Anfrage ist zu groß."
+
+msgid "A message can contain at most 5 images."
+msgstr "Eine Nachricht kann höchstens 5 Bilder enthalten."
+
+msgid "An image can be at most 8 MB."
+msgstr "Ein Bild darf höchstens 8 MB groß sein."
+
+msgid "The installation id must have 8 to 64 letters, digits, hyphens or underscores."
+msgstr "Die Installations-ID muss 8 bis 64 Buchstaben, Ziffern, Bindestriche oder Unterstriche haben."
+
+msgid "The category must be one of: problem, bug, idea, question."
+msgstr "Die Kategorie muss eine der folgenden sein: problem, bug, idea, question."
+
+msgid "The message needs a text or an image."
+msgstr "Die Nachricht braucht einen Text oder ein Bild."
+
+msgid "The message can have at most 8000 characters."
+msgstr "Die Nachricht darf höchstens 8000 Zeichen lang sein."
+
+msgid "The subject can have at most 200 characters."
+msgstr "Der Betreff darf höchstens 200 Zeichen lang sein."
+
+msgid "Only valid JPEG and PNG images are accepted."
+msgstr "Es werden nur gültige JPEG- und PNG-Bilder akzeptiert."
+
+msgid "The rating must be helpful or not_helpful."
+msgstr "Die Bewertung muss helpful oder not_helpful sein."
+
+msgid "Not found."
+msgstr "Nicht gefunden."
+
+msgid "Only a resolved conversation can be rated."
+msgstr "Nur eine erledigte Konversation kann bewertet werden."
+
+msgid "This conversation was already rated."
+msgstr "Diese Konversation wurde schon bewertet."
+
+msgid "Too many requests. Try again later."
+msgstr "Zu viele Anfragen. Versuche es später noch einmal."
+
+msgid "Something went wrong. Try again later."
+msgstr "Etwas ist schiefgegangen. Versuche es später noch einmal."
+
+# Team inbox, conversation view, blocked installations, support settings, standard texts for the app
+
+msgid "Open"
+msgstr "Offen"
+
+msgid "Waiting for the user"
+msgstr "Wartet auf den Nutzer"
+
+msgid "Resolved"
+msgstr "Erledigt"
+
+msgid "Problem"
+msgstr "Problem"
+
+msgid "Bug"
+msgstr "Fehler"
+
+msgid "Idea"
+msgstr "Idee"
+
+msgid "Question"
+msgstr "Frage"
+
+msgid "Helpful"
+msgstr "Hilfreich"
+
+msgid "Not helpful"
+msgstr "Nicht hilfreich"
+
+msgid "Other"
+msgstr "Andere"
+
+msgid "Images"
+msgstr "Bilder"
+
+msgid "Image sent in the conversation"
+msgstr "In der Konversation gesendetes Bild"
+
+msgid "Translation"
+msgstr "Übersetzung"
+
+msgid "Translate"
+msgstr "Übersetzen"
+
+msgid "Internal note"
+msgstr "Interne Notiz"
+
+msgid "User"
+msgstr "Nutzer"
+
+msgid "Automatic message"
+msgstr "Automatische Nachricht"
+
+msgid "Team"
+msgstr "Team"
+
+msgid "Diagnostics"
+msgstr "Diagnose"
+
+msgid "The user sent no diagnostic data."
+msgstr "Der Nutzer hat keine Diagnosedaten mitgeschickt."
+
+msgid "Platform"
+msgstr "Plattform"
+
+msgid "App version"
+msgstr "App-Version"
+
+msgid "System"
+msgstr "System"
+
+msgid "Device"
+msgstr "Gerät"
+
+msgid "Build"
+msgstr "Build"
+
+msgid "Debug build"
+msgstr "Debug-Build"
+
+msgid "Installation"
+msgstr "Installation"
+
+msgid "Feature state"
+msgstr "Funktionszustand"
+
+msgid "Latest events of the session"
+msgstr "Letzte Ereignisse der Sitzung"
+
+msgid "Latest errors"
+msgstr "Letzte Fehler"
+
+msgid "State of the app"
+msgstr "Zustand der App"
+
+msgid "The app state was too large and was not stored."
+msgstr "Der App-Zustand war zu groß und wurde nicht gespeichert."
+
+msgid "Open in product analytics"
+msgstr "In der Nutzungsanalyse öffnen"
+
+msgid "Conversation"
+msgstr "Konversation"
+
+msgid "This conversation was deleted."
+msgstr "Diese Konversation wurde gelöscht."
+
+msgid "Note saved."
+msgstr "Notiz gespeichert."
+
+msgid "Reply sent. The app shows it at its next check."
+msgstr "Antwort gesendet. Die App zeigt sie bei der nächsten Abfrage."
+
+msgid "Status changed."
+msgstr "Status geändert."
+
+msgid "Assignment saved."
+msgstr "Zuweisung gespeichert."
+
+msgid "Known issue linked."
+msgstr "Bekanntes Problem verknüpft."
+
+msgid "Link removed."
+msgstr "Verknüpfung entfernt."
+
+msgid "Please choose a template first."
+msgstr "Bitte zuerst eine Vorlage auswählen."
+
+msgid "Installation blocked. Its conversations moved to the blocked view."
+msgstr "Installation gesperrt. Ihre Konversationen sind jetzt in der Ansicht gesperrter Installationen."
+
+msgid "Conversation deleted."
+msgstr "Konversation gelöscht."
+
+msgid "Draft inserted. Read it, change it if needed and send it yourself."
+msgstr "Entwurf eingefügt. Lies ihn, ändere ihn bei Bedarf und sende ihn selbst."
+
+msgid "Draft translated."
+msgstr "Entwurf übersetzt."
+
+msgid "That did not work. Try again later."
+msgstr "Das hat nicht geklappt. Versuche es später noch einmal."
+
+msgid "AI is not set up for this workspace."
+msgstr "KI ist für diesen Arbeitsbereich nicht eingerichtet."
+
+msgid "The AI budget of this month is used up."
+msgstr "Das KI-Budget dieses Monats ist aufgebraucht."
+
+msgid "Support"
+msgstr "Support"
+
+msgid "Messages"
+msgstr "Nachrichten"
+
+msgid "Reply"
+msgstr "Antwort"
+
+msgid "Reply to the user"
+msgstr "Antwort an den Nutzer"
+
+msgid "Write a message …"
+msgstr "Nachricht schreiben …"
+
+msgid "Reply helpers"
+msgstr "Antworthilfen"
+
+msgid "Template"
+msgstr "Vorlage"
+
+msgid "Choose a template …"
+msgstr "Vorlage auswählen …"
+
+msgid "Insert template"
+msgstr "Vorlage einfügen"
+
+msgid "Hint for the draft (optional)"
+msgstr "Hinweis für den Entwurf (optional)"
+
+msgid "Writing draft …"
+msgstr "Entwurf wird geschrieben …"
+
+msgid "AI draft"
+msgstr "KI-Entwurf"
+
+msgid "Translate into the language of the user"
+msgstr "In die Sprache des Nutzers übersetzen"
+
+msgid "JPEG or PNG, up to 5 images of 8 MB."
+msgstr "JPEG oder PNG, bis zu 5 Bilder mit je 8 MB."
+
+msgid "Remove %{name}"
+msgstr "%{name} entfernen"
+
+msgid "Remove"
+msgstr "Entfernen"
+
+msgid "Internal note (the user does not see it)"
+msgstr "Interne Notiz (der Nutzer sieht sie nicht)"
+
+msgid "Mark as resolved"
+msgstr "Als erledigt markieren"
+
+msgid "Save note"
+msgstr "Notiz speichern"
+
+msgid "Send reply"
+msgstr "Antwort senden"
+
+msgid "You can read this conversation. Replying needs the editor role."
+msgstr "Du kannst diese Konversation lesen. Zum Antworten ist die Rolle Editor nötig."
+
+msgid "Details"
+msgstr "Details"
+
+msgid "App"
+msgstr "App"
+
+msgid "Started"
+msgstr "Begonnen"
+
+msgid "Assigned to"
+msgstr "Zugewiesen an"
+
+msgid "Nobody"
+msgstr "Niemand"
+
+msgid "Status"
+msgstr "Status"
+
+msgid "Assignee"
+msgstr "Zuständig"
+
+msgid "Known issue"
+msgstr "Bekanntes Problem"
+
+msgid "A known issue"
+msgstr "Ein bekanntes Problem"
+
+msgid "The user gets a closing message when it is fixed."
+msgstr "Der Nutzer erhält eine Abschlussnachricht, sobald es behoben ist."
+
+msgid "No closing message."
+msgstr "Keine Abschlussnachricht."
+
+msgid "Remove link"
+msgstr "Verknüpfung entfernen"
+
+msgid "This app has no known issues."
+msgstr "Diese App hat keine bekannten Probleme."
+
+msgid "Choose a known issue …"
+msgstr "Bekanntes Problem auswählen …"
+
+msgid "Send its public text as an automatic reply"
+msgstr "Den öffentlichen Text als automatische Antwort senden"
+
+msgid "Send a closing message when it is fixed"
+msgstr "Abschlussnachricht senden, sobald es behoben ist"
+
+msgid "Link"
+msgstr "Verknüpfen"
+
+msgid "Administration"
+msgstr "Verwaltung"
+
+msgid "Block this installation? New messages are accepted but nobody sees them, and its existing conversations are hidden."
+msgstr "Diese Installation sperren? Neue Nachrichten werden angenommen, aber niemand sieht sie, und ihre bisherigen Konversationen werden verborgen."
+
+msgid "Block installation"
+msgstr "Installation sperren"
+
+msgid "Delete this conversation with all messages and images for good?"
+msgstr "Diese Konversation mit allen Nachrichten und Bildern endgültig löschen?"
+
+msgid "Delete conversation"
+msgstr "Konversation löschen"
+
+msgid "The image is larger than 8 MB."
+msgstr "Das Bild ist größer als 8 MB."
+
+msgid "Only JPEG and PNG images are accepted."
+msgstr "Nur JPEG- und PNG-Bilder werden akzeptiert."
+
+msgid "The image could not be uploaded."
+msgstr "Das Bild konnte nicht hochgeladen werden."
+
+msgid "Blocked installations"
+msgstr "Gesperrte Installationen"
+
+msgid "Installation unblocked. Its conversations are visible again."
+msgstr "Installation entsperrt. Ihre Konversationen sind wieder sichtbar."
+
+msgid "A blocked installation can keep writing, but nobody on the team is notified and its messages stay out of the inbox. It does not see any difference."
+msgstr "Eine gesperrte Installation kann weiter schreiben, aber niemand im Team wird benachrichtigt und ihre Nachrichten bleiben außerhalb des Posteingangs. Sie bemerkt keinen Unterschied."
+
+msgid "No blocked installations"
+msgstr "Keine gesperrten Installationen"
+
+msgid "You can block an installation from one of its conversations."
+msgstr "Du kannst eine Installation aus einer ihrer Konversationen heraus sperren."
+
+msgid "Blocked %{date}"
+msgstr "Gesperrt am %{date}"
+
+msgid "by %{name}"
+msgstr "von %{name}"
+
+msgid "Not blocked any more."
+msgstr "Nicht mehr gesperrt."
+
+msgid "Unblock this installation? Its conversations will be visible to the team again."
+msgstr "Diese Installation entsperren? Ihre Konversationen sind dann wieder für das Team sichtbar."
+
+msgid "Unblock"
+msgstr "Entsperren"
+
+msgid "Conversation without subject"
+msgstr "Konversation ohne Betreff"
+
+msgid "Messages from the users of your apps, sent from inside the app. Answer here; the app shows the reply at its next check."
+msgstr "Nachrichten der Nutzer deiner Apps, direkt aus der App gesendet. Antworte hier; die App zeigt die Antwort bei der nächsten Abfrage."
+
+msgid "Support settings"
+msgstr "Support-Einstellungen"
+
+msgid "Conversation status"
+msgstr "Status der Konversationen"
+
+msgid "All"
+msgstr "Alle"
+
+msgid "%{count} open"
+msgstr "%{count} offen"
+
+msgid "%{count} waiting"
+msgstr "%{count} wartend"
+
+msgid "All apps"
+msgstr "Alle Apps"
+
+msgid "Category"
+msgstr "Kategorie"
+
+msgid "All categories"
+msgstr "Alle Kategorien"
+
+msgid "All platforms"
+msgstr "Alle Plattformen"
+
+msgid "Ratings after resolution"
+msgstr "Bewertungen nach Abschluss"
+
+msgid "%{percent}% helpful (%{helpful} of %{total})"
+msgstr "%{percent} % hilfreich (%{helpful} von %{total})"
+
+msgid "Conversations"
+msgstr "Konversationen"
+
+msgid "Team:"
+msgstr "Team:"
+
+msgid "No conversations"
+msgstr "Keine Konversationen"
+
+msgid "As soon as a user writes from inside an app, the conversation appears here."
+msgstr "Sobald ein Nutzer aus einer App schreibt, erscheint die Konversation hier."
+
+msgid "No conversation matches these filters."
+msgstr "Keine Konversation passt zu diesen Filtern."
+
+msgid "Show more"
+msgstr "Mehr anzeigen"
+
+msgid "Conversation without text"
+msgstr "Konversation ohne Text"
+
+msgid "In-app support"
+msgstr "In-App-Support"
+
+msgid "Settings saved."
+msgstr "Einstellungen gespeichert."
+
+msgid "What the chat in your app tells users: how fast you usually answer, an away message, and which ways to report a problem are switched on."
+msgstr "Was der Chat in deiner App den Nutzern sagt: wie schnell du üblicherweise antwortest, eine Abwesenheitsnachricht und welche Wege zum Melden eines Problems eingeschaltet sind."
+
+msgid "No apps yet"
+msgstr "Noch keine Apps"
+
+msgid "Add an app first; its support settings appear here."
+msgstr "Lege zuerst eine App an; ihre Support-Einstellungen erscheinen dann hier."
+
+msgid "Chat"
+msgstr "Chat"
+
+msgid "Shown to the users of %{app} when they open the chat."
+msgstr "Wird den Nutzern von %{app} beim Öffnen des Chats angezeigt."
+
+msgid "Expected response time"
+msgstr "Erwartete Antwortzeit"
+
+msgid "Away message (German)"
+msgstr "Abwesenheitsnachricht (Deutsch)"
+
+msgid "optional"
+msgstr "optional"
+
+msgid "Shown while nobody is available. Leave empty to show nothing."
+msgstr "Wird angezeigt, solange niemand erreichbar ist. Leer lassen, um nichts anzuzeigen."
+
+msgid "Away message (English)"
+msgstr "Abwesenheitsnachricht (Englisch)"
+
+msgid "Also used for every language without its own message."
+msgstr "Gilt auch für jede Sprache ohne eigene Nachricht."
+
+msgid "Ways to report a problem"
+msgstr "Wege, ein Problem zu melden"
+
+msgid "The SDK reads these switches with every check; apps need no update."
+msgstr "Das SDK liest diese Schalter bei jeder Abfrage; die Apps brauchen kein Update."
+
+msgid "Shake to report"
+msgstr "Schütteln zum Melden"
+
+msgid "Shaking the device opens the report form."
+msgstr "Schütteln des Geräts öffnet das Meldeformular."
+
+msgid "Offer to report after a screenshot"
+msgstr "Nach einem Screenshot das Melden anbieten"
+
+msgid "After the user takes a screenshot, the app offers to send it with a message."
+msgstr "Nach einem Screenshot bietet die App an, ihn mit einer Nachricht zu senden."
+
+msgid "Ask after a crash"
+msgstr "Nach einem Absturz nachfragen"
+
+msgid "At the next start after a crash the app asks whether the user wants to tell you what happened."
+msgstr "Beim nächsten Start nach einem Absturz fragt die App, ob der Nutzer schildern möchte, was passiert ist."
+
+msgid "Data"
+msgstr "Daten"
+
+msgid "Conversations are deleted automatically after this time without a new message. The setting applies to the whole workspace."
+msgstr "Konversationen werden nach dieser Zeit ohne neue Nachricht automatisch gelöscht. Die Einstellung gilt für den ganzen Arbeitsbereich."
+
+msgid "Keep conversations for (days)"
+msgstr "Konversationen aufbewahren (Tage)"
+
+msgid "Between 7 and 3650 days."
+msgstr "Zwischen 7 und 3650 Tagen."
+
+msgid "Storage used by images of this app"
+msgstr "Speicher der Bilder dieser App"
+
+msgid "Save settings"
+msgstr "Einstellungen speichern"
+
+msgid "We know about this problem (“%{title}”) and are working on a fix. We will write to you here as soon as it is solved."
+msgstr "Wir kennen dieses Problem („%{title}“) und arbeiten an einer Lösung. Sobald es behoben ist, schreiben wir dir hier."
+
+msgid "Good news: the problem “%{title}” is solved. Thank you for your patience."
+msgstr "Gute Nachrichten: Das Problem „%{title}“ ist behoben. Danke für deine Geduld."
+
+msgid "Good news: the problem “%{title}” is solved in version %{version}. Please update the app. Thank you for your patience."
+msgstr "Gute Nachrichten: Das Problem „%{title}“ ist in Version %{version} behoben. Bitte aktualisiere die App. Danke für deine Geduld."
+
+msgid "We usually reply within a few minutes."
+msgstr "Wir antworten in der Regel innerhalb weniger Minuten."
+
+msgid "We usually reply within a few hours."
+msgstr "Wir antworten in der Regel innerhalb weniger Stunden."
+
+msgid "We usually reply within a day."
+msgstr "Wir antworten in der Regel innerhalb eines Tages."
+
+msgid "We usually reply within a few days."
+msgstr "Wir antworten in der Regel innerhalb weniger Tage."
+
+msgid "Within a few minutes"
+msgstr "Innerhalb weniger Minuten"
+
+msgid "Within a few hours"
+msgstr "Innerhalb weniger Stunden"
+
+msgid "Within a day"
+msgstr "Innerhalb eines Tages"
+
+msgid "Within a few days"
+msgstr "Innerhalb weniger Tage"
+
+msgid "No statement"
+msgstr "Keine Angabe"
+
+# Announcements, push credentials and push to app users (groups 7 and 8)
+
+msgid "Announcements"
+msgstr "Ankündigungen"
+
+msgid "Announcement saved."
+msgstr "Ankündigung gespeichert."
+
+msgid "Announcement published."
+msgstr "Ankündigung veröffentlicht."
+
+msgid "Announcement paused."
+msgstr "Ankündigung pausiert."
+
+msgid "Announcement ended."
+msgstr "Ankündigung beendet."
+
+msgid "Announcement deleted."
+msgstr "Ankündigung gelöscht."
+
+msgid "Open the form first."
+msgstr "Bitte zuerst das Formular öffnen."
+
+msgid "Draft"
+msgstr "Entwurf"
+
+msgid "Published"
+msgstr "Veröffentlicht"
+
+msgid "Paused"
+msgstr "Pausiert"
+
+msgid "Ended"
+msgstr "Beendet"
+
+msgid "Only one image per announcement."
+msgstr "Pro Ankündigung ist nur ein Bild möglich."
+
+msgid "A message to the users of an app that each matching installation sees once at the next app start. Counts show how many installations saw it, closed it and tapped its button."
+msgstr "Eine Nachricht an die Nutzer einer App, die jede passende Installation einmal beim nächsten App-Start sieht. Die Zahlen zeigen, wie viele Installationen sie gesehen, geschlossen und die Schaltfläche angetippt haben."
+
+msgid "New announcement"
+msgstr "Neue Ankündigung"
+
+msgid "Add an app first; its announcements appear here."
+msgstr "Lege zuerst eine App an; ihre Ankündigungen erscheinen dann hier."
+
+msgid "Edit announcement"
+msgstr "Ankündigung bearbeiten"
+
+msgid "A new announcement is a draft. Nothing reaches the app until you publish it."
+msgstr "Eine neue Ankündigung ist ein Entwurf. Erst mit dem Veröffentlichen erreicht sie die App."
+
+msgid "Title (English)"
+msgstr "Titel (Englisch)"
+
+msgid "Title (German)"
+msgstr "Titel (Deutsch)"
+
+msgid "Text (English)"
+msgstr "Text (Englisch)"
+
+msgid "Markdown is supported. Also used for every language without its own text."
+msgstr "Markdown wird unterstützt. Gilt auch für jede Sprache ohne eigenen Text."
+
+msgid "Text (German)"
+msgstr "Text (Deutsch)"
+
+msgid "Image"
+msgstr "Bild"
+
+msgid "Optional. JPEG or PNG up to 8 MB; metadata is removed."
+msgstr "Optional. JPEG oder PNG bis 8 MB; Metadaten werden entfernt."
+
+msgid "Current image"
+msgstr "Aktuelles Bild"
+
+msgid "Remove the current image"
+msgstr "Aktuelles Bild entfernen"
+
+msgid "Button"
+msgstr "Schaltfläche"
+
+msgid "Optional. The address must start with https:// or be a deep link of your app (for example myapp://offers)."
+msgstr "Optional. Die Adresse muss mit https:// beginnen oder ein Deep Link deiner App sein (zum Beispiel meineapp://angebote)."
+
+msgid "Label (English)"
+msgstr "Beschriftung (Englisch)"
+
+msgid "Label (German)"
+msgstr "Beschriftung (Deutsch)"
+
+msgid "Without a German label the app shows the English one."
+msgstr "Ohne deutsche Beschriftung zeigt die App die englische."
+
+msgid "Address"
+msgstr "Adresse"
+
+msgid "Audience"
+msgstr "Zielgruppe"
+
+msgid "Leave everything empty to reach every installation of the app."
+msgstr "Ohne Angaben erreicht die Ankündigung jede Installation der App."
+
+msgid "Platforms"
+msgstr "Plattformen"
+
+msgid "For example ios, android"
+msgstr "Zum Beispiel ios, android"
+
+msgid "Device languages"
+msgstr "Gerätesprachen"
+
+msgid "Two-letter codes, for example de, en"
+msgstr "Zweistellige Codes, zum Beispiel de, en"
+
+msgid "From version"
+msgstr "Ab Version"
+
+msgid "Inclusive, for example 2.0"
+msgstr "Einschließlich, zum Beispiel 2.0"
+
+msgid "Up to version"
+msgstr "Bis Version"
+
+msgid "Inclusive: 2.3 also covers 2.3.1"
+msgstr "Einschließlich: 2.3 umfasst auch 2.3.1"
+
+msgid "Countries"
+msgstr "Länder"
+
+msgid "ISO codes, for example AT, DE"
+msgstr "ISO-Codes, zum Beispiel AT, DE"
+
+msgid "Feature flag"
+msgstr "Feature-Flag"
+
+msgid "Only installations that report this feature as on"
+msgstr "Nur Installationen, die dieses Feature als eingeschaltet melden"
+
+msgid "Schedule and push"
+msgstr "Zeitplan und Push"
+
+msgid "Times are in UTC. Without a start it is delivered as soon as it is published, without an end until you end it."
+msgstr "Die Zeiten gelten in UTC. Ohne Start wird sie ab dem Veröffentlichen ausgeliefert, ohne Ende, bis du sie beendest."
+
+msgid "Start (UTC)"
+msgstr "Start (UTC)"
+
+msgid "End (UTC)"
+msgstr "Ende (UTC)"
+
+msgid "Also send a push notification"
+msgstr "Zusätzlich eine Push-Benachrichtigung senden"
+
+msgid "Only installations that allowed push for announcements receive it, once."
+msgstr "Nur Installationen, die Push für Ankündigungen erlaubt haben, erhalten sie, und zwar einmal."
+
+msgid "Only works once push credentials are saved in the support settings. Only installations that allowed push for announcements receive it, once."
+msgstr "Funktioniert erst, wenn in den Support-Einstellungen Push-Zugangsdaten gespeichert sind. Nur Installationen, die Push für Ankündigungen erlaubt haben, erhalten sie, und zwar einmal."
+
+msgid "Save announcement"
+msgstr "Ankündigung speichern"
+
+msgid "Cancel"
+msgstr "Abbrechen"
+
+msgid "Push"
+msgstr "Push"
+
+msgid "Published %{date}"
+msgstr "Veröffentlicht am %{date}"
+
+msgid "Starts %{date}"
+msgstr "Beginnt am %{date}"
+
+msgid "Ends %{date}"
+msgstr "Endet am %{date}"
+
+msgid "Limited audience"
+msgstr "Eingeschränkte Zielgruppe"
+
+msgid "Reach"
+msgstr "Reichweite"
+
+msgid "Shown"
+msgstr "Angezeigt"
+
+msgid "Closed"
+msgstr "Geschlossen"
+
+msgid "Button tapped"
+msgstr "Schaltfläche angetippt"
+
+msgid "Publish"
+msgstr "Veröffentlichen"
+
+msgid "Pause"
+msgstr "Pausieren"
+
+msgid "End this announcement for good? It cannot be published again."
+msgstr "Diese Ankündigung endgültig beenden? Sie kann danach nicht erneut veröffentlicht werden."
+
+msgid "End"
+msgstr "Beenden"
+
+msgid "Edit"
+msgstr "Bearbeiten"
+
+msgid "Delete this announcement and its counts?"
+msgstr "Diese Ankündigung samt ihren Zahlen löschen?"
+
+msgid "Delete"
+msgstr "Löschen"
+
+msgid "No announcements"
+msgstr "Keine Ankündigungen"
+
+msgid "Create an announcement to tell the users of this app something once."
+msgstr "Lege eine Ankündigung an, um den Nutzern dieser App einmal etwas mitzuteilen."
+
+msgid "Admins can create announcements for this app."
+msgstr "Admins können Ankündigungen für diese App anlegen."
+
+msgid "Push credentials saved."
+msgstr "Push-Zugangsdaten gespeichert."
+
+msgid "The provider accepted the credentials."
+msgstr "Der Anbieter hat die Zugangsdaten akzeptiert."
+
+msgid "Push credentials removed."
+msgstr "Push-Zugangsdaten entfernt."
+
+msgid "Not set up"
+msgstr "Nicht eingerichtet"
+
+msgid "Rejected by the provider"
+msgstr "Vom Anbieter abgelehnt"
+
+msgid "Working"
+msgstr "Funktioniert"
+
+msgid "Saved, not tested yet"
+msgstr "Gespeichert, noch nicht getestet"
+
+msgid "Push notifications to app users (optional)"
+msgstr "Push-Benachrichtigungen an App-Nutzer (optional)"
+
+msgid "Support and announcements work without push. With credentials, users get a push when the team replies, and announcements can be sent as push to users who allowed it. Keys are stored encrypted and never shown again."
+msgstr "Support und Ankündigungen funktionieren auch ohne Push. Mit Zugangsdaten bekommen Nutzer einen Push, wenn das Team antwortet, und Ankündigungen können als Push an Nutzer gehen, die das erlaubt haben. Schlüssel werden verschlüsselt gespeichert und nie wieder angezeigt."
+
+msgid "Apple rejected the credentials. Pushes are not sent until you save a working key. Replies stay available in the app."
+msgstr "Apple hat die Zugangsdaten abgelehnt. Es werden keine Pushes gesendet, bis du einen funktionierenden Schlüssel speicherst. Antworten bleiben in der App abrufbar."
+
+msgid "Key ID"
+msgstr "Key-ID"
+
+msgid "Team ID"
+msgstr "Team-ID"
+
+msgid "Bundle ID"
+msgstr "Bundle-ID"
+
+msgid "Environment"
+msgstr "Umgebung"
+
+msgid "Used when the app does not send one with its token."
+msgstr "Gilt, wenn die App mit ihrem Token keine mitsendet."
+
+msgid "Production"
+msgstr "Produktion"
+
+msgid "Sandbox"
+msgstr "Sandbox"
+
+msgid "Authentication key (.p8)"
+msgstr "Authentifizierungsschlüssel (.p8)"
+
+msgid "Save Apple credentials"
+msgstr "Apple-Zugangsdaten speichern"
+
+msgid "Test"
+msgstr "Testen"
+
+msgid "Remove the Apple push credentials of this app?"
+msgstr "Die Apple-Push-Zugangsdaten dieser App entfernen?"
+
+msgid "Google rejected the service account. Pushes are not sent until you save a working one. Replies stay available in the app."
+msgstr "Google hat den Service-Account abgelehnt. Es werden keine Pushes gesendet, bis du einen funktionierenden speicherst. Antworten bleiben in der App abrufbar."
+
+msgid "Project"
+msgstr "Projekt"
+
+msgid "Service account"
+msgstr "Service-Account"
+
+msgid "Service account (JSON)"
+msgstr "Service-Account (JSON)"
+
+msgid "Save Google credentials"
+msgstr "Google-Zugangsdaten speichern"
+
+msgid "Remove the Google push credentials of this app?"
+msgstr "Die Google-Push-Zugangsdaten dieser App entfernen?"
+
+msgid "The push token is not valid. Send provider (apns or fcm), token and, for apns, environment (production or sandbox)."
+msgstr "Das Push-Token ist ungültig. Sende Anbieter (apns oder fcm), Token und bei apns die Umgebung (production oder sandbox)."
+
+msgid "The receipt must be one of: shown, dismissed, clicked."
+msgstr "Der Beleg muss einer von diesen sein: shown, dismissed, clicked."
+
+msgid "New reply"
+msgstr "Neue Antwort"
+
+msgid "Sent you an image."
+msgstr "Hat dir ein Bild gesendet."

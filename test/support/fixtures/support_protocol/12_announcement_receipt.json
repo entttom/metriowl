@@ -1,0 +1,29 @@
+{
+  "description": "Reports what the user did with an announcement: shown, dismissed or clicked. Each kind counts once per installation (recorded is false for a repeat).",
+  "name": "announcement_receipt",
+  "request": {
+    "body": {
+      "kind": "shown"
+    },
+    "headers": {
+      "App-Key": "{app_key}",
+      "Content-Type": "application/json",
+      "X-Installation-Id": "{installation_id}",
+      "X-Installation-Secret": "{installation_secret}"
+    },
+    "method": "POST",
+    "path": "/api/v0/support/announcements/{announcement_id}/receipt"
+  },
+  "response": {
+    "body": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "kind": "shown",
+      "recorded": true
+    },
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 200
+  }
+}

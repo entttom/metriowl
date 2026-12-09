@@ -95,6 +95,31 @@ erneut auszuführen. Anderer Inhalt → 409 `idempotency_conflict`; läuft die e
 Pro Minute: 300 Aufrufe je IP, 120 je Token, davon höchstens 60 schreibende (alle Methoden außer `GET`). Anpassbar
 über `METRIOWL_API_RATE_LIMIT`, `METRIOWL_API_RATE_LIMIT_IP` und `METRIOWL_API_WRITE_RATE_LIMIT`.
 
+## Support (In-App-Konversationen)
+
+Die Operationen unter `/v1/support/…` bedienen das Team-Postfach der In-App-Konversationen (App-Seite:
+[SUPPORT_PROTOCOL.md](SUPPORT_PROTOCOL.md)). Sie rufen dieselben Funktionen wie die Weboberfläche auf: Rolle, App-Zugriff,
+Push an die App und Aktivitätsprotokoll (Token als Akteur) sind gleich; Inhalte gesperrter Installationen erscheinen
+nur in der Liste gesperrter Installationen.
+
+| Berechtigung | Operationen |
+|---|---|
+| `support:read` | `GET /v1/support/conversations` (Filter `app_id`, `status`, `category`, `platform`), `GET /v1/support/conversations/:id` (Nachrichten, interne Notizen, Diagnose-Kontext, Bilder), `GET /v1/support/ratings`, `GET /v1/support/attachments/:id` (Bild, nur REST), `GET /v1/support/announcements?app_id=` mit Zählern, `GET /v1/support/announcements/:id`, `GET /v1/support/settings?app_id=` |
+| `support:write` (Editor) | `POST …/conversations/:id/replies` (nur Text, endgültig), `POST …/notes`, `PUT …/status`, `PUT …/assignee`, `PUT`/`DELETE …/known-issue` |
+| `support:manage` (Admin) | `GET /v1/support/installations/blocked`, `POST /v1/support/installations/:id/block`, `/unblock`, `/erase`, `DELETE /v1/support/conversations/:id`, Ankündigungen anlegen, ändern, `/publish`, `/pause`, `/finish`, löschen, `PATCH /v1/support/settings`, `GET /v1/support/push-settings?app_id=`, `PUT`/`DELETE /v1/support/push-settings/:provider`, `POST …/test` |
+
+- `installation.id` einer Konversation ist die ID für Sperren, Entsperren und Löschen; `installation.installationId`
+  ist die ID, die das SDK meldet.
+- Antworten tragen nur Text. Bilder der Weboberfläche und Ankündigungsbilder sind Uploads und gibt es über die API nicht.
+- Push-Zugangsdaten: `privateKey` (APNs, `.p8`) und `serviceAccount` (FCM) sind nur schreibbar; Antworten zeigen
+  Key-ID, Team-ID, Bundle-ID, Umgebung bzw. Projekt-ID, `configured`, `lastError` und `verifiedAt`.
+- `appStateJson` einer Nachricht ist der maskierte App-Zustand als JSON-Text (die Schlüssel bleiben so, wie die App
+  sie schrieb).
+- Zu den Texten für App-Nutzer bei bekannten Problemen (`publicText`, `resolvedText`) siehe
+  `intelligence_known_issue_create` und `_update`.
+- Als destruktiv gekennzeichnet (MCP `destructiveHint`): Antwort senden, bekanntes Problem mit Auto-Antwort verknüpfen,
+  Installation sperren, Support-Daten einer Installation löschen, Konversation, Ankündigung und Push-Zugangsdaten löschen.
+
 ## Protokoll
 
 Jede verändernde Aktion erscheint im Aktivitätsprotokoll mit dem Token als Akteur (`api:<token-id>`, bei KI-Apps
@@ -102,7 +127,9 @@ Jede verändernde Aktion erscheint im Aktivitätsprotokoll mit dem Token als Akt
 
 ## Bereiche und Endpunkte
 
-370 Operationen, jede als REST-Endpunkt und gleichnamiges MCP-Werkzeug. Die genauen Eingaben stehen in
+399 Operationen, jede als REST-Endpunkt und gleichnamiges MCP-Werkzeug; nur die vier Dateidownloads
+(`reviews_export_download`, `reviews_handoff_attachment_download`, `sales_export_get`, `support_attachment_download`)
+gibt es nur per REST. Die genauen Eingaben stehen in
 `/api/v1/openapi.json`; hier die Übersicht.
 
 | Bereich | Pfade | Berechtigungen |
@@ -117,6 +144,7 @@ Jede verändernde Aktion erscheint im Aktivitätsprotokoll mit dem Token als Akt
 | Dashboards | `/v1/home/…`, `/v1/dashboards/…`, `/v1/usage/dashboard/…` | `dashboards:write`, `dashboards:manage` |
 | ASO | `/v1/aso/…` | `aso:read`, `aso:write` |
 | Nutzungsanalyse | `/v1/usage/*` (Lesen, wie bisher), `/v1/usage/keys…`, `/feature-definitions…`, `/flags…`, `/settings`, Löschen | `usage:read`, `usage:manage` |
+| Support | `/v1/support/conversations…` (Lesen, Antworten, interne Notizen, Status, Zuweisen, bekannte Probleme, Löschen), `/v1/support/attachments/:id` (Bild laden, nur REST), `/v1/support/installations…` (Sperren, Entsperren, gesperrte Liste, Support-Daten löschen), `/v1/support/announcements…`, `/v1/support/settings`, `/v1/support/push-settings…`, `/v1/support/ratings` | `support:read`, `support:write`, `support:manage` |
 | Benachrichtigungen | `/v1/notifications…` (eigene) | `notifications:read`, `notifications:write` |
 | Zustellung | `/v1/delivery/smtp…`, `/v1/delivery/push…`, `/v1/telegram/…` | `notifications:manage` |
 | Integrationen | `/v1/webhooks…`, `/v1/channels…`, `/v1/integrations/{support,issues,telemetry,status,github}…` | `integrations:manage` |

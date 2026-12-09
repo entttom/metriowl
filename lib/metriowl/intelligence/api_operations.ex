@@ -296,7 +296,17 @@ defmodule MetriOwl.Intelligence.APIOperations do
       severity: enum(@severities),
       affectedVersions: str(500),
       fixedVersion: str(200),
-      responseGuidance: str(5000)
+      responseGuidance: str(5000),
+      publicText: %{
+        type: "string",
+        maxLength: 2000,
+        description: "Text for app users, sent to in-app support conversations linked with this issue"
+      },
+      resolvedText: %{
+        type: "string",
+        maxLength: 2000,
+        description: "Text for app users, sent to linked in-app support conversations when the issue is fixed"
+      }
     }
 
     watchlist_props = %{
@@ -818,6 +828,7 @@ defmodule MetriOwl.Intelligence.APIOperations do
                       resolved_at)a
 
   @known_fields ~w(id app_id title description status severity affected_versions fixed_version response_guidance
+                   public_text resolved_text
                    github_issue_number github_issue_url github_state verification_status verification_checked_at
                    recurrence_count created_at updated_at resolved_at)a
 
@@ -1145,7 +1156,9 @@ defmodule MetriOwl.Intelligence.APIOperations do
     {:severity, "severity"},
     {:affected_versions, "affectedVersions"},
     {:fixed_version, "fixedVersion"},
-    {:response_guidance, "responseGuidance"}
+    {:response_guidance, "responseGuidance"},
+    {:public_text, "publicText"},
+    {:resolved_text, "resolvedText"}
   ]
 
   defp known_attrs(input),

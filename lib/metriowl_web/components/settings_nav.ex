@@ -129,6 +129,14 @@ defmodule MetriOwlWeb.SettingsNav do
           description: {"API-Tokens, Webhooks und Team-Kanäle.", "API tokens, webhooks and team channels."}
         },
         %{
+          href: "/settings/in-app-support",
+          label: {"In-App-Support", "In-app support"},
+          icon: "feedback",
+          description:
+            {"Antwortzeit, Abwesenheitstext, Aufbewahrung und Schalter des Support-Chats der App.",
+             "Response time, away text, retention and switches of the in-app support chat."}
+        },
+        %{
           href: "/settings/support",
           label: {"Tickets & Signalquellen", "Tickets & signal sources"},
           icon: "lifebuoy",

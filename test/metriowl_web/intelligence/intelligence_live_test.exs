@@ -36,6 +36,35 @@ defmodule MetriOwlWeb.Intelligence.IntelligenceLiveTest do
       assert render(view) =~ ~s(id="anomalies")
     end
 
+    test "the known issue form carries the texts for app users and keeps them when a form omits them", %{
+      conn: conn,
+      tenant: tenant,
+      app: app
+    } do
+      {:ok, view, _html} = live(conn, "/intelligence")
+
+      view
+      |> form("form[phx-submit=intel]:has(input[value=known_issue_create])", %{
+        "appId" => app.id,
+        "title" => "Login loop",
+        "publicText" => "We are on it",
+        "resolvedText" => "Fixed"
+      })
+      |> render_submit()
+
+      assert [%{public_text: "We are on it", resolved_text: "Fixed"} = issue] = read(tenant, KnownIssue)
+
+      render_submit(view, "intel", %{
+        "endpoint" => "intelligence",
+        "action" => "known_issue_update",
+        "knownIssueId" => issue.id,
+        "title" => "Login loop",
+        "status" => "investigating"
+      })
+
+      assert [%{public_text: "We are on it", resolved_text: "Fixed"}] = read(tenant, KnownIssue)
+    end
+
     test "empty state without apps", %{conn: conn, tenant: tenant, app: app} do
       Ash.destroy!(app, MetriOwl.Tenancy.system_opts(tenant.id))
       {:ok, _view, html} = live(conn, "/intelligence")

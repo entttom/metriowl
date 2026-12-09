@@ -15,6 +15,9 @@ defmodule MetriOwl.ExternalHTTP do
     `mode: :public` (Web Push) never allows overrides and always requires HTTPS.
   * `vendor_request/3` – fixed, trusted vendor hosts (Apple, Google, GitHub, Telegram, OpenAI). No pinning is
     needed, but every call is bounded (connect, receive and body size) and redirects are not followed.
+    `http2: true` speaks HTTP/2 (the push services of Apple and Google need it); it is only allowed for the push
+    hosts of `http2_hosts/0` (`api.push.apple.com`, `api.sandbox.push.apple.com`, `fcm.googleapis.com`,
+    `oauth2.googleapis.com`) and changes nothing for other calls, which stay on HTTP/1.1.
 
   Both return `{:ok, %{status: integer, headers: [{name, value}], body: binary}}` or `{:error, %MetriOwl.UserError{}}`.
   In demo mode (`MetriOwl.DemoMode`) both refuse every request with a friendly error.
@@ -27,6 +30,7 @@ defmodule MetriOwl.ExternalHTTP do
   alias MetriOwl.UserError
 
   @max_redirects 3
+  @http2_hosts ~w(api.push.apple.com api.sandbox.push.apple.com fcm.googleapis.com oauth2.googleapis.com)
   @default_timeout_ms 15_000
   @default_max_body 5 * 1024 * 1024
   @dns_host ~r/^(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/i
@@ -377,37 +381,67 @@ defmodule MetriOwl.ExternalHTTP do
 
   @doc """
   Bounded request to a fixed vendor API host (Apple, Google, GitHub, Telegram, OpenAI). Options: `:headers`,
-  `:body`, `:json`, `:form` (urlencoded), `:form_multipart`, `:max_body` (default 16 MiB), `:timeout`.
-  Redirects are not followed.
+  `:body`, `:json`, `:form` (urlencoded), `:form_multipart`, `:max_body` (default 16 MiB), `:timeout`, `:http2`
+  (`true`: HTTP/2, only for the hosts of `http2_hosts/0`; default HTTP/1.1). Redirects are not followed.
   """
   @spec vendor_request(atom() | String.t(), String.t(), keyword()) :: {:ok, response()} | {:error, UserError.t()}
   def vendor_request(method, url, opts \\ []) do
-    if MetriOwl.DemoMode.outbound_allowed?(),
-      do: do_vendor_request(method, url, opts),
-      else: {:error, MetriOwl.DemoMode.outbound_error()}
+    cond do
+      not MetriOwl.DemoMode.outbound_allowed?() ->
+        {:error, MetriOwl.DemoMode.outbound_error()}
+
+      Keyword.get(opts, :http2, false) == true and not http2_host?(url) ->
+        label = Keyword.get(opts, :label, "Upstream")
+
+        {:error,
+         UserError.new(
+           "#{label}: HTTP/2 ist für diesen Host nicht erlaubt.",
+           "#{label}: HTTP/2 is not allowed for this host."
+         )}
+
+      true ->
+        do_vendor_request(method, url, opts)
+    end
+  end
+
+  @doc "The hosts `vendor_request/3` may speak HTTP/2 to (push services of Apple and Google)."
+  @spec http2_hosts() :: [String.t()]
+  def http2_hosts, do: @http2_hosts
+
+  defp http2_host?(url) do
+    case URI.parse(url) do
+      %URI{scheme: "https", host: host} when is_binary(host) -> String.downcase(host) in @http2_hosts
+      _ -> false
+    end
   end
 
   defp do_vendor_request(method, url, opts) do
     max = max_body(opts, 16 * 1024 * 1024)
+    run_req(vendor_req_options(method, url, opts), Keyword.get(opts, :label, "Upstream"), max)
+  end
+
+  @doc false
+  # The options handed to `Req.request/1` (public so a test can check the protocol without a network).
+  def vendor_req_options(method, url, opts) do
+    max = max_body(opts, 16 * 1024 * 1024)
     timeout = timeout_ms(opts)
+    connect = [timeout: min(timeout, 10_000)]
+    connect = if Keyword.get(opts, :http2, false) == true, do: [{:protocols, [:http2]} | connect], else: connect
 
-    req_opts =
-      [
-        method: normalize_method(method) |> String.downcase() |> String.to_existing_atom(),
-        url: url,
-        headers: Keyword.get(opts, :headers, []),
-        retry: false,
-        redirect: false,
-        decode_body: false,
-        compressed: false,
-        receive_timeout: timeout,
-        connect_options: [timeout: min(timeout, 10_000)],
-        into: limited_collector(max)
-      ]
-      |> put_body(opts)
-      |> maybe_plug()
-
-    run_req(req_opts, Keyword.get(opts, :label, "Upstream"), max)
+    [
+      method: normalize_method(method) |> String.downcase() |> String.to_existing_atom(),
+      url: url,
+      headers: Keyword.get(opts, :headers, []),
+      retry: false,
+      redirect: false,
+      decode_body: false,
+      compressed: false,
+      receive_timeout: timeout,
+      connect_options: connect,
+      into: limited_collector(max)
+    ]
+    |> put_body(opts)
+    |> maybe_plug()
   end
 
   defp put_body(req_opts, opts) do

@@ -101,6 +101,7 @@ defmodule MetriOwlWeb.NotificationsLive.Settings do
     {"escalation", "Eskalation", "Escalation"},
     {"sales_alert", "Umsatz-Hinweis", "Sales alert"},
     {"source_error", "Datenabruf gestört", "Data import failing"},
+    {"support_message", "Support-Nachricht", "Support message"},
     {"report", "Bericht", "Report"}
   ]
 

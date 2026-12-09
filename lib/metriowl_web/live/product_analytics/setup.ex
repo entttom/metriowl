@@ -1,7 +1,7 @@
 defmodule MetriOwlWeb.ProductAnalyticsLive.Setup do
   @moduledoc """
-  `/usage/setup`: step-by-step guide for adding the official Aptabase SDK to an app and sending events to this
-  MetriOwl. Tabs (`?platform=`) iOS/iPadOS, macOS, Android; every snippet carries this server's host and – for
+  `/usage/setup`: step-by-step guide for adding the MetriOwl SDK (recommended; the official Aptabase SDK as an
+  alternative) to an app and sending events to this MetriOwl. Tabs (`?platform=`) iOS/iPadOS, macOS, Android; every snippet carries this server's host and – for
   admins – a real key of the chosen app (`?key=`). Other users see a placeholder and are told to ask an admin for the
   key (keys are managed by admins only). The same content as `docs/PRODUCT_ANALYTICS_SDK.md`, but reachable inside
   every installation.
@@ -26,6 +26,8 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Setup do
     {"NativeScript", "https://github.com/nstudio/nativescript-plugins/tree/main/packages/nativescript-aptabase"}
   ]
   @swift_repo "https://github.com/aptabase/aptabase-swift"
+  @metriowl_swift_repo "https://github.com/entttom/metriowl-swift"
+  @metriowl_kotlin_repo "https://github.com/entttom/metriowl-kotlin"
   @kotlin_repo "https://github.com/aptabase/aptabase-kotlin"
 
   @impl true
@@ -94,9 +96,159 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Setup do
     """
   end
 
-  defp swift_package, do: ~s|.package(url: "#{@swift_repo}.git", from: "0.4.0")|
+  # ------------------------------------------------------------------------------------------------ MetriOwl SDK
+
+  defp swift_package, do: ~s|.package(url: "#{@metriowl_swift_repo}", from: "0.1.1")|
 
   defp swift_init(host, key, app_type) do
+    """
+    import SwiftUI
+    import MetriOwl
+
+    @main
+    struct #{app_type}: App {
+        init() {
+            MetriOwl.shared.initialize(
+                appKey: "#{key}",
+                with: InitOptions(host: "#{host}")
+            )
+            MetriOwl.shared.trackEvent("app_started")
+            FeatureStateReporter.reportIfNeeded()
+        }
+
+        var body: some Scene {
+            WindowGroup { ContentView() }
+        }
+    }
+    """
+  end
+
+  defp swift_events do
+    """
+    import MetriOwl
+
+    // Own events: snake_case names, values String, Int, Double, Float or Bool.
+    // The SDK adds the installation id itself.
+    MetriOwl.shared.trackEvent("absence_created", with: ["days": 3, "half_day": false])
+    MetriOwl.shared.trackEvent("ai_generation_completed", with: ["duration_ms": 812])
+
+    // Errors: handled (severity "error") or unrecoverable (fatal: true, kind "crash").
+    do { try save() } catch {
+        MetriOwl.shared.trackError(error)
+    }
+    """
+  end
+
+  defp swift_feature_state do
+    """
+    import Foundation
+    import MetriOwl
+
+    enum FeatureStateReporter {
+        static func current() -> [String: Int] {
+            [
+                "absences": Settings.absencesEnabled ? 1 : 0,
+                "expenses": Settings.expensesEnabled ? 1 : 0,
+                "ai": Settings.aiEnabled ? 1 : 0,
+                "notifications": Settings.notificationsEnabled ? 1 : 0
+            ]
+        }
+
+        /// On launch and after a feature was switched on or off.
+        static func reportIfNeeded(force: Bool = false) {
+            let state = current()
+            let defaults = UserDefaults.standard
+            let changed = (defaults.dictionary(forKey: "analytics.featureState") as? [String: Int]) != state
+            let sentAt = defaults.object(forKey: "analytics.featureStateSentAt") as? Date ?? .distantPast
+            guard force || changed || Date().timeIntervalSince(sentAt) > 86_400 else { return }
+
+            MetriOwl.shared.trackEvent("feature_state", with: state.mapValues { $0 as Value })
+            defaults.set(state, forKey: "analytics.featureState")
+            defaults.set(Date(), forKey: "analytics.featureStateSentAt")
+        }
+    }
+    """
+  end
+
+  defp gradle_dependency do
+    """
+    // app/build.gradle.kts
+    dependencies {
+        implementation("com.github.entttom.metriowl-kotlin:metriowl:0.1.1")
+    }
+    """
+  end
+
+  defp kotlin_init(host, key) do
+    """
+    import android.app.Application
+    import com.metriowl.sdk.InitOptions
+    import com.metriowl.sdk.MetriOwl
+
+    class MyApplication : Application() {
+        override fun onCreate() {
+            super.onCreate()
+            MetriOwl.instance.initialize(
+                this,
+                "#{key}",
+                InitOptions(host = "#{host}")
+            )
+            MetriOwl.instance.trackEvent("app_started")
+            FeatureStateReporter.reportIfNeeded(this)
+        }
+    }
+    """
+  end
+
+  defp kotlin_events do
+    """
+    import com.metriowl.sdk.MetriOwl
+
+    // Own events: snake_case names; values String, Int, Long, Double, Float or Boolean (no maps or lists).
+    // The SDK adds the installation id itself.
+    MetriOwl.instance.trackEvent("absence_created", mapOf("days" to 3, "half_day" to false))
+    MetriOwl.instance.trackEvent("ai_generation_completed", mapOf("duration_ms" to 812))
+
+    // Errors: handled (severity "error") or unrecoverable (fatal = true, kind "crash").
+    try { save() } catch (e: Exception) {
+        MetriOwl.instance.trackError(e)
+    }
+    """
+  end
+
+  defp kotlin_feature_state do
+    """
+    import android.content.Context
+    import com.metriowl.sdk.MetriOwl
+
+    object FeatureStateReporter {
+        fun current(): Map<String, Int> = mapOf(
+            "absences" to if (Settings.absences) 1 else 0,
+            "expenses" to if (Settings.expenses) 1 else 0,
+            "ai" to if (Settings.ai) 1 else 0,
+            "notifications" to if (Settings.notifications) 1 else 0,
+        )
+
+        fun reportIfNeeded(context: Context, force: Boolean = false) {
+            val prefs = context.getSharedPreferences("analytics", Context.MODE_PRIVATE)
+            val state = current()
+            val encoded = state.entries.sortedBy { it.key }.joinToString(",") { "${it.key}=${it.value}" }
+            val due = System.currentTimeMillis() - prefs.getLong("featureStateSentAt", 0) > 86_400_000
+            if (!force && !due && prefs.getString("featureState", null) == encoded) return
+
+            MetriOwl.instance.trackEvent("feature_state", state)
+            prefs.edit().putString("featureState", encoded)
+                .putLong("featureStateSentAt", System.currentTimeMillis()).apply()
+        }
+    }
+    """
+  end
+
+  # ------------------------------------------------------------------------------------------------ Aptabase SDK (alternative)
+
+  defp apt_swift_package, do: ~s|.package(url: "#{@swift_repo}.git", from: "0.4.0")|
+
+  defp apt_swift_init(host, key, app_type) do
     """
     import SwiftUI
     import Aptabase
@@ -175,7 +327,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Setup do
     """
   end
 
-  defp swift_feature_state do
+  defp apt_swift_feature_state do
     """
     import Foundation
 
@@ -237,7 +389,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Setup do
     """
   end
 
-  defp gradle_dependency do
+  defp apt_gradle_dependency do
     """
     // app/build.gradle.kts
     dependencies {
@@ -246,7 +398,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Setup do
     """
   end
 
-  defp kotlin_init(host, key) do
+  defp apt_kotlin_init(host, key) do
     """
     import android.app.Application
     import com.aptabase.Aptabase
@@ -313,7 +465,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Setup do
     """
   end
 
-  defp kotlin_feature_state do
+  defp apt_kotlin_feature_state do
     """
     import android.content.Context
 
@@ -421,6 +573,8 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Setup do
         web_repo: @web_repo,
         other_sdks: @other_sdks,
         swift_repo: @swift_repo,
+        metriowl_swift_repo: @metriowl_swift_repo,
+        metriowl_kotlin_repo: @metriowl_kotlin_repo,
         kotlin_repo: @kotlin_repo
       )
 
@@ -440,7 +594,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Setup do
           description={
             dgettext(
               "product_analytics",
-              "Your app sends usage events with the official, unmodified Aptabase SDK – Swift for iPhone, iPad and Mac, Kotlin for Android. You only set this server as host. Every step below can be copied."
+              "Your app sends usage events with the MetriOwl SDK – Swift for iPhone, iPad and Mac, Kotlin for Android. You set the app key and this server as host. Web and other platforms use the Aptabase SDKs, which MetriOwl stays compatible with. Every step below can be copied."
             )
           }
         />
@@ -486,25 +640,29 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Setup do
           <.web_steps :if={@platform == "web"} host={@host} key_value={@key_value} web_repo={@web_repo} />
           <.other_steps :if={@platform == "other"} host={@host} key_value={@key_value} sdks={@other_sdks} />
         <% else %>
-          <.step n={2} id="setup-install" title={dgettext("product_analytics", "Add the SDK to the app")}>
+          <.step n={2} id="setup-install" title={dgettext("product_analytics", "Add the MetriOwl SDK to the app")}>
             <%= if @swift? do %>
               <p>
-                {dgettext("product_analytics", "Official SDK:")}
-                <a href={@swift_repo} target="_blank" rel="noopener noreferrer">aptabase-swift</a>
+                {dgettext("product_analytics", "MetriOwl SDK:")}
+                <a href={@metriowl_swift_repo} target="_blank" rel="noopener noreferrer">metriowl-swift</a>
                 {dgettext(
                   "product_analytics",
-                  "(MIT licence). In Xcode: File → Add Package Dependencies… and enter the URL, version 0.4.0 or later."
+                  "(MIT licence). It needs Swift 6.2 and iOS, iPadOS or macOS 26 or later. In Xcode: File → Add Package Dependencies… and enter the URL, version 0.1.1 or later. Add the product MetriOwl to your app target."
                 )}
               </p>
-              <.code_block id="setup-spm-url" title={dgettext("product_analytics", "Package URL")} code={@swift_repo} />
+              <.code_block
+                id="setup-spm-url"
+                title={dgettext("product_analytics", "Package URL")}
+                code={@metriowl_swift_repo}
+              />
               <.code_block id="setup-spm" title="Package.swift" code={swift_package()} />
             <% else %>
               <p>
-                {dgettext("product_analytics", "Official SDK:")}
-                <a href={@kotlin_repo} target="_blank" rel="noopener noreferrer">aptabase-kotlin</a>
+                {dgettext("product_analytics", "MetriOwl SDK:")}
+                <a href={@metriowl_kotlin_repo} target="_blank" rel="noopener noreferrer">metriowl-kotlin</a>
                 {dgettext(
                   "product_analytics",
-                  "(MIT licence), distributed through JitPack. It needs the INTERNET permission, which it adds itself."
+                  "(MIT licence), distributed through JitPack, minSdk 26. It needs the INTERNET permission, which it adds itself."
                 )}
               </p>
               <.code_block id="setup-gradle-repo" title="settings.gradle.kts" code={gradle_repo()} />
@@ -543,21 +701,25 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Setup do
             />
           </.step>
 
-          <.step n={4} id="setup-installation" title={dgettext("product_analytics", "Installation id and events")}>
+          <.step n={4} id="setup-installation" title={dgettext("product_analytics", "Events, errors and installation id")}>
             <p>
               {dgettext(
                 "product_analytics",
-                "Without an installation id MetriOwl only sees sessions. Generate a random id once, keep it out of backups and send it with every event through a small wrapper."
+                "The SDK creates a random installation id on first use, keeps it out of backups and adds it to every event itself – you do not need a wrapper. Errors are reported with trackError."
               )}
             </p>
-            <.code_block :if={@swift?} id="setup-id-swift" title="InstallationID.swift" code={swift_installation_id()} />
-            <.code_block :if={@swift?} id="setup-wrapper-swift" title="Analytics.swift" code={swift_wrapper()} />
-            <.code_block :if={!@swift?} id="setup-id-kotlin" title="InstallationId.kt" code={kotlin_installation_id()} />
-            <.code_block :if={!@swift?} id="setup-wrapper-kotlin" title="Analytics.kt" code={kotlin_wrapper()} />
+            <.code_block :if={@swift?} id="setup-events-swift" title="Events.swift" code={swift_events()} />
+            <.code_block :if={!@swift?} id="setup-events-kotlin" title="Events.kt" code={kotlin_events()} />
             <p class="fieldHint">
               {dgettext(
                 "product_analytics",
-                "Never send personal data (names, e-mail addresses, free text). At most 50 properties per event, strings up to 500 characters."
+                "Never send personal data (names, e-mail addresses, free text). At most 50 properties per event, strings up to 500 characters. Errors are stored only if an administrator linked the key to a telemetry source of the app."
+              )}
+            </p>
+            <p class="fieldHint">
+              {dgettext(
+                "product_analytics",
+                "Coming from the Aptabase SDK with the wrapper below? Use the same app key: the MetriOwl SDK reads the installation id file of the wrapper (analytics-installation-id), so installations keep counting without a gap. Remove the wrapper and the Aptabase dependency. If you stored the id elsewhere, pass it once with InitOptions(installationId:)."
               )}
             </p>
           </.step>
@@ -598,13 +760,10 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Setup do
             <ol class="paChecklist">
               <li>
                 {dgettext("product_analytics", "Start a debug build and use the app for a moment.")}
-                {if @swift?,
-                  do:
-                    dgettext(
-                      "product_analytics",
-                      "Debug builds send every 2 seconds, release builds every 60 seconds and when the app goes to the background."
-                    ),
-                  else: dgettext("product_analytics", "The Android SDK sends every event immediately.")}
+                {dgettext(
+                  "product_analytics",
+                  "Debug builds send every 2 seconds, release builds every 60 seconds and when the app goes to the background."
+                )}
               </li>
               <li>
                 {dgettext("product_analytics", "Open the live view with “Include debug builds”:")}
@@ -614,17 +773,10 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Setup do
                 {dgettext("product_analytics", "In the overview, “Active installations” must show a number, not “—”.")}
               </li>
               <li>
-                {if @swift?,
-                  do:
-                    dgettext(
-                      "product_analytics",
-                      "Nothing arrives? Check the Xcode console for “Aptabase: Failed to send …” – it names the status code and reason."
-                    ),
-                  else:
-                    dgettext(
-                      "product_analytics",
-                      "Nothing arrives? Check Logcat for “trackEvent failed with status code …”. Without network the Android SDK drops events; it has no retry."
-                    )}
+                {dgettext(
+                  "product_analytics",
+                  "Nothing arrives? Check the Xcode console or Logcat for “MetriOwl: Failed to send …” – it names the status code and reason."
+                )}
               </li>
             </ol>
             <p class="fieldHint">
@@ -633,6 +785,62 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Setup do
                 "Before release: mention the analytics in your privacy notice and the store disclosures (Apple App Privacy: product interaction; Google Play data safety: app interactions)."
               )}
             </p>
+          </.step>
+
+          <.step n={8} id="setup-support" title={dgettext("product_analytics", "In-app support, announcements and push")}>
+            <p>
+              {dgettext(
+                "product_analytics",
+                "The same MetriOwl SDK also brings an in-app “Help & Feedback” chat, announcements and push notifications through the optional modules MetriOwlSupport and MetriOwlSupportUI (Android: metriowl-support and metriowl-support-ui). They use the same app key. Switch them on and configure them in the support settings:"
+              )}
+              <.link :if={@is_admin} navigate="/settings/in-app-support">
+                {dgettext("product_analytics", "In-app support")}
+              </.link>
+              <span :if={!@is_admin}>{dgettext("product_analytics", "Settings → In-app support (administrators).")}</span>
+            </p>
+          </.step>
+
+          <.step n={9} id="setup-aptabase" title={dgettext("product_analytics", "Alternative: the Aptabase SDK")}>
+            <p>
+              {dgettext(
+                "product_analytics",
+                "The official, unmodified Aptabase SDK keeps working, because MetriOwl stays Aptabase-compatible. Use it only if your app must run on an OS older than iOS or macOS 26 or if you do not want the MetriOwl SDK. It has no support modules, and the Kotlin SDK has no error reporting. You write the installation id wrapper yourself."
+              )}
+            </p>
+            <details class="paAlt" id="setup-aptabase-details">
+              <summary>{dgettext("product_analytics", "Show the Aptabase SDK setup")}</summary>
+              <%= if @swift? do %>
+                <p>
+                  {dgettext("product_analytics", "Official SDK:")}
+                  <a href={@swift_repo} target="_blank" rel="noopener noreferrer">aptabase-swift</a>
+                  {dgettext("product_analytics", "(MIT licence), version 0.4.0 or later.")}
+                </p>
+                <.code_block id="setup-apt-spm" title="Package.swift" code={apt_swift_package()} />
+                <.code_block
+                  id="setup-apt-init-swift"
+                  title={if @platform == "macos", do: "MacApp.swift", else: "App.swift"}
+                  code={apt_swift_init(@host, @key_value, if(@platform == "macos", do: "MyMacApp", else: "MyApp"))}
+                />
+                <.code_block id="setup-id-swift" title="InstallationID.swift" code={swift_installation_id()} />
+                <.code_block id="setup-wrapper-swift" title="Analytics.swift" code={swift_wrapper()} />
+                <.code_block id="setup-apt-state-swift" title="FeatureStateReporter.swift" code={apt_swift_feature_state()} />
+              <% else %>
+                <p>
+                  {dgettext("product_analytics", "Official SDK:")}
+                  <a href={@kotlin_repo} target="_blank" rel="noopener noreferrer">aptabase-kotlin</a>
+                  {dgettext("product_analytics", "(MIT licence), distributed through JitPack.")}
+                </p>
+                <.code_block id="setup-apt-gradle-dep" title="app/build.gradle.kts" code={apt_gradle_dependency()} />
+                <.code_block id="setup-apt-init-kotlin" title="MyApplication.kt" code={apt_kotlin_init(@host, @key_value)} />
+                <.code_block id="setup-id-kotlin" title="InstallationId.kt" code={kotlin_installation_id()} />
+                <.code_block id="setup-wrapper-kotlin" title="Analytics.kt" code={kotlin_wrapper()} />
+                <.code_block
+                  id="setup-apt-state-kotlin"
+                  title="FeatureStateReporter.kt"
+                  code={apt_kotlin_feature_state()}
+                />
+              <% end %>
+            </details>
           </.step>
         <% end %>
       </div>

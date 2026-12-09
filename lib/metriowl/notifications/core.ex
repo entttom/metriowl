@@ -162,6 +162,36 @@ defmodule MetriOwl.Notifications.Core do
     end
   end
 
+  @doc """
+  Support notification (interface for the support area): a new conversation or a new message of an app user, for every
+  enabled user who can access the app, with the type `support_message` (personal settings: event, matrix, muted apps).
+  Users without access to the app get nothing. Content of blocked (hidden) installations must not be passed in; the
+  caller decides that.
+
+  Options: `:title`, `:body` (the quoted text of the user), `:group_key` (at most once per user, e.g.
+  `"support:message:<id>"`). Returns the created notification ids (users whose settings switch the type off are
+  skipped).
+  """
+  def notify_support_message(tenant_id, app_id, opts \\ []) do
+    case Data.app(tenant_id, app_id) do
+      %{} = app ->
+        for user <- Data.users_for_app(tenant_id, app.id),
+            {:ok, id} <-
+              [
+                create(tenant_id, user.id, "support_message",
+                  title: opts[:title] || "Neue Support-Nachricht: #{app.name}",
+                  body: opts[:body],
+                  app_id: app.id,
+                  group_key: opts[:group_key]
+                )
+              ],
+            do: id
+
+      _ ->
+        []
+    end
+  end
+
   @doc "Notify the assignee of a review."
   def notify_assignment(tenant_id, review, assignee_id, _actor \\ nil) do
     with review when not is_nil(review) <- review_struct(tenant_id, review),

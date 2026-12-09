@@ -1,0 +1,53 @@
+{
+  "description": "Creates a conversation with its first message (JSON). A repeated Idempotency-Key returns the same conversation with status 200.",
+  "name": "conversation_create",
+  "request": {
+    "body": {
+      "app_state": {
+        "screen": "settings",
+        "signed_in": true
+      },
+      "app_version": "2.4.1",
+      "body": "The app closes as soon as I tap Settings.",
+      "category": "bug",
+      "diagnostics_consent": true,
+      "session_id": "1765270800123456",
+      "subject": "Crash when opening the settings"
+    },
+    "headers": {
+      "App-Key": "{app_key}",
+      "Content-Type": "application/json",
+      "Idempotency-Key": "6f1d1a46-0c0b-4f55-9f43-3d8b2a7c2a11",
+      "X-Installation-Id": "{installation_id}",
+      "X-Installation-Secret": "{installation_secret}"
+    },
+    "method": "POST",
+    "path": "/api/v0/support/conversations"
+  },
+  "response": {
+    "body": {
+      "category": "bug",
+      "created_at": "2026-12-09T10:00:00.000000Z",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "last_message_at": "2026-12-09T10:00:00.000000Z",
+      "messages": [
+        {
+          "attachments": [],
+          "author": "user",
+          "body": "The app closes as soon as I tap Settings.",
+          "created_at": "2026-12-09T10:00:00.000000Z",
+          "id": "00000000-0000-4000-8000-000000000002"
+        }
+      ],
+      "rating": null,
+      "status": "open",
+      "subject": "Crash when opening the settings",
+      "unread": 0
+    },
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 201
+  }
+}

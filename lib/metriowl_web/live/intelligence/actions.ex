@@ -72,6 +72,13 @@ defmodule MetriOwlWeb.IntelligenceLive.Actions do
       fixed_version: text(params, "fixedVersion"),
       response_guidance: text(params, "responseGuidance")
     }
+    |> put_when_sent(params, :public_text, "publicText")
+    |> put_when_sent(params, :resolved_text, "resolvedText")
+  end
+
+  # Texts for app users (in-app support): only changed when the form sent them.
+  defp put_when_sent(attrs, params, key, param) do
+    if Map.has_key?(params, param), do: Map.put(attrs, key, text(params, param)), else: attrs
   end
 
   defp intelligence("known_issue_create", params, actor) do

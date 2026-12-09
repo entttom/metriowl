@@ -1,0 +1,21 @@
+{
+  "description": "Poll with the ETag of the last answer: 304 without a body.",
+  "name": "state_not_modified",
+  "request": {
+    "headers": {
+      "App-Key": "{app_key}",
+      "If-None-Match": "{etag}",
+      "X-Installation-Id": "{installation_id}",
+      "X-Installation-Secret": "{installation_secret}"
+    },
+    "method": "GET",
+    "path": "/api/v0/support/state"
+  },
+  "response": {
+    "headers": {
+      "cache-control": "no-store",
+      "etag": "<present>"
+    },
+    "status": 304
+  }
+}

@@ -1,7 +1,8 @@
 # Inventory: Product analytics (area `product_analytics`)
 
 New area (not a port). Product and user documentation: [`docs/PRODUCT_ANALYTICS.md`](../PRODUCT_ANALYTICS.md), SDK
-guides: [`docs/PRODUCT_ANALYTICS_SDK.md`](../PRODUCT_ANALYTICS_SDK.md), privacy:
+guides: [`docs/PRODUCT_ANALYTICS_SDK.md`](../PRODUCT_ANALYTICS_SDK.md) (support and push with the same SDK:
+[`docs/SUPPORT_SDK.md`](../SUPPORT_SDK.md)), privacy:
 [`docs/PRODUCT_ANALYTICS_PRIVACY.md`](../PRODUCT_ANALYTICS_PRIVACY.md). The rules of `AGENTS.md` apply.
 
 ## Files

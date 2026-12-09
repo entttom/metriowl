@@ -26,6 +26,7 @@ defmodule MetriOwlWeb.FeedbackComponents do
     "website" => {"Website", "Website"},
     "beta" => {"Beta", "Beta"},
     "testflight" => {"TestFlight", "TestFlight"},
+    "in_app" => {"In-App", "In-app"},
     "other" => {"Andere Quelle", "Other source"}
   }
 
@@ -41,6 +42,13 @@ defmodule MetriOwlWeb.FeedbackComponents do
   defp status_tone("resolved"), do: "good"
   defp status_tone("linked"), do: "accent"
   defp status_tone(_), do: "neutral"
+
+  # In-app feedback (support area) points back to its conversation; only a local `/support/<id>` path is followed.
+  defp support_path(%{"support_path" => "/support/" <> id = path}) when is_binary(id) do
+    if Regex.match?(~r/\A[A-Za-z0-9-]{1,64}\z/, id), do: path
+  end
+
+  defp support_path(_meta), do: nil
 
   defp metadata(raw) do
     case parse_json(raw, %{}) do
@@ -498,7 +506,7 @@ defmodule MetriOwlWeb.FeedbackComponents do
         <.status_pill tone={status_tone(@item.status)}>
           {UILabels.feedback_status_label(@item.status, @locale)}
         </.status_pill>
-        <details :if={@can_edit or @meta["html_url"]} class="menu fbMenu">
+        <details :if={@can_edit || @meta["html_url"] || support_path(@meta)} class="menu fbMenu">
           <summary
             class="button secondary sm icon fbMenuSummary"
             aria-label={dgettext("intelligence", "Actions for “%{title}”", title: String.slice(@title, 0, 60))}
@@ -515,7 +523,10 @@ defmodule MetriOwlWeb.FeedbackComponents do
                 <button class="menuItem" name="action" value="status">{UILabels.feedback_status_label(s, @locale)}</button>
               </form>
             <% end %>
-            <div :if={@can_edit and @meta["html_url"]} class="menuDivider"></div>
+            <div :if={@can_edit and (@meta["html_url"] || support_path(@meta))} class="menuDivider"></div>
+            <.link :if={support_path(@meta)} class="menuItem" navigate={support_path(@meta)}>
+              {dgettext("intelligence", "Open conversation")}
+            </.link>
             <a
               :if={MetriOwlWeb.Format.external_href(@meta["html_url"])}
               class="menuItem"

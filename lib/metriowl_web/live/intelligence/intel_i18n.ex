@@ -25,6 +25,9 @@ defmodule MetriOwlWeb.IntelI18n do
 
   defp build_rules do
     [
+      # support area: titles of `support_message` notifications (MetriOwl.Support.Events)
+      {~r"^Neue Support-Konversation: "u, "New support conversation: "},
+      {~r"^Neue Support-Nachricht: "u, "New support message: "},
       # advanced-intelligence.ts: incident hypothesis + suggested actions
       {~r"Betroffene Funktion: (.+?)\.(?=\s|$)"u, "Affected feature: \\1."},
       {~r"Starke Häufung in Version (.+?) \((\d+)%\)\."u, "Strong concentration in version \\1 (\\2%)."},

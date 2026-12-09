@@ -1,0 +1,32 @@
+{
+  "description": "Registers the push token of the installation (replaces the earlier one). announcements is the opt-in for announcement pushes.",
+  "name": "push_token_put",
+  "request": {
+    "body": {
+      "announcements": true,
+      "environment": "production",
+      "provider": "apns",
+      "token": "{apns_token}"
+    },
+    "headers": {
+      "App-Key": "{app_key}",
+      "Content-Type": "application/json",
+      "X-Installation-Id": "{installation_id}",
+      "X-Installation-Secret": "{installation_secret}"
+    },
+    "method": "PUT",
+    "path": "/api/v0/support/push-token"
+  },
+  "response": {
+    "body": {
+      "announcements": true,
+      "environment": "production",
+      "provider": "apns"
+    },
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 200
+  }
+}

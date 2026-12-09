@@ -12,6 +12,10 @@ defmodule MetriOwl.Workers.Scheduler do
   * every hour: one `MetriOwl.Workers.ProductAnalyticsMaintenance` job per tenant (queue `maintenance`): product
     analytics aggregates, retention cohorts and deletion after the retention periods (no outbound traffic, so also in
     demo mode)
+  * every minute: one `MetriOwl.Workers.SupportKnownIssues` job per tenant (queue `processing`): closing messages for
+    conversations linked with a known issue that was fixed (local work only, so also in demo mode)
+  * every hour: one `MetriOwl.Workers.SupportMaintenance` job per tenant (queue `maintenance`): support retention and
+    orphaned attachment files (no outbound traffic, so also in demo mode)
   * every 10 s: Telegram pollers are reconciled with the enabled bots of all enabled tenants
   * tenants are re-read on every tick, so disabled tenants stop at once and new tenants start at the next tick
 
@@ -33,6 +37,8 @@ defmodule MetriOwl.Workers.Scheduler do
   @telegram_s 10
   @sales_s 1800
   @product_analytics_s 3600
+  @support_s 3600
+  @support_issues_s 60
 
   # Periodic steps inside the processing pass, in seconds (src/worker.ts and src/lib/extension-automation.ts).
   @clocks %{
@@ -142,6 +148,8 @@ defmodule MetriOwl.Workers.Scheduler do
 
     runtime = schedule_sales(tenant_id, runtime, now)
     runtime = schedule_product_analytics(tenant_id, runtime, now)
+    runtime = schedule_support(tenant_id, runtime, now)
+    runtime = schedule_support_issues(tenant_id, runtime, now)
 
     if now - runtime.processing_at >= @processing_s do
       {due, clocks} = due_clocks(runtime.clocks, now)
@@ -180,6 +188,22 @@ defmodule MetriOwl.Workers.Scheduler do
     if now - Map.get(runtime, :product_analytics_at, 0) >= @product_analytics_s and
          enqueue(MetriOwl.Workers.ProductAnalyticsMaintenance.new(%{tenant_id: tenant_id})),
        do: Map.put(runtime, :product_analytics_at, now),
+       else: runtime
+  end
+
+  # Support retention and orphaned attachment files (queue `maintenance`); local work only, so it also runs in demo mode.
+  defp schedule_support(tenant_id, runtime, now) do
+    if now - Map.get(runtime, :support_at, 0) >= @support_s and
+         enqueue(MetriOwl.Workers.SupportMaintenance.new(%{tenant_id: tenant_id})),
+       do: Map.put(runtime, :support_at, now),
+       else: runtime
+  end
+
+  # Closing messages of fixed known issues (queue `processing`); local work only, so it also runs in demo mode.
+  defp schedule_support_issues(tenant_id, runtime, now) do
+    if now - Map.get(runtime, :support_issues_at, 0) >= @support_issues_s and
+         enqueue(MetriOwl.Workers.SupportKnownIssues.new(%{tenant_id: tenant_id})),
+       do: Map.put(runtime, :support_issues_at, now),
        else: runtime
   end
 

@@ -1165,6 +1165,138 @@ defmodule MetriOwl.Intelligence.FeedbackHub do
     end
   end
 
+  # ---------------------------------------------------------------------------------------------------------------
+  # System feedback (interface for other areas: no actor check, system work only)
+  # ---------------------------------------------------------------------------------------------------------------
+
+  @system_kinds ["in_app"]
+  @system_source_names %{"in_app" => "In-App"}
+
+  @doc """
+  The built-in feedback source of `kind` (`"in_app"`, written by the support area) of an app; created on first use
+  without endpoint (never polled). `{:ok, source_id}` or `{:error, UserError}` (unknown kind or app). Safe against
+  concurrent calls: at most one source per app and kind.
+  """
+  def ensure_system_source(tenant_id, app_id, kind) when is_binary(tenant_id) and is_binary(app_id) do
+    cond do
+      kind not in @system_kinds ->
+        {:error, UserError.new("Ungültige Feedback-Quelle.", "Invalid feedback source.")}
+
+      is_nil(Apps.get(tenant_id, app_id)) ->
+        {:error, UserError.new("App nicht gefunden.", "App not found.")}
+
+      true ->
+        MetriOwl.KeyLock.with_lock("feedback-system-source:#{tenant_id}:#{app_id}:#{kind}", fn ->
+          case system_source(tenant_id, app_id, kind) do
+            %FeedbackSource{id: id} -> {:ok, id}
+            nil -> create_system_source(tenant_id, app_id, kind)
+          end
+        end)
+    end
+  end
+
+  defp system_source(tenant_id, app_id, kind) do
+    FeedbackSource
+    |> Ash.Query.filter(app_id == ^app_id and kind == ^kind)
+    |> Ash.Query.sort(created_at: :asc, id: :asc)
+    |> Ash.Query.limit(1)
+    |> Ash.read_one!(Util.system(tenant_id))
+  end
+
+  defp create_system_source(tenant_id, app_id, kind) do
+    with {:ok, source} <-
+           FeedbackSource
+           |> Ash.Changeset.for_create(:create, %{
+             app_id: app_id,
+             name: @system_source_names[kind],
+             kind: kind,
+             enabled: true,
+             github_backfill_page: 1,
+             github_backfill_complete: false
+           })
+           |> Ash.create(Util.system(tenant_id)) do
+      Util.audit(tenant_id, "feedback_source.created",
+        entity_type: "feedback_source",
+        entity_id: source.id,
+        actor: "system",
+        detail: %{kind: kind, appId: app_id}
+      )
+
+      {:ok, source.id}
+    end
+  end
+
+  @doc """
+  Adds one feedback entry to a system source (`ensure_system_source/3`). `input`: `external_id` (required, e.g. the
+  conversation id; adding the same one again returns the existing entry), `title`, `body`, `version`, `author`,
+  `metadata` (map, e.g. category and link), `created_at`. The entry belongs to the app of the source and starts as
+  `new`. Returns `{:ok, item_id}` or `{:error, UserError}`.
+  """
+  def add_system_feedback(tenant_id, source_id, input) when is_binary(tenant_id) and is_binary(source_id) do
+    external_id = Util.clean(input[:external_id], 200)
+
+    with %FeedbackSource{kind: kind} = source when kind in @system_kinds <-
+           get_by_id(FeedbackSource, tenant_id, source_id),
+         true <- not is_nil(external_id) || {:error, UserError.new("Kennung fehlt.", "The external id is missing.")} do
+      case existing_item(tenant_id, source.id, external_id) do
+        %FeedbackItem{id: id} ->
+          {:ok, id}
+
+        nil ->
+          now = Util.now()
+
+          with {:ok, item} <-
+                 FeedbackItem
+                 |> Ash.Changeset.for_create(:create, %{
+                   source_id: source.id,
+                   app_id: source.app_id,
+                   external_id: external_id,
+                   title: Util.clean(input[:title], 1000),
+                   body: input[:body] |> text_field() |> String.slice(0, 30_000),
+                   author: Util.clean(input[:author], 500),
+                   version: Util.clean(input[:version], 200),
+                   status: "new",
+                   metadata_json: safe_metadata(input[:metadata]),
+                   source_created_at: input[:created_at] || now
+                 })
+                 |> Ash.create(Util.system(tenant_id)) do
+            {:ok, item.id}
+          end
+      end
+    else
+      nil -> {:error, UserError.new("Feedback-Quelle nicht gefunden.", "Feedback source not found.")}
+      %FeedbackSource{} -> {:error, UserError.new("Ungültige Feedback-Quelle.", "Invalid feedback source.")}
+      {:error, _} = error -> error
+    end
+  end
+
+  defp existing_item(tenant_id, source_id, external_id) do
+    FeedbackItem
+    |> Ash.Query.filter(source_id == ^source_id and external_id == ^external_id)
+    |> Ash.Query.limit(1)
+    |> Ash.read_one!(Util.system(tenant_id))
+  end
+
+  @doc """
+  Deletes feedback entries of system sources by id (the support area removes the entry of a deleted conversation).
+  Entries of other sources (GitHub, JSON endpoints, manual) are never touched. Links to feature requests and other
+  entities go with the entry. Returns the number of deleted entries.
+  """
+  def delete_system_feedback(_tenant_id, []), do: 0
+
+  def delete_system_feedback(tenant_id, item_ids) when is_binary(tenant_id) and is_list(item_ids) do
+    ids = Enum.filter(item_ids, &is_binary/1)
+
+    Util.delete_all(
+      tenant_id,
+      from(f in "feedback_items",
+        join: s in "feedback_sources",
+        on: s.id == f.source_id,
+        where: f.id in ^ids and s.kind in ^@system_kinds
+      )
+    )
+  end
+
   @doc "Feedback item visible to the actor."
   def get_item(tenant_id, id, actor \\ nil) do
     case is_binary(id) && Ash.get(FeedbackItem, id, Util.ash_opts(tenant_id, actor) ++ [not_found_error?: false]) do

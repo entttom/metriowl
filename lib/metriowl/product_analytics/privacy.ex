@@ -7,12 +7,15 @@ defmodule MetriOwl.ProductAnalytics.Privacy do
     contain no installation ids and stay. The audit entry stores only a digest prefix of the id.
   * `erase_app/2` – every analytics row of an app (raw and aggregated), e.g. before an app is handed over. Keys stay.
 
-  The admin check runs first; the deletion itself is system work in the tenant schema.
+  The admin check runs first; the deletion itself is system work in the tenant schema. Both functions also call
+  `MetriOwl.Support.Privacy` (area `support`), so the registration, conversations, messages, attachments, push tokens
+  and announcement receipts of the same installation or app go in the same step; its counts are returned under
+  `:support` (`erase_installation/3`) and written to the audit entry.
   """
 
   import MetriOwl.ProductAnalytics.SQLMacros
 
-  alias MetriOwl.{Actor, Audit, UserError}
+  alias MetriOwl.{Actor, Audit, Support, UserError}
   alias MetriOwl.Insights.SQL
   alias MetriOwl.ProductAnalytics.{Config, Query}
 
@@ -20,7 +23,8 @@ defmodule MetriOwl.ProductAnalytics.Privacy do
 
   @doc """
   Deletes the data of one installation id, including the error reports of its sessions.
-  `{:ok, %{events, sessions, installations, errors}}` or `{:error, UserError}`.
+  `{:ok, %{events, sessions, installations, errors, support}}` (`support`: counts of `MetriOwl.Support.Privacy`) or
+  `{:error, UserError}`.
   """
   def erase_installation(%Actor{} = actor, app_id, installation_id) do
     id = installation_id |> to_string() |> String.trim() |> String.downcase()
@@ -57,6 +61,8 @@ defmodule MetriOwl.ProductAnalytics.Privacy do
           }
         end)
 
+      counts = Map.put(counts, :support, Support.Privacy.erase_installation(actor.tenant_id, app_id, id))
+
       Audit.log(actor.tenant_id, "product_analytics.installation_erased",
         entity_type: "app",
         entity_id: app_id,
@@ -89,10 +95,12 @@ defmodule MetriOwl.ProductAnalytics.Privacy do
           |> Enum.sum()
         end)
 
+      support = Support.Privacy.erase_app(actor.tenant_id, app_id)
+
       Audit.log(actor.tenant_id, "product_analytics.app_data_erased",
         entity_type: "app",
         entity_id: app_id,
-        detail: %{rows: rows},
+        detail: %{rows: rows, support: support},
         actor: actor
       )
 

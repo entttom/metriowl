@@ -53,6 +53,89 @@ defmodule MetriOwl.Auth.PermissionsTest do
     end
   end
 
+  describe "support permissions" do
+    @support ~w(support:read support:write support:manage)
+
+    test "the catalog has them with minimum role, default and both languages" do
+      assert Enum.all?(@support, &Permissions.known?/1)
+      assert {"support", "Support", "Support"} in Permissions.areas()
+
+      assert %{area: "support", level: :read, min_role: "viewer", defaults: ["admin", "editor", "viewer"]} =
+               Permissions.get("support:read")
+
+      assert %{area: "support", level: :write, min_role: "editor", defaults: ["admin", "editor"]} =
+               Permissions.get("support:write")
+
+      assert %{area: "support", level: :manage, min_role: "admin", defaults: []} = Permissions.get("support:manage")
+      assert Permissions.manage?("support:manage")
+      refute Permissions.manage?("support:write")
+
+      for name <- @support, p = Permissions.get(name) do
+        assert Permissions.label(p, "de") =~ "Support"
+        assert Permissions.label(p, "en") =~ "support" or Permissions.label(p, "en") =~ "Support"
+        assert Permissions.description(p, "de") != Permissions.description(p, "en")
+      end
+
+      assert Permissions.description(Permissions.get("support:read"), "de") =~ "Konversationen"
+      assert Permissions.description(Permissions.get("support:read"), "en") =~ "conversations"
+      assert Permissions.area_label("support", "de") == "Support"
+    end
+
+    test "the default matrix: viewers read, editors reply, only admins can be given manage", %{a: a} do
+      m = Permissions.matrix(a.id)
+      assert Permissions.allowed?(m, "support:read", "viewer")
+      refute Permissions.allowed?(m, "support:write", "viewer")
+      assert Permissions.allowed?(m, "support:write", "editor")
+      assert Permissions.allowed?(m, "support:write", "admin")
+      refute Permissions.allowed?(m, "support:manage", "admin")
+      refute Permissions.allowed?(m, "support:manage", "editor")
+      assert Permissions.disabled?(m, "support:manage")
+
+      assert Permissions.allowed_for_role(a.id, "viewer") |> Enum.filter(&(&1 in @support)) == ["support:read"]
+
+      assert Permissions.allowed_for_role(a.id, "editor") |> Enum.filter(&(&1 in @support)) ==
+               ["support:read", "support:write"]
+    end
+
+    test "existing tokens get nothing automatically; new ones follow the role and the matrix", %{
+      a: a,
+      b: b,
+      admin: admin,
+      admin_actor: admin_actor
+    } do
+      viewer = user_fixture(a, %{role: "viewer"})
+      editor = user_fixture(a, %{role: "editor"})
+      old = token!(admin_actor, editor, ["reviews:read", "reviews:write"])
+      {:ok, old_actor} = ApiTokens.authenticate(headers(old))
+      refute Enum.any?(@support, &(&1 in old_actor.scopes))
+      assert old_actor.denied["support:read"] == :not_granted
+
+      assert {:error, _} = ApiTokens.create(admin_actor, %{user_id: viewer.id, name: "x", scopes: ["support:write"]})
+      assert {:error, _} = ApiTokens.create(admin_actor, %{user_id: editor.id, name: "x", scopes: ["support:manage"]})
+
+      viewer_token = token!(admin_actor, viewer, ["support:read"])
+      {:ok, api} = ApiTokens.authenticate(headers(viewer_token))
+      assert api.scopes == ["support:read"]
+
+      editor_token = token!(admin_actor, editor, ["support:read", "support:write"])
+      {:ok, api} = ApiTokens.authenticate(headers(editor_token))
+      assert api.scopes == ["support:read", "support:write"]
+
+      # an admin switches the permission off for editors: effective at once, per tenant
+      {:ok, _} = Permissions.set_matrix(admin_actor, %{{"support:write", "editor"} => false})
+      {:ok, api} = ApiTokens.authenticate(headers(editor_token))
+      assert api.scopes == ["support:read"]
+      assert api.denied["support:write"] == :permission_disabled
+      assert Permissions.allowed?(Permissions.matrix(b.id), "support:write", "editor")
+
+      # manage: admins only, after the matrix allows it, with a confirmed credential that expires
+      {:ok, _} = Permissions.set_matrix(admin_actor, %{{"support:manage", "admin"} => true})
+      manage = token!(admin_actor, admin, ["support:manage"], %{expires_at: in_days(30)})
+      {:ok, api} = ApiTokens.authenticate(headers(manage))
+      assert "support:manage" in api.scopes
+    end
+  end
+
   describe "matrix" do
     test "a tenant without deviations uses the default", %{a: a} do
       m = Permissions.matrix(a.id)

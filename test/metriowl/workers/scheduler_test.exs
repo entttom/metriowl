@@ -34,6 +34,18 @@ defmodule MetriOwl.Workers.SchedulerTest do
     refute_enqueued(worker: StorePoll, args: %{tenant_id: a.id})
   end
 
+  test "closing messages of known issues are scheduled every 60 s per tenant" do
+    a = TestTenants.a()
+    :ok = Scheduler.tick(1_000_000)
+    assert_enqueued(worker: MetriOwl.Workers.SupportKnownIssues, args: %{tenant_id: a.id})
+    Repo.delete_all(Oban.Job)
+
+    :ok = Scheduler.tick(1_000_030)
+    refute_enqueued(worker: MetriOwl.Workers.SupportKnownIssues, args: %{tenant_id: a.id})
+    :ok = Scheduler.tick(1_000_061)
+    assert_enqueued(worker: MetriOwl.Workers.SupportKnownIssues, args: %{tenant_id: a.id})
+  end
+
   test "jobs are unique per tenant while queued" do
     :ok = Scheduler.tick(1_000_000)
     :ok = Scheduler.tick(1_000_016)

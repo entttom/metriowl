@@ -62,6 +62,12 @@ defmodule MetriOwl.Intelligence.Util do
     count
   end
 
+  @doc "Deletes the rows matching `query` (a schemaless Ecto query). Returns the number of deleted rows."
+  def delete_all(tenant_id, query) do
+    {count, _} = Repo.delete_all(query, prefix: prefix(tenant_id))
+    count
+  end
+
   @doc "Updates rows of a tenant table matching `query` (a schemaless Ecto query)."
   def update_all(tenant_id, query, set) do
     {count, _} = Repo.update_all(query, [set: set], prefix: prefix(tenant_id))

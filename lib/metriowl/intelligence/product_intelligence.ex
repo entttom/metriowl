@@ -14,6 +14,7 @@ defmodule MetriOwl.Intelligence.ProductIntelligence do
   alias MetriOwl.UserError
 
   @known_statuses ~w(investigating in_progress fixed)
+  @public_text_max 2000
   @incident_statuses ~w(open monitoring resolved)
 
   @doc "Max. incidents and max. known issues whose GitHub state is checked per worker cycle (oldest sync first)."
@@ -148,7 +149,7 @@ defmodule MetriOwl.Intelligence.ProductIntelligence do
 
   @doc """
   Creates a known issue. `attrs`: `app_id`, `title`, `description`, `status`, `severity`, `affected_versions`,
-  `fixed_version`, `response_guidance`. Returns `{:ok, id}`.
+  `fixed_version`, `response_guidance`, `public_text`, `resolved_text`. Returns `{:ok, id}`.
   """
   def create_known_issue(tenant_id, attrs, actor) do
     with {:ok, app} <- Apps.fetch(tenant_id, attrs[:app_id], actor),
@@ -168,6 +169,8 @@ defmodule MetriOwl.Intelligence.ProductIntelligence do
           affected_versions: Util.clean(attrs[:affected_versions]),
           fixed_version: Util.clean(attrs[:fixed_version]),
           response_guidance: Util.clean(attrs[:response_guidance]),
+          public_text: Util.clean(attrs[:public_text], @public_text_max),
+          resolved_text: Util.clean(attrs[:resolved_text], @public_text_max),
           resolved_at: if(status == "fixed", do: now)
         })
         |> Ash.create(Util.ash_opts(tenant_id, actor))
@@ -213,6 +216,16 @@ defmodule MetriOwl.Intelligence.ProductIntelligence do
         affected_versions: keep.(:affected_versions),
         fixed_version: keep.(:fixed_version),
         response_guidance: keep.(:response_guidance),
+        public_text:
+          if(Map.has_key?(attrs, :public_text),
+            do: Util.clean(attrs[:public_text], @public_text_max),
+            else: existing.public_text
+          ),
+        resolved_text:
+          if(Map.has_key?(attrs, :resolved_text),
+            do: Util.clean(attrs[:resolved_text], @public_text_max),
+            else: existing.resolved_text
+          ),
         resolved_at: if(status == "fixed", do: existing.resolved_at || now)
       }
 
@@ -225,9 +238,52 @@ defmodule MetriOwl.Intelligence.ProductIntelligence do
           detail: %{status: status}
         )
 
+        if status == "fixed" and existing.status != "fixed", do: broadcast_resolved(tenant_id, existing)
         :ok
       end
     end
+  end
+
+  @doc """
+  The texts of a known issue meant for the users of the app (interface for the support area): `{:ok, %{id, app_id,
+  title, status, fixed_version, public_text, resolved_text}}` or `{:error, UserError}`. `public_text` is sent to a
+  conversation that is linked with the issue, `resolved_text` to every linked conversation when the issue is fixed;
+  both are nil when nobody wrote them (the caller then falls back to `title`). Internal fields (`description`,
+  `response_guidance`, GitHub data) are never part of the result. `actor` as for `get_known_issue/3`: nil = system
+  work, a user or token actor only sees issues of apps they can access.
+  """
+  def known_issue_public_text(tenant_id, id, actor \\ nil) do
+    with {:ok, issue} <- get_known_issue(tenant_id, id, actor) do
+      {:ok,
+       %{
+         id: issue.id,
+         app_id: issue.app_id,
+         title: issue.title,
+         status: issue.status,
+         fixed_version: issue.fixed_version,
+         public_text: issue.public_text,
+         resolved_text: issue.resolved_text
+       }}
+    end
+  end
+
+  @doc """
+  PubSub topic of the "known issue is fixed" event of a tenant. Subscribers receive
+  `{:known_issue_resolved, %{tenant_id, known_issue_id, app_id}}` after the issue was saved as `fixed` (manual change
+  or GitHub issue closed), once per transition into `fixed`. The support area subscribes to tell the linked
+  conversations.
+  """
+  def resolved_topic(tenant_id), do: "known_issues:resolved:" <> tenant_id
+
+  @doc "Subscribes the calling process to `resolved_topic/1`."
+  def subscribe_resolved(tenant_id), do: Phoenix.PubSub.subscribe(MetriOwl.PubSub, resolved_topic(tenant_id))
+
+  defp broadcast_resolved(tenant_id, issue) do
+    Phoenix.PubSub.broadcast(
+      MetriOwl.PubSub,
+      resolved_topic(tenant_id),
+      {:known_issue_resolved, %{tenant_id: tenant_id, known_issue_id: issue.id, app_id: issue.app_id}}
+    )
   end
 
   # ---------------------------------------------------------------------------------------------------------------
@@ -598,6 +654,9 @@ defmodule MetriOwl.Intelligence.ProductIntelligence do
       |> Ash.update!(Util.system(tenant_id))
 
       acc = %{acc | checked: acc.checked + 1}
+
+      if type == :known_issue and next_status == "fixed" and entity.status != "fixed",
+        do: broadcast_resolved(tenant_id, entity)
 
       if old_state && old_state != state do
         notify_state_change(tenant_id, type, entity, state)

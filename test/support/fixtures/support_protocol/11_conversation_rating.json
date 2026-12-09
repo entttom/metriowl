@@ -1,0 +1,28 @@
+{
+  "description": "Rates a resolved conversation (once).",
+  "name": "conversation_rating",
+  "request": {
+    "body": {
+      "rating": "helpful"
+    },
+    "headers": {
+      "App-Key": "{app_key}",
+      "Content-Type": "application/json",
+      "X-Installation-Id": "{installation_id}",
+      "X-Installation-Secret": "{installation_secret}"
+    },
+    "method": "POST",
+    "path": "/api/v0/support/conversations/{conversation_id}/rating"
+  },
+  "response": {
+    "body": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "rating": "helpful"
+    },
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 200
+  }
+}

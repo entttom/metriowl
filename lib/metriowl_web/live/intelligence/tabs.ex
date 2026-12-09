@@ -487,6 +487,25 @@ defmodule MetriOwlWeb.IntelligenceTabs do
         }
       >{@i[:response_guidance] || ""}</textarea>
     </label>
+    <label class="spanAll">
+      {dgettext("intelligence", "Text for app users (in-app support)")}<textarea
+        name="publicText"
+        maxlength="2000"
+        placeholder={
+          dgettext(
+            "intelligence",
+            "Sent to users who write about this problem from inside the app. Public: no internal details."
+          )
+        }
+      >{@i[:public_text] || ""}</textarea>
+    </label>
+    <label class="spanAll">
+      {dgettext("intelligence", "Closing text for app users (in-app support)")}<textarea
+        name="resolvedText"
+        maxlength="2000"
+        placeholder={dgettext("intelligence", "Sent when the problem is fixed. Leave empty for a standard text.")}
+      >{@i[:resolved_text] || ""}</textarea>
+    </label>
     """
   end
 

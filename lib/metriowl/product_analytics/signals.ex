@@ -1,10 +1,13 @@
 defmodule MetriOwl.ProductAnalytics.Signals do
   @moduledoc """
   Interface of the product analytics area for other areas (signatures stay stable). Every function takes the actor
-  and applies the same app permissions as the dashboard; nothing here exposes installation ids.
+  and applies the same app permissions as the dashboard; nothing here exposes installation ids (the one exception is
+  `installation_context/4`, which is given an installation id and answers for exactly that installation).
 
   * `app_summary/3` – usage figures of one app for app overviews (`/usage/apps/:id`, MCP, REST).
   * `release_usage/4` – usage before and after the first appearance of an app version (release analysis).
+  * `installation_context/4` – diagnostic snapshot of one installation for the support area (system work: takes the
+    tenant id instead of an actor; the caller has already checked the app key and the installation secret).
   * `daily_active/5` – active installations per app and day (earnings per active user in the sales charts).
   * `feature_request_usage/3` – observed usage of the features linked to a feature request. The numbers describe
     what happened in the app; they do not prove that a request was the *reason* for any change (correlation, not
@@ -12,6 +15,7 @@ defmodule MetriOwl.ProductAnalytics.Signals do
   """
 
   alias MetriOwl.Actor
+  alias MetriOwl.Insights.SQL
   alias MetriOwl.ProductAnalytics.{Config, Feature, Features, Filters, Metrics, Query, Retention}
 
   import MetriOwl.ProductAnalytics.SQLMacros
@@ -199,6 +203,175 @@ defmodule MetriOwl.ProductAnalytics.Signals do
       window_complete: Date.compare(Date.add(first, window - 1), today) == :lt,
       new_events: if(Date.compare(Date.add(first, -1), raw_from) != :lt, do: new_events, else: nil)
     }
+  end
+
+  @context_events 20
+  @context_errors 5
+  @context_message_chars 500
+  @installation_id ~r/^[A-Za-z0-9_-]{8,64}$/
+
+  @doc """
+  Diagnostic snapshot of one installation for a support message (interface for `MetriOwl.Support`; system work, the
+  caller has already verified the app key and the installation secret).
+
+  `installation_id` is the id the app sends with its events; `session_id` the current session of the app (may be nil
+  or unknown). Times are UTC `DateTime`s. Returns `nil` when the app has no usage data for that installation id; otherwise
+
+      %{
+        platform, app_version, app_build, first_version, os_name, os_version, is_debug, last_seen_at,
+        device_model,            # of the session, "" when the session is unknown
+        feature_state,           # %{"feature_key" => true | false}, last reported state
+        feature_state_at,
+        recent_events,           # [%{name, at}] newest first, names only (never properties), of this session
+        recent_errors            # [%{id, error_type, message, severity, kind, app_version, occurred_at}] newest first,
+                                 # of all sessions of this installation
+      }
+
+  A session that does not belong to the installation yields no events (session ids are scoped to the app, so a
+  guessed id never exposes another installation's events); errors are always joined through the installation's own
+  sessions. Messages are the cleaned texts of `pa_errors` cut to #{@context_message_chars} characters.
+  Options: `:events` (default #{@context_events}) and `:errors` (default #{@context_errors}) limit the lists.
+  """
+  @spec installation_context(String.t(), String.t(), String.t(), String.t() | nil, keyword()) :: map() | nil
+  def installation_context(tenant_id, app_id, installation_id, session_id, opts \\ [])
+      when is_binary(tenant_id) and is_binary(app_id) do
+    id = installation_id |> to_string() |> String.trim() |> String.downcase()
+    session = session_id |> to_string() |> String.trim()
+    events = opts |> Keyword.get(:events, @context_events) |> max(0) |> min(100)
+    errors = opts |> Keyword.get(:errors, @context_errors) |> max(0) |> min(50)
+
+    if Regex.match?(@installation_id, id) do
+      SQL.run(tenant_id, fn -> installation_snapshot(app_id, id, session, events, errors) end)
+    end
+  end
+
+  @doc """
+  The facts of an installation that announcements are targeted by (`MetriOwl.Support.Targeting`):
+  `%{platform, app_version, country, feature_state}` or `nil` when the usage analytics know nothing of the
+  installation. `platform` is lower-case, `app_version` the current version, `country` the ISO code of the newest
+  session that has one (`""` without geo data), `feature_state` the map of `FeatureState` (key => boolean).
+  """
+  @spec installation_targeting(String.t(), String.t(), String.t()) :: map() | nil
+  def installation_targeting(tenant_id, app_id, installation_id) when is_binary(tenant_id) and is_binary(app_id) do
+    id = installation_id |> to_string() |> String.trim() |> String.downcase()
+
+    if Regex.match?(@installation_id, id) do
+      SQL.run(tenant_id, fn ->
+        case sql(
+               "SELECT platform, current_version, feature_state FROM pa_installations WHERE app_id = $1 AND installation_id = $2",
+               [app_id, id]
+             ) do
+          [row] ->
+            %{
+              platform: String.downcase(row["platform"] || ""),
+              app_version: row["current_version"] || "",
+              country: latest_country(app_id, id),
+              feature_state: row["feature_state"] || %{}
+            }
+
+          _ ->
+            nil
+        end
+      end)
+    end
+  end
+
+  defp latest_country(app_id, id) do
+    case sql(
+           """
+           SELECT country_code FROM pa_sessions
+           WHERE app_id = $1 AND installation_id = $2 AND country_code <> ''
+           ORDER BY last_event_at DESC LIMIT 1
+           """,
+           [app_id, id]
+         ) do
+      [%{"country_code" => code}] when is_binary(code) -> String.upcase(code)
+      _ -> ""
+    end
+  end
+
+  defp installation_snapshot(app_id, id, session, event_limit, error_limit) do
+    case sql(
+           """
+           SELECT platform, current_version, current_build, first_version, os_name, os_version, is_debug,
+                  last_seen_at, feature_state, feature_state_at
+           FROM pa_installations WHERE app_id = $1 AND installation_id = $2
+           """,
+           [app_id, id]
+         ) do
+      [row] ->
+        own_session =
+          session != "" and
+            sql(
+              "SELECT device_model FROM pa_sessions WHERE app_id = $1 AND session_id = $2 AND installation_id = $3",
+              [app_id, session, id]
+            )
+
+        %{
+          platform: row["platform"],
+          app_version: row["current_version"],
+          app_build: row["current_build"],
+          first_version: row["first_version"],
+          os_name: row["os_name"],
+          os_version: row["os_version"],
+          is_debug: row["is_debug"],
+          last_seen_at: utc(row["last_seen_at"]),
+          device_model: device_model(own_session),
+          feature_state: row["feature_state"] || %{},
+          feature_state_at: utc(row["feature_state_at"]),
+          recent_events: recent_events(app_id, session, own_session, event_limit),
+          recent_errors: recent_errors(app_id, id, error_limit)
+        }
+
+      _ ->
+        nil
+    end
+  end
+
+  defp utc(%NaiveDateTime{} = at), do: DateTime.from_naive!(at, "Etc/UTC")
+  defp utc(other), do: other
+
+  defp device_model([%{"device_model" => model}]), do: model
+  defp device_model(_), do: ""
+
+  defp recent_events(app_id, session, [_], limit) when limit > 0 do
+    rows =
+      sql(
+        "SELECT event_name, event_at FROM pa_events WHERE app_id = $1 AND session_id = $2 " <>
+          "ORDER BY event_at DESC, received_at DESC LIMIT $3",
+        [app_id, session, limit]
+      )
+
+    Enum.map(rows, &%{name: &1["event_name"], at: utc(&1["event_at"])})
+  end
+
+  defp recent_events(_app_id, _session, _own_session, _limit), do: []
+
+  defp recent_errors(_app_id, _id, 0), do: []
+
+  defp recent_errors(app_id, id, limit) do
+    rows =
+      sql(
+        """
+        SELECT x.id, x.error_type, x.message, x.severity, x.kind, x.app_version, x.occurred_at
+        FROM pa_errors x JOIN pa_sessions s ON s.app_id = x.app_id AND s.session_id = x.session_id
+        WHERE x.app_id = $1 AND s.installation_id = $2
+        ORDER BY x.occurred_at DESC, x.received_at DESC LIMIT $3
+        """,
+        [app_id, id, limit]
+      )
+
+    Enum.map(rows, fn row ->
+      %{
+        id: row["id"],
+        error_type: row["error_type"],
+        message: String.slice(row["message"] || "", 0, @context_message_chars),
+        severity: row["severity"],
+        kind: row["kind"],
+        app_version: row["app_version"],
+        occurred_at: utc(row["occurred_at"])
+      }
+    end)
   end
 
   @doc """

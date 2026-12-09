@@ -17,7 +17,7 @@ defmodule MetriOwl.Notifications.NotificationChannelPreference do
     check_constraints do
       check_constraint :event_type, "notification_channel_preferences_event_type_check_0",
         check:
-          "event_type IN('new_review','assigned','mention','draft_ready','publish_error','approval_required','sla_warning','sla_breach','trend_alert','escalation','sales_alert','report','source_error')",
+          "event_type IN('new_review','assigned','mention','draft_ready','publish_error','approval_required','sla_warning','sla_breach','trend_alert','escalation','sales_alert','report','source_error','support_message')",
         message: "is invalid"
 
       check_constraint :channel, "notification_channel_preferences_channel_check_1",

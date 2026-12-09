@@ -196,7 +196,8 @@ defmodule MetriOwl.Public.MCP do
     ops =
       Operations.all()
       |> Enum.filter(fn op ->
-        missing_scopes(op.name, actor) == [] and
+        # File downloads are REST only: no tool.
+        op.response != :file and missing_scopes(op.name, actor) == [] and
           MetriOwl.Auth.Permissions.role_at_least?(actor.role || "", op.min_role)
       end)
       |> Enum.map(&Operation.tool/1)

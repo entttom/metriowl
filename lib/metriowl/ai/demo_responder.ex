@@ -6,6 +6,7 @@ defmodule MetriOwl.AI.DemoResponder do
   caller parses:
 
     * `draft`, `draft_revision`, `connection_test` – plain text (reply templates per language and sentiment)
+    * `support_draft` – short acknowledgement of an in-app message in German or English
     * `translation`, `review_translation`, `draft_backtranslation` – the source text marked as a simulated translation
     * `classification` – JSON array of label slugs (keyword rules, only slugs from the supplied list)
     * `review_enrichment` – JSON `{language, state, score, reason}` (stop-word language guess, simple spam rules)
@@ -157,6 +158,17 @@ defmodule MetriOwl.AI.DemoResponder do
       language(source) == target -> source
       true -> Map.fetch!(@translation_marker, target) <> " " <> source
     end
+  end
+
+  # Reply draft of the support inbox (MetriOwl.AI.SupportDrafts): a short acknowledgement in the user's language.
+  defp answer("support_draft", _instructions, input) do
+    app = field(input, "App") || "App"
+
+    if language(field(input, "Latest user message") || "") == "en",
+      do:
+        "Thanks for getting in touch about #{app}. We're looking into it and will come back to you here as soon as we know more.",
+      else:
+        "Danke für deine Nachricht zu #{app}. Wir sehen uns das an und melden uns hier bei dir, sobald wir mehr wissen."
   end
 
   defp answer("classification", _instructions, input) do

@@ -1,0 +1,19 @@
+{
+  "description": "Deletes everything the installation has in the support area (conversations, messages, images, push token, receipts).",
+  "name": "installation_delete",
+  "request": {
+    "headers": {
+      "App-Key": "{app_key}",
+      "X-Installation-Id": "{installation_id}",
+      "X-Installation-Secret": "{installation_secret}"
+    },
+    "method": "DELETE",
+    "path": "/api/v0/support/installation"
+  },
+  "response": {
+    "headers": {
+      "cache-control": "no-store"
+    },
+    "status": 204
+  }
+}

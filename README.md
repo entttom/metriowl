@@ -115,6 +115,7 @@ For a public installation, put a reverse proxy with HTTPS in front and set `METR
 
 - [Sales analytics, revenue intelligence and ASO-Light](docs/SALES.md): App Store and Google Play connection, permissions, metrics, import behaviour, limits
 - [Product analytics](docs/PRODUCT_ANALYTICS.md): Aptabase-compatible ingestion, SDK guides, privacy
+- [In-app support, announcements and push](docs/SUPPORT_SDK.md): SDK guide for app developers (MetriOwl SDK for Swift and Kotlin), App Store and Google Play privacy declarations
 - [AI access via MCP](docs/MCP.md): connecting Claude, ChatGPT and Codex, scopes, tools
 - [Technical reference](docs/TECHNICAL.md): configuration, development, backups, demo mode settings
 - [Contributor rules](AGENTS.md) and the [history of the port](PORTING.md) from the Node version

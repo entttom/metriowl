@@ -272,9 +272,9 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Settings do
 
   defp swift_snippet(host, key) do
     """
-    import Aptabase
+    import MetriOwl
 
-    Aptabase.shared.initialize(
+    MetriOwl.shared.initialize(
         appKey: "#{key}",
         with: InitOptions(host: "#{host}")
     )
@@ -283,10 +283,10 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Settings do
 
   defp kotlin_snippet(host, key) do
     """
-    import com.aptabase.Aptabase
-    import com.aptabase.InitOptions
+    import com.metriowl.sdk.InitOptions
+    import com.metriowl.sdk.MetriOwl
 
-    Aptabase.instance.initialize(
+    MetriOwl.instance.initialize(
         applicationContext,
         "#{key}",
         InitOptions(host = "#{host}")
@@ -317,7 +317,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Settings do
       description={
         dgettext(
           "product_analytics",
-          "Receive usage events from your apps with the official Aptabase SDKs: one key per app and platform, your feature definitions, how long data is kept."
+          "Receive usage events from your apps with the MetriOwl SDK: one key per app and platform, your feature definitions, how long data is kept."
         )
       }
     >
@@ -507,7 +507,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Settings do
         description={
           dgettext(
             "product_analytics",
-            "Use the official Aptabase SDK unchanged and set this server as host. The step-by-step guide with installation, installation id, feature state and flags for iOS, macOS and Android is on the page “Add the SDK”."
+            "Use the MetriOwl SDK with your app key and set this server as host (the Aptabase SDK works as an alternative). The step-by-step guide with installation, installation id, feature state and flags for iOS, macOS and Android is on the page “Add the SDK”."
           )
         }
       >
@@ -528,7 +528,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Settings do
         <p class="fieldHint">
           {dgettext(
             "product_analytics",
-            "Installations are only counted when the app sends a random installation id as props.installation_id. Without it, sessions are shown, which are not installations."
+            "The MetriOwl SDK adds a random installation id (props.installation_id) to every event itself. With the Aptabase SDK your app has to send it; without it, sessions are shown, which are not installations."
           )}
         </p>
       </.adm_section>

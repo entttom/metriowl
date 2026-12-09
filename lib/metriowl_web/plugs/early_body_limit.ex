@@ -10,6 +10,7 @@ defmodule MetriOwlWeb.Plugs.EarlyBodyLimit do
     {"/api/public/handoff/", 9_500_000},
     {"/api/telemetry/ingest/", 2_100_000},
     {"/api/collaboration/slack/", 300_000},
+    {"/api/v0/support/", 10_000_000},
     {"/api/v0/", 128_000},
     {"/api/oauth/", 16_000}
   ]

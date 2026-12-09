@@ -11,8 +11,12 @@ defmodule MetriOwlWeb.Plugs.IngestCORS do
   import Plug.Conn
 
   @prefix "/api/v0/"
+  @support "/api/v0/support/"
 
   def init(opts), do: opts
+
+  # The support app endpoints carry a secret header and need no browser access: no CORS headers there.
+  def call(%Plug.Conn{request_path: @support <> _} = conn, _opts), do: conn
 
   def call(%Plug.Conn{request_path: @prefix <> _} = conn, _opts) do
     conn =

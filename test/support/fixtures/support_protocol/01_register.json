@@ -1,0 +1,28 @@
+{
+  "description": "Registers an installation. The secret is returned only here; a repeated registration replaces it.",
+  "name": "register",
+  "request": {
+    "body": {
+      "installation_id": "{installation_id}",
+      "locale": "de",
+      "platform": "ios"
+    },
+    "headers": {
+      "App-Key": "{app_key}",
+      "Content-Type": "application/json"
+    },
+    "method": "POST",
+    "path": "/api/v0/support/register"
+  },
+  "response": {
+    "body": {
+      "installation_id": "sdk-demo-installation-01",
+      "secret": "EXAMPLE-INSTALLATION-SECRET-0123456789ab"
+    },
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 201
+  }
+}

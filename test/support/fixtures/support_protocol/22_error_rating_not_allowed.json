@@ -1,0 +1,28 @@
+{
+  "description": "Only a resolved conversation can be rated.",
+  "name": "error_rating_not_allowed",
+  "request": {
+    "body": {
+      "rating": "helpful"
+    },
+    "headers": {
+      "App-Key": "{app_key}",
+      "Content-Type": "application/json",
+      "X-Installation-Id": "{installation_id}",
+      "X-Installation-Secret": "{installation_secret}"
+    },
+    "method": "POST",
+    "path": "/api/v0/support/conversations/{conversation_id}/rating"
+  },
+  "response": {
+    "body": {
+      "detail": "Only a resolved conversation can be rated.",
+      "error": "rating_not_allowed"
+    },
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 409
+  }
+}

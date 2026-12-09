@@ -63,7 +63,14 @@ defmodule MetriOwl.Reviews.App do
   end
 
   actions do
-    defaults [:read, :destroy, create: :*, update: :*]
+    defaults [:read, create: :*, update: :*]
+
+    destroy :destroy do
+      primary? true
+      # The attachment files of the support area are not removed by the database cascade.
+      require_atomic? false
+      change MetriOwl.Support.Changes.EraseFilesOnAppDestroy
+    end
   end
 
   policies do

@@ -15,6 +15,7 @@ import sales from "./hooks/sales"
 import settings from "./hooks/settings"
 import publicHooks from "./hooks/public"
 import demo from "./hooks/demo"
+import support from "./hooks/support"
 import {installScrollMemory} from "./scroll_memory"
 import {installPageTransitions} from "./page_transitions"
 import {installFormReset} from "./form_reset"
@@ -24,7 +25,7 @@ const csrfToken = document.querySelector("meta[name='csrf-token']").getAttribute
 const liveSocket = new LiveSocket("/live", Socket, {
   longPollFallbackMs: 2500,
   params: {_csrf_token: csrfToken},
-  hooks: {...colocatedHooks, ...core, ...auth, ...reviews, ...notifications, ...ai, ...intelligence, ...insights, ...sales, ...settings, ...publicHooks, ...demo},
+  hooks: {...colocatedHooks, ...core, ...auth, ...reviews, ...notifications, ...ai, ...intelligence, ...insights, ...sales, ...settings, ...publicHooks, ...demo, ...support},
 })
 
 topbar.config({barColors: {0: "#4361ee"}, shadowColor: "rgba(0, 0, 0, .3)"})

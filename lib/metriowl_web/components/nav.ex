@@ -42,7 +42,8 @@ defmodule MetriOwlWeb.Nav do
             count: counts.approvals,
             count_label: t.("#{counts.approvals} warten auf Freigabe", "#{counts.approvals} awaiting approval")
           },
-        %{href: "/feedback", label: t.("Kundenfeedback", "Customer feedback"), icon: "feedback"}
+        %{href: "/feedback", label: t.("Kundenfeedback", "Customer feedback"), icon: "feedback"},
+        %{href: "/support", label: "Support", icon: "lifebuoy"}
       ]
       |> Enum.filter(& &1)
 

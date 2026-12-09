@@ -25,6 +25,8 @@ defmodule MetriOwl.Public.Operations do
     MetriOwl.ASO.APIOperations,
     MetriOwl.ProductAnalytics.APIOperations,
     MetriOwl.ProductAnalytics.DashboardAPIOperations,
+    MetriOwl.Support.APIOperations,
+    MetriOwl.Support.AnnouncementAPIOperations,
     MetriOwl.Settings.APIOperations,
     MetriOwl.Settings.IntegrationAPIOperations
   ]

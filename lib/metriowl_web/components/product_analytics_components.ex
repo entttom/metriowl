@@ -614,7 +614,7 @@ defmodule MetriOwlWeb.ProductAnalyticsComponents do
       <p>
         {dgettext(
           "product_analytics",
-          "Create an analytics app key, add the official Aptabase SDK to your app and set this server as host. Events appear here within seconds."
+          "Create an analytics app key, add the MetriOwl SDK to your app and set this server as host. Events appear here within seconds."
         )}
       </p>
       <div class="inline">

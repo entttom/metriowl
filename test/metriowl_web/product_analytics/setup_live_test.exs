@@ -20,21 +20,45 @@ defmodule MetriOwlWeb.ProductAnalytics.SetupLiveTest do
     conn = log_in_user(conn, t, TestTenants.admin(t))
 
     {:ok, view, html} = live(conn, "/usage/setup")
-    assert html =~ "https://github.com/aptabase/aptabase-swift"
+    assert html =~ "https://github.com/entttom/metriowl-swift"
+    assert html =~ "https://github.com/entttom/metriowl-swift&quot;, from: &quot;0.1.1&quot;"
+    assert html =~ "import MetriOwl"
+    assert html =~ "MetriOwl.shared.initialize"
+    assert html =~ "MetriOwlSupportUI"
+    assert html =~ ~s(href="/settings/in-app-support")
     assert html =~ ios.key
     assert html =~ MetriOwlWeb.PublicURL.base_url()
-    assert html =~ "InstallationID"
     assert html =~ "feature_state"
+    assert html =~ "trackError"
     refute html =~ android.key
 
     html = view |> element("a", "Android") |> render_click()
-    assert html =~ "com.github.aptabase:aptabase-kotlin:0.1.0"
+    assert html =~ "com.github.entttom.metriowl-kotlin:metriowl:0.1.1"
+    assert html =~ "com.metriowl.sdk.MetriOwl"
+    assert html =~ "MetriOwl.instance.initialize"
     assert html =~ "jitpack"
     assert html =~ android.key
 
     {:ok, _view, html} = live(conn, "/usage/setup?platform=macos")
     assert html =~ "Outgoing Connections"
     assert html =~ "/settings/usage#usage-keys"
+  end
+
+  test "the Aptabase SDK stays available as a clearly secondary alternative", %{conn: conn, tenant: t} do
+    conn = log_in_user(conn, t, TestTenants.admin(t))
+
+    {:ok, _view, html} = live(conn, "/usage/setup")
+    assert html =~ "Alternative: das Aptabase-SDK"
+    assert html =~ "https://github.com/aptabase/aptabase-swift"
+    assert html =~ "InstallationID"
+    assert html =~ "import Aptabase"
+
+    assert html |> :binary.split("MetriOwl.shared.initialize") |> hd() |> String.length() <
+             html |> :binary.split("Aptabase.shared.initialize") |> hd() |> String.length()
+
+    {:ok, _view, html} = live(conn, "/usage/setup?platform=android")
+    assert html =~ "com.github.aptabase:aptabase-kotlin:0.1.0"
+    assert html =~ "InstallationId"
   end
 
   test "web and other SDKs", %{conn: conn, tenant: t, app: app} do
@@ -54,7 +78,9 @@ defmodule MetriOwlWeb.ProductAnalytics.SetupLiveTest do
     {:ok, _view, html} = conn |> log_in_user(t, viewer) |> live("/usage/setup")
     assert html =~ "A-SH-…"
     refute html =~ ios.key
+    assert html =~ "metriowl-swift"
     assert html =~ "aptabase-swift"
+    assert html =~ "Einstellungen → In-App-Support"
   end
 
   test "the guide is linked from the dashboard and the settings", %{conn: conn, tenant: t} do

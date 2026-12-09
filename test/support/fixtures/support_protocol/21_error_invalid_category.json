@@ -1,0 +1,29 @@
+{
+  "description": "A category that does not exist.",
+  "name": "error_invalid_category",
+  "request": {
+    "body": {
+      "body": "Hello",
+      "category": "complaint"
+    },
+    "headers": {
+      "App-Key": "{app_key}",
+      "Content-Type": "application/json",
+      "X-Installation-Id": "{installation_id}",
+      "X-Installation-Secret": "{installation_secret}"
+    },
+    "method": "POST",
+    "path": "/api/v0/support/conversations"
+  },
+  "response": {
+    "body": {
+      "detail": "The category must be one of: problem, bug, idea, question.",
+      "error": "invalid_category"
+    },
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 422
+  }
+}

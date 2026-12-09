@@ -1,13 +1,13 @@
 defmodule MetriOwl.Notifications.Preferences do
   @moduledoc """
-  Personal notification preferences: channel master toggles, the 13 × 4 event/channel matrix, digest settings,
+  Personal notification preferences: channel master toggles, the 14 × 4 event/channel matrix, digest settings,
   quiet hours, report toggles and muted apps.
 
   Every type belongs to one urgency class (`class/1`):
 
   * `:action` – someone has to act (assignment, mention, approval, publishing error, SLA breach, escalation, failing
     data source). Delivered on every enabled channel and counted as critical for quiet hours.
-  * `:info` – good to know, can wait (new review, AI draft, SLA warning, trend, sales alert).
+  * `:info` – good to know, can wait (new review, AI draft, SLA warning, trend, sales alert, support message).
   * `:report` – scheduled summaries (weekly report, executive brief, sales reports). Never pushed by default.
 
   A matrix cell without a stored row takes the default of its class (`default_cell/2`), so new types and users who
@@ -20,7 +20,7 @@ defmodule MetriOwl.Notifications.Preferences do
   alias MetriOwl.Notifications.{LocalTime, NotificationChannelPreference, NotificationPreference}
   alias MetriOwl.Tenancy
 
-  @types ~w(new_review assigned mention draft_ready publish_error approval_required sla_warning sla_breach trend_alert escalation sales_alert report source_error)
+  @types ~w(new_review assigned mention draft_ready publish_error approval_required sla_warning sla_breach trend_alert escalation sales_alert report source_error support_message)
   @channels ~w(web email push telegram)
   @action ~w(assigned mention approval_required publish_error sla_breach escalation source_error)
   @report ~w(report)

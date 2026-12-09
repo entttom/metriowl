@@ -1,0 +1,35 @@
+{
+  "description": "Poll of an installation without conversations or announcements. The answer carries an ETag.",
+  "name": "state_empty",
+  "request": {
+    "headers": {
+      "Accept-Language": "en",
+      "App-Key": "{app_key}",
+      "X-Installation-Id": "{installation_id}",
+      "X-Installation-Secret": "{installation_secret}"
+    },
+    "method": "GET",
+    "path": "/api/v0/support/state"
+  },
+  "response": {
+    "body": {
+      "announcements": [],
+      "away_text": null,
+      "conversations": [],
+      "expected_response": "",
+      "expected_response_text": null,
+      "settings": {
+        "crash_prompt_enabled": true,
+        "screenshot_enabled": true,
+        "shake_enabled": true
+      },
+      "unread": 0
+    },
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json; charset=utf-8",
+      "etag": "<present>"
+    },
+    "status": 200
+  }
+}

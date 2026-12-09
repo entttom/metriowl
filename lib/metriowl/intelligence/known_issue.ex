@@ -1,5 +1,8 @@
 defmodule MetriOwl.Intelligence.KnownIssue do
-  @moduledoc "Table `known_issues` (ported 1:1 from the SQLite schema of the Node.js version)."
+  @moduledoc """
+  Table `known_issues` (ported from the SQLite schema of the Node.js version). `public_text` and `resolved_text` were
+  added for the support area: texts for app users, see `MetriOwl.Intelligence.ProductIntelligence.known_issue_public_text/3`.
+  """
   use Ash.Resource,
     otp_app: :metriowl,
     domain: MetriOwl.Intelligence,
@@ -100,6 +103,11 @@ defmodule MetriOwl.Intelligence.KnownIssue do
       allow_nil?: true,
       constraints: [allow_empty?: true, trim?: false],
       public?: true
+
+    # Texts for the users of the app (support area): sent to a conversation linked with this issue, and once more when
+    # the issue is fixed. Written by admins; `response_guidance` stays internal guidance for the team and the AI.
+    attribute :public_text, :string, allow_nil?: true, constraints: [allow_empty?: true, trim?: false], public?: true
+    attribute :resolved_text, :string, allow_nil?: true, constraints: [allow_empty?: true, trim?: false], public?: true
 
     attribute :github_issue_number, :integer, allow_nil?: true, public?: true
 

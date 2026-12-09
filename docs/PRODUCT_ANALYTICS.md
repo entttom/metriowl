@@ -27,7 +27,8 @@ Related documents:
 
 | Document | Content |
 |---|---|
-| [`PRODUCT_ANALYTICS_SDK.md`](PRODUCT_ANALYTICS_SDK.md) | integration guides: iOS/iPadOS (Swift), macOS (Swift), Android (Kotlin) |
+| [`PRODUCT_ANALYTICS_SDK.md`](PRODUCT_ANALYTICS_SDK.md) | integration guides: iOS/iPadOS (Swift), macOS (Swift), Android (Kotlin) with the MetriOwl SDK (recommended) or the Aptabase SDK |
+| [`SUPPORT_SDK.md`](SUPPORT_SDK.md) | in-app support, announcements and push with the MetriOwl SDK; App Store / Google Play privacy declarations |
 | [`PRODUCT_ANALYTICS_PRIVACY.md`](PRODUCT_ANALYTICS_PRIVACY.md) | technical privacy documentation, App Store / Google Play disclosures |
 | [`inventory/product_analytics.md`](inventory/product_analytics.md) | developer contract: files, data model, interfaces |
 
@@ -35,7 +36,7 @@ Related documents:
 
 1. **Settings → Product analytics → App keys:** choose the app and the platform (iOS/iPadOS, macOS, Android) and
    create a key. Copy it (`A-SH-…`).
-2. Add the official Aptabase SDK to the app and initialise it with the key and **this server as host**
+2. Add the MetriOwl SDK (or, as an alternative, the official Aptabase SDK) to the app and initialise it with the key and **this server as host**
    (`InitOptions(host: "https://metriowl.example.com")`). The in-app guide **Product analytics → Add the SDK**
    (`/usage/setup`) walks through every step per platform (iOS/iPadOS, macOS, Android) with your host and – for
    admins – the real key, ready to copy. It is linked from the empty dashboard, the dashboard header and the settings.

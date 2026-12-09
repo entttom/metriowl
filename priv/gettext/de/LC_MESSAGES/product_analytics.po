@@ -174,9 +174,6 @@ msgstr "Kopieren fehlgeschlagen"
 msgid "Count"
 msgstr "Anzahl"
 
-msgid "Create an analytics app key, add the official Aptabase SDK to your app and set this server as host. Events appear here within seconds."
-msgstr "Erstelle einen Analytics-App-Schlüssel, binde das offizielle Aptabase-SDK in deine App ein und trage diesen Server als Host ein. Ereignisse erscheinen hier nach wenigen Sekunden."
-
 msgid "Create key"
 msgstr "Schlüssel erstellen"
 
@@ -378,9 +375,6 @@ msgstr "Host"
 msgid "How these figures are defined"
 msgstr "So sind diese Zahlen definiert"
 
-msgid "How your apps are actually used: active installations, sessions, events and feature adoption, received from the Aptabase SDKs. UTC days."
-msgstr "Wie deine Apps tatsächlich genutzt werden: aktive Installationen, Sitzungen, Ereignisse und Feature Adoption, empfangen über die Aptabase-SDKs. UTC-Tage."
-
 msgid "Include debug builds"
 msgstr "Debug-Builds einbeziehen"
 
@@ -395,9 +389,6 @@ msgstr "Im Zeitraum aktive Installationen, die vor dem Zeitraum erstmals gesehen
 
 msgid "Installations active in the range with the feature enabled ÷ all active installations. Active installations without a valid state count as unknown, so this is a lower bound."
 msgstr "Im Zeitraum aktive Installationen mit aktivierter Funktion ÷ alle aktiven Installationen. Aktive Installationen ohne gültigen Status zählen als unbekannt, daher ist das eine Untergrenze."
-
-msgid "Installations are only counted when the app sends a random installation id as props.installation_id. Without it, sessions are shown, which are not installations."
-msgstr "Installationen werden nur gezählt, wenn die App eine zufällige Installationskennung als props.installation_id sendet. Ohne sie werden Sitzungen angezeigt – und Sitzungen sind keine Installationen."
 
 msgid "Installations first seen on a UTC day. — = day not over yet. Small cohorts (fewer than 5) are marked and fluctuate strongly."
 msgstr "Installationen, die an einem UTC-Tag erstmals gesehen wurden. — = Tag noch nicht vorbei. Kleine Kohorten (weniger als 5) sind markiert und schwanken stark."
@@ -575,9 +566,6 @@ msgstr "Rohdaten aufbewahrt ab: %{date}"
 
 msgid "Raw events, sessions and inactive installations are deleted after the raw data period. Daily aggregates contain no installation ids and can be kept longer."
 msgstr "Rohereignisse, Sitzungen und inaktive Installationen werden nach der Rohdatenfrist gelöscht. Tagesaggregate enthalten keine Installationskennungen und können länger aufbewahrt werden."
-
-msgid "Receive usage events from your apps with the official Aptabase SDKs: one key per app and platform, your feature definitions, how long data is kept."
-msgstr "Nutzungsereignisse deiner Apps mit den offiziellen Aptabase-SDKs empfangen: ein Schlüssel pro App und Plattform, deine Funktionsdefinitionen, wie lange Daten aufbewahrt werden."
 
 msgid "Release analysis"
 msgstr "Release-Analyse"
@@ -918,17 +906,8 @@ msgstr "Werte"
 msgid "Raw events (admins): every event of the filtered range with session and installation ids. The export is recorded in the audit log."
 msgstr "Rohereignisse (nur Admins): jedes Ereignis des gefilterten Zeitraums mit Sitzungs- und Installationskennungen. Der Export wird im Aktivitätsprotokoll vermerkt."
 
-msgid "(MIT licence), distributed through JitPack. It needs the INTERNET permission, which it adds itself."
-msgstr "(MIT-Lizenz), verteilt über JitPack. Es braucht die INTERNET-Berechtigung, die es selbst einträgt."
-
-msgid "(MIT licence). In Xcode: File → Add Package Dependencies… and enter the URL, version 0.4.0 or later."
-msgstr "(MIT-Lizenz). In Xcode: File → Add Package Dependencies… und die URL eintragen, Version 0.4.0 oder neuer."
-
 msgid "Add the SDK"
 msgstr "SDK einbinden"
-
-msgid "Add the SDK to the app"
-msgstr "SDK in die App einbinden"
 
 msgid "Ask an administrator for the app key of your app (Settings → Product analytics). Replace A-SH-… in the snippets with it."
 msgstr "Frag einen Administrator nach dem App-Schlüssel deiner App (Einstellungen → Nutzungsanalyse) und ersetze damit A-SH-… in den Beispielen."
@@ -960,23 +939,11 @@ msgstr "In der Übersicht muss „Aktive Installationen“ eine Zahl zeigen, nic
 msgid "Initialise with this server"
 msgstr "Mit diesem Server initialisieren"
 
-msgid "Installation id and events"
-msgstr "Installationskennung und Ereignisse"
-
 msgid "Key created. The guide “Add the SDK” (/usage/setup) shows how to use it."
 msgstr "Schlüssel erstellt. Die Anleitung „SDK einbinden“ (/usage/setup) zeigt, wie du ihn verwendest."
 
 msgid "Live view"
 msgstr "Live-Ansicht"
-
-msgid "Never send personal data (names, e-mail addresses, free text). At most 50 properties per event, strings up to 500 characters."
-msgstr "Sende niemals personenbezogene Daten (Namen, E-Mail-Adressen, Freitext). Höchstens 50 Eigenschaften pro Ereignis, Texte bis 500 Zeichen."
-
-msgid "Nothing arrives? Check Logcat for “trackEvent failed with status code …”. Without network the Android SDK drops events; it has no retry."
-msgstr "Kommt nichts an? Prüfe Logcat auf „trackEvent failed with status code …“. Ohne Netz verwirft das Android-SDK Ereignisse; es wiederholt nicht."
-
-msgid "Nothing arrives? Check the Xcode console for “Aptabase: Failed to send …” – it names the status code and reason."
-msgstr "Kommt nichts an? Prüfe die Xcode-Konsole auf „Aptabase: Failed to send …“ – dort stehen Statuscode und Grund."
 
 msgid "Official SDK:"
 msgstr "Offizielles SDK:"
@@ -1002,9 +969,6 @@ msgstr "Mac-Apps in der Sandbox brauchen App Sandbox → Outgoing Connections (C
 msgid "Start a debug build and use the app for a moment."
 msgstr "Starte einen Debug-Build und benutze die App kurz."
 
-msgid "The Android SDK sends every event immediately."
-msgstr "Das Android-SDK sendet jedes Ereignis sofort."
-
 msgid "The SDKs have no flag API; read the flags you define under Settings → Product analytics → Feature flags with a plain request."
 msgstr "Die SDKs haben keine Flag-Funktion; lies die unter Einstellungen → Nutzungsanalyse → Feature-Flags festgelegten Flags mit einer einfachen Anfrage."
 
@@ -1016,15 +980,6 @@ msgstr "Die Beispiele unten verwenden diesen Schlüssel."
 
 msgid "There is no active key for this platform yet."
 msgstr "Für diese Plattform gibt es noch keinen aktiven Schlüssel."
-
-msgid "Use the official Aptabase SDK unchanged and set this server as host. The step-by-step guide with installation, installation id, feature state and flags for iOS, macOS and Android is on the page “Add the SDK”."
-msgstr "Verwende das offizielle Aptabase-SDK unverändert und trage diesen Server als Host ein. Die Schritt-für-Schritt-Anleitung mit Installation, Installationskennung, Funktionsstatus und Flags für iOS, macOS und Android steht auf der Seite „SDK einbinden“."
-
-msgid "Without an installation id MetriOwl only sees sessions. Generate a random id once, keep it out of backups and send it with every event through a small wrapper."
-msgstr "Ohne Installationskennung sieht MetriOwl nur Sitzungen. Erzeuge einmalig eine zufällige Kennung, halte sie aus Backups heraus und sende sie über einen kleinen Wrapper mit jedem Ereignis."
-
-msgid "Your app sends usage events with the official, unmodified Aptabase SDK – Swift for iPhone, iPad and Mac, Kotlin for Android. You only set this server as host. Every step below can be copied."
-msgstr "Deine App sendet Nutzungsereignisse mit dem offiziellen, unveränderten Aptabase-SDK – Swift für iPhone, iPad und Mac, Kotlin für Android. Du trägst nur diesen Server als Host ein. Jeder Schritt lässt sich kopieren."
 
 msgid "Hours"
 msgstr "Stunden"
@@ -1424,3 +1379,76 @@ msgstr "Gelöscht: %{events} Ereignisse, %{sessions} Sitzungen, %{installations}
 
 msgid "The event, device, country, region and browser filters work on raw data only: days before %{date} are left out."
 msgstr "Die Filter für Ereignis, Gerät, Land, Region und Browser wirken nur auf Rohdaten: Tage vor dem %{date} fehlen."
+
+
+msgid "Add the MetriOwl SDK to the app"
+msgstr "MetriOwl-SDK in die App einbinden"
+
+msgid "MetriOwl SDK:"
+msgstr "MetriOwl-SDK:"
+
+msgid "(MIT licence). It needs Swift 6.2 and iOS, iPadOS or macOS 26 or later. In Xcode: File → Add Package Dependencies… and enter the URL, version 0.1.1 or later. Add the product MetriOwl to your app target."
+msgstr "(MIT-Lizenz). Es braucht Swift 6.2 und iOS, iPadOS oder macOS 26 oder neuer. In Xcode: Datei → Add Package Dependencies… und die URL eintragen, Version 0.1.1 oder neuer. Füge das Produkt MetriOwl deinem App-Target hinzu."
+
+msgid "(MIT licence), distributed through JitPack, minSdk 26. It needs the INTERNET permission, which it adds itself."
+msgstr "(MIT-Lizenz), über JitPack verteilt, minSdk 26. Es braucht die INTERNET-Berechtigung, die es selbst mitbringt."
+
+msgid "Events, errors and installation id"
+msgstr "Ereignisse, Fehler und Installationskennung"
+
+msgid "The SDK creates a random installation id on first use, keeps it out of backups and adds it to every event itself – you do not need a wrapper. Errors are reported with trackError."
+msgstr "Das SDK erzeugt beim ersten Gebrauch eine zufällige Installationskennung, hält sie aus Backups heraus und hängt sie selbst an jedes Ereignis – du brauchst keinen Wrapper. Fehler meldest du mit trackError."
+
+msgid "Never send personal data (names, e-mail addresses, free text). At most 50 properties per event, strings up to 500 characters. Errors are stored only if an administrator linked the key to a telemetry source of the app."
+msgstr "Sende nie personenbezogene Daten (Namen, E-Mail-Adressen, Freitext). Höchstens 50 Eigenschaften pro Ereignis, Texte bis 500 Zeichen. Fehler werden nur gespeichert, wenn ein Administrator den Schlüssel mit einer Telemetriequelle der App verknüpft hat."
+
+msgid "Coming from the Aptabase SDK with the wrapper below? Use the same app key: the MetriOwl SDK reads the installation id file of the wrapper (analytics-installation-id), so installations keep counting without a gap. Remove the wrapper and the Aptabase dependency. If you stored the id elsewhere, pass it once with InitOptions(installationId:)."
+msgstr "Kommst du vom Aptabase-SDK mit dem Wrapper weiter unten? Verwende denselben App-Schlüssel: Das MetriOwl-SDK liest die Datei mit der Installationskennung des Wrappers (analytics-installation-id), die Installationen werden also lückenlos weitergezählt. Entferne den Wrapper und die Aptabase-Abhängigkeit. Hast du die Kennung anderswo gespeichert, übergib sie einmalig mit InitOptions(installationId:)."
+
+msgid "Nothing arrives? Check the Xcode console or Logcat for “MetriOwl: Failed to send …” – it names the status code and reason."
+msgstr "Kommt nichts an? Prüfe die Xcode-Konsole oder Logcat auf „MetriOwl: Failed to send …“ – dort stehen Statuscode und Grund."
+
+msgid "In-app support, announcements and push"
+msgstr "In-App-Support, Ankündigungen und Push"
+
+msgid "The same MetriOwl SDK also brings an in-app “Help & Feedback” chat, announcements and push notifications through the optional modules MetriOwlSupport and MetriOwlSupportUI (Android: metriowl-support and metriowl-support-ui). They use the same app key. Switch them on and configure them in the support settings:"
+msgstr "Dasselbe MetriOwl-SDK bringt über die optionalen Module MetriOwlSupport und MetriOwlSupportUI (Android: metriowl-support und metriowl-support-ui) auch einen In-App-Chat „Hilfe & Feedback“, Ankündigungen und Push-Benachrichtigungen mit. Sie nutzen denselben App-Schlüssel. Schalte sie in den Support-Einstellungen ein und konfiguriere sie dort:"
+
+msgid "In-app support"
+msgstr "In-App-Support"
+
+msgid "Settings → In-app support (administrators)."
+msgstr "Einstellungen → In-App-Support (Administratoren)."
+
+msgid "Alternative: the Aptabase SDK"
+msgstr "Alternative: das Aptabase-SDK"
+
+msgid "The official, unmodified Aptabase SDK keeps working, because MetriOwl stays Aptabase-compatible. Use it only if your app must run on an OS older than iOS or macOS 26 or if you do not want the MetriOwl SDK. It has no support modules, and the Kotlin SDK has no error reporting. You write the installation id wrapper yourself."
+msgstr "Das offizielle, unveränderte Aptabase-SDK funktioniert weiterhin, weil MetriOwl Aptabase-kompatibel bleibt. Nutze es nur, wenn deine App auf einem Betriebssystem älter als iOS oder macOS 26 laufen muss oder du das MetriOwl-SDK nicht verwenden möchtest. Es hat keine Support-Module, und das Kotlin-SDK kann keine Fehler melden. Den Wrapper für die Installationskennung schreibst du selbst."
+
+msgid "Show the Aptabase SDK setup"
+msgstr "Einrichtung mit dem Aptabase-SDK anzeigen"
+
+msgid "(MIT licence), version 0.4.0 or later."
+msgstr "(MIT-Lizenz), Version 0.4.0 oder neuer."
+
+msgid "(MIT licence), distributed through JitPack."
+msgstr "(MIT-Lizenz), über JitPack verteilt."
+
+msgid "Your app sends usage events with the MetriOwl SDK – Swift for iPhone, iPad and Mac, Kotlin for Android. You set the app key and this server as host. Web and other platforms use the Aptabase SDKs, which MetriOwl stays compatible with. Every step below can be copied."
+msgstr "Deine App sendet Nutzungsereignisse mit dem MetriOwl-SDK – Swift für iPhone, iPad und Mac, Kotlin für Android. Du trägst den App-Schlüssel und diesen Server als Host ein. Web und andere Plattformen nutzen die Aptabase-SDKs, zu denen MetriOwl kompatibel bleibt. Jeder Schritt lässt sich kopieren."
+
+msgid "Receive usage events from your apps with the MetriOwl SDK: one key per app and platform, your feature definitions, how long data is kept."
+msgstr "Nutzungsereignisse deiner Apps mit dem MetriOwl-SDK empfangen: ein Schlüssel pro App und Plattform, deine Funktionsdefinitionen, wie lange Daten aufbewahrt werden."
+
+msgid "Use the MetriOwl SDK with your app key and set this server as host (the Aptabase SDK works as an alternative). The step-by-step guide with installation, installation id, feature state and flags for iOS, macOS and Android is on the page “Add the SDK”."
+msgstr "Verwende das MetriOwl-SDK mit deinem App-Schlüssel und trage diesen Server als Host ein (das Aptabase-SDK funktioniert als Alternative). Die Schritt-für-Schritt-Anleitung mit Installation, Installationskennung, Funktionsstatus und Flags für iOS, macOS und Android steht auf der Seite „SDK einbinden“."
+
+msgid "The MetriOwl SDK adds a random installation id (props.installation_id) to every event itself. With the Aptabase SDK your app has to send it; without it, sessions are shown, which are not installations."
+msgstr "Das MetriOwl-SDK hängt selbst eine zufällige Installationskennung (props.installation_id) an jedes Ereignis. Beim Aptabase-SDK muss deine App sie senden; ohne sie werden Sitzungen angezeigt – und Sitzungen sind keine Installationen."
+
+msgid "How your apps are actually used: active installations, sessions, events and feature adoption, received from the MetriOwl SDK (or the Aptabase SDKs). UTC days."
+msgstr "Wie deine Apps tatsächlich genutzt werden: aktive Installationen, Sitzungen, Ereignisse und Feature Adoption, empfangen über das MetriOwl-SDK (oder die Aptabase-SDKs). UTC-Tage."
+
+msgid "Create an analytics app key, add the MetriOwl SDK to your app and set this server as host. Events appear here within seconds."
+msgstr "Erstelle einen Analytics-App-Schlüssel, binde das MetriOwl-SDK in deine App ein und trage diesen Server als Host ein. Ereignisse erscheinen hier nach wenigen Sekunden."

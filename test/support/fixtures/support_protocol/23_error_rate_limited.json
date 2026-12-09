@@ -1,0 +1,29 @@
+{
+  "description": "A limit was reached: 429 with Retry-After (seconds). Shown for the limit of messages per hour.",
+  "name": "error_rate_limited",
+  "request": {
+    "body": {
+      "body": "One more"
+    },
+    "headers": {
+      "App-Key": "{app_key}",
+      "Content-Type": "application/json",
+      "X-Installation-Id": "{installation_id}",
+      "X-Installation-Secret": "{installation_secret}"
+    },
+    "method": "POST",
+    "path": "/api/v0/support/conversations/{conversation_id}/messages"
+  },
+  "response": {
+    "body": {
+      "detail": "Too many requests. Try again later.",
+      "error": "rate_limited"
+    },
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json; charset=utf-8",
+      "retry-after": "<present>"
+    },
+    "status": 429
+  }
+}

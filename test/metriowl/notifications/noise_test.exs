@@ -40,11 +40,12 @@ defmodule MetriOwl.Notifications.NoiseTest do
 
   describe "classes and defaults" do
     test "every type has one class; action types are critical" do
-      assert Preferences.types() |> length() == 13
+      assert Preferences.types() |> length() == 14
       assert Preferences.class("assigned") == :action
       assert Preferences.class("source_error") == :action
       assert Preferences.class("trend_alert") == :info
       assert Preferences.class("sales_alert") == :info
+      assert Preferences.class("support_message") == :info
       assert Preferences.class("report") == :report
       assert Preferences.critical?("mention")
       refute Preferences.critical?("new_review")

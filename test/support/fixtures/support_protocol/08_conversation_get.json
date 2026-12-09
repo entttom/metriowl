@@ -1,0 +1,55 @@
+{
+  "description": "One conversation with all messages the user may see (no internal notes). Images carry a url below /api/v0/support/attachments/.",
+  "name": "conversation_get",
+  "request": {
+    "headers": {
+      "App-Key": "{app_key}",
+      "X-Installation-Id": "{installation_id}",
+      "X-Installation-Secret": "{installation_secret}"
+    },
+    "method": "GET",
+    "path": "/api/v0/support/conversations/{conversation_id}"
+  },
+  "response": {
+    "body": {
+      "category": "bug",
+      "created_at": "2026-12-09T10:00:00.000000Z",
+      "id": "00000000-0000-4000-8000-000000000001",
+      "last_message_at": "2026-12-09T10:00:00.000000Z",
+      "messages": [
+        {
+          "attachments": [],
+          "author": "user",
+          "body": "Something is broken",
+          "created_at": "2026-12-09T10:00:00.000000Z",
+          "id": "00000000-0000-4000-8000-000000000002"
+        },
+        {
+          "attachments": [
+            {
+              "bytes": 122,
+              "content_type": "image/jpeg",
+              "height": 16,
+              "id": "00000000-0000-4000-8000-000000000003",
+              "url": "/api/v0/support/attachments/00000000-0000-4000-8000-000000000003",
+              "width": 32
+            }
+          ],
+          "author": "team",
+          "body": "We are looking into it.",
+          "created_at": "2026-12-09T10:00:00.000000Z",
+          "id": "00000000-0000-4000-8000-000000000004"
+        }
+      ],
+      "rating": null,
+      "status": "waiting_for_user",
+      "subject": "Subject",
+      "unread": 1
+    },
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 200
+  }
+}

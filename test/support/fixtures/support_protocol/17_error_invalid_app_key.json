@@ -1,0 +1,22 @@
+{
+  "description": "Unknown, disabled or revoked app key.",
+  "name": "error_invalid_app_key",
+  "request": {
+    "headers": {
+      "App-Key": "A-SH-AAAAAAAAAAAAAAAAAAAAAAAA"
+    },
+    "method": "GET",
+    "path": "/api/v0/support/conversations"
+  },
+  "response": {
+    "body": {
+      "detail": "The app key is not valid.",
+      "error": "invalid_app_key"
+    },
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 401
+  }
+}

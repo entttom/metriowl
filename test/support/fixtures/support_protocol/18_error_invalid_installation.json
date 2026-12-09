@@ -1,0 +1,24 @@
+{
+  "description": "Unknown installation or wrong secret (the same answer for both).",
+  "name": "error_invalid_installation",
+  "request": {
+    "headers": {
+      "App-Key": "{app_key}",
+      "X-Installation-Id": "{installation_id}",
+      "X-Installation-Secret": "wrong-secret"
+    },
+    "method": "GET",
+    "path": "/api/v0/support/conversations"
+  },
+  "response": {
+    "body": {
+      "detail": "The installation is unknown or the installation secret is missing or wrong.",
+      "error": "invalid_installation"
+    },
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 401
+  }
+}

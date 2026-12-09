@@ -1,0 +1,35 @@
+{
+  "description": "Lists the installation's own conversations, newest activity first (at most 50).",
+  "name": "conversation_list",
+  "request": {
+    "headers": {
+      "App-Key": "{app_key}",
+      "X-Installation-Id": "{installation_id}",
+      "X-Installation-Secret": "{installation_secret}"
+    },
+    "method": "GET",
+    "path": "/api/v0/support/conversations"
+  },
+  "response": {
+    "body": {
+      "conversations": [
+        {
+          "category": "bug",
+          "created_at": "2026-12-09T10:00:00.000000Z",
+          "id": "00000000-0000-4000-8000-000000000001",
+          "last_message_at": "2026-12-09T10:00:00.000000Z",
+          "preview": "We are looking into it.",
+          "rating": null,
+          "status": "waiting_for_user",
+          "subject": "Subject",
+          "unread": 1
+        }
+      ]
+    },
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 200
+  }
+}

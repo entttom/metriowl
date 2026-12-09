@@ -6,9 +6,15 @@ defmodule MetriOwlWeb.LimitedMultipart do
   @behaviour Plug.Parsers
 
   @multipart Plug.Parsers.MULTIPART
+  @support_prefix "/api/v0/support/"
 
   @impl true
   def init(opts), do: opts
+
+  # The support app endpoints (messages with images, up to 10 MB) read their multipart body themselves after the app
+  # key and the installation secret were verified (`MetriOwlWeb.Support.Body`), never before.
+  def parse(%Plug.Conn{request_path: @support_prefix <> _} = conn, "multipart", _subtype, _headers, _opts),
+    do: {:next, conn}
 
   @impl true
   def parse(conn, "multipart", subtype, headers, opts) do

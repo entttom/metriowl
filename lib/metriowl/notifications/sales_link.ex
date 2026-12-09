@@ -1,8 +1,8 @@
 defmodule MetriOwl.Notifications.SalesLink do
   @moduledoc """
-  Link target of `sales_alert`, `source_error` and `report` notifications. The notification table has no link column,
+  Link target of `sales_alert`, `source_error`, `report` and `support_message` notifications. The notification table has no link column,
   so the producer appends the in-app path as the **last line** of the body (`/sales/reports/<id>`, `/sales/insights`,
-  `/stores`, `/analytics?tab=reports`; older rows may still carry `/settings/sales`, which redirects). Consumers split
+  `/stores`, `/analytics?tab=reports`, `/support/<conversation id>`; older rows may still carry `/settings/sales`, which redirects). Consumers split
   it off again:
 
   * the inbox shows it as a button instead of text,
@@ -12,8 +12,8 @@ defmodule MetriOwl.Notifications.SalesLink do
   Only rows of the types above are ever split, other types keep their body untouched.
   """
 
-  @path ~r{\A/(sales|settings/sales|stores|analytics)(/[A-Za-z0-9._~%-]+)*(\?[A-Za-z0-9._~%=&-]*)?\z}
-  @types ~w(sales_alert source_error report)
+  @path ~r{\A/(sales|settings/sales|stores|analytics|support)(/[A-Za-z0-9._~%-]+)*(\?[A-Za-z0-9._~%=&-]*)?\z}
+  @types ~w(sales_alert source_error report support_message)
 
   @doc "Types whose body may end with a link line."
   def types, do: @types

@@ -142,7 +142,7 @@ cohorts and deletes raw data after the retention period (default 180 days, aggre
 `/usage/apps/:id`, `/settings/usage`; REST `GET /api/v1/usage/*` (scope `usage:read`); MCP tools `usage_*`. No new
 environment variables, services or dependencies. Rate limits of the ingest are set with `config :metriowl,
 MetriOwlWeb.Plugs.MachineRateLimit, ingest_ip: …, ingest_key: …`. Documentation: [`PRODUCT_ANALYTICS.md`](PRODUCT_ANALYTICS.md),
-SDK guides [`PRODUCT_ANALYTICS_SDK.md`](PRODUCT_ANALYTICS_SDK.md), privacy
+SDK guides [`PRODUCT_ANALYTICS_SDK.md`](PRODUCT_ANALYTICS_SDK.md) (MetriOwl SDK, Aptabase SDK as alternative) and, for in-app support, announcements and push, [`SUPPORT_SDK.md`](SUPPORT_SDK.md), privacy
 [`PRODUCT_ANALYTICS_PRIVACY.md`](PRODUCT_ANALYTICS_PRIVACY.md), developer contract
 [`inventory/product_analytics.md`](inventory/product_analytics.md).
 

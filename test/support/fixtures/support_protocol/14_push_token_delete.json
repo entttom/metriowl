@@ -1,0 +1,19 @@
+{
+  "description": "Removes the push token and the opt-in.",
+  "name": "push_token_delete",
+  "request": {
+    "headers": {
+      "App-Key": "{app_key}",
+      "X-Installation-Id": "{installation_id}",
+      "X-Installation-Secret": "{installation_secret}"
+    },
+    "method": "DELETE",
+    "path": "/api/v0/support/push-token"
+  },
+  "response": {
+    "headers": {
+      "cache-control": "no-store"
+    },
+    "status": 204
+  }
+}

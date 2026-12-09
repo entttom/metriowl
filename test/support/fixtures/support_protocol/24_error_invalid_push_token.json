@@ -1,0 +1,29 @@
+{
+  "description": "A push token that is not valid for its provider.",
+  "name": "error_invalid_push_token",
+  "request": {
+    "body": {
+      "provider": "apns",
+      "token": "not-a-token"
+    },
+    "headers": {
+      "App-Key": "{app_key}",
+      "Content-Type": "application/json",
+      "X-Installation-Id": "{installation_id}",
+      "X-Installation-Secret": "{installation_secret}"
+    },
+    "method": "PUT",
+    "path": "/api/v0/support/push-token"
+  },
+  "response": {
+    "body": {
+      "detail": "The push token is not valid. Send provider (apns or fcm), token and, for apns, environment (production or sandbox).",
+      "error": "invalid_push_token"
+    },
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 422
+  }
+}

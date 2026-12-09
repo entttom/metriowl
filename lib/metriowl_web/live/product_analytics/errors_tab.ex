@@ -1,6 +1,6 @@
 defmodule MetriOwlWeb.ProductAnalyticsLive.ErrorsTab do
   @moduledoc """
-  Tab *Errors* of `/usage` (`?tab=errors`): error reports of the Aptabase SDKs (`MetriOwl.ProductAnalytics.Errors`),
+  Tab *Errors* of `/usage` (`?tab=errors`): error reports of the MetriOwl and Aptabase SDKs (`MetriOwl.ProductAnalytics.Errors`),
   grouped by fingerprint, with filters for type, severity and kind, the reports of one group (paged) and one report
   with its stack trace. Tab parameters: `etype`, `severity`, `kind`, `fp` (group), `page`, `error`/`error_app`
   (one report).

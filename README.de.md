@@ -116,6 +116,7 @@ Für eine öffentliche Installation setzen Sie einen Reverse-Proxy mit HTTPS dav
 
 - [Verkaufsdaten, Revenue Intelligence und ASO-Light](docs/SALES.md) (englisch): Verbindung zu App Store und Google Play, Berechtigungen, Kennzahlen, Importverhalten, Grenzen
 - [Nutzungsanalyse](docs/PRODUCT_ANALYTICS.md) (englisch): Aptabase-kompatibler Empfang, SDK-Anleitungen, Datenschutz
+- [In-App-Support, Ankündigungen und Push](docs/SUPPORT_SDK.md) (englisch): SDK-Anleitung für App-Entwickler (MetriOwl SDK für Swift und Kotlin), Datenschutzangaben für App Store und Google Play
 - [KI-Zugriff über MCP](docs/MCP.md): Claude, ChatGPT und Codex verbinden, Berechtigungen, Werkzeuge
 - [Technische Referenz](docs/TECHNICAL.md) (englisch): Konfiguration, Entwicklung, Backups, Einstellungen des Demo-Modus
 - [Regeln für Mitwirkende](AGENTS.md) und die [Geschichte der Portierung](PORTING.md) aus der Node-Version

@@ -1,0 +1,238 @@
+defmodule MetriOwlWeb.SupportLive.Inbox do
+  @moduledoc """
+  `/support` – the team inbox of in-app conversations. Members see the conversations of the apps they can access,
+  newest activity first, filterable by app, status, category and platform (query parameters `app`, `status`,
+  `category`, `platform`; the status tabs carry counts). New conversations and messages appear without reloading: the
+  view subscribes to the support topics of the accessible apps (`MetriOwl.Support.Events`). Content of blocked
+  installations never shows up here. Admins find the blocked installations behind a link.
+  """
+  use MetriOwlWeb, :live_view
+
+  import MetriOwlWeb.SupportComponents
+
+  alias MetriOwl.Actor
+  alias MetriOwl.Support.{Events, Inbox}
+
+  @page 50
+  @filter_keys ~w(app status category platform)
+
+  @impl true
+  def mount(_params, _session, socket) do
+    actor = socket.assigns.current_actor
+    apps = Inbox.apps(actor)
+
+    if connected?(socket), do: Events.subscribe(actor.tenant_id, Enum.map(apps, & &1.id))
+
+    {:ok,
+     assign(socket,
+       page_title: dgettext("support", "Support"),
+       apps: apps,
+       filters: %{},
+       limit: @page,
+       is_admin: Actor.admin?(actor)
+     )}
+  end
+
+  @impl true
+  def handle_params(params, _uri, socket) do
+    filters = params |> Map.take(@filter_keys) |> Map.reject(fn {_k, v} -> v in [nil, ""] end)
+    {:noreply, socket |> assign(filters: filters, limit: @page) |> load()}
+  end
+
+  @impl true
+  def handle_event("filter", params, socket) do
+    {:noreply, push_patch(socket, to: path(Map.merge(socket.assigns.filters, Map.take(params, @filter_keys))))}
+  end
+
+  def handle_event("more", _params, socket),
+    do: {:noreply, socket |> assign(limit: socket.assigns.limit + @page) |> load()}
+
+  @impl true
+  def handle_info({:support_event, _event}, socket), do: {:noreply, load(socket)}
+  def handle_info(_other, socket), do: {:noreply, socket}
+
+  defp load(socket) do
+    actor = socket.assigns.current_actor
+    filters = socket.assigns.filters
+    rows = Inbox.list(actor, filters, socket.assigns.limit + 1)
+
+    assign(socket,
+      rows: Enum.take(rows, socket.assigns.limit),
+      more?: length(rows) > socket.assigns.limit,
+      counts: Inbox.counts(actor, filters),
+      ratings: Inbox.ratings(actor)
+    )
+  end
+
+  defp path(filters) do
+    query = filters |> Map.reject(fn {_k, v} -> v in [nil, ""] end) |> Enum.sort()
+    if query == [], do: "/support", else: "/support?" <> URI.encode_query(query)
+  end
+
+  defp tab_path(filters, status), do: path(Map.put(filters, "status", status))
+
+  defp app_name(apps, id), do: Enum.find_value(apps, id, &(&1.id == id && &1.name))
+
+  @impl true
+  def render(assigns) do
+    ~H"""
+    <Layouts.app
+      flash={@flash}
+      current_actor={@current_actor}
+      nav_counts={@nav_counts}
+      current_path={@current_path}
+      locale={@locale}
+      theme={@theme}
+    >
+      <div class="spPage">
+        <.page_header
+          title={dgettext("support", "Support")}
+          description={
+            dgettext(
+              "support",
+              "Messages from the users of your apps, sent from inside the app. Answer here; the app shows the reply at its next check."
+            )
+          }
+        >
+          <:actions>
+            <.link navigate="/support/announcements" class="button secondary">
+              {dgettext("support", "Announcements")}
+            </.link>
+            <.link :if={@is_admin} navigate="/support/blocked" class="button secondary">
+              {dgettext("support", "Blocked installations")}
+            </.link>
+            <.link :if={@is_admin} navigate="/settings/in-app-support" class="button ghost">
+              {dgettext("support", "Support settings")}
+            </.link>
+          </:actions>
+        </.page_header>
+
+        <.tabs
+          label={dgettext("support", "Conversation status")}
+          current={@filters["status"] || ""}
+          items={[
+            %{key: "", href: tab_path(@filters, ""), label: dgettext("support", "All")},
+            %{
+              key: "open",
+              href: tab_path(@filters, "open"),
+              label: dgettext("support", "Open"),
+              count: @counts.open,
+              count_label: dgettext("support", "%{count} open", count: @counts.open)
+            },
+            %{
+              key: "waiting_for_user",
+              href: tab_path(@filters, "waiting_for_user"),
+              label: dgettext("support", "Waiting for the user"),
+              count: @counts.waiting_for_user,
+              count_label: dgettext("support", "%{count} waiting", count: @counts.waiting_for_user)
+            },
+            %{key: "resolved", href: tab_path(@filters, "resolved"), label: dgettext("support", "Resolved")}
+          ]}
+        />
+
+        <form id="support-filters" phx-change="filter" class="spFilters">
+          <label class="admField">
+            <span class="admLabel">{dgettext("support", "App")}</span>
+            <select name="app">
+              <option value="">{dgettext("support", "All apps")}</option>
+              <option :for={app <- @apps} value={app.id} selected={@filters["app"] == app.id}>{app.name}</option>
+            </select>
+          </label>
+          <label class="admField">
+            <span class="admLabel">{dgettext("support", "Category")}</span>
+            <select name="category">
+              <option value="">{dgettext("support", "All categories")}</option>
+              <option :for={c <- Inbox.categories()} value={c} selected={@filters["category"] == c}>
+                {category_label(c)}
+              </option>
+            </select>
+          </label>
+          <label class="admField">
+            <span class="admLabel">{dgettext("support", "Platform")}</span>
+            <select name="platform">
+              <option value="">{dgettext("support", "All platforms")}</option>
+              <option :for={p <- Inbox.platforms()} value={p} selected={@filters["platform"] == p}>
+                {platform_option(p)}
+              </option>
+            </select>
+          </label>
+        </form>
+
+        <section :if={@ratings != %{}} class="spRatings" aria-label={dgettext("support", "Ratings after resolution")}>
+          <h2 class="spSideTitle">{dgettext("support", "Ratings after resolution")}</h2>
+          <ul>
+            <li :for={{app_id, r} <- Enum.sort_by(@ratings, fn {id, _} -> app_name(@apps, id) end)}>
+              <span>{app_name(@apps, app_id)}</span>
+              <strong>
+                {dgettext("support", "%{percent}% helpful (%{helpful} of %{total})",
+                  percent: round(r.helpful * 100 / max(r.helpful + r.not_helpful, 1)),
+                  helpful: r.helpful,
+                  total: r.helpful + r.not_helpful
+                )}
+              </strong>
+            </li>
+          </ul>
+        </section>
+
+        <section class="card flush" aria-label={dgettext("support", "Conversations")}>
+          <ul :if={@rows != []} class="spRows" id="support-conversations">
+            <li :for={row <- @rows} class="spRow" id={"conversation-#{row.conversation.id}"}>
+              <div class="spRowMain">
+                <div class="spRowTitle">
+                  <.link navigate={"/support/#{row.conversation.id}"}>
+                    {row.conversation.subject || row_title(row)}
+                  </.link>
+                  <.status_pill tone={status_tone(row.conversation.status)}>
+                    {status_label(row.conversation.status)}
+                  </.status_pill>
+                  <.status_pill tone="neutral" dot={false}>{category_label(row.conversation.category)}</.status_pill>
+                  <.status_pill :if={rating_label(row.conversation.rating)} tone="neutral" dot={false}>
+                    {rating_label(row.conversation.rating)}
+                  </.status_pill>
+                </div>
+                <p :if={row.preview != ""} class="spPreview">
+                  <span :if={row.last_author && row.last_author != "user"} class="muted">
+                    {dgettext("support", "Team:")}
+                  </span>
+                  {row.preview}
+                </p>
+                <div class="spRowMeta">
+                  <span>{row.app_name}</span>
+                  <span :if={row.installation}>{platform_option(row.installation.platform)}</span>
+                  <span :if={row.installation} title={dgettext("support", "Installation")}>
+                    {short_id(row.installation.installation_id)}
+                  </span>
+                  <time
+                    datetime={DateTime.to_iso8601(row.conversation.last_message_at)}
+                    title={MetriOwlWeb.Format.date_time(row.conversation.last_message_at, @locale)}
+                  >
+                    {MetriOwlWeb.Format.relative(row.conversation.last_message_at, @locale)}
+                  </time>
+                </div>
+              </div>
+            </li>
+          </ul>
+          <.empty_state
+            :if={@rows == []}
+            icon="mail"
+            title={dgettext("support", "No conversations")}
+            text={
+              if @filters == %{},
+                do: dgettext("support", "As soon as a user writes from inside an app, the conversation appears here."),
+                else: dgettext("support", "No conversation matches these filters.")
+            }
+          />
+          <div :if={@more?} class="spMore">
+            <button type="button" class="button secondary" phx-click="more">
+              {dgettext("support", "Show more")}
+            </button>
+          </div>
+        </section>
+      </div>
+    </Layouts.app>
+    """
+  end
+
+  defp row_title(%{preview: ""}), do: dgettext("support", "Conversation without text")
+  defp row_title(%{preview: preview}), do: String.slice(preview, 0, 80)
+end

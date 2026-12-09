@@ -1,0 +1,30 @@
+{
+  "description": "A conversation without text and without image.",
+  "name": "error_message_required",
+  "request": {
+    "body": {
+      "body": "   ",
+      "category": "question"
+    },
+    "headers": {
+      "Accept-Language": "de",
+      "App-Key": "{app_key}",
+      "Content-Type": "application/json",
+      "X-Installation-Id": "{installation_id}",
+      "X-Installation-Secret": "{installation_secret}"
+    },
+    "method": "POST",
+    "path": "/api/v0/support/conversations"
+  },
+  "response": {
+    "body": {
+      "detail": "Die Nachricht braucht einen Text oder ein Bild.",
+      "error": "message_required"
+    },
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 422
+  }
+}

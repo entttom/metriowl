@@ -320,7 +320,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
           description={
             dgettext(
               "product_analytics",
-              "How your apps are actually used: active installations, sessions, events and feature adoption, received from the Aptabase SDKs. UTC days."
+              "How your apps are actually used: active installations, sessions, events and feature adoption, received from the MetriOwl SDK (or the Aptabase SDKs). UTC days."
             )
           }
         >

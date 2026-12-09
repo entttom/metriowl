@@ -17,7 +17,7 @@ defmodule MetriOwl.ProductAnalytics.MetricsTest do
 
   alias MetriOwl.TestTenants
 
-  @today Date.utc_today()
+  defp today, do: Date.utc_today()
 
   setup do
     tenant = TestTenants.a()
@@ -26,7 +26,7 @@ defmodule MetriOwl.ProductAnalytics.MetricsTest do
     %{tenant: tenant, app: app, key: key, admin: admin_actor(tenant)}
   end
 
-  defp at(days_ago, hour \\ 12), do: DateTime.new!(Date.add(@today, -days_ago), Time.new!(hour, 0, 0), "Etc/UTC")
+  defp at(days_ago, hour \\ 12), do: DateTime.new!(Date.add(today(), -days_ago), Time.new!(hour, 0, 0), "Etc/UTC")
 
   # Sends an event "days_ago" days back (validation uses that day as "now", like a device sending on time).
   defp track(key, name, days_ago, opts \\ []) do
@@ -47,7 +47,7 @@ defmodule MetriOwl.ProductAnalytics.MetricsTest do
     ingest!(key, [event], now: DateTime.add(time, 60))
   end
 
-  defp filters(app, params \\ %{}), do: Filters.parse(Map.merge(%{"app" => app.id}, params), @today)
+  defp filters(app, params \\ %{}), do: Filters.parse(Map.merge(%{"app" => app.id}, params), today())
 
   describe "dashboard-wide filters" do
     test "debug only, event name and device filter the raw period", %{admin: admin, app: app, key: key} do
@@ -75,9 +75,9 @@ defmodule MetriOwl.ProductAnalytics.MetricsTest do
       ingest!(key, [e.("a", t), e.("b", DateTime.add(t, 90))], now: DateTime.add(t, 120), client: client)
       ingest!(key, [swift_event("c", at: at(40), session_id: "78")], now: DateTime.add(at(40), 60), client: client)
 
-      today = Filters.parse(%{"app" => app.id, "range" => "today"}, @today, NaiveDateTime.new!(@today, ~T[23:30:00]))
+      today = Filters.parse(%{"app" => app.id, "range" => "today"}, today(), NaiveDateTime.new!(today(), ~T[23:30:00]))
       assert today.granularity == :hour
-      hours = Metrics.series(admin, today, now: NaiveDateTime.new!(@today, ~T[23:30:00]))
+      hours = Metrics.series(admin, today, now: NaiveDateTime.new!(today(), ~T[23:30:00]))
       assert length(hours) == 24
       assert %{events: 2, sessions: 1, users: 1} = Enum.find(hours, &(&1.date.hour == 9))
 
@@ -107,7 +107,7 @@ defmodule MetriOwl.ProductAnalytics.MetricsTest do
       ingest!(key, [swift_event("dbg", at: time, debug: true)], now: DateTime.add(time, 60))
       ingest!(key, [swift_event("rel", at: time)], now: DateTime.add(time, 60))
 
-      Maintenance.run(t.id, today: @today)
+      Maintenance.run(t.id, today: today())
       names = Events.top(admin_actor(t), filters(app, %{"range" => "30d", "debug" => "1"})) |> Enum.map(& &1.name)
       assert "rel" in names
       refute "dbg" in names
@@ -149,7 +149,7 @@ defmodule MetriOwl.ProductAnalytics.MetricsTest do
       assert overview.previous.active_installations == 1
       assert overview.change.active_installations == 1.0
 
-      today = Enum.find(Metrics.daily(admin, filters(app, %{"range" => "7d"})), &(&1.date == Date.add(@today, -1)))
+      today = Enum.find(Metrics.daily(admin, filters(app, %{"range" => "7d"})), &(&1.date == Date.add(today(), -1)))
       assert today.new_installations == 1
       assert today.returning_installations == 0
     end
@@ -200,7 +200,7 @@ defmodule MetriOwl.ProductAnalytics.MetricsTest do
       assert [%{name: "absence_created", events: 2}] = vacation
 
       series = Events.series(admin, filters(app, %{"range" => "7d", "event" => "absence_created"}))
-      assert Enum.find(series, &(&1.date == Date.add(@today, -1))).events == 2
+      assert Enum.find(series, &(&1.date == Date.add(today(), -1))).events == 2
       assert length(series) == 7
 
       props = Events.properties(admin, filters(app, %{"range" => "7d", "event" => "absence_created"}))
@@ -280,9 +280,9 @@ defmodule MetriOwl.ProductAnalytics.MetricsTest do
       %{cohorts: cohorts, summary: summary} =
         RetentionAnalysis.cohorts(admin, filters(app, %{"range" => "30d"}), min_cohort: 1)
 
-      old = Enum.find(cohorts, &(&1.day == Date.add(@today, -10)))
+      old = Enum.find(cohorts, &(&1.day == Date.add(today(), -10)))
       assert %{size: 3, d1: 2, d7: 1, d30: nil, returned: 2} = old
-      recent = Enum.find(cohorts, &(&1.day == Date.add(@today, -1)))
+      recent = Enum.find(cohorts, &(&1.day == Date.add(today(), -1)))
       assert recent.d1 == nil
       assert_in_delta summary.d1.rate, 2 / 3, 0.001
       assert summary.d1.cohort_size == 3
@@ -300,17 +300,17 @@ defmodule MetriOwl.ProductAnalytics.MetricsTest do
       track(key, "x", 1, install: "install-cccc")
 
       # first run aggregates every raw day; the raw events of day -70 are then deleted
-      result = Maintenance.run(t.id, today: @today)
+      result = Maintenance.run(t.id, today: today())
       assert result.deleted.events == 3
       assert result.deleted.installations == 2
 
-      day = Date.add(@today, -70)
+      day = Date.add(today(), -70)
 
       f =
         filters(app, %{
           "range" => "custom",
           "from" => Date.to_iso8601(Date.add(day, -1)),
-          "to" => Date.to_iso8601(@today)
+          "to" => Date.to_iso8601(today())
         })
 
       row = Enum.find(Metrics.daily(admin, f), &(&1.date == day))
@@ -325,7 +325,7 @@ defmodule MetriOwl.ProductAnalytics.MetricsTest do
       assert [%{name: "x", events: 3}, %{name: "y", events: 1}] = Events.top(admin, f)
 
       # a second run changes nothing
-      again = Maintenance.run(t.id, today: @today)
+      again = Maintenance.run(t.id, today: today())
       assert again.deleted.events == 0
       assert Enum.find(Metrics.daily(admin, f), &(&1.date == day)).events == 3
     end
@@ -334,7 +334,7 @@ defmodule MetriOwl.ProductAnalytics.MetricsTest do
       track(key, "x", 40, install: "install-aaaa")
       track(key, "x", 39, install: "install-aaaa")
       track(key, "x", 40, install: "install-bbbb")
-      assert Maintenance.run(t.id, today: @today).cohorts == 2
+      assert Maintenance.run(t.id, today: today()).cohorts == 2
 
       rows =
         MetriOwl.ProductAnalytics.RetentionCohort
@@ -361,7 +361,7 @@ defmodule MetriOwl.ProductAnalytics.MetricsTest do
       assert RetentionAnalysis.cohorts(viewer, filters(app)) == nil
       assert Signals.app_summary(viewer, app.id) == nil
       # "all apps" for this viewer means only the apps they can access
-      assert Metrics.overview(viewer, Filters.parse(%{}, @today)).current.events == 0
+      assert Metrics.overview(viewer, Filters.parse(%{}, today())).current.events == 0
     end
 
     test "tenant B never sees tenant A", %{app: app, key: key} do
@@ -370,8 +370,8 @@ defmodule MetriOwl.ProductAnalytics.MetricsTest do
       admin_b = admin_actor(b)
 
       assert Metrics.overview(admin_b, filters(app)).current.events == 0
-      assert Metrics.overview(admin_b, Filters.parse(%{}, @today)).current.events == 0
-      assert Events.top(admin_b, Filters.parse(%{}, @today)) == []
+      assert Metrics.overview(admin_b, Filters.parse(%{}, today())).current.events == 0
+      assert Events.top(admin_b, Filters.parse(%{}, today())) == []
     end
   end
 end

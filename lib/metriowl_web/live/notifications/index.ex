@@ -105,11 +105,12 @@ defmodule MetriOwlWeb.NotificationsLive.Index do
     "escalation" => {"Eskalation", "Escalation"},
     "sales_alert" => {"Umsatz-Hinweis", "Sales alert"},
     "source_error" => {"Datenabruf gestört", "Data import failing"},
+    "support_message" => {"Support-Nachricht", "Support message"},
     "report" => {"Bericht", "Report"}
   }
 
   # Bodies of these types quote customers or teammates; only system-written text is localised.
-  @quoted_body_types ~w(new_review assigned mention publish_error)
+  @quoted_body_types ~w(new_review assigned mention publish_error support_message)
 
   defp body_text("new_review", "Neue App-Store-Bewertung ohne Text.", locale),
     do: I18n.tr(locale, "Neue App-Store-Bewertung ohne Text.", "New App Store rating without text.")
@@ -133,6 +134,7 @@ defmodule MetriOwlWeb.NotificationsLive.Index do
 
   defp link_label("/sales" <> _, locale), do: I18n.tr(locale, "Verkäufe öffnen", "Open sales")
   defp link_label("/analytics" <> _, locale), do: I18n.tr(locale, "Bericht öffnen", "Open report")
+  defp link_label("/support" <> _, locale), do: I18n.tr(locale, "Konversation öffnen", "Open conversation")
   defp link_label(_path, locale), do: I18n.tr(locale, "Store-Konten öffnen", "Open store accounts")
 
   # A skip with a note was not caused by the settings (hourly limit, no or expired push subscription, new VAPID keys):

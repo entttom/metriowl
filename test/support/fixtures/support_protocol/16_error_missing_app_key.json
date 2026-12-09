@@ -1,0 +1,20 @@
+{
+  "description": "No App-Key header.",
+  "name": "error_missing_app_key",
+  "request": {
+    "headers": {},
+    "method": "GET",
+    "path": "/api/v0/support/conversations"
+  },
+  "response": {
+    "body": {
+      "detail": "The App-Key header is missing.",
+      "error": "missing_app_key"
+    },
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 401
+  }
+}

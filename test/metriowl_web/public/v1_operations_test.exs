@@ -288,6 +288,11 @@ defmodule MetriOwlWeb.Public.V1OperationsTest do
       assert length(catalog) == length(Permissions.names())
       assert Enum.find(catalog, &(&1["name"] == "reviews:read"))["label"] == "Reviews lesen"
 
+      assert %{"label" => "Support lesen", "area" => "support", "minRole" => "viewer"} =
+               Enum.find(catalog, &(&1["name"] == "support:read"))
+
+      assert %{"minRole" => "admin"} = Enum.find(catalog, &(&1["name"] == "support:manage"))
+
       %{"data" => me} = call(conn, :get, "/v1/permissions/me", t, token) |> json_response(200)
       assert me["effective"] == ["reviews:read"]
       assert %{"reason" => "role"} = Enum.find(me["missing"], &(&1["permission"] == "users:manage"))

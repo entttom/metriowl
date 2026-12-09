@@ -85,6 +85,7 @@ config :metriowl,
     MetriOwl.Sales,
     MetriOwl.ASO,
     MetriOwl.ProductAnalytics,
+    MetriOwl.Support,
     MetriOwl.Settings,
     MetriOwl.Public
   ],

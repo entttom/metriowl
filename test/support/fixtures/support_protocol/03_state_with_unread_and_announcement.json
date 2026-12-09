@@ -1,0 +1,58 @@
+{
+  "description": "Poll with an unread team reply and a due announcement (a conversation shows up only while it has unread replies).",
+  "name": "state_with_unread_and_announcement",
+  "request": {
+    "headers": {
+      "Accept-Language": "de",
+      "App-Key": "{app_key}",
+      "X-Installation-Id": "{installation_id}",
+      "X-Installation-Secret": "{installation_secret}"
+    },
+    "method": "GET",
+    "path": "/api/v0/support/state"
+  },
+  "response": {
+    "body": {
+      "announcements": [
+        {
+          "body": "Schalte ihn in den Einstellungen ein.",
+          "cta": {
+            "label": "Open settings",
+            "url": "https://example.com/settings"
+          },
+          "id": "00000000-0000-4000-8000-000000000001",
+          "image_path": "/api/v0/support/announcements/00000000-0000-4000-8000-000000000001/image",
+          "language": "de",
+          "published_at": "2026-12-09T10:00:00.000000Z",
+          "title": "Der dunkle Modus ist da"
+        }
+      ],
+      "away_text": "Wir sind bis Montag nicht da.",
+      "conversations": [
+        {
+          "category": "bug",
+          "id": "00000000-0000-4000-8000-000000000002",
+          "last_team_message_at": "2026-12-09T10:00:00.000000Z",
+          "preview": "We are looking into it.",
+          "status": "waiting_for_user",
+          "subject": "Subject",
+          "unread": 1
+        }
+      ],
+      "expected_response": "few_hours",
+      "expected_response_text": "Wir antworten in der Regel innerhalb weniger Stunden.",
+      "settings": {
+        "crash_prompt_enabled": true,
+        "screenshot_enabled": true,
+        "shake_enabled": true
+      },
+      "unread": 1
+    },
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json; charset=utf-8",
+      "etag": "<present>"
+    },
+    "status": 200
+  }
+}
