@@ -102,5 +102,37 @@
     "titleEn": "ASO-Light",
     "descriptionDe": "Vorschläge für Store-Texte stehen dem aktuellen Eintrag gegenüber und werden gegen die Store-Grenzen geprüft. Übernehmen Sie sie selbst in App Store Connect oder der Play Console.",
     "descriptionEn": "Suggestions for store texts sit next to the current listing and are checked against the store limits. You apply them yourself in App Store Connect or the Play Console."
+  },
+  {
+    "id": "support-inbox",
+    "file": "14-support-inbox.png",
+    "titleDe": "Support-Postfach",
+    "titleEn": "Support inbox",
+    "descriptionDe": "Nachrichten, die Nutzer direkt in Ihrer App schreiben, landen hier – mit Kategorie, Status und Plattform. Filtern Sie nach App, Kategorie oder offenen Anfragen.",
+    "descriptionEn": "Messages that users write right inside your app land here, with category, status and platform. Filter by app, category or open requests."
+  },
+  {
+    "id": "support-conversation",
+    "file": "15-support-conversation.png",
+    "titleDe": "Unterhaltung",
+    "titleEn": "Conversation",
+    "descriptionDe": "Antworten Sie aus MetriOwl, die App zeigt die Antwort beim nächsten Abruf. Interne Notizen, Vorlagen, KI-Entwurf, Übersetzung, Diagnosedaten und die Verknüpfung mit bekannten Problemen stehen daneben.",
+    "descriptionEn": "Reply from MetriOwl and the app shows the answer at its next check. Internal notes, templates, an AI draft, translation, diagnostics and links to known issues sit right next to it."
+  },
+  {
+    "id": "announcements",
+    "file": "16-announcements.png",
+    "titleDe": "Ankündigungen",
+    "titleEn": "Announcements",
+    "descriptionDe": "Eine Nachricht an die Nutzer einer App, die jede passende Installation einmal beim nächsten Start sieht. Die Zahlen zeigen, wie oft sie gesehen, geschlossen und angetippt wurde.",
+    "descriptionEn": "A message to the users of an app that each matching installation sees once at its next start. The counts show how often it was seen, closed and tapped."
+  },
+  {
+    "id": "sdk-support",
+    "file": "17-sdk-support.png",
+    "titleDe": "Support in Ihrer App",
+    "titleEn": "Support inside your app",
+    "descriptionDe": "Das MetriOwl-SDK für Swift bringt fertige SwiftUI-Ansichten für Anfragen, Bilder und Antworten mit. Diagnosedaten senden Nutzer nur, wenn sie zustimmen; Fotodaten werden vor dem Senden entfernt.",
+    "descriptionEn": "The MetriOwl SDK for Swift ships ready-made SwiftUI views for requests, images and replies. Users send diagnostics only if they agree, and photo metadata is removed before sending."
   }
 ]
