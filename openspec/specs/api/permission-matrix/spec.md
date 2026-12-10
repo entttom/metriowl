@@ -40,6 +40,9 @@ Einträge des Szenarios „Inhalt des Katalogs“ enthalten.
 | `aso:write` | Editor | Editor, Admin | Metadaten abgleichen, Listing speichern, Analysen, Vorschläge, Keywords, Lokalisierung |
 | `usage:read` | Viewer | alle Rollen | Nutzungsanalyse |
 | `usage:manage` | Admin | aus | App-Schlüssel, Funktionen, Feature-Flags, Einstellungen, Löschen von Nutzungsdaten |
+| `support:read` | Viewer | alle Rollen | In-App-Konversationen, Diagnose-Kontext, Ankündigungen und deren Zählung, Bewertungen |
+| `support:write` | Editor | Editor, Admin | Antworten, Status, Zuweisen, interne Notizen, Verknüpfen mit bekannten Problemen |
+| `support:manage` | Admin | aus | Installationen sperren und entsperren, Ankündigungen, Push-Zugangsdaten, Support-Einstellungen, Löschen von Konversationen |
 | `dashboards:write` | Viewer | alle Rollen | eigene Startseite und Dashboards, angeheftete Diagramme, eigene Währung |
 | `dashboards:manage` | Admin | aus | Vorlagen veröffentlichen und löschen, Standard festlegen |
 | `notifications:read` | Viewer | alle Rollen | eigener Posteingang und eigene Einstellungen |
