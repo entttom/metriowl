@@ -96,6 +96,10 @@ ein Problem zu melden, mit dem Screenshot als vorbereitetem Anhang.
 - **WHEN** die Funktion eingeschaltet ist und der Nutzer einen Screenshot macht
 - **THEN** fragt das SDK, ob er ein Problem melden möchte, und bietet den Screenshot als Anhang an
 
+#### Scenario: Nutzer schaltet das Schütteln ab
+- **WHEN** die App das Melden per Schütteln eingeschaltet hat und der Nutzer den Schalter in „Hilfe & Feedback“ ausschaltet
+- **THEN** bietet das SDK nach dem Schütteln nichts mehr an, auch nach einem Neustart der App
+
 ### Requirement: Nachfrage nach Absturz
 
 Hat das SDK beim letzten Lauf einen Absturz oder schweren Fehler erfasst, SHALL es beim nächsten Start optional
