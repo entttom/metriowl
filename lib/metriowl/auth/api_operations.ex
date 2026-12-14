@@ -6,6 +6,9 @@ defmodule MetriOwl.Auth.APIOperations do
     * security (`security:manage`): API tokens, AI connections (list, disconnect, switch off) and SSO; revoking the
       calling credential itself needs no permission
     * activity log (`audit:read`): paged, filtered by category, event, actor, entity and time
+    * devices of the MetriOwl apps: a device session reads, updates and signs out itself (`/v1/devices/self`, no
+      permission, REST only, 403 `forbidden` for other credentials); with `security:manage` an API token or AI
+      connection lists and removes the workspace's devices and reads or switches off "Mobile apps"
 
   The functions call the same domain functions as the web pages (`MetriOwl.Auth.Users`, `ApiTokens`, `OAuth`,
   `OIDC`), so role, last-admin rule, step-up and audit apply as in the web. Rules that only exist for API credentials:
@@ -20,13 +23,16 @@ defmodule MetriOwl.Auth.APIOperations do
   alias MetriOwl.Accounts.{AuditLog, User}
   alias MetriOwl.{Actor, Tenancy, UserError}
   alias MetriOwl.Auth.{ApiTokens, EventLabels, OAuth, OIDC, Permissions, StepUp, Users}
-  alias MetriOwl.Public.{Executor, Operation}
+  alias MetriOwl.Auth.OAuth.Devices
+  alias MetriOwl.Public.{Executor, Meta, Operation}
 
   @roles ["admin", "editor", "viewer"]
   @locale %{type: "string", enum: ["de", "en"], description: "Language of labels (default en)"}
 
   def operations do
-    user_operations() ++ token_operations() ++ connection_operations() ++ sso_operations() ++ activity_operations()
+    user_operations() ++
+      token_operations() ++
+      connection_operations() ++ device_operations() ++ sso_operations() ++ activity_operations()
   end
 
   # ------------------------------------------------------------------------------------------------ users
@@ -481,6 +487,218 @@ defmodule MetriOwl.Auth.APIOperations do
       {:error, %UserError{}} -> {:error, :not_found}
     end
   end
+
+  # ------------------------------------------------------------------------------------------------ devices
+
+  defp device_operations do
+    [
+      Operation.new(
+        name: "devices_self_get",
+        method: :get,
+        path: "/v1/devices/self",
+        permissions: [],
+        rest_only?: true,
+        summary: "The calling device of a MetriOwl app: details, workspace, person and push sender key",
+        run: &__MODULE__.device_self/2
+      ),
+      Operation.new(
+        name: "devices_self_update",
+        method: :patch,
+        path: "/v1/devices/self",
+        permissions: [],
+        rest_only?: true,
+        read_only?: false,
+        idempotent?: true,
+        summary: "Update name, app version, OS version or language of the calling device",
+        input: %{
+          type: "object",
+          properties: %{
+            name: %{type: "string", maxLength: 120},
+            appVersion: %{type: "string", maxLength: 64},
+            osVersion: %{type: "string", maxLength: 64},
+            locale: %{type: "string", maxLength: 16}
+          },
+          additionalProperties: false
+        },
+        run: &__MODULE__.update_device_self/2
+      ),
+      Operation.new(
+        name: "devices_self_sign_out",
+        method: :delete,
+        path: "/v1/devices/self",
+        permissions: [],
+        rest_only?: true,
+        read_only?: false,
+        destructive?: true,
+        summary: "Sign the calling device out (ends its session and removes its push target)",
+        run: &__MODULE__.sign_out_device_self/2
+      ),
+      Operation.new(
+        name: "security_device_list",
+        method: :get,
+        path: "/v1/devices",
+        permissions: ["security:manage"],
+        min_role: "admin",
+        paginated?: true,
+        summary: "List the devices signed in to the workspace with the MetriOwl apps",
+        run: &__MODULE__.list_devices/2
+      ),
+      Operation.new(
+        name: "security_device_remove",
+        method: :delete,
+        path: "/v1/devices/:id",
+        permissions: ["security:manage"],
+        min_role: "admin",
+        read_only?: false,
+        destructive?: true,
+        summary: "Remove a signed-in device (ends its session at once)",
+        input: %{type: "object", properties: %{id: %{type: "string"}}, required: ["id"]},
+        run: &__MODULE__.remove_device/2
+      ),
+      Operation.new(
+        name: "security_mobile_apps_get",
+        method: :get,
+        path: "/v1/mobile-apps/settings",
+        permissions: ["security:manage"],
+        min_role: "admin",
+        summary: "Whether users of the workspace may sign in with the MetriOwl apps",
+        run: &__MODULE__.mobile_apps_settings/2
+      ),
+      Operation.new(
+        name: "security_mobile_apps_update",
+        method: :put,
+        path: "/v1/mobile-apps/settings",
+        permissions: ["security:manage"],
+        min_role: "admin",
+        read_only?: false,
+        destructive?: true,
+        idempotent?: true,
+        summary: "Switch the mobile apps off (ends every device session); switching on is web only",
+        input: %{
+          type: "object",
+          properties: %{enabled: %{type: "boolean"}},
+          required: ["enabled"],
+          additionalProperties: false
+        },
+        run: &__MODULE__.update_mobile_apps_settings/2
+      )
+    ]
+  end
+
+  @doc false
+  def device_self(%Actor{} = actor, _input) do
+    with true <- Devices.device_actor?(actor) || :not_device,
+         %{} = device <- Devices.get_self(actor) || :not_found do
+      {:ok,
+       actor
+       |> device_json(device)
+       |> Map.merge(%{
+         workspace: workspace_json(actor),
+         user: %{id: actor.user_id, display_name: actor.user && actor.user.display_name, role: actor.role},
+         push: %{
+           available: Meta.device_push_available?(),
+           relay: Meta.push_relay_url(),
+           sender_key: MetriOwl.Notifications.DevicePush.public_key(actor.tenant_id),
+           target: MetriOwl.Notifications.DevicePush.target(actor)
+         }
+       })}
+    else
+      :not_device -> not_device()
+      :not_found -> {:error, :not_found}
+    end
+  end
+
+  @doc false
+  def update_device_self(%Actor{} = actor, input) do
+    with true <- Devices.device_actor?(actor) || :not_device,
+         {:ok, device} <- Devices.update_self(actor, input) do
+      {:ok, device_json(actor, device)}
+    else
+      :not_device -> not_device()
+      {:error, :not_found} -> {:error, :not_found}
+    end
+  end
+
+  @doc false
+  def sign_out_device_self(%Actor{} = actor, _input) do
+    with true <- Devices.device_actor?(actor) || :not_device,
+         :ok <- Devices.sign_out(actor) do
+      {:ok, %{signed_out: true}}
+    else
+      :not_device -> not_device()
+      {:error, :not_found} -> {:error, :not_found}
+    end
+  end
+
+  @doc false
+  def list_devices(%Actor{} = actor, _input) do
+    {:ok,
+     actor
+     |> Devices.list_all()
+     |> Enum.map(&(actor |> device_json(&1) |> Map.merge(%{user_id: &1.user_id, user_display_name: &1[:user_name]})))}
+  end
+
+  @doc false
+  def remove_device(%Actor{} = actor, %{"id" => id}) do
+    case Devices.remove(actor, id) do
+      :ok -> {:ok, %{id: id, removed: true}}
+      {:error, :not_found} -> {:error, :not_found}
+    end
+  end
+
+  @doc false
+  def mobile_apps_settings(%Actor{tenant_id: tenant_id}, _input),
+    do: {:ok, %{enabled: Devices.enabled?(tenant_id), available: Meta.mobile_apps_enabled?()}}
+
+  @doc false
+  def update_mobile_apps_settings(%Actor{tenant_id: tenant_id} = actor, %{"enabled" => enabled}) do
+    cond do
+      enabled and Devices.enabled?(tenant_id) ->
+        {:ok, %{enabled: true}}
+
+      enabled ->
+        {:error, {:status, 403, "confirmation_required", ApiTokens.confirmation_required_error()}}
+
+      true ->
+        case Devices.set_enabled(actor, false) do
+          :ok -> {:ok, %{enabled: false}}
+          {:error, %UserError{} = error} -> {:error, {:forbidden, error}}
+        end
+    end
+  end
+
+  defp workspace_json(%Actor{tenant_id: tenant_id, tenant_slug: slug}) do
+    name =
+      case MetriOwl.Tenants.get(tenant_id) do
+        {:ok, tenant} -> tenant.name
+        _ -> nil
+      end
+
+    %{id: tenant_id, slug: to_string(slug), name: name}
+  end
+
+  defp device_json(_actor, device) do
+    %{
+      id: device.id,
+      name: device.name,
+      platform: device.platform,
+      model: device.model,
+      app_version: device.app_version,
+      os_version: device.os_version,
+      locale: device.locale,
+      created_at: device.created_at,
+      last_used_at: device.last_used_at
+    }
+  end
+
+  defp not_device,
+    do:
+      {:error,
+       {:forbidden,
+        UserError.new(
+          "Nur angemeldete Geräte der MetriOwl-Apps können das aufrufen.",
+          "Only devices signed in with the MetriOwl apps can call this."
+        )}}
 
   # ------------------------------------------------------------------------------------------------ SSO
 

@@ -1,6 +1,7 @@
 defmodule MetriOwl.Auth.OAuth.Grant do
   @moduledoc """
-  Server-wide table `oauth_grants`: one connected app of a tenant user ("Verbundene Apps"). Holds the API scopes the
+  Server-wide table `oauth_grants`: one connected app of a tenant user ("Verbundene Apps", `kind` "mcp") or one
+  signed-in device of the mobile apps (`kind` "device", with its `MetriOwl.Auth.OAuth.Device`). Holds the API scopes the
   user granted on the consent page (`api_scopes`), the account version at consent time (`user_version`, see
   `MetriOwl.Auth.Session.tenant_version/2`: a new password, role or MFA setup ends the connection) and the
   sliding/absolute refresh expiry. Tokens and codes hang off it and go with it.
@@ -51,6 +52,13 @@ defmodule MetriOwl.Auth.OAuth.Grant do
     uuid_primary_key :id
     attribute :tenant_id, :string, allow_nil?: false, constraints: [allow_empty?: true, trim?: false], public?: true
     attribute :user_id, :string, allow_nil?: false, constraints: [allow_empty?: true, trim?: false], public?: true
+
+    attribute :kind, :string,
+      allow_nil?: false,
+      default: "mcp",
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
     attribute :client_name, :string, constraints: [allow_empty?: true, trim?: false], public?: true
     attribute :redirect_host, :string, allow_nil?: false, constraints: [allow_empty?: true, trim?: false], public?: true
     attribute :resource, :string, allow_nil?: false, constraints: [allow_empty?: true, trim?: false], public?: true
@@ -64,7 +72,8 @@ defmodule MetriOwl.Auth.OAuth.Grant do
       public?: true
 
     attribute :refresh_expires_at, :utc_datetime_usec, public?: true
-    attribute :absolute_expires_at, :utc_datetime_usec, allow_nil?: false, public?: true
+    # Empty for device sessions: they slide without an absolute limit.
+    attribute :absolute_expires_at, :utc_datetime_usec, public?: true
     attribute :revoked_at, :utc_datetime_usec, public?: true
     attribute :revoked_reason, :string, constraints: [allow_empty?: true, trim?: false], public?: true
     attribute :last_used_at, :utc_datetime_usec, public?: true

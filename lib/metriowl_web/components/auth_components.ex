@@ -376,6 +376,94 @@ defmodule MetriOwlWeb.AuthComponents do
     """
   end
 
+  @doc """
+  Devices signed in with the MetriOwl apps (own devices on the security page, or every device of the workspace for
+  admins with `owners`). Each row: name, platform, app version, signed in, last used, remove.
+  """
+  attr :id, :string, default: "devices"
+  attr :devices, :list, required: true
+  attr :locale, :string, required: true
+  attr :owners, :map, default: nil
+  attr :title, :string, default: nil
+  attr :description, :string, default: nil
+  attr :empty_text, :string, default: nil
+
+  def devices_section(assigns) do
+    ~H"""
+    <.adm_section
+      id={@id}
+      flush
+      title={@title || dgettext("auth", "Signed-in devices")}
+      description={
+        @description ||
+          dgettext("auth", "Phones and tablets signed in with the MetriOwl app. Removing one signs it out at once.")
+      }
+    >
+      <:status>
+        <.status_pill tone={if @devices != [], do: "good", else: "neutral"}>
+          {if length(@devices) == 1,
+            do: dgettext("auth", "1 device"),
+            else: dgettext("auth", "%{count} devices", count: length(@devices))}
+        </.status_pill>
+      </:status>
+      <div :if={@devices != []} class="admList">
+        <details :for={device <- @devices} class="admDisclosure" id={"#{@id}-#{device.id}"}>
+          <summary>
+            <span class="admRowMain">
+              <span class="admRowTitle">{device.name}</span>
+              <span class="admRowMeta">{device_meta(device, @owners, @locale)}</span>
+            </span>
+            <span class="admSummaryEnd">
+              <span class="fieldHint">{dgettext("auth", "Remove")}</span><span class="admChevron" aria-hidden="true"></span>
+            </span>
+          </summary>
+          <form phx-submit="device_remove" class="admDisclosureBody">
+            <input type="hidden" name="deviceId" value={device.id} />
+            <p class="fieldHint">{device_details(device, @locale)}</p>
+            <div class="admRowActions">
+              <button
+                type="submit"
+                class="button danger"
+                data-confirm={dgettext("auth", "Remove this device? It is signed out at once.")}
+              >
+                {dgettext("auth", "Remove device")}
+              </button>
+            </div>
+          </form>
+        </details>
+      </div>
+      <.empty_state
+        :if={@devices == []}
+        title={dgettext("auth", "No signed-in devices")}
+        text={@empty_text || dgettext("auth", "Sign in with the MetriOwl app for iPhone, iPad or Android.")}
+      />
+    </.adm_section>
+    """
+  end
+
+  defp device_meta(device, owners, locale) do
+    owner = if owners, do: [Map.get(owners, device.user_id, "—")], else: []
+    platform = if device.platform == "android", do: "Android", else: "iOS / iPadOS"
+
+    used =
+      if device.last_used_at,
+        do: [dgettext("auth", "Last used") <> " " <> MetriOwlWeb.Format.date_time(device.last_used_at, locale)],
+        else: []
+
+    Enum.join(owner ++ [platform] ++ used, " · ")
+  end
+
+  defp device_details(device, locale) do
+    [
+      device.model,
+      device.app_version && dgettext("auth", "App %{version}", version: device.app_version),
+      device.os_version,
+      dgettext("auth", "Signed in") <> " " <> MetriOwlWeb.Format.date_time(device.created_at, locale)
+    ]
+    |> Enum.reject(&is_nil/1)
+    |> Enum.join(" · ")
+  end
+
   defp connected_meta(app, owners, locale) do
     owner = if owners, do: [Map.get(owners, app.user_id, "—")], else: []
     connected = dgettext("auth", "Connected") <> " " <> MetriOwlWeb.Format.date_time(app.created_at, locale)

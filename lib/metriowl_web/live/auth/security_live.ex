@@ -1,14 +1,22 @@
 defmodule MetriOwlWeb.SecurityLive.Index do
   @moduledoc """
-  Personal security page of tenant users (`src/app/security/page.tsx`): password, sessions, TOTP, passkeys and the
-  user's connected AI apps (OAuth connections of the MCP endpoint). Removing a passkey needs the password or a
-  TOTP/recovery code (throttled step-up); disconnecting an app needs nothing (it only removes access).
+  Personal security page of tenant users (`src/app/security/page.tsx`): password, sessions, TOTP, passkeys, the
+  user's connected AI apps (OAuth connections of the MCP endpoint) and the devices signed in with the MetriOwl apps.
+  Removing a passkey needs the password or a TOTP/recovery code (throttled step-up); disconnecting an app or removing
+  a device needs nothing (it only removes access).
+
+  Admins also see "Mobile apps": the workspace switch (switching on needs a step-up, switching off signs every device
+  out) and every signed-in device of the workspace, which they can remove. The API permission matrix does not apply
+  to devices; they act like their user in the web, without Manage.
   """
   use MetriOwlWeb, :live_view
 
   import MetriOwlWeb.AuthComponents
 
+  import MetriOwlWeb.SecurityComponents, only: [step_up_fields: 1]
+
   alias MetriOwl.Auth.{OAuth, Passkeys, PasswordChange, StepUp, TOTP}
+  alias MetriOwl.Auth.OAuth.Devices
   alias MetriOwl.UserError
   alias MetriOwlWeb.AuthLive.Helpers
 
@@ -30,7 +38,26 @@ defmodule MetriOwlWeb.SecurityLive.Index do
     |> assign(:pending, TOTP.pending({:tenant, actor.tenant_id, user.id}))
     |> assign(:passkeys, Passkeys.list(actor))
     |> assign(:connected_apps, OAuth.list_grants(actor, :own))
+    |> assign(:devices, Devices.list(actor))
+    |> assign(:admin?, actor.role == "admin")
+    |> load_admin(actor)
   end
+
+  defp load_admin(socket, %{role: "admin"} = actor) do
+    devices = Devices.list_all(actor)
+
+    owners =
+      devices |> Enum.map(&{&1.user_id, &1[:user_name]}) |> Map.new(fn {id, name} -> {id, name || "—"} end)
+
+    socket
+    |> assign(:mobile_enabled, Devices.enabled?(actor.tenant_id))
+    |> assign(:mobile_available, MetriOwl.Public.Meta.mobile_apps_enabled?())
+    |> assign(:tenant_devices, devices)
+    |> assign(:owners, owners)
+    |> assign(:step_up_active, StepUp.active?(actor))
+  end
+
+  defp load_admin(socket, _actor), do: socket
 
   @impl true
   def handle_event("oauth_disconnect", %{"grantId" => id}, socket) do
@@ -40,6 +67,41 @@ defmodule MetriOwlWeb.SecurityLive.Index do
 
       {:error, %UserError{} = error} ->
         {:noreply, socket |> Helpers.flash(:error, error) |> load()}
+    end
+  end
+
+  def handle_event("device_remove", %{"deviceId" => id}, socket) do
+    case Devices.remove(socket.assigns.current_actor, to_string(id), socket.assigns.client_ip) do
+      :ok ->
+        {:noreply, socket |> Helpers.flash(:info, UserError.new("Gerät abgemeldet.", "Device signed out.")) |> load()}
+
+      {:error, :not_found} ->
+        {:noreply,
+         socket
+         |> Helpers.flash(:error, UserError.new("Gerät nicht gefunden.", "Device not found."))
+         |> load()}
+    end
+  end
+
+  def handle_event("mobile_toggle", %{"enabled" => value} = params, socket) do
+    actor = socket.assigns.current_actor
+    enabled = value == "true"
+
+    case Devices.set_enabled(actor, enabled, Map.put(params, "ip", socket.assigns.client_ip)) do
+      :ok ->
+        message =
+          if enabled,
+            do: UserError.new("Mobile Apps sind jetzt erlaubt.", "Mobile apps are allowed now."),
+            else:
+              UserError.new(
+                "Ausgeschaltet. Alle Geräte wurden abgemeldet.",
+                "Switched off. All devices were signed out."
+              )
+
+        {:noreply, socket |> Helpers.flash(:info, message) |> load()}
+
+      {:error, %UserError{} = error} ->
+        {:noreply, socket |> Helpers.flash(:error, error, StepUp.detail(error)) |> load()}
     end
   end
 
@@ -127,6 +189,57 @@ defmodule MetriOwlWeb.SecurityLive.Index do
           :if={@connected_apps != [] or OAuth.enabled?(@current_actor.tenant_id)}
           apps={@connected_apps}
           locale={@locale}
+        />
+        <.devices_section :if={@devices != [] or @admin?} devices={@devices} locale={@locale} />
+        <.adm_section
+          :if={@admin?}
+          id="mobile-apps"
+          title={dgettext("auth", "Mobile apps")}
+          description={
+            dgettext(
+              "auth",
+              "When on, every user of this workspace can sign in with the MetriOwl app for iPhone, iPad and Android. A device acts like its user in the web, without Manage permissions; the API permission matrix does not apply to it. Switching off signs every device out at once."
+            )
+          }
+        >
+          <:status>
+            <.status_pill tone={if @mobile_enabled, do: "good", else: "neutral"}>
+              {if @mobile_enabled, do: dgettext("auth", "On"), else: dgettext("auth", "Off")}
+            </.status_pill>
+          </:status>
+          <p :if={!@mobile_available} class="notice warn">
+            {dgettext("auth", "The server operator switched the mobile apps off for this server.")}
+          </p>
+          <form phx-submit="mobile_toggle" id="mobile-toggle-form" class="stack">
+            <input type="hidden" name="enabled" value={if @mobile_enabled, do: "false", else: "true"} />
+            <.step_up_fields
+              :if={!@mobile_enabled}
+              actor={@current_actor}
+              locale={@locale}
+              active={@step_up_active}
+            />
+            <div class="admRowActions">
+              <button
+                type="submit"
+                class={if @mobile_enabled, do: "button danger", else: "button"}
+                data-confirm={
+                  @mobile_enabled && dgettext("auth", "Switch off? Every device of this workspace is signed out.")
+                }
+              >
+                {if @mobile_enabled, do: dgettext("auth", "Switch off"), else: dgettext("auth", "Switch on")}
+              </button>
+            </div>
+          </form>
+        </.adm_section>
+        <.devices_section
+          :if={@admin?}
+          id="tenant-devices"
+          devices={@tenant_devices}
+          owners={@owners}
+          locale={@locale}
+          title={dgettext("auth", "Devices of this workspace")}
+          description={dgettext("auth", "All devices the users of this workspace signed in. Users see their own above.")}
+          empty_text={dgettext("auth", "Nobody has signed in with the app yet.")}
         />
       </div>
     </Layouts.app>

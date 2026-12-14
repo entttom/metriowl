@@ -24,6 +24,54 @@ Tokens legt ein Admin unter **Einstellungen → API & Webhooks → Öffentliche 
 Ein Token handelt immer als sein Benutzer: Rolle, App-Zugriff, Zuweisungen, Freigaberegeln und Quality Gate gelten wie
 in der Weboberfläche.
 
+### Geräte-Sitzungen der MetriOwl-Apps
+
+Die MetriOwl-Apps für iPhone, iPad und Android melden sich nicht mit einem API-Token an, sondern über den
+OAuth-Server (Autorisierungscode mit PKCE `S256`, feste Clients `metriowl-ios` und `metriowl-android`, Rücksprung
+`com.metriowl.app:/oauth/callback`, Ressource `<issuer>/api/v1`). Die Person bestätigt die Anmeldung im Browser; ein
+Gerät erhält ein Zugriffstoken `mo_app_at_…` (1 Stunde) und ein Erneuerungstoken `mo_app_rt_…`, das bei jeder Nutzung
+um 90 Tage weitergleitet. Wird ein altes Erneuerungstoken erneut benutzt, endet die Sitzung.
+
+```bash
+curl https://<domain>/api/v1/devices/self -H "Authorization: Bearer mo_app_at_…"
+```
+
+* Der Header `X-MetriOwl-Tenant` ist für Geräte-Tokens optional; weicht er vom Arbeitsbereich des Geräts ab → 401.
+* Ein Gerät handelt wie seine Person im Web, aber ohne `…:manage`-Berechtigungen. Die Berechtigungsmatrix gilt für
+  Geräte nicht; `GET /v1/permissions/me` nennt bei den Verwalten-Berechtigungen den Grund `device_session`.
+* Geräte-Tokens gelten nur an der REST-API; der MCP-Endpunkt lehnt sie ab, MCP-Tokens gelten umgekehrt nicht an der
+  REST-API. Operationen mit `x-metriowl-rest-only` stehen nicht im MCP-Katalog.
+* Grenzwerte zählen je Gerät (wie je Token).
+* Höchstens 10 Geräte je Person. Admins schalten die Apps pro Arbeitsbereich unter **Einstellungen → Sicherheit →
+  Mobile Apps** ab (alle Geräte werden abgemeldet); der Serverbetreiber mit `METRIOWL_MOBILE_APPS=off` für den ganzen
+  Server.
+
+Operationen für Geräte:
+
+| Operation | Methode und Pfad | Wer |
+|---|---|---|
+| `devices_self_get` | `GET /v1/devices/self` | nur Geräte: Gerät, Arbeitsbereich, Person, Push-Angaben (`push.available`, `relay`, `senderKey`, `target`) |
+| `devices_self_update` | `PATCH /v1/devices/self` | nur Geräte: Name, App- und OS-Version, Sprache |
+| `devices_self_sign_out` | `DELETE /v1/devices/self` | nur Geräte: beendet die Sitzung |
+| `devices_self_push_set` | `PUT /v1/devices/self/push` | nur Geräte: Push-Ziel beim Relay (`endpoint`, `p256dh`, `auth`, optional `signalEndpoint`, `signalTopics`) |
+| `devices_self_push_delete` | `DELETE /v1/devices/self/push` | nur Geräte |
+| `security_device_list` | `GET /v1/devices` | `security:manage` (Admin): alle Geräte des Arbeitsbereichs |
+| `security_device_remove` | `DELETE /v1/devices/:id` | `security:manage` (Admin) |
+| `security_mobile_apps_get` | `GET /v1/mobile-apps/settings` | `security:manage` (Admin) |
+| `security_mobile_apps_update` | `PATCH /v1/mobile-apps/settings` | `security:manage` (Admin); Einschalten nur im Web mit Bestätigung → 403 `confirmation_required` |
+
+Ein API-Token an den `devices_self_*`-Operationen → 403 `forbidden`.
+
+## Versionsabgleich
+
+`GET /api/v1/meta` (ohne Anmeldung, `Cache-Control: public, max-age=300`) nennt Version, `apiLevel` (derzeit 1), die
+Fähigkeiten des Servers (`device-sign-in`, `device-push`, `refresh-signals`, …) und die Adresse des Push-Relays. Die
+Apps prüfen damit vor der Anmeldung, ob der Server passt. Die Antwort enthält keine Daten eines Arbeitsbereichs.
+
+```bash
+curl https://<domain>/api/v1/meta
+```
+
 ## Berechtigungen und Matrix
 
 Jeder Token hat Berechtigungen nach dem Muster `<bereich>:read|write|manage` (dazu `sales:financial`,

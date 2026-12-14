@@ -93,6 +93,9 @@ config :metriowl,
   ecto_repos: [MetriOwl.Repo],
   generators: [timestamp_type: :utc_datetime]
 
+# Mobile apps: device sign-in on by default; push to devices through this relay (see config/runtime.exs).
+config :metriowl, mobile_apps: true, push_relay_url: "https://push.metriowl.com"
+
 # Configure the endpoint
 config :metriowl, MetriOwlWeb.Endpoint,
   url: [host: "localhost"],

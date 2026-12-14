@@ -4,7 +4,8 @@ defmodule MetriOwl.Reviews.Review do
     otp_app: :metriowl,
     domain: MetriOwl.Reviews,
     data_layer: AshPostgres.DataLayer,
-    authorizers: [Ash.Policy.Authorizer]
+    authorizers: [Ash.Policy.Authorizer],
+    simple_notifiers: [MetriOwl.Reviews.SignalNotifier]
 
   postgres do
     table "reviews"

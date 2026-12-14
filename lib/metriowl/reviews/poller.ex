@@ -10,6 +10,8 @@ defmodule MetriOwl.Reviews.Poller do
   require Ash.Query
   require Logger
 
+  alias MetriOwl.Reviews.SignalNotifier
+
   alias MetriOwl.Reviews.{
     App,
     AppStore,
@@ -122,6 +124,7 @@ defmodule MetriOwl.Reviews.Poller do
       case claimed do
         %Ash.BulkResult{records: [claimed_review]} ->
           notify(tenant_id, claimed_review)
+          SignalNotifier.touch(tenant_id, "reviews", app_id: claimed_review.app_id)
 
           MetriOwl.Audit.log(tenant_id, "review.snooze_expired",
             entity_type: "review",
@@ -210,6 +213,7 @@ defmodule MetriOwl.Reviews.Poller do
       {:ok, remote} ->
         created = Enum.count(remote, &insert_app_store_review(tenant_id, app, &1, baseline))
         Records.update!(tenant_id, app, %{last_polled_at: Records.now(), last_error: nil})
+        signal_reviews(tenant_id, app, created, 0)
         {:ok, created}
 
       {:error, reason} ->
@@ -276,6 +280,7 @@ defmodule MetriOwl.Reviews.Poller do
       # in-app/email notifications for reviews without notification_generated_at.
       case GooglePlay.poll_app(tenant_id, app) do
         {:ok, result} ->
+          signal_reviews(tenant_id, app, result.created, result.updated)
           %{acc | created: acc.created + result.created, updated: acc.updated + result.updated}
 
         {:error, message} ->
@@ -283,6 +288,14 @@ defmodule MetriOwl.Reviews.Poller do
           %{acc | failed: acc.failed + 1}
       end
     end)
+  end
+
+  # One refresh signal per app and poll for the MetriOwl apps: new reviews change the list and the daily rating,
+  # changed reviews only the list. A poll without changes signals nothing.
+  defp signal_reviews(tenant_id, app, created, updated) do
+    if created + updated > 0, do: SignalNotifier.touch(tenant_id, "reviews", app_id: app.id)
+    if created > 0, do: SignalNotifier.touch(tenant_id, "rating", app_id: app.id)
+    :ok
   end
 
   defp map_versions(tenant_id) do

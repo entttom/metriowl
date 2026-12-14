@@ -29,5 +29,6 @@ defmodule MetriOwl.Control do
     resource MetriOwl.Auth.OAuth.AccessToken
     resource MetriOwl.Auth.OAuth.RefreshToken
     resource MetriOwl.Auth.OAuth.TenantSetting
+    resource MetriOwl.Auth.OAuth.Device
   end
 end

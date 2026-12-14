@@ -31,6 +31,19 @@ defmodule MetriOwl.Notifications.Data do
   def review(tenant_id, id), do: get(Review, tenant_id, id)
   def draft(tenant_id, id), do: get(ReviewDraft, tenant_id, id)
 
+  @doc "Id of the newest draft of a review created by the user, or nil (draft-ready push to devices)."
+  def latest_draft_id(tenant_id, review_id, user_id) do
+    ReviewDraft
+    |> Ash.Query.filter(review_id == ^review_id and created_by_user_id == ^user_id)
+    |> Ash.Query.sort(created_at: :desc)
+    |> Ash.Query.limit(1)
+    |> Ash.read!(opts(tenant_id))
+    |> case do
+      [draft] -> draft.id
+      [] -> nil
+    end
+  end
+
   @doc "Re-reads a record (or returns nil when given nil)."
   def reload(_tenant_id, nil), do: nil
   def reload(tenant_id, %resource{id: id}), do: get(resource, tenant_id, id)

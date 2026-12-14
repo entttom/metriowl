@@ -8,7 +8,11 @@ defmodule MetriOwl.Auth.OAuth.Clients do
     (claude.ai, claude.com, chatgpt.com), fetched through `MetriOwl.ExternalHTTP.vendor_request/3` without
     redirects and cached for an hour.
 
-  In both cases only redirect addresses on the allow-list (`MetriOwl.Auth.OAuth.Config.redirect_targets/0`, plus
+  * App clients of the MetriOwl mobile apps (`source` "app"): fixed in `MetriOwl.Auth.OAuth.Config.app_clients/0`,
+    each with exactly one redirect address (private-use URI scheme). The row is created on first use and kept in step
+    with the configuration; only these clients may ask for a device session (`/api/v1`).
+
+  For registered and metadata clients only redirect addresses on the allow-list (`MetriOwl.Auth.OAuth.Config.redirect_targets/0`, plus
   loopback for CLI clients) are accepted, so the code is only ever sent back to a known app. All clients are public
   (`token_endpoint_auth_method: none`); PKCE protects the code.
   """
@@ -193,6 +197,43 @@ defmodule MetriOwl.Auth.OAuth.Clients do
   def resolve(client_id, opts \\ [])
 
   def resolve(client_id, opts) when is_binary(client_id) and byte_size(client_id) in 1..512 do
+    case Config.app_redirect_uri(client_id) do
+      nil -> resolve_registered(client_id, opts)
+      redirect_uri -> ensure_app_client(client_id, redirect_uri)
+    end
+  end
+
+  def resolve(_, _), do: nil
+
+  @doc "True for a client of the MetriOwl apps (`source` \"app\")."
+  def app_client?(%{source: "app"}), do: true
+  def app_client?(_), do: false
+
+  # The row of a fixed app client (codes and grants refer to it); the configured address always wins.
+  defp ensure_app_client(client_id, redirect_uri) do
+    %{rows: [row]} =
+      Repo.query!(
+        """
+        INSERT INTO oauth_clients (client_id, source, client_name, redirect_uris)
+        VALUES ($1, 'app', $2, $3)
+        ON CONFLICT (client_id) DO UPDATE
+          SET source = 'app', client_name = EXCLUDED.client_name, redirect_uris = EXCLUDED.redirect_uris,
+              updated_at = #{@now}
+        RETURNING #{@columns}
+        """,
+        [client_id, app_name(client_id), [redirect_uri]]
+      )
+
+    to_client(row)
+  rescue
+    _ -> find_by_client_id(client_id)
+  end
+
+  defp app_name("metriowl-ios"), do: "MetriOwl für iOS"
+  defp app_name("metriowl-android"), do: "MetriOwl für Android"
+  defp app_name(client_id), do: "MetriOwl (#{client_id})"
+
+  defp resolve_registered(client_id, opts) do
     existing = find_by_client_id(client_id)
 
     cond do
@@ -203,8 +244,6 @@ defmodule MetriOwl.Auth.OAuth.Clients do
       true -> fetch_metadata(client_id, existing, Keyword.get(opts, :ip))
     end
   end
-
-  def resolve(_, _), do: nil
 
   def find(id) when is_binary(id) do
     case Repo.query!(

@@ -82,6 +82,24 @@
 | table (lazy) | ip_throttles | MetriOwl.Control.IpThrottle | key_hash, hits, window_started_at. |
 | table (lazy) | security_step_up_windows | MetriOwl.Control.StepUpWindow | jti_hash, account, elevated_until. |
 
+## Device sessions of the MetriOwl apps (`add-mobile-app-foundation`)
+
+| Kind | Elixir | Notes |
+|---|---|---|
+| table | `oauth_devices` (control) → `MetriOwl.Auth.OAuth.Device` | name, platform, model, app/OS version, locale, `last_used_at`, `grant_id`; at most 10 active per user. |
+| column | `oauth_grants.kind` | `mcp` (default) or `device`; „Connected apps“ lists only `mcp`. |
+| column | `oauth_tenant_settings.mobile_enabled` | workspace switch (default `true`); off revokes all device grants. |
+| module | `MetriOwl.Auth.OAuth.Devices` | `list/1`, `list_all/1`, `remove/3`, `sign_out/1`, `update_self/2`, `set_enabled/3` (on needs `StepUp`), `purge_expired/1` (processing pass). |
+| config | `MetriOwl.Auth.OAuth.Config` | fixed clients `metriowl-ios`, `metriowl-android` (redirect `com.metriowl.app:/oauth/callback`), more via `METRIOWL_APP_CLIENTS`; resource `<issuer>/api/v1`. |
+| tokens | `OAuth.Secrets` | `mo_app_ac_` (code, 60 s, PKCE S256), `mo_app_at_` (access, 1 h), `mo_app_rt_` (refresh, sliding 90 days, no absolute end; reuse of an old refresh token ends the session). |
+| actor | `OAuth.verify_device_token/2` | `%Actor{kind: :api_token, label: "app:<device_id>", token_id: device_id}`, permissions from the role without `…:manage`, matrix not applied; checks resource, workspace switch, `METRIOWL_MOBILE_APPS`, user and account version. |
+| page | `MetriOwlWeb.AuthLive.OAuthConsent` | device variant (name as text, warning, „Sign in“/„Decline“, limit reason, fresh sign-in or step-up). |
+| page | `MetriOwlWeb.SecurityLive.Index` | „Signed-in devices“ (own), admins also „Mobile apps“ (switch) and all devices of the workspace. |
+| audit | `device.signed_in`, `device.signed_out`, `device.removed`, `mobile_apps.updated` | actor `app:<id>`, `web:<user>` or `api:<token>`; never tokens. |
+
+REST: `ApiTokens.authenticate/1` dispatches on the prefix (`mo_app_` device, `mo_mcp_` refused, else API token); the
+tenant header is optional for devices and must match. MCP refuses device tokens. `MachineRateLimit` counts per device.
+
 ## Components
 
 | Kind | TS source | Elixir target | Notes |

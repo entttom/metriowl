@@ -11,6 +11,7 @@ defmodule MetriOwl.Notifications do
     resource MetriOwl.Notifications.NotificationChannelPreference
     resource MetriOwl.Notifications.NotificationPreference
     resource MetriOwl.Notifications.PushSubscription
+    resource MetriOwl.Notifications.DevicePushKey
     resource MetriOwl.Notifications.ReviewEscalation
     resource MetriOwl.Notifications.SmtpSetting
     resource MetriOwl.Notifications.TelegramBot

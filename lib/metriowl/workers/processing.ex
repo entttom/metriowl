@@ -3,7 +3,7 @@ defmodule MetriOwl.Workers.Processing do
   Processing pass of one tenant (every 60 s and right after each store poll), in the order of `src/worker.ts`:
   AI (enrichment, classification, backtranslation, draft explanations, style learning), product intelligence
   (triage, incidents, feature requests, GitHub syncs, follow-ups, severity SLA, abuse, external feedback polls),
-  trend alerts, cleanup of old read reports, settings automation (support tickets, issue links, release gates, service status, external backup,
+  trend alerts, cleanup of old read reports and of ended device sessions, settings automation (support tickets, issue links, release gates, service status, external backup,
   restore check), advanced/predictive intelligence and collaboration notifications.
 
   Shares the uniqueness lane of `MetriOwl.Workers.StorePoll` (unique on `[:tenant_id, :lane]` across both
@@ -42,6 +42,8 @@ defmodule MetriOwl.Workers.Processing do
     TenantJob.step(tenant, "intelligence processing", fn -> MetriOwl.Intelligence.Processing.run_base(id) end)
     TenantJob.step(tenant, "trend alerts", fn -> Delivery.run_trend_alerts(id) end)
     TenantJob.step(tenant, "notification cleanup", fn -> Delivery.prune(id) end)
+    # Ended device sessions of the MetriOwl apps (revoked, or unused past 90 days) with device and push target.
+    TenantJob.step(tenant, "device session cleanup", fn -> MetriOwl.Auth.OAuth.Devices.purge_expired(id) end)
 
     TenantJob.step(tenant, "settings automation", fn ->
       MetriOwl.Settings.Processing.run_tenant(id, Map.put(clocks, :scheduler, true))

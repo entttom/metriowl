@@ -57,7 +57,8 @@ defmodule MetriOwl.Notifications.Notification do
             Ash.Changeset.force_change_attributes(changeset, %{
               push_status: "pending",
               push_error: nil,
-              push_sent_at: nil
+              push_sent_at: nil,
+              push_attempts: 0
             })
 
           "telegram" ->
@@ -130,6 +131,9 @@ defmodule MetriOwl.Notifications.Notification do
 
     attribute :push_error, :string, allow_nil?: true, constraints: [allow_empty?: true, trim?: false], public?: true
     attribute :push_sent_at, :utc_datetime_usec, allow_nil?: true, public?: true
+
+    # Attempts after a busy or unreachable push relay (device push); see `MetriOwl.Notifications.WebPush`.
+    attribute :push_attempts, :integer, allow_nil?: false, default: 0, public?: true
 
     attribute :telegram_status, :string,
       allow_nil?: false,

@@ -2,7 +2,7 @@ defmodule MetriOwl.Notifications.Delivery do
   @moduledoc """
   Delivery pass per tenant (owner: Notifications). Called every 15 s by the scheduler (`runDelivery` of
   src/worker.ts). Order: new-review, SLA and draft-ready notifications, webhook event bridge, email (20), Web Push
-  (30), Telegram (30), daily digests, and last the customer webhooks (25), because slow endpoints must not delay
+  and device push (30), refresh signals of the mobile apps (`DevicePush.process_signals/2`), Telegram (30), daily digests, and last the customer webhooks (25), because slow endpoints must not delay
   the team's own notifications. A failing step is logged and does not stop the following steps. In demo mode
   (`MetriOwl.DemoMode`) only the in-app steps run.
   """
@@ -13,6 +13,7 @@ defmodule MetriOwl.Notifications.Delivery do
   alias MetriOwl.Notifications.{
     Collaboration,
     Data,
+    DevicePush,
     DraftReady,
     EmailDelivery,
     Notification,
@@ -39,6 +40,7 @@ defmodule MetriOwl.Notifications.Delivery do
         bridge: fn -> Webhooks.process_bridge(tenant_id) end,
         email: fn -> EmailDelivery.process_pending(tenant_id, 20) end,
         push: fn -> WebPush.process_pending(tenant_id, 30) end,
+        signals: fn -> DevicePush.process_signals(tenant_id) end,
         telegram: fn -> TelegramDelivery.process_pending(tenant_id, 30) end,
         digests: fn -> EmailDelivery.process_digests(tenant_id) end,
         webhooks: fn -> Webhooks.process_deliveries(tenant_id, 25) end

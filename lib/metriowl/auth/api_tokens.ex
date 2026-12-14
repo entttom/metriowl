@@ -37,8 +37,43 @@ defmodule MetriOwl.Auth.ApiTokens do
   @doc """
   Authenticates `Authorization: Bearer mo_…` plus `X-MetriOwl-Tenant` without requiring a permission. Returns
   `{:ok, actor}` with the effective permissions in `scopes` (and `denied`), or `:error` (401).
+
+  The prefix decides the kind of credential: a device token of a MetriOwl app (`mo_app_at_…`,
+  `MetriOwl.Auth.OAuth.verify_device_token/2`) needs no tenant header, because its session fixes the tenant; a
+  header that names another tenant is a 401. Access tokens of connected AI apps (`mo_mcp_at_…`) are bound to
+  `/api/mcp` and never accepted here.
   """
   def authenticate(headers) when is_list(headers) do
+    case bearer(headers) do
+      "mo_app_" <> _ = token -> authenticate_device(headers, token)
+      "mo_mcp_" <> _ -> :error
+      _ -> authenticate_token(headers)
+    end
+  rescue
+    _ -> :error
+  end
+
+  def authenticate(_), do: :error
+
+  defp bearer(headers) do
+    case Regex.run(~r/^Bearer\s+(.+)$/i, header(headers, "authorization")) do
+      [_, raw] -> String.trim(raw)
+      _ -> nil
+    end
+  end
+
+  defp authenticate_device(headers, token) do
+    slug = header(headers, "x-metriowl-tenant") |> String.trim() |> String.downcase()
+
+    with {:ok, actor} <- MetriOwl.Auth.OAuth.verify_device_token(token, nil),
+         true <- slug == "" or slug == String.downcase(to_string(actor.tenant_slug)) do
+      {:ok, actor}
+    else
+      _ -> :error
+    end
+  end
+
+  defp authenticate_token(headers) do
     with slug when slug != "" <- header(headers, "x-metriowl-tenant") |> String.trim() |> String.downcase(),
          {:ok, %{enabled: true} = tenant} <- MetriOwl.Tenants.get_by_slug(slug),
          [_, raw] <- Regex.run(~r/^Bearer\s+(.+)$/i, header(headers, "authorization")),
@@ -47,11 +82,7 @@ defmodule MetriOwl.Auth.ApiTokens do
     else
       _ -> :error
     end
-  rescue
-    _ -> :error
   end
-
-  def authenticate(_), do: :error
 
   defp authenticate_in_tenant(tenant, raw) do
     opts = Tenancy.system_opts(tenant.id)
@@ -257,6 +288,13 @@ defmodule MetriOwl.Auth.ApiTokens do
   """
   def revoke_self(%Actor{kind: :api_token, label: "oauth:" <> _} = actor),
     do: MetriOwl.Auth.OAuth.disconnect_self(actor)
+
+  def revoke_self(%Actor{kind: :api_token, label: "app:" <> _} = actor) do
+    case MetriOwl.Auth.OAuth.Devices.sign_out(actor) do
+      :ok -> :ok
+      _ -> {:error, UserError.new("Das Gerät wurde nicht gefunden.", "The device was not found.")}
+    end
+  end
 
   def revoke_self(%Actor{kind: :api_token, token_id: id, tenant_id: tenant_id} = actor) when is_binary(id) do
     opts = Tenancy.system_opts(tenant_id)

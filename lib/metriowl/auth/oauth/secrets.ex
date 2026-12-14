@@ -11,6 +11,10 @@ defmodule MetriOwl.Auth.OAuth.Secrets do
   @refresh_prefix "mo_mcp_rt_"
   @code_prefix "mo_mcp_ac_"
   @client_prefix "mo_mcp_client_"
+  # Device sessions of the mobile apps: own prefixes, so the REST API and the MCP endpoint tell them apart.
+  @device_access_prefix "mo_app_at_"
+  @device_refresh_prefix "mo_app_rt_"
+  @device_code_prefix "mo_app_ac_"
   @successor_info "metriowl-mcp-refresh-successor-v1:"
 
   # RFC 7636: verifier 43–128 unreserved characters; an S256 challenge is base64url of 32 bytes (43 characters).
@@ -20,6 +24,20 @@ defmodule MetriOwl.Auth.OAuth.Secrets do
   def access_token, do: @access_prefix <> MetriOwl.Crypto.random_token(32)
   def refresh_token, do: @refresh_prefix <> MetriOwl.Crypto.random_token(32)
   def authorization_code, do: @code_prefix <> MetriOwl.Crypto.random_token(32)
+
+  @doc "Token pair and code of a device session (`kind` \"device\")."
+  def access_token("device"), do: @device_access_prefix <> MetriOwl.Crypto.random_token(32)
+  def access_token(_), do: access_token()
+  def refresh_token("device"), do: @device_refresh_prefix <> MetriOwl.Crypto.random_token(32)
+  def refresh_token(_), do: refresh_token()
+  def authorization_code("device"), do: @device_code_prefix <> MetriOwl.Crypto.random_token(32)
+  def authorization_code(_), do: authorization_code()
+
+  @doc "True for strings shaped like an access token of a device session."
+  def device_access_token?(value) when is_binary(value),
+    do: String.starts_with?(value, @device_access_prefix) and byte_size(value) in 40..200
+
+  def device_access_token?(_), do: false
   def client_id, do: @client_prefix <> Base.encode16(:crypto.strong_rand_bytes(16), case: :lower)
 
   @doc "True for strings shaped like an access token of this server (cheap pre-check before a lookup)."

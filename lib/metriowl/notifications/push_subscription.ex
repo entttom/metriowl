@@ -1,5 +1,10 @@
 defmodule MetriOwl.Notifications.PushSubscription do
-  @moduledoc "Table `push_subscriptions` (ported 1:1 from the SQLite schema of the Node.js version)."
+  @moduledoc """
+  Table `push_subscriptions` (ported from the SQLite schema of the Node.js version): push targets of a user. `kind`
+  "web" is a browser subscription; `kind` "device" is the relay address of a device signed in with a MetriOwl app
+  (`device_id` = `MetriOwl.Auth.OAuth.Device`, at most one per device), with an optional second relay address for
+  the silent refresh signals of the widgets (`signal_endpoint`, topics, pending flag, last signal).
+  """
   use Ash.Resource,
     otp_app: :metriowl,
     domain: MetriOwl.Notifications,
@@ -18,7 +23,8 @@ defmodule MetriOwl.Notifications.PushSubscription do
       index ["user_id"], name: "push_subscriptions_user_idx"
     end
 
-    identity_index_names push_subscriptions_endpoint_unique: "push_subscriptions_endpoint_unique"
+    identity_index_names push_subscriptions_endpoint_unique: "push_subscriptions_endpoint_unique",
+                         push_subscriptions_device_unique: "push_subscriptions_device_unique"
   end
 
   actions do
@@ -70,6 +76,19 @@ defmodule MetriOwl.Notifications.PushSubscription do
     attribute :p256dh, :string, allow_nil?: false, constraints: [allow_empty?: true, trim?: false], public?: true
     attribute :auth, :string, allow_nil?: false, constraints: [allow_empty?: true, trim?: false], public?: true
     attribute :user_agent, :string, allow_nil?: true, constraints: [allow_empty?: true, trim?: false], public?: true
+
+    attribute :kind, :string,
+      allow_nil?: false,
+      default: "web",
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
+    attribute :device_id, :string, constraints: [allow_empty?: true, trim?: false], public?: true
+    attribute :platform, :string, constraints: [allow_empty?: true, trim?: false], public?: true
+    attribute :signal_endpoint, :string, constraints: [allow_empty?: true, trim?: false], public?: true
+    attribute :signal_topics, {:array, :string}, allow_nil?: false, default: [], public?: true
+    attribute :signal_pending, :boolean, allow_nil?: false, default: false, public?: true
+    attribute :signal_sent_at, :utc_datetime_usec, public?: true
     create_timestamp :created_at, writable?: true, public?: true
     update_timestamp :updated_at, writable?: true, public?: true
   end
@@ -84,5 +103,6 @@ defmodule MetriOwl.Notifications.PushSubscription do
 
   identities do
     identity :push_subscriptions_endpoint_unique, [:endpoint]
+    identity :push_subscriptions_device_unique, [:device_id]
   end
 end

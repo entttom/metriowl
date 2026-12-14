@@ -72,6 +72,10 @@ defmodule MetriOwlWeb.MCPController do
           _ -> :error
         end
 
+      # Device sessions of the MetriOwl apps are bound to the REST API.
+      "mo_app_" <> _ ->
+        :error
+
       _ ->
         authenticate(conn, "analytics:read")
     end

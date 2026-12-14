@@ -41,7 +41,69 @@ defmodule MetriOwl.Notifications.APIOperations do
     {"newReviewPushMaxRating", :new_review_push_max_rating}
   ]
 
-  def operations, do: inbox_operations() ++ settings_operations() ++ DeliveryAPIOperations.operations()
+  def operations,
+    do: inbox_operations() ++ settings_operations() ++ device_push_operations() ++ DeliveryAPIOperations.operations()
+
+  # Push target of a device signed in with a MetriOwl app (`MetriOwl.Notifications.DevicePush`): only the device
+  # session itself, no permission, REST only.
+  defp device_push_operations do
+    [
+      Operation.new(
+        name: "devices_self_push_set",
+        method: :put,
+        path: "/v1/devices/self/push",
+        permissions: [],
+        rest_only?: true,
+        read_only?: false,
+        idempotent?: true,
+        summary: "Register or replace the push target of the calling device (relay address and device keys)",
+        input: %{
+          type: "object",
+          properties: %{
+            endpoint: %{type: "string", maxLength: 2048},
+            p256dh: %{type: "string"},
+            auth: %{type: "string"},
+            signalEndpoint: %{type: "string", maxLength: 2048},
+            signalTopics: %{
+              type: "array",
+              items: %{type: "string", enum: MetriOwl.Notifications.Signals.topics()}
+            }
+          },
+          required: ["endpoint", "p256dh", "auth"],
+          additionalProperties: false
+        },
+        run: &__MODULE__.set_device_push/2
+      ),
+      Operation.new(
+        name: "devices_self_push_delete",
+        method: :delete,
+        path: "/v1/devices/self/push",
+        permissions: [],
+        rest_only?: true,
+        read_only?: false,
+        destructive?: true,
+        idempotent?: true,
+        summary: "Remove the push target of the calling device",
+        run: &__MODULE__.delete_device_push/2
+      )
+    ]
+  end
+
+  @doc false
+  def set_device_push(%Actor{} = actor, input) do
+    case MetriOwl.Notifications.DevicePush.set_target(actor, input) do
+      {:ok, target} -> {:ok, target}
+      {:error, error} -> {:error, error}
+    end
+  end
+
+  @doc false
+  def delete_device_push(%Actor{} = actor, _input) do
+    case MetriOwl.Notifications.DevicePush.remove_target(actor) do
+      :ok -> {:ok, %{removed: true}}
+      {:error, error} -> {:error, error}
+    end
+  end
 
   defp inbox_operations do
     [

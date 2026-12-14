@@ -62,6 +62,21 @@ defmodule MetriOwl.Sales.SyncTest do
     assert tenant |> rows(SalesDaily) |> length() == 3
   end
 
+  test "a pass with new or corrected reports sends one sales refresh signal, a quiet pass none", %{tenant: tenant} do
+    MetriOwl.SignalProbe.install()
+
+    stub_apple(
+      sales_handler(days([{~D[2026-11-03], one_sale(~D[2026-11-03])}, {~D[2026-11-02], one_sale(~D[2026-11-02])}]))
+    )
+
+    run(tenant)
+    tenant_id = String.downcase(tenant.id)
+    assert [{^tenant_id, "sales", []}] = MetriOwl.SignalProbe.take()
+
+    run(tenant)
+    assert MetriOwl.SignalProbe.take() == []
+  end
+
   test "a second pass is quiet: nothing is due, no request is made", %{tenant: tenant} do
     stub_apple(sales_handler(days([{~D[2026-11-03], one_sale(~D[2026-11-03])}])))
     run(tenant)

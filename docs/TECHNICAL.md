@@ -83,6 +83,9 @@ Product settings use the prefix `METRIOWL_` only.
 | `POLL_INTERVAL_SECONDS` | default store poll interval before one is saved under `/runtime` (≥ 60) |
 | `ALLOW_PRIVATE_INTEGRATION_URLS`, `ALLOW_INSECURE_INTEGRATION_URLS`, `ALLOW_CUSTOM_SMTP_PORTS` | operator overrides for integration targets |
 | `EXTERNAL_HTTP_TIMEOUT_MS` | timeout for outbound requests (default 15000) |
+| `METRIOWL_MOBILE_APPS` | `off` is the server-wide emergency switch for the MetriOwl apps: no new device sign-ins, every device token is refused at once, `device-sign-in` disappears from `/api/v1/meta` (default on; each workspace has its own switch under Settings → Security) |
+| `METRIOWL_PUSH_RELAY_URL` | push relay of the MetriOwl apps (default `https://push.metriowl.com`); empty disables push and refresh signals to devices |
+| `METRIOWL_APP_CLIENTS` | additional fixed app clients for device sign-in, `id=redirect_uri,…` (own builds of the apps) |
 | `PORT` | HTTP port (default 3100) |
 
 Keep `APP_ENCRYPTION_KEY` safe: without it encrypted integration secrets (store keys, tokens, SMTP passwords …)
@@ -195,6 +198,10 @@ Restore commands (release, inside the container): see `bin/restore-tenant`, `bin
 * Outbound requests to user-entered URLs are validated, DNS-resolved, checked against private/reserved ranges and
   pinned to the checked address; redirects only within the same origin.
 * Integration secrets are encrypted at rest (AES-256-GCM, key per tenant).
+* Devices of the MetriOwl apps sign in through the OAuth server (PKCE, confirmation in the browser, at most 10 devices
+  per person); their tokens only work at the REST API, never with Manage permissions, and end with the account
+  (password, role, removal), the workspace switch or `METRIOWL_MOBILE_APPS=off`. Push to devices is end-to-end
+  encrypted (RFC 8291); the relay only sees the urgency. See [MOBILE.md](MOBILE.md).
 
 ## Resource usage and benchmark (2026-10-31)
 

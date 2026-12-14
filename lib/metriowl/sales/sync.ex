@@ -140,8 +140,24 @@ defmodule MetriOwl.Sales.Sync do
       end)
 
     unless opts[:skip_analysis] || sources == [], do: analysis(tenant, opts)
+    signal(tenant.id, summaries)
 
     %{snooze: snooze(summaries), sources: summaries}
+  end
+
+  # One refresh signal (`sales`) for the MetriOwl apps after a pass that stored new or corrected reports; a pass
+  # without changes signals nothing. The receiving module is configurable (`config :metriowl, :signals_module`).
+  defp signal(tenant_id, summaries) do
+    changed =
+      Enum.any?(summaries, fn summary ->
+        stats = Map.get(summary, :stats) || %{}
+        Map.get(stats, :imported, 0) + Map.get(stats, :corrected, 0) > 0
+      end)
+
+    if changed,
+      do: Application.get_env(:metriowl, :signals_module, MetriOwl.Notifications.Signals).touch(tenant_id, "sales", [])
+
+    :ok
   end
 
   defp load_sources(tenant_id, opts) do

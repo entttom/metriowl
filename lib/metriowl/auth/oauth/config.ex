@@ -14,6 +14,10 @@ defmodule MetriOwl.Auth.OAuth.Config do
     `refresh_grace_seconds` (60), `code_ttl_seconds` (60), `request_ttl_seconds` (600), `fresh_login_seconds` (600:
     an older sign-in must confirm the connection with the password or a 2FA code; 0 = always).
   * abuse limits: `max_unused_clients` (5000), `max_unused_clients_per_ip` (200), `max_unused_metadata_clients` (200).
+  * mobile apps (`add-mobile-app-foundation`): `app_clients` – extra fixed app clients `[{client_id, redirect_uri}]`
+    besides `metriowl-ios` and `metriowl-android` (a self-built app with its own relay, from
+    `METRIOWL_APP_CLIENTS`); `device_refresh_idle_days` (90, no absolute limit); `max_devices_per_user` (10).
+    Device sessions are bound to `issuer <> "/api/v1"` (`device_resource/0`).
   """
 
   @known_targets [
@@ -34,7 +38,16 @@ defmodule MetriOwl.Auth.OAuth.Config do
     max_unused_clients: 5000,
     max_unused_clients_per_ip: 200,
     max_unused_metadata_clients: 200,
-    metadata_hosts: ["claude.ai", "claude.com", "chatgpt.com"]
+    metadata_hosts: ["claude.ai", "claude.com", "chatgpt.com"],
+    device_refresh_idle_days: 90,
+    max_devices_per_user: 10
+  ]
+
+  # The MetriOwl apps: fixed public clients with exactly one redirect address each (private-use URI scheme in
+  # reverse domain notation, RFC 8252 section 7.1). Only these may ask for a device session.
+  @app_clients [
+    {"metriowl-ios", "com.metriowl.app:/oauth/callback"},
+    {"metriowl-android", "com.metriowl.app:/oauth/callback"}
   ]
 
   @doc "OAuth scopes of the authorization server; `mcp` is the only one with meaning, `offline_access` asks for refresh."
@@ -61,6 +74,38 @@ defmodule MetriOwl.Auth.OAuth.Config do
   end
 
   def resource, do: issuer() <> "/api/mcp"
+
+  @doc "Resource of device sessions of the mobile apps (RFC 8707): the REST API."
+  def device_resource, do: issuer() <> "/api/v1"
+
+  @doc """
+  Fixed app clients `[{client_id, redirect_uri}]`: `metriowl-ios`, `metriowl-android` and the ones added with
+  `config :metriowl, MetriOwl.Auth.OAuth, app_clients: [...]` (an entry with a known id replaces it).
+  """
+  def app_clients do
+    extra =
+      case get(:app_clients) do
+        list when is_list(list) -> Enum.filter(list, &valid_app_client?/1)
+        _ -> []
+      end
+
+    Enum.reject(@app_clients, fn {id, _} -> List.keymember?(extra, id, 0) end) ++ extra
+  end
+
+  defp valid_app_client?({id, uri}) when is_binary(id) and is_binary(uri),
+    do: Regex.match?(~r/^[a-z0-9][a-z0-9._-]{2,63}$/, id) and byte_size(uri) in 1..300
+
+  defp valid_app_client?(_), do: false
+
+  @doc "The redirect address of an app client, or nil when `client_id` is no app client."
+  def app_redirect_uri(client_id) when is_binary(client_id) do
+    case List.keyfind(app_clients(), client_id, 0) do
+      {_, uri} -> uri
+      nil -> nil
+    end
+  end
+
+  def app_redirect_uri(_), do: nil
 
   def redirect_targets do
     case get(:redirect_targets) do

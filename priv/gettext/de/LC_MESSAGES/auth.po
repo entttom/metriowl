@@ -1205,3 +1205,81 @@ msgstr "Nur nötig, wenn du der App eine Verwalten-Berechtigung gibst."
 
 msgid "Manage: needs your confirmation and ends after 90 days."
 msgstr "Verwalten: braucht deine Bestätigung und endet nach 90 Tagen."
+
+msgid "Signed-in devices"
+msgstr "Angemeldete Geräte"
+
+msgid "Phones and tablets signed in with the MetriOwl app. Removing one signs it out at once."
+msgstr "Smartphones und Tablets, die mit der MetriOwl-App angemeldet sind. Entfernst du eines, wird es sofort abgemeldet."
+
+msgid "1 device"
+msgstr "1 Gerät"
+
+msgid "%{count} devices"
+msgstr "%{count} Geräte"
+
+msgid "Remove this device? It is signed out at once."
+msgstr "Dieses Gerät entfernen? Es wird sofort abgemeldet."
+
+msgid "Remove device"
+msgstr "Gerät entfernen"
+
+msgid "No signed-in devices"
+msgstr "Keine angemeldeten Geräte"
+
+msgid "Sign in with the MetriOwl app for iPhone, iPad or Android."
+msgstr "Melde dich mit der MetriOwl-App für iPhone, iPad oder Android an."
+
+msgid "App %{version}"
+msgstr "App %{version}"
+
+msgid "Signed in"
+msgstr "Angemeldet"
+
+msgid "Sign in with the MetriOwl app"
+msgstr "Mit der MetriOwl-App anmelden"
+
+msgid "A MetriOwl app wants to sign in with your account on this device."
+msgstr "Eine MetriOwl-App möchte sich auf diesem Gerät mit deinem Konto anmelden."
+
+msgid "Device"
+msgstr "Gerät"
+
+msgid "Model and system"
+msgstr "Modell und System"
+
+msgid "App version"
+msgstr "App-Version"
+
+msgid "You are already signed in on 10 devices."
+msgstr "Du bist bereits auf 10 Geräten angemeldet."
+
+msgid "Remove a device under Settings → Security → Signed-in devices, then start signing in in the app again."
+msgstr "Entferne ein Gerät unter Einstellungen → Sicherheit → Angemeldete Geräte und starte die Anmeldung in der App dann erneut."
+
+msgid "Only sign in if you just started signing in in the app on your own device."
+msgstr "Melde dich nur an, wenn du die Anmeldung gerade selbst in der App auf deinem Gerät gestartet hast."
+
+msgid "The device can then read and work like you do in the web, but cannot change settings. You can remove it at any time under Settings → Security."
+msgstr "Das Gerät kann dann lesen und arbeiten wie du im Web, aber keine Einstellungen ändern. Du kannst es jederzeit unter Einstellungen → Sicherheit entfernen."
+
+msgid "Mobile apps"
+msgstr "Mobile Apps"
+
+msgid "When on, every user of this workspace can sign in with the MetriOwl app for iPhone, iPad and Android. A device acts like its user in the web, without Manage permissions; the API permission matrix does not apply to it. Switching off signs every device out at once."
+msgstr "Wenn eingeschaltet, kann sich jede Person dieses Arbeitsbereichs mit der MetriOwl-App für iPhone, iPad und Android anmelden. Ein Gerät handelt wie seine Person im Web, ohne Verwalten-Berechtigungen; die Berechtigungsmatrix der API gilt für Geräte nicht. Ausschalten meldet alle Geräte sofort ab."
+
+msgid "The server operator switched the mobile apps off for this server."
+msgstr "Der Serverbetreiber hat die mobilen Apps für diesen Server ausgeschaltet."
+
+msgid "Switch off? Every device of this workspace is signed out."
+msgstr "Ausschalten? Alle Geräte dieses Arbeitsbereichs werden abgemeldet."
+
+msgid "Devices of this workspace"
+msgstr "Geräte dieses Arbeitsbereichs"
+
+msgid "All devices the users of this workspace signed in. Users see their own above."
+msgstr "Alle Geräte, die Personen dieses Arbeitsbereichs angemeldet haben. Jede Person sieht ihre eigenen weiter oben."
+
+msgid "Nobody has signed in with the app yet."
+msgstr "Noch niemand hat sich mit der App angemeldet."

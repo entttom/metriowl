@@ -49,6 +49,15 @@ defmodule MetriOwl.Auth.OAuth.Request do
 
     attribute :resource, :string, allow_nil?: false, constraints: [allow_empty?: true, trim?: false], public?: true
     attribute :scope, :string, allow_nil?: false, constraints: [allow_empty?: true, trim?: false], public?: true
+
+    attribute :kind, :string,
+      allow_nil?: false,
+      default: "mcp",
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
+    # Device sign-in: name, platform, model, versions and locale as sent by the app (length-limited text).
+    attribute :device, :map, public?: true
     attribute :expires_at, :utc_datetime_usec, allow_nil?: false, public?: true
     attribute :consumed_at, :utc_datetime_usec, public?: true
     create_timestamp :created_at, writable?: true, public?: true

@@ -8,6 +8,10 @@ defmodule MetriOwl.Notifications.WebPush do
   * Sending goes through `MetriOwl.ExternalHTTP.request/3` with `mode: :public` (HTTPS only, public addresses, pinned
     connection, no overrides), TTL 3600, 30 s deadline, response capped at 64 KB.
   * 404/410 or an invalid endpoint/keys remove the subscription; one successful browser marks the row sent.
+  * Devices signed in with a MetriOwl app are further subscriptions of the same channel (`kind` "device", see
+    `MetriOwl.Notifications.DevicePush`): same switches, matrix, quiet hours and budget; they need no VAPID setup
+    and survive a VAPID rotation. A device answer of 429/5xx or no answer keeps the row pending for up to
+    #{3} attempts (1 and 2 minutes apart) before it is marked as failed.
   * Hourly budget per user (`Notifications.Throttle`): hints and reports beyond it are skipped and replaced by one
     summary push. The push tag groups by type (`metriowl-<type>`), so a newer hint replaces an older one of the
     same type on the device; `:action` notifications keep their own tag.
@@ -18,6 +22,7 @@ defmodule MetriOwl.Notifications.WebPush do
 
   alias MetriOwl.Notifications.{
     Data,
+    DevicePush,
     Notification,
     NotificationPreference,
     Preferences,
@@ -34,6 +39,7 @@ defmodule MetriOwl.Notifications.WebPush do
   @deadline_ms 30_000
   @max_response 64 * 1024
   @record_size 4096
+  @max_attempts 3
 
   @doc "The Web Push settings row (id 1) or nil."
   def settings(tenant_id), do: Data.get(WebPushSetting, tenant_id, 1)
@@ -105,16 +111,28 @@ defmodule MetriOwl.Notifications.WebPush do
     end
   end
 
+  # Browser subscriptions only: device targets are signed with their own key and stay, and so does push for the
+  # users who still have a device.
   defp reset_after_rotation(tenant_id) do
     opts = Data.opts(tenant_id)
-    Ash.bulk_destroy!(PushSubscription, :destroy, %{}, Keyword.merge(opts, strategy: [:atomic, :stream]))
+
+    PushSubscription
+    |> Ash.Query.filter(kind == "web")
+    |> Ash.bulk_destroy!(:destroy, %{}, Keyword.merge(opts, strategy: [:atomic, :stream]))
+
+    with_devices =
+      PushSubscription
+      |> Ash.Query.filter(kind == "device")
+      |> Ash.read!(opts)
+      |> Enum.map(& &1.user_id)
+      |> Enum.uniq()
 
     NotificationPreference
-    |> Ash.Query.filter(push_enabled == true)
+    |> Ash.Query.filter(push_enabled == true and user_id not in ^with_devices)
     |> Ash.bulk_update!(:update, %{push_enabled: false}, Keyword.merge(opts, strategy: [:atomic, :stream]))
 
     Notification
-    |> Ash.Query.filter(push_status == "pending")
+    |> Ash.Query.filter(push_status == "pending" and user_id not in ^with_devices)
     |> Ash.bulk_update!(
       :update,
       %{
@@ -194,7 +212,7 @@ defmodule MetriOwl.Notifications.WebPush do
   @doc "Removes the actor's subscription(s) (all when `endpoint` is nil). Returns `{:ok, remaining}`."
   def unsubscribe(%Actor{tenant_id: tenant_id, user_id: user_id} = actor, endpoint) do
     PushSubscription
-    |> Ash.Query.filter(user_id == ^user_id)
+    |> Ash.Query.filter(user_id == ^user_id and kind == "web")
     |> Ash.read!(Tenancy.opts(actor))
     |> Enum.filter(&(endpoint in [nil, ""] or &1.endpoint == endpoint))
     |> Enum.each(&Ash.destroy!(&1, Tenancy.opts(actor, action: :unsubscribe)))
@@ -228,8 +246,8 @@ defmodule MetriOwl.Notifications.WebPush do
 
   @doc "Delivers pending push notifications. Returns `%{sent, failed, skipped, deferred}`."
   def process_pending(tenant_id, limit \\ 30) do
-    case vapid(tenant_id) do
-      nil ->
+    case %{web: vapid(tenant_id), device: device_sender(tenant_id)} do
+      %{web: nil, device: nil} ->
         %{sent: 0, failed: 0, skipped: 0, deferred: 0}
 
       vapid ->
@@ -253,7 +271,7 @@ defmodule MetriOwl.Notifications.WebPush do
   end
 
   # One summary push per user whose first budget skips of the hour happened in this pass.
-  defp send_summaries(tenant_id, vapid, throttled) do
+  defp send_summaries(tenant_id, keys, throttled) do
     now = DateTime.utc_now()
 
     Enum.each(throttled, fn {user_id, ids} ->
@@ -261,16 +279,43 @@ defmodule MetriOwl.Notifications.WebPush do
         {title, body} = Throttle.summary(length(ids), UserLocale.get(tenant_id, user_id))
         payload = Jason.encode!(%{title: title, body: body, url: "/notifications", tag: "metriowl-summary"})
 
-        PushSubscription
-        |> Ash.Query.filter(user_id == ^user_id)
-        |> Ash.read!(Data.opts(tenant_id))
+        tenant_id
+        |> subscriptions(user_id, keys)
         |> Enum.each(fn subscription ->
-          with {:gone, _reason} <- push(subscription, payload, vapid),
-               do: Ash.destroy!(subscription, Data.opts(tenant_id))
+          result =
+            if subscription.kind == "device",
+              do: DevicePush.deliver_summary(tenant_id, subscription, title, body, keys.device),
+              else: push(subscription, payload, keys.web)
+
+          with {:gone, _reason} <- result, do: Ash.destroy!(subscription, Data.opts(tenant_id))
         end)
       end
     end)
   end
+
+  # The device sender key, only when device push is available here and the tenant has a device target.
+  defp device_sender(tenant_id) do
+    if MetriOwl.Public.Meta.device_push_available?() and DevicePush.any_target?(tenant_id),
+      do: DevicePush.sender(tenant_id)
+  end
+
+  # The user's subscriptions that can be served with the keys at hand.
+  defp subscriptions(tenant_id, user_id, keys) do
+    PushSubscription
+    |> Ash.Query.filter(user_id == ^user_id)
+    |> Ash.read!(Data.opts(tenant_id))
+    |> Enum.filter(fn
+      %{kind: "device"} -> keys.device != nil
+      _web -> keys.web != nil
+    end)
+  end
+
+  # A row kept pending after a busy or unreachable relay waits 1, then 2 minutes before the next attempt.
+  defp retry_wait?(%{push_attempts: attempts, updated_at: %DateTime{} = at}) when attempts > 0 do
+    DateTime.diff(DateTime.utc_now(), at, :second) < 60 * Integer.pow(2, attempts - 1)
+  end
+
+  defp retry_wait?(_row), do: false
 
   defp vapid(tenant_id) do
     with %{enabled: true} = settings <- settings(tenant_id),
@@ -290,7 +335,7 @@ defmodule MetriOwl.Notifications.WebPush do
         Data.update!(tenant_id, row, %{push_status: "skipped", push_error: nil})
         %{acc | skipped: acc.skipped + 1}
 
-      Preferences.quiet_hours_block?(ctx.prefs, row.type) ->
+      Preferences.quiet_hours_block?(ctx.prefs, row.type) or retry_wait?(row) ->
         %{acc | deferred: acc.deferred + 1}
 
       Throttle.over_budget?(tenant_id, user.id, "push", row.type) ->
@@ -299,10 +344,7 @@ defmodule MetriOwl.Notifications.WebPush do
         %{acc | skipped: acc.skipped + 1, throttled: throttled}
 
       true ->
-        subscriptions =
-          PushSubscription |> Ash.Query.filter(user_id == ^user.id) |> Ash.read!(Data.opts(tenant_id))
-
-        deliver_to_subscriptions(tenant_id, vapid, row, subscriptions, acc)
+        deliver_to_subscriptions(tenant_id, vapid, row, user, subscriptions(tenant_id, user.id, vapid), acc)
     end
   end
 
@@ -311,50 +353,63 @@ defmodule MetriOwl.Notifications.WebPush do
     if Preferences.class(row.type) == :action, do: "metriowl-#{row.id}", else: "metriowl-#{row.type}"
   end
 
+  @doc "`{text, url}` of a row: the body without its link line and the in-app path the push opens."
+  def link(row) do
+    {body, sales_path} = SalesLink.split(row.type, row.body)
+    {body, push_url(row, sales_path)}
+  end
+
   defp push_url(%{review_id: id}, _sales_path) when is_binary(id), do: "/reviews/#{URI.encode_www_form(id)}"
   defp push_url(_row, sales_path), do: sales_path || "/notifications"
 
-  defp deliver_to_subscriptions(tenant_id, _vapid, row, [], acc) do
+  defp deliver_to_subscriptions(tenant_id, _keys, row, _user, [], acc) do
     Data.update!(tenant_id, row, %{push_status: "skipped", push_error: "Kein aktives Browser-Push-Abo vorhanden."})
     %{acc | skipped: acc.skipped + 1}
   end
 
-  defp deliver_to_subscriptions(tenant_id, vapid, row, subscriptions, acc) do
-    {body, sales_path} = SalesLink.split(row.type, row.body)
+  defp deliver_to_subscriptions(tenant_id, keys, row, user, subscriptions, acc) do
+    {body, url} = link(row)
+    payload = Jason.encode!(%{title: row.title, body: body, url: url, tag: push_tag(row)})
 
-    payload =
-      Jason.encode!(%{
-        title: row.title,
-        body: body,
-        url: push_url(row, sales_path),
-        tag: push_tag(row)
-      })
+    {delivered, errors, gone, retries} =
+      Enum.reduce(subscriptions, {0, [], [], []}, fn subscription, {delivered, errors, gone, retries} ->
+        result =
+          if subscription.kind == "device",
+            do: DevicePush.deliver(tenant_id, subscription, row, user, keys.device),
+            else: push(subscription, payload, keys.web)
 
-    {delivered, errors, gone} =
-      Enum.reduce(subscriptions, {0, [], []}, fn subscription, {delivered, errors, gone} ->
-        case push(subscription, payload, vapid) do
+        case result do
           :ok ->
-            {delivered + 1, errors, gone}
+            {delivered + 1, errors, gone, retries}
 
           {:gone, reason} ->
             Ash.destroy!(subscription, Data.opts(tenant_id))
-            {delivered, errors, gone ++ [reason]}
+            {delivered, errors, gone ++ [reason], retries}
+
+          {:retry, message} ->
+            {delivered, errors, gone, retries ++ [message]}
 
           {:error, message} ->
-            {delivered, errors ++ [message], gone}
+            {delivered, errors ++ [message], gone, retries}
         end
       end)
 
-    text = errors |> Enum.uniq() |> Enum.join(" ") |> String.slice(0, 1000)
+    text = (errors ++ retries) |> Enum.uniq() |> Enum.join(" ") |> String.slice(0, 1000)
     now = Data.now()
+    attempts = (row.push_attempts || 0) + 1
 
     cond do
       delivered > 0 ->
         Data.update!(tenant_id, row, %{push_status: "sent", push_error: blank_nil(text), push_sent_at: now})
         %{acc | sent: acc.sent + 1}
 
-      errors != [] ->
-        Data.update!(tenant_id, row, %{push_status: "error", push_error: text})
+      # Relay busy or unreachable: the row stays pending for a bounded number of attempts.
+      retries != [] and attempts < @max_attempts ->
+        Data.update!(tenant_id, row, %{push_error: text, push_attempts: attempts})
+        %{acc | deferred: acc.deferred + 1}
+
+      errors != [] or retries != [] ->
+        Data.update!(tenant_id, row, %{push_status: "error", push_error: text, push_attempts: attempts})
         %{acc | failed: acc.failed + 1}
 
       true ->

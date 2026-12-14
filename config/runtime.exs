@@ -46,6 +46,32 @@ if demo_mode and config_env() != :test do
     ]
 end
 
+# Mobile apps (add-mobile-app-foundation): METRIOWL_MOBILE_APPS=off is the server-wide emergency switch (no device
+# sign-in, existing device sessions are refused, `device-sign-in` leaves GET /api/v1/meta). METRIOWL_PUSH_RELAY_URL
+# is the push relay the devices register with (default https://push.metriowl.com; "off" = no device push).
+mobile_apps = String.downcase(System.get_env("METRIOWL_MOBILE_APPS") || "on") not in ~w(0 false no off)
+config :metriowl, :mobile_apps, mobile_apps
+
+case app_env.("PUSH_RELAY_URL") do
+  nil -> :ok
+  value -> config(:metriowl, :push_relay_url, if(String.downcase(value) == "off", do: "", else: value))
+end
+
+# Extra fixed app clients (a self-built app with its own relay): METRIOWL_APP_CLIENTS="id=redirect_uri,id2=uri2".
+# Invalid entries are ignored by MetriOwl.Auth.OAuth.Config.app_clients/0.
+case app_env.("APP_CLIENTS") do
+  nil ->
+    :ok
+
+  value ->
+    clients =
+      for entry <- String.split(value, ",", trim: true),
+          [id, uri] <- [String.split(String.trim(entry), "=", parts: 2)],
+          do: {String.trim(id), String.trim(uri)}
+
+    config :metriowl, MetriOwl.Auth.OAuth, app_clients: clients
+end
+
 if System.get_env("PHX_SERVER") do
   config :metriowl, MetriOwlWeb.Endpoint, server: true
 end
