@@ -1,0 +1,197 @@
+# Tasks
+
+Dieser Change berührt vier Orte: dieses Repository (Server, Specs, Dokumentation), die Website, das Relay und die
+beiden App-Repositories `metriowl-ios` und `metriowl-android`. Die Gruppen 4 bis 11 (iOS) und 12 bis 19 (Android)
+sind voneinander unabhängig und können nebeneinander laufen.
+
+Prüfbefehle:
+
+- Server (aus AGENTS.md):
+  `mix compile --warnings-as-errors && mix format --check-formatted && mix credo --strict && mix sobelow --exit && mix test`
+- iOS und Android: der Prüfbefehl aus der README des jeweiligen Repositories (Aufgaben 4.1 und 12.1), der Bauen,
+  statische Prüfung, Unit-Tests und Oberflächentests umfasst.
+
+Für beide Apps gilt in jeder Gruppe: Texte in Deutsch und Englisch, Prüfung in Hell und Dunkel, auf Telefon und
+Tablet. Simulatoren und Emulatoren werden nach jedem Testlauf heruntergefahren. Zugangsdaten, Schlüssel und Inhalte
+erscheinen in keinem Protokoll; das prüft jeweils ein Test der Gruppe. Aufgaben, die etwas außerhalb der
+Repositories ändern (Konten, Stores, Relay, DNS, Website), werden einzeln erst nach Rückfrage beim Betreiber
+ausgeführt.
+
+## 1. Voraussetzungen und Konten
+
+- [ ] 1.1 Prüfen, dass `add-mobile-app-foundation` ausgeliefert ist: `GET /api/v1/meta` der eigenen Instanz nennt `apiLevel` 1 und die Fähigkeiten `device-sign-in`, `device-push`, `refresh-signals`, `support-reply-aids`, `support-reply-images`, `support-read-state`, `support-search`, `home-summary`; `https://push.metriowl.com/health` antwortet mit 200
+- [ ] 1.2 Öffentliche Repositories `metriowl-ios` und `metriowl-android` anlegen (Elastic License 2.0, README de/en mit Verweis auf die Specs in diesem Repository, Regel „keine Geheimnisse im Repository“, Commits nur mit noreply-Adresse); prüfen, dass beide öffentlich erreichbar sind und der erste Commit die noreply-Adresse trägt
+- [ ] 1.3 Apple: App-Kennung `com.metriowl.app` mit Erweiterungen für Widgets und Mitteilungen, App-Gruppe, Schlüsselbund-Gruppe, Push, zeitkritische Mitteilungen und zugeordnete Domain `metriowl.com` anlegen, APNs-Schlüssel erzeugen; Nachweis ist ein signierter leerer Build auf einem echten Gerät
+- [ ] 1.4 Google: App `com.metriowl.app` in der Play Console und ein Firebase-Projekt nur für Cloud Messaging anlegen; Nachweis ist ein signierter leerer Build im internen Test
+- [ ] 1.5 Relay: APNs-Schlüssel und FCM-Service-Account als Geheimnisse des Dienstes `metriowl-push` hinterlegen, `com.metriowl.app` auf die Erlaubnisliste setzen; prüfen, dass `/health` beide Plattformen als eingerichtet meldet und kein Geheimnis in Logs oder Antworten steht
+
+## 2. Gemeinsamer Vertrag
+
+- [ ] 2.1 Liste der API-Operationen, die die Apps verwenden, als Datei in diesem Repository (`docs/mobile/operations.txt`) mit einem Servertest, der scheitert, wenn eine gelistete Operation in der OpenAPI-Beschreibung fehlt; beide App-Repositories erzeugen ihren Client aus dieser Liste
+- [ ] 2.2 Kompakte Übersicht als einzige Datenquelle für „Heute“ und Widgets belegen: ein Aufruf gegen die Demo-Instanz liefert Zahlen, Antwortquote, Verläufe von 14 Tagen und die dringendsten Einträge; die Antwort als Beispiel in `docs/mobile/` ablegen und im Schein-Server aus 2.5 verwenden
+- [ ] 2.3 Testvektoren für die Push-Entschlüsselung aus den Servertests exportieren (`docs/mobile/push-vectors.json`: Schlüssel, Geheimnis, Paket, erwarteter Klartext für jede Art von Mitteilung, dazu ein unlesbares Paket); ein Servertest hält die Datei aktuell
+- [ ] 2.4 Gestaltungsvorgaben als Dateien in diesem Repository (`docs/mobile/design/`): Farbwerte für Hell und Dunkel aus `assets/css/tokens.css`, Statusfarben, Eule als Vektor, Maße und Ablauf der Startanimation, Aufbau der Ringe; Nachweis ist eine Übersichtsseite, die beide App-Repositories verlinken
+- [ ] 2.5 Schein-Server für Oberflächentests aus den Beispielen der OpenAPI-Beschreibung (statische Antworten für die Operationen aus 2.1, einschließlich leerer Listen, fehlendem Finanzzugriff, 401 und 429); prüfen, dass beide Apps ihn in Tests ansprechen können
+
+## 3. Server und Website
+
+- [ ] 3.1 Seite „Mobile App verbinden“ im Bereich `settings` (QR-Code mit `https://metriowl.com/connect#<Adresse der Instanz>`, Adresse zum Abtippen, Links zu beiden Stores, Hinweis bei ausgeschaltetem Schalter „Mobile Apps erlauben“), Texte de/en; LiveView-Tests und Sichtprüfung in beiden Themes
+- [ ] 3.2 Website: Seite `/connect`, die ohne App die Store-Links zeigt und die Adresse hinter dem `#` nie an den Server sendet, sowie die Zuordnungsdateien für iOS und Android; prüfen mit den Prüfwerkzeugen von Apple und Google und einem Blick in die Zugriffsprotokolle, dass keine Adresse einer Instanz auftaucht
+- [ ] 3.3 Website und README: Abschnitt zu den Apps mit Bildern, Datenschutzerklärung um Relay und Nutzungsanalyse der Apps ergänzen; `docs/MOBILE.md` um die Bedienung der Apps erweitern; Gegenlesen in beiden Sprachen
+
+## 4. iOS: Grundgerüst
+
+- [ ] 4.1 Xcode-Projekt mit App, Widget-Erweiterung, Erweiterung für Mitteilungen und lokalen Paketen nach `design.md` (Abschnitt 3), Mindestversion iOS 26, iPhone und iPad, Prüfbefehl in der README, CI auf GitHub Actions; Nachweis ist ein grüner CI-Lauf mit leerer App
+- [ ] 4.2 API-Client aus der Operationsliste erzeugen, mit `Idempotency-Key` für schreibende Aufrufe, `Accept-Language`, Beachtung von `Retry-After` und einheitlicher Fehlerabbildung; Unit-Tests gegen den Schein-Server für 200, 401, 403, 404, 409, 422, 429 und Zeitüberschreitung
+- [ ] 4.3 Gestaltungsbausteine: Farben für Hell und Dunkel, Ring, Verlaufskurve, Leerzustand mit Eule, Zeile „Stand: …“; Einstellung Hell, Dunkel, Automatisch; Bildvergleiche in beiden Modi, beiden Sprachen und der größten Schriftstufe
+- [ ] 4.4 Cache für Listen und Details mit der Kennung des Kontos, ausgeschlossen von Sicherungen; Unit-Tests für „zuerst Cache, dann Netz“, für das Löschen beim Abmelden und dafür, dass nach entzogenem Finanzzugriff keine Beträge aus dem Cache erscheinen
+- [ ] 4.5 Navigation mit vier Bereichen und Such-Tab, Zählern und erhaltenem Zustand je Bereich; Oberflächentest für „Navigation“ aus `mobile/app-experience`
+
+## 5. iOS: Verbinden und Anmelden
+
+- [ ] 5.1 Startbildschirm mit Adresseingabe, Prüfung über `GET /api/v1/meta`, Meldungen für http, fremden Dienst, nicht erreichbar, Zertifikat und zu alte Instanz; Tests für „Instanz über ihre Adresse verbinden“ und „Instanzen ohne Unterstützung für die App“
+- [ ] 5.2 Öffnen über `metriowl.com/connect#…` mit Bestätigung der Adresse, Verhalten bei bestehender Anmeldung; Test für „Verbinden per QR-Code“ auf einem echten Gerät mit der Kamera
+- [ ] 5.3 Anmeldung im Browser des Systems mit PKCE, Geräteangaben, Abbruch ohne Fehlermeldung; Tests für „Anmeldung im Browser des Systems“ gegen eine Testinstanz
+- [ ] 5.4 Zugangsdaten im Schlüsselbund der gemeinsamen Gruppe (verfügbar nach dem ersten Entsperren, nicht in Sicherungen), Erneuerung unter gemeinsamer Sperre für App und Erweiterungen; Test mit zwei gleichzeitig erneuernden Prozessen und Tests für „Angemeldet bleiben“
+- [ ] 5.5 Abmelden mit und ohne Verbindung, Reaktion auf 401 (lokale Daten löschen, Erklärung), genau ein Konto; Tests für „Abmelden“ und „Genau ein Konto“
+- [ ] 5.6 „Demo ausprobieren“ und Verhalten in der Demo; Test für „Demo ohne eigenen Server“ gegen die Demo-Instanz
+- [ ] 5.7 Fähigkeiten der Instanz täglich lesen und Funktionen danach ein- und ausblenden; Tests mit Schein-Antworten für fehlende, zusätzliche und unbekannte Fähigkeiten
+- [ ] 5.8 App-Sperre mit Frist, Gerätecode als Rückfall, verdeckte Vorschau in der App-Übersicht; Oberflächentests für „App-Sperre“ und ein Test, dass das Protokoll der App weder Inhalte noch Zugangsdaten noch die Adresse der Instanz enthält
+
+## 6. iOS: Heute und Startanimation
+
+- [ ] 6.1 „Heute“ mit Aufgaben, Ringen, Auswahl der App, Zugang zu Mitteilungen und Konto nach `mobile/app-home`; Oberflächentests für Admin, Editor, Viewer, ohne Finanzzugriff, ohne Ziel und ohne Support
+- [ ] 6.2 Aktualisieren beim Öffnen, bei Rückkehr, durch Ziehen und bei eintreffender Mitteilung; Verhalten ohne Verbindung; Tests für „Aktualität“ und „Ohne Verbindung“
+- [ ] 6.3 Startanimation mit deckungsgleichem Startbild, Übergang der Augenringe in die Ringe von „Heute“, Überblendung bei reduzierter Bewegung, keine Animation bei Start über Mitteilung oder Widget; Messung, dass der Start bis zum ersten Inhalt mit Animation nicht länger dauert als ohne, und Tests für „Startanimation“
+
+## 7. iOS: Reviews
+
+- [ ] 7.1 Warteschlange mit Blättern, Filtern, gespeicherten Ansichten und Leerzustand; Tests für „Warteschlange“ und „Filter und gespeicherte Ansichten“
+- [ ] 7.2 Schnellaktionen per Wischgeste mit Rückgängig, gesperrt für Viewer; Tests für „Schnellaktionen in der Liste“
+- [ ] 7.3 Detailansicht mit Verlauf, Notizen, Labels, ähnlichen Reviews und Übersetzung; Bearbeiten von Status, Priorität, Labels und Notizen nach den Regeln des Webs; Tests für „Detailansicht“ und „Bearbeiten nach den Regeln des Webs“
+- [ ] 7.4 Antwort schreiben mit Vorlage, KI-Entwurf, Rückübersetzung und lokal erhaltenem Text; Tests für „Antwort schreiben“ einschließlich beendeter App
+- [ ] 7.5 Quality Gate und Veröffentlichen nach den Freigaberegeln, Fehler des Stores, doppeltes Tippen; Tests für „Quality Gate vor dem Veröffentlichen“ und „Veröffentlichen nach den Freigaberegeln“
+- [ ] 7.6 Liste der Freigaben für Personen mit Freigaberecht; Tests für „Freigaben erteilen“ und „Ohne Verbindung“
+
+## 8. iOS: Support
+
+- [ ] 8.1 Posteingang mit Filtern einschließlich „mir zugewiesen“, Zahlen je Status, Hervorhebung und Zähler für Ungelesene; Tests für „Posteingang“ und „Ungelesen erkennen“ einschließlich Instanz ohne Lesestand und ohne Support-Suche
+- [ ] 8.2 Chat mit Verlauf, Bildern, internen Notizen, Lesestand beim Öffnen und Nachfragen im offenen Chat; Tests für „Chat“ und „Neue Nachrichten im offenen Chat“
+- [ ] 8.3 Antworten mit Text und Bildern aus Mediathek, Kamera und per Ziehen, Verkleinern vor dem Hochladen, „gelöst“ beim Senden, kein doppeltes Senden; Tests für „Antworten“ und „Bilder nach den Regeln der Instanz“
+- [ ] 8.4 Antworthilfen (Vorlagen, KI-Entwurf, Übersetzung in beide Richtungen) mit Gründen bei fehlender KI; Tests für „Antworthilfen“
+- [ ] 8.5 Status, Übernehmen, Notizmodus, Diagnose und Verweise ins Web; Tests für „Status, Zuweisung und Notizen“, „Diagnose“, „Verwaltung nur im Web“ und „Ohne Verbindung“
+
+## 9. iOS: Zahlen und Suche
+
+- [ ] 9.1 Überblick mit Zeitraum und Auswahl der App, Abschnitte Umsatz, Bewertungen, Nutzung; Tests für „Überblick“, „Umsatz nur mit Finanzzugriff“ und „Stand der Verkaufsdaten“
+- [ ] 9.2 Diagramme mit Auswahl eines Punktes und Werten für den Bildschirmleser; Tests für „Diagramme zum Anfassen“ mit eingeschaltetem Bildschirmleser
+- [ ] 9.3 Auffälligkeiten lesen und zur Kenntnis nehmen, Sprung von der Sternverteilung zu gefilterten Reviews, Verweise ins Web; Tests für „Bewertungen“, „Nutzung“, „Auffälligkeiten“ und „Einrichtung nur im Web“
+- [ ] 9.4 Suche über Reviews, Konversationen und Apps im Such-Tab, Treffer nach Art gruppiert; Tests für „Suche“ aus `mobile/app-experience` einschließlich Instanz ohne Support-Suche
+
+## 10. iOS: Mitteilungen
+
+- [ ] 10.1 Seite vor der Systemabfrage und Verhalten nach Ablehnung; Oberflächentest, der prüft, dass die Seite genau eine Schaltfläche „Weiter“ hat, keinen Weg zum Überspringen oder Schließen bietet und das Fortfahren auf jedem Weg die Systemabfrage auslöst; Tests für „Nach einer Ablehnung“
+- [ ] 10.2 Schlüsselpaar des Geräts erzeugen, Adressen beim Relay anfordern, Push-Ziel an der Instanz anmelden und bei neuer Kennung erneuern; Tests für „Gerät für Mitteilungen anmelden“ mit gestubbtem Relay
+- [ ] 10.3 Entschlüsselung in der Erweiterung mit Rückfall auf den neutralen Text; Unit-Tests gegen alle Testvektoren aus 2.3 und Prüfung auf einem echten, gesperrten Gerät
+- [ ] 10.4 Dringlichkeit, Gruppierung, Ersetzen und Sprung zum Gegenstand einschließlich App-Sperre und entzogenem Zugriff; Tests für „Dringlichkeit und Zusammenfassen“ und „Sprung zum Gegenstand“
+- [ ] 10.5 Aktionen aus der Mitteilung (Antworten, Als gelesen, Übernehmen, Freigeben mit Entsperrung) nach Rolle, Fehlermitteilung bei Scheitern; Tests für „Aktionen aus der Mitteilung“ und Prüfung auf einem echten Gerät
+- [ ] 10.6 Posteingang, Zahl am App-Symbol, persönliche Einstellungen, Entfernen der Mitteilungen beim Abmelden; Tests für „Posteingang in der App“, „Persönliche Einstellungen“ und „Ende der Mitteilungen“
+
+## 11. iOS: Widgets, Systemfunktionen, große Bildschirme
+
+- [ ] 11.1 Vier Widgets in ihren Größen samt Fassungen für den Sperrbildschirm, Einstellung „alle Apps oder eine“, Stand im Widget; Bildvergleiche in Hell, Dunkel und eingefärbt und Tests für „Angebotene Widgets“, „Inhalte“ und „Eine App oder alle“
+- [ ] 11.2 Beträge in Widgets nach Finanzzugriff und verborgen bei gesperrtem Gerät mit Schalter; Tests für „Beträge“
+- [ ] 11.3 Aktualisierung über Signale und Zeitplan, Abonnieren nur der nötigen Themen, Neuladen nach Aktionen in der App; Tests für „Aktualisierung“ und „Nur nötige Signale“ und eine Prüfung über 24 Stunden auf einem echten Gerät, wie viele Signale ankommen
+- [ ] 11.4 „Übernehmen“ im Widget, Hinweise ohne Anmeldung und ohne Verbindung; Tests für „Antippen und Aktionen“, „Ohne Anmeldung“ und „Ohne Verbindung“
+- [ ] 11.5 Steuerelement im Kontrollzentrum und Kurzbefehle („Offene Reviews zeigen“, „Support öffnen“, „Umsatz gestern“) mit Schutz der Beträge; Tests für „Schnellzugriffe des Systems“ und „Kurzbefehle und Systemsuche auf iOS“
+- [ ] 11.6 iPad: Seitenleiste, zwei- und dreispaltige Ansichten, mehrere Fenster, Größenänderung, Tastenkürzel und Menüleiste; Tests für „Große Bildschirme“ und „Tastatur“ auf einem iPad-Simulator
+- [ ] 11.7 Bedienungshilfen, Fehler, Leerzustände und Verweise ins Web über alle Bereiche; Prüfung mit dem Bedienungshilfen-Audit von Xcode und Tests für „Bedienungshilfen“, „Fehler und Leerzustände“ und „Verweis ins Web“
+- [ ] 11.8 `metriowl-swift` einbinden: Nutzungsanalyse mit Schalter und „Hilfe und Feedback“; Test, dass keine Meldung Inhalte, Namen oder die Adresse der Instanz enthält, und Tests für „Nutzungsanalyse der App“ und „Hilfe und Feedback“
+
+## 12. Android: Grundgerüst
+
+- [ ] 12.1 Gradle-Projekt mit Modulen nach `design.md` (Abschnitt 4), Mindestversion Android 13, Telefon und Tablet, Prüfbefehl in der README, CI auf GitHub Actions; Nachweis ist ein grüner CI-Lauf mit leerer App
+- [ ] 12.2 API-Client aus der Operationsliste erzeugen, mit `Idempotency-Key`, `Accept-Language`, Beachtung von `Retry-After` und einheitlicher Fehlerabbildung; Unit-Tests gegen den Schein-Server für 200, 401, 403, 404, 409, 422, 429 und Zeitüberschreitung
+- [ ] 12.3 Gestaltungsbausteine mit festem Farbschema aus dem Marken-Blau für Hell und Dunkel, Ring, Verlaufskurve, Leerzustand, „Stand: …“; Einstellung Hell, Dunkel, Automatisch; thematisches Symbol; Bildvergleiche in beiden Modi, beiden Sprachen und der größten Schriftstufe
+- [ ] 12.4 Cache mit der Kennung des Kontos, ausgeschlossen von Sicherungen; Unit-Tests wie in 4.4
+- [ ] 12.5 Navigation mit vier Bereichen, Suchleiste, Zählern, erhaltenem Zustand und Vorschau bei der Zurück-Geste; Oberflächentest für „Navigation“
+
+## 13. Android: Verbinden und Anmelden
+
+- [ ] 13.1 Startbildschirm mit Adresseingabe und Prüfung über `GET /api/v1/meta` samt allen Meldungen; Tests wie in 5.1
+- [ ] 13.2 Öffnen über `metriowl.com/connect#…` mit Bestätigung der Adresse; Test auf einem echten Gerät mit der Kamera
+- [ ] 13.3 Anmeldung im Browser des Systems mit PKCE, Geräteangaben, Abbruch ohne Fehlermeldung; Tests gegen eine Testinstanz
+- [ ] 13.4 Zugangsdaten mit Schlüssel aus dem Keystore geschützt und nicht in Sicherungen, Erneuerung unter gemeinsamer Sperre für App, Widget und Hintergrundarbeit; Test mit gleichzeitiger Erneuerung und Tests für „Angemeldet bleiben“
+- [ ] 13.5 Abmelden mit und ohne Verbindung, Reaktion auf 401, genau ein Konto; Tests für „Abmelden“ und „Genau ein Konto“
+- [ ] 13.6 „Demo ausprobieren“ und Verhalten in der Demo; Test gegen die Demo-Instanz
+- [ ] 13.7 Fähigkeiten der Instanz täglich lesen und Funktionen danach ein- und ausblenden; Tests wie in 5.7
+- [ ] 13.8 App-Sperre mit Frist, Gerätecode als Rückfall, verdeckte Vorschau in der App-Übersicht; Oberflächentests und Test auf Protokolle ohne Inhalte, Zugangsdaten und Adresse
+
+## 14. Android: Heute und Startanimation
+
+- [ ] 14.1 „Heute“ mit Aufgaben, Ringen, Auswahl der App, Zugang zu Mitteilungen und Konto; Oberflächentests für Admin, Editor, Viewer, ohne Finanzzugriff, ohne Ziel und ohne Support
+- [ ] 14.2 Aktualisieren und Verhalten ohne Verbindung; Tests für „Aktualität“ und „Ohne Verbindung“
+- [ ] 14.3 Startanimation mit dem Startbildschirm des Systems und Übergang in die Ringe, Überblendung bei reduzierter Bewegung, keine Animation bei Start über Mitteilung oder Widget; Messung der Startzeit und Tests für „Startanimation“
+
+## 15. Android: Reviews
+
+- [ ] 15.1 Warteschlange mit Blättern, Filtern, gespeicherten Ansichten und Leerzustand; Tests wie in 7.1
+- [ ] 15.2 Schnellaktionen per Wischgeste mit Rückgängig; Tests wie in 7.2
+- [ ] 15.3 Detailansicht, Übersetzung und Bearbeiten nach den Regeln des Webs; Tests wie in 7.3
+- [ ] 15.4 Antwort schreiben mit Vorlage, KI-Entwurf, Rückübersetzung und lokal erhaltenem Text, auch nach Beenden des Prozesses durch das System; Tests wie in 7.4
+- [ ] 15.5 Quality Gate und Veröffentlichen nach den Freigaberegeln; Tests wie in 7.5
+- [ ] 15.6 Liste der Freigaben; Tests für „Freigaben erteilen“ und „Ohne Verbindung“
+
+## 16. Android: Support
+
+- [ ] 16.1 Posteingang mit Filtern, Zahlen, Hervorhebung und Zähler; Tests wie in 8.1
+- [ ] 16.2 Chat mit Verlauf, Bildern, internen Notizen, Lesestand und Nachfragen im offenen Chat; Tests wie in 8.2
+- [ ] 16.3 Antworten mit Text und Bildern aus Fotoauswahl und Kamera, Verkleinern vor dem Hochladen, kein doppeltes Senden; Tests wie in 8.3
+- [ ] 16.4 Antworthilfen mit Gründen bei fehlender KI; Tests wie in 8.4
+- [ ] 16.5 Status, Übernehmen, Notizmodus, Diagnose und Verweise ins Web; Tests wie in 8.5
+
+## 17. Android: Zahlen und Suche
+
+- [ ] 17.1 Überblick mit Zeitraum und Auswahl der App, Abschnitte Umsatz, Bewertungen, Nutzung; Tests wie in 9.1
+- [ ] 17.2 Diagramme mit Auswahl eines Punktes und Werten für den Bildschirmleser; Tests mit eingeschaltetem Bildschirmleser
+- [ ] 17.3 Auffälligkeiten, Sprung zu gefilterten Reviews, Verweise ins Web; Tests wie in 9.3
+- [ ] 17.4 Suche über Reviews, Konversationen und Apps in der Suchleiste, Treffer nach Art gruppiert; Tests für „Suche“ einschließlich Instanz ohne Support-Suche
+
+## 18. Android: Mitteilungen
+
+- [ ] 18.1 Seite vor der Systemabfrage und Verhalten nach Ablehnung; Oberflächentest mit denselben Prüfungen wie in 10.1
+- [ ] 18.2 Schlüsselpaar im Keystore, Adressen beim Relay, Push-Ziel an der Instanz, Erneuern bei neuer Kennung; Tests mit gestubbtem Relay
+- [ ] 18.3 Entschlüsselung im Dienst für Mitteilungen mit Rückfall auf den neutralen Text; Unit-Tests gegen alle Testvektoren aus 2.3 und Prüfung auf einem echten Gerät im Ruhezustand
+- [ ] 18.4 Kanäle für Handeln, Hinweise und Berichte, Gruppierung, Gesprächsstil für Support, Sprung zum Gegenstand; Tests für „Dringlichkeit und Zusammenfassen“ und „Sprung zum Gegenstand“
+- [ ] 18.5 Aktionen aus der Mitteilung nach Rolle mit Direktantwort, Freigeben nur entsperrt, Fehlermitteilung; Tests und Prüfung auf einem echten Gerät
+- [ ] 18.6 Posteingang, Zahl am App-Symbol, persönliche Einstellungen, Entfernen der Mitteilungen beim Abmelden; Tests wie in 10.6
+
+## 19. Android: Widgets, Systemfunktionen, große Bildschirme
+
+- [ ] 19.1 Vier Widgets in ihren Größen, Einstellung „alle Apps oder eine“, Stand im Widget; Bildvergleiche in Hell und Dunkel und Tests für „Angebotene Widgets“, „Inhalte“ und „Eine App oder alle“
+- [ ] 19.2 Beträge in Widgets nach Finanzzugriff und verborgen bei gesperrtem Gerät mit Schalter; Tests für „Beträge“
+- [ ] 19.3 Aktualisierung über Signale und Zeitplan, Abonnieren nur der nötigen Themen; Tests und eine Prüfung über 24 Stunden auf einem echten Gerät
+- [ ] 19.4 „Übernehmen“ im Widget, Hinweise ohne Anmeldung und ohne Verbindung; Tests wie in 11.4
+- [ ] 19.5 Kurzbefehle am App-Symbol für Reviews, Support und Zahlen; Test für „Schnellzugriffe des Systems“
+- [ ] 19.6 Tablets und Faltgeräte: Navigationsschiene, Liste und Detail nebeneinander, erhaltener Zustand beim Drehen und Falten, Tastenkürzel; Tests für „Große Bildschirme“ und „Tastatur“ auf Tablet- und Faltgerät-Emulator
+- [ ] 19.7 Bedienungshilfen, Fehler, Leerzustände und Verweise ins Web über alle Bereiche; Prüfung mit dem Bedienungshilfen-Scanner und Tests wie in 11.7
+- [ ] 19.8 `metriowl-kotlin` einbinden: Nutzungsanalyse mit Schalter und „Hilfe und Feedback“; Tests wie in 11.8
+
+## 20. Stores und Auslieferung
+
+- [ ] 20.1 Store-Einträge in Deutsch und Englisch (Name „MetriOwl“, Beschreibung, Bilder für Telefon und Tablet in Hell und Dunkel), Datenschutzangaben beider Stores passend zu Relay und Nutzungsanalyse; Gegenlesen gegen die Datenschutzerklärung
+- [ ] 20.2 Hinweise für die Prüfung: Zugang über „Demo ausprobieren“, Erklärung der Seite vor der Systemabfrage und warum die Demo keine Mitteilungen sendet; Nachweis ist ein Probedurchlauf der Demo auf einem frisch installierten Gerät ohne Konto
+- [ ] 20.3 Interner Test: TestFlight und interner Test bei Google gegen die eigene Instanz, Abnahme jeder Fähigkeit auf beiden Plattformen anhand der Specs; Ergebnis als Liste je Anforderung in `docs/mobile/abnahme.md`
+- [ ] 20.4 Offener Test mit einigen Teams, Rückmeldungen über „Hilfe und Feedback“ auswerten, danach gestaffelte Veröffentlichung in beiden Stores; Nachweis sind die veröffentlichten Einträge
+- [ ] 20.5 Store-Links auf der Seite „Mobile App verbinden“, auf `/connect` und der Website eintragen; prüfen, dass jeder Link den richtigen Eintrag öffnet
+
+## 21. Abschluss
+
+- [ ] 21.1 Vergleich beider Apps: jede Anforderung der acht Specs auf iOS und Android mit demselben Ergebnis durchgehen, Abweichungen beheben oder als Szenario der Plattform in die Spec aufnehmen
+- [ ] 21.2 Durchgängige Prüfung auf echten Geräten: Review wird zugewiesen, Mitteilung erscheint gesperrt, „Übernehmen“ aus der Mitteilung, Antwort aus der App, Widget zeigt den neuen Stand; dasselbe für eine Support-Nachricht mit Antwort aus der Mitteilung
+- [ ] 21.3 Prüfbefehle aller drei Repositories grün und `openspec validate add-mobile-apps --strict` ohne Fehler
+
+## Workflow follow-up
+
+- Nach dem Archivieren entstehen die Specs `mobile/app-connection`, `mobile/app-home`, `mobile/app-reviews`, `mobile/app-support`, `mobile/app-metrics`, `mobile/app-notifications`, `mobile/app-widgets` und `mobile/app-experience`.
+- Stufe 3 (Apple Watch und Wear OS) und Stufe 4 (Release-Wache als Live-Aktivität) bekommen je einen eigenen Change.
