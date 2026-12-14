@@ -26,6 +26,10 @@ eingestellten Relay-Adresse liegen.
 - **WHEN** ein Gerät ein zweites Push-Ziel anmeldet
 - **THEN** gilt nur noch das neue
 
+#### Scenario: Adresse eines fremden Geräts
+- **WHEN** ein Gerät eine Adresse anmeldet, die das angemeldete Gerät einer anderen Person als Push-Ziel nutzt
+- **THEN** antwortet das System mit 409 `conflict`, und das Push-Ziel der anderen Person bleibt bestehen
+
 ### Requirement: Absenderschlüssel des Arbeitsbereichs
 
 Das System SHALL jedem Arbeitsbereich ohne Zutun des Admins einen eigenen Absenderschlüssel für Geräte-Push geben

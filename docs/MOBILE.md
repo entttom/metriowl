@@ -35,7 +35,8 @@ Arbeitsbereichs oder `METRIOWL_MOBILE_APPS=off`. Einzelheiten der Endpunkte: [AP
 1. Die App holt beim Relay eine Adresse (`POST /v1/addresses`, mit dem Absenderschlüssel aus
    `GET /v1/devices/self` → `push.senderKey`) und meldet sie mit ihrem P-256-Schlüssel und Auth-Geheimnis an
    (`PUT /v1/devices/self/push`). Die Adresse muss unter `METRIOWL_PUSH_RELAY_URL` liegen. Das erste Ziel schaltet
-   den persönlichen Push ein.
+   den persönlichen Push ein. Nutzt das angemeldete Gerät einer anderen Person die Adresse bereits, antwortet die
+   Instanz mit `409 conflict`; die App holt dann beim Relay eine neue Adresse.
 2. Die Zustellung (alle 15 Sekunden) behandelt Geräte wie Browser: Matrix, Ruhezeiten, Stundenbudget und
    Sammelmeldung gelten gleich. Der Inhalt (JSON mit `v`, `id`, `type`, `class`, `title`, `body`, `url`, `tag`,
    `appId`, `reviewId`, `draftId`, `conversationId`, `sentAt`, höchstens 2800 Bytes) wird nach RFC 8291 für das
@@ -110,7 +111,8 @@ Antwort `201`:
 
 Fehler: `400` mit `{"error": code}` (`invalid_request`, `invalid_platform`, `invalid_kind`, `invalid_token`,
 `invalid_environment`, `unknown_app`, `invalid_sender_key`), `413` (Anfrage über 8 KB), `429` mit `Retry-After`
-(Grenze je Herkunft), `503 not_configured` (kein Adress-Schlüssel).
+(Grenze je Herkunft), `503 not_configured` (kein Adress-Schlüssel). `invalid_token` gilt auch für ein Token, das so
+lang ist, dass die Adresse (`url`) über 2048 Bytes käme: längere Push-Ziele speichert keine Instanz.
 
 Die Adresse ist `v1.<Schlüsselkennung>.<base64url(IV ‖ Chiffrat ‖ Tag)>`: AES-256-GCM über Plattform, Art, Token,
 Umgebung, App-Kennung und Absenderschlüssel, mit `v1.<Schlüsselkennung>` als zusätzlichen Daten. Nur das Relay kann sie

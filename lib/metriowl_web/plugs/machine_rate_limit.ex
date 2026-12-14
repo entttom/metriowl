@@ -57,6 +57,8 @@ defmodule MetriOwlWeb.Plugs.MachineRateLimit do
     end
   end
 
+  # The keys of a request in the order they are counted (a list or a lazy stream: counting stops at the first limit
+  # that is reached).
   defp keys(%Plug.Conn{request_path: "/api/collaboration/slack/" <> rest}, limits),
     do: [{"slack:" <> rest, limits[:slack]}]
 
@@ -81,13 +83,19 @@ defmodule MetriOwlWeb.Plugs.MachineRateLimit do
         [ip_key]
 
       credential ->
-        digest = credential_key(credential)
-        base = [ip_key, {"credential:" <> digest, limits[:credential]}]
-
-        if String.starts_with?(conn.request_path, "/api/v1/") and conn.method not in ["GET", "HEAD"],
-          do: base ++ [{"write:" <> digest, limits[:write_credential]}],
-          else: base
+        # The address comes first and the credential's keys are only worked out when it is within its limit: the
+        # key of a device token is a lookup, which an address over its limit must not be able to trigger.
+        Stream.concat([ip_key], Stream.flat_map([credential], &credential_keys(conn, &1, limits)))
     end
+  end
+
+  defp credential_keys(conn, credential, limits) do
+    digest = credential_key(credential)
+    base = [{"credential:" <> digest, limits[:credential]}]
+
+    if String.starts_with?(conn.request_path, "/api/v1/") and conn.method not in ["GET", "HEAD"],
+      do: base ++ [{"write:" <> digest, limits[:write_credential]}],
+      else: base
   end
 
   @doc """
@@ -118,7 +126,8 @@ defmodule MetriOwlWeb.Plugs.MachineRateLimit do
     end
   end
 
-  # A device of a MetriOwl app gets new access tokens every hour; its limits follow the device, not the token.
+  # A device of a MetriOwl app gets new access tokens every hour; its limits follow the device, not the token. The
+  # device of a token is remembered (`MetriOwl.Auth.OAuth.DeviceTokenCache`), so this is one lookup per token.
   defp credential_key("mo_app_at_" <> _ = token) do
     case MetriOwl.Auth.OAuth.device_id_for_token(token) do
       nil -> MetriOwl.Crypto.sha256_hex(token)

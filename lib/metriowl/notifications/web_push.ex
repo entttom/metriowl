@@ -55,7 +55,9 @@ defmodule MetriOwl.Notifications.WebPush do
   @doc "New P-256 key pair as unpadded base64url `{public_key, private_key}`."
   def generate_keys do
     {public, private} = :crypto.generate_key(:ecdh, :prime256v1)
-    private = String.pad_leading(private, 32, <<0>>)
+    # The private key comes without leading zero bytes. It is padded by bytes: the key is no text, and counting it as
+    # text (`String.pad_leading/3`) miscounts and can even raise on some byte sequences.
+    private = :binary.copy(<<0>>, max(32 - byte_size(private), 0)) <> private
     {b64(public), b64(private)}
   end
 

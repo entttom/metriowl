@@ -69,24 +69,16 @@ defmodule MetriOwlWeb.AuthLive.OAuthConsent do
     end
   end
 
-  # The MetriOwl apps return through a private URI scheme (`com.metriowl.app:`), which LiveView only redirects to as
-  # `{scheme, rest}`. The scheme comes from the fixed app clients, never from the request.
-  @app_scheme :"com.metriowl.app"
-
+  # The MetriOwl apps return through a private URI scheme (`com.metriowl.app:`, or the scheme of an extra app client
+  # from the configuration), which LiveView only redirects to as `{scheme, rest}`. Only the schemes of the fixed app
+  # clients go this way; every other address stays a string, where LiveView refuses unknown schemes (`javascript:`).
   defp external_target(url) do
-    case String.split(url, ":", parts: 2) do
-      [scheme, rest] when scheme not in ["http", "https"] ->
-        if scheme == Atom.to_string(@app_scheme), do: {@app_scheme, rest}, else: external_atom(scheme, rest, url)
-
-      _ ->
-        url
+    with [scheme, rest] <- String.split(url, ":", parts: 2),
+         true <- String.downcase(scheme) in OAuth.Config.app_redirect_schemes() do
+      {scheme, rest}
+    else
+      _ -> url
     end
-  end
-
-  defp external_atom(scheme, rest, url) do
-    {String.to_existing_atom(scheme), rest}
-  rescue
-    ArgumentError -> url
   end
 
   @impl true

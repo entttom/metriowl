@@ -117,21 +117,16 @@ defmodule MetriOwl.Notifications.DevicePush do
 
   @doc """
   Stores (or replaces) the push target of the signed-in device. `params`: `endpoint`, `p256dh`, `auth`, optional
-  `signalEndpoint` and `signalTopics`. The first target of a device turns the personal push switch on. Returns
-  `{:ok, target}` or `{:error, %UserError{}}`.
+  `signalEndpoint` and `signalTopics`. The first target of a device turns the personal push switch on. An address
+  that another person's signed-in device uses is refused with 409 `conflict` (the app asks the relay for a new
+  one). Returns `{:ok, target}` or `{:error, error}`.
   """
   def set_target(%Actor{tenant_id: tenant_id, user_id: user_id} = actor, params) when is_map(params) do
     with device_id when is_binary(device_id) <- Devices.device_id(actor) || :not_device,
          {:ok, relay} <- relay(),
-         {:ok, values} <- validate_target(params, relay) do
-      previous = subscription(tenant_id, device_id)
-
-      # One target per device; an endpoint can only ever belong to one device.
-      PushSubscription
-      |> Ash.Query.filter(device_id == ^device_id or endpoint == ^values.endpoint)
-      |> Ash.read!(Data.opts(tenant_id))
-      |> Enum.each(&Ash.destroy!(&1, Data.opts(tenant_id)))
-
+         {:ok, values} <- validate_target(params, relay),
+         previous = subscription(tenant_id, device_id),
+         :ok <- release(tenant_id, user_id, device_id, values.endpoint) do
       PushSubscription
       |> Ash.Changeset.for_create(
         :create,
@@ -160,6 +155,36 @@ defmodule MetriOwl.Notifications.DevicePush do
       :not_device -> {:error, not_device_error()}
       {:error, _} = error -> error
     end
+  end
+
+  # One target per device, and an address belongs to one device: the device's old target goes, and so does any other
+  # row with this address, unless another person's live session holds it (their device would lose its push). A row
+  # an ended session left behind does not block and is removed with the rest.
+  defp release(tenant_id, user_id, device_id, endpoint) do
+    rows = holding(tenant_id, device_id, endpoint)
+    foreign = Enum.filter(rows, &(&1.device_id != device_id and &1.user_id != user_id))
+
+    cond do
+      foreign == [] ->
+        Enum.each(rows, &Ash.destroy!(&1, Data.opts(tenant_id)))
+
+      Enum.any?(foreign, &(&1.kind != "device" or OAuth.device_active?(tenant_id, &1.device_id))) ->
+        {:error,
+         {:status, 409, "conflict",
+          UserError.new(
+            "Diese Push-Adresse gehört zu einem anderen angemeldeten Gerät. Fordere beim Push-Relay eine neue an.",
+            "This push address belongs to another signed-in device. Request a new one from the push relay."
+          )}}
+
+      true ->
+        tenant_id |> holding(device_id, endpoint) |> Enum.each(&Ash.destroy!(&1, Data.opts(tenant_id)))
+    end
+  end
+
+  defp holding(tenant_id, device_id, endpoint) do
+    PushSubscription
+    |> Ash.Query.filter(device_id == ^device_id or endpoint == ^endpoint)
+    |> Ash.read!(Data.opts(tenant_id))
   end
 
   @doc "Removes the push target of the signed-in device. Returns `:ok` (also when there was none)."
@@ -410,14 +435,18 @@ defmodule MetriOwl.Notifications.DevicePush do
   defp conversation_id("/support/" <> id) when id != "", do: id |> String.split("/") |> hd()
   defp conversation_id(_), do: nil
 
-  # Shortens body, then title, until the JSON fits; grapheme-safe.
+  # Shortens body, then title, until the JSON fits; grapheme-safe. Every step makes the text at least one grapheme
+  # shorter and a text with nothing left to give becomes empty, so this always ends (a long title empties the body
+  # first, then is shortened itself).
   defp fit(map) do
     json = Jason.encode!(map)
+    over = byte_size(json) - @max_payload
 
     cond do
-      byte_size(json) <= @max_payload -> json
-      map.body not in [nil, ""] -> fit(%{map | body: shorten(map.body, byte_size(json) - @max_payload)})
-      true -> fit(%{map | title: shorten(map.title || "", byte_size(json) - @max_payload)})
+      over <= 0 -> json
+      map.body not in [nil, ""] -> fit(%{map | body: shorten(map.body, over)})
+      map.title not in [nil, ""] -> fit(%{map | title: shorten(map.title, over)})
+      true -> json
     end
   end
 
@@ -426,7 +455,7 @@ defmodule MetriOwl.Notifications.DevicePush do
     # Drop at least one grapheme per step and roughly as many bytes as needed (multi-byte characters or escapes may
     # need another step).
     keep = max(length(graphemes) - max(div(over, 2), 1) - 1, 0)
-    (graphemes |> Enum.take(keep) |> Enum.join()) <> "…"
+    if keep == 0, do: "", else: (graphemes |> Enum.take(keep) |> Enum.join()) <> "…"
   end
 
   defp urgency(:action), do: "high"

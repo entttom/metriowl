@@ -38,6 +38,29 @@ defmodule MetriOwl.Auth.ApiTokensTest do
     assert Ash.get!(MetriOwl.Accounts.ApiToken, stored.id, MetriOwl.Tenancy.system_opts(a.id)).last_used_at
   end
 
+  # The random part of a token is base64url and may begin like the prefix of another kind of credential.
+  test "a token whose random part starts like a device or AI-app token still authenticates", %{a: a, admin: admin} do
+    for start <- ["app_", "app_at_", "mcp_", "mcp_at_"] do
+      raw = "mo_" <> start <> MetriOwl.Crypto.random_token(32)
+
+      token =
+        create!(a, MetriOwl.Accounts.ApiToken, %{
+          user_id: admin.id,
+          name: "token #{start}",
+          token_hash: MetriOwl.Crypto.sha256_hex(raw),
+          token_prefix: String.slice(raw, 0, 12),
+          scopes_json: Jason.encode!(["reviews:read"]),
+          enabled: true
+        })
+
+      assert {:ok, actor} = ApiTokens.authenticate(headers(raw), "reviews:read")
+      assert actor.kind == :api_token and actor.token_id == token.id
+      assert MetriOwl.Actor.audit_label(actor) == "api:#{token.id}"
+      assert :error = ApiTokens.authenticate(headers(raw, "tenant-b"), "reviews:read")
+      assert :error = ApiTokens.authenticate([{"authorization", "Bearer #{raw}"}], "reviews:read")
+    end
+  end
+
   test "publish scope only for admins; names, scopes and expiry are validated", %{
     a: a,
     admin: admin,

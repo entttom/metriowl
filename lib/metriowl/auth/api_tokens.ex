@@ -38,16 +38,20 @@ defmodule MetriOwl.Auth.ApiTokens do
   Authenticates `Authorization: Bearer mo_…` plus `X-MetriOwl-Tenant` without requiring a permission. Returns
   `{:ok, actor}` with the effective permissions in `scopes` (and `denied`), or `:error` (401).
 
-  The prefix decides the kind of credential: a device token of a MetriOwl app (`mo_app_at_…`,
+  The prefix says what is tried first: a device token of a MetriOwl app (`mo_app_at_…`,
   `MetriOwl.Auth.OAuth.verify_device_token/2`) needs no tenant header, because its session fixes the tenant; a
-  header that names another tenant is a 401. Access tokens of connected AI apps (`mo_mcp_at_…`) are bound to
-  `/api/mcp` and never accepted here.
+  header that names another tenant is a 401. The prefix is no proof of the kind, though: an API token is random
+  text after `mo_` and may start with `app_` or `mcp_`, so whatever is no device session is looked up as an API
+  token. Access tokens of connected AI apps (`mo_mcp_at_…`) are bound to `/api/mcp` and never accepted here: they
+  are no API tokens, so that lookup finds nothing.
   """
   def authenticate(headers) when is_list(headers) do
     case bearer(headers) do
-      "mo_app_" <> _ = token -> authenticate_device(headers, token)
-      "mo_mcp_" <> _ -> :error
-      _ -> authenticate_token(headers)
+      "mo_app_" <> _ = token ->
+        with :error <- authenticate_device(headers, token), do: authenticate_token(headers)
+
+      _ ->
+        authenticate_token(headers)
     end
   rescue
     _ -> :error

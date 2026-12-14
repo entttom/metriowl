@@ -162,6 +162,45 @@ defmodule MetriOwl.Notifications.DevicePushTest do
       assert [%{endpoint: ^endpoint}] = subscriptions(t)
     end
 
+    test "an address of another person's signed-in device cannot be taken over", %{
+      tenant: t,
+      editor: editor,
+      admin: admin
+    } do
+      mine = register(t, editor)
+      other = sign_in_device(t, admin, name: "Other phone")
+      keys = device_keys()
+      takeover = %{"endpoint" => mine.endpoint, "p256dh" => keys.p256dh, "auth" => keys.auth}
+
+      assert {:error, {:status, 409, "conflict", %MetriOwl.UserError{}}} = DevicePush.set_target(other.actor, takeover)
+
+      assert %{"error" => "conflict"} =
+               build_conn()
+               |> device_headers(other.access_token)
+               |> put_req_header("content-type", "application/json")
+               |> put("/api/v1/devices/self/push", Jason.encode!(takeover))
+               |> json_response(409)
+
+      assert [%{device_id: device_id, p256dh: p256dh}] = subscriptions(t)
+      assert device_id == mine.device_id and p256dh == mine.keys.p256dh
+
+      # The same person's second device may reuse the address: it replaces the first target.
+      second = sign_in_device(t, editor, name: "Second phone")
+      assert {:ok, _} = DevicePush.set_target(second.actor, takeover)
+      assert [%{device_id: device_id}] = subscriptions(t)
+      assert device_id == second.device_id
+
+      # A row left behind by an ended session does not block the other person.
+      MetriOwl.Repo.query!(
+        "UPDATE oauth_grants SET revoked_at = now() AT TIME ZONE 'utc' WHERE tenant_id = $1 AND user_id = $2",
+        [t.id, editor.id]
+      )
+
+      assert {:ok, _} = DevicePush.set_target(other.actor, takeover)
+      assert [%{device_id: device_id}] = subscriptions(t)
+      assert device_id == other.device_id
+    end
+
     test "an API token cannot register a target", %{tenant: t, admin: admin} do
       token = MetriOwl.PublicFixtures.full_token(t, admin)
       keys = device_keys()
@@ -264,6 +303,33 @@ defmodule MetriOwl.Notifications.DevicePushTest do
       payload = decrypt(request.body, device.keys)
       assert byte_size(Jason.encode!(payload)) <= DevicePush.max_payload()
       assert String.ends_with?(payload["body"], "…")
+    end
+
+    test "a very long title is shortened too and the message still goes out", %{
+      tenant: t,
+      editor: editor,
+      recorder: recorder
+    } do
+      device = register(t, editor)
+      stub_relay(recorder)
+
+      row =
+        notification_fixture(t, editor, %{
+          type: "mention",
+          title: String.duplicate("Überlanger Titel ", 400),
+          body: "Short text",
+          push_status: "pending"
+        })
+
+      assert %{sent: 1} = WebPush.process_pending(t.id)
+      assert reload(t, row).push_status == "sent"
+
+      [request] = requests(recorder)
+      payload = decrypt(request.body, device.keys)
+      assert byte_size(Jason.encode!(payload)) <= DevicePush.max_payload()
+      assert String.starts_with?(payload["title"], "Überlanger Titel")
+      assert String.ends_with?(payload["title"], "…")
+      assert payload["body"] == ""
     end
 
     test "push switched off for the event: nothing to the device, the entry stays", %{

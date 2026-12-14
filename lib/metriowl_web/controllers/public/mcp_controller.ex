@@ -61,23 +61,23 @@ defmodule MetriOwlWeb.MCPController do
   end
 
   # An access token of a connected app (OAuth, `MetriOwl.Auth.OAuth`) or an API token with X-MetriOwl-Tenant.
-  # Both end up as an api_token actor; the endpoint scope analytics:read applies to both.
+  # Both end up as an api_token actor; the endpoint scope analytics:read applies to both. The prefix only says what
+  # is tried first: an API token is random text after `mo_` and may start like another kind of credential.
   defp authenticate_mcp(conn) do
-    case bearer(conn) do
-      "mo_mcp_at_" <> _ = token ->
-        with {:ok, actor} <- OAuth.verify_access_token(token, MetriOwl.Auth.ClientIP.from_conn(conn)),
-             true <- "analytics:read" in actor.scopes do
-          {:ok, actor}
-        else
-          _ -> :error
-        end
+    with "mo_mcp_at_" <> _ = token <- bearer(conn),
+         {:ok, actor} <- OAuth.verify_access_token(token, MetriOwl.Auth.ClientIP.from_conn(conn)),
+         true <- "analytics:read" in actor.scopes do
+      {:ok, actor}
+    else
+      _ -> authenticate_api_token(conn)
+    end
+  end
 
-      # Device sessions of the MetriOwl apps are bound to the REST API.
-      "mo_app_" <> _ ->
-        :error
-
-      _ ->
-        authenticate(conn, "analytics:read")
+  # Device sessions of the MetriOwl apps (`label: "app:…"`) are bound to the REST API.
+  defp authenticate_api_token(conn) do
+    case authenticate(conn, "analytics:read") do
+      {:ok, %{label: "app:" <> _}} -> :error
+      result -> result
     end
   end
 

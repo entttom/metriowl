@@ -108,6 +108,23 @@ defmodule MetriOwlWeb.PushRelay.RelayControllerTest do
       assert json_response(post(json_conn(), "/v1/addresses", big), 413) == %{"error" => "too_large"}
     end
 
+    test "a token too long for a usable address is refused; a long one that fits works", %{sender: sender} do
+      android = fn length ->
+        PushRelayFixtures.address_params(sender, %{
+          "platform" => "android",
+          "token" => String.duplicate("a", length)
+        })
+      end
+
+      assert json_response(issue_conn(android.(3000)), 400) == %{"error" => "invalid_token"}
+
+      assert %{"address" => address, "url" => url} = json_response(issue_conn(android.(1000)), 201)
+      assert byte_size(url) <= 2048
+      keys = PushRelay.Config.address_keys()
+      assert {:ok, %{platform: "android", token: token}} = PushRelay.Address.read(address, keys)
+      assert byte_size(token) == 1000
+    end
+
     test "limit per client address with Retry-After", %{sender: sender} do
       PushRelayFixtures.use_relay_config(limits: [issue_ip: 2, window_ms: 60_000])
       params = PushRelayFixtures.address_params(sender)

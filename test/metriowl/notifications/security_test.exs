@@ -110,6 +110,20 @@ defmodule MetriOwl.Notifications.SecurityTest do
       %{tenant: tenant, vapid: vapid, subscription: subscription, ua_private: ua_private, auth_secret: auth}
     end
 
+    # The key is raw bytes, not text: padded as text it grew by a byte for every multi-byte sequence in it and the
+    # generation crashed on some byte sequences.
+    test "generated keys are a 65-byte public point and a 32-byte private key that signs" do
+      for _ <- 1..500 do
+        {public, private} = WebPush.generate_keys()
+        assert byte_size(Base.url_decode64!(public, padding: false)) == 65
+        assert byte_size(Base.url_decode64!(private, padding: false)) == 32
+      end
+
+      {public, private} = WebPush.generate_keys()
+      vapid = %{subject: "mailto:ops@example.com", public_key: public, private_key: private}
+      assert "vapid t=" <> _ = WebPush.vapid_authorization(URI.parse("https://push.example.com/send/abc"), vapid)
+    end
+
     test "push is sent as aes128gcm with VAPID, TTL and the payload decrypts for the browser", ctx do
       test_pid = self()
 

@@ -107,6 +107,18 @@ defmodule MetriOwl.Auth.OAuth.Config do
 
   def app_redirect_uri(_), do: nil
 
+  @doc """
+  The private-use URI schemes (lower case) of the app clients' redirect addresses: `com.metriowl.app` and those of
+  the extra clients from the configuration. The consent page leaves the web only for one of these.
+  """
+  def app_redirect_schemes do
+    app_clients()
+    |> Enum.map(fn {_, uri} -> URI.parse(uri).scheme end)
+    |> Enum.reject(&(&1 in [nil, "http", "https"]))
+    |> Enum.map(&String.downcase/1)
+    |> Enum.uniq()
+  end
+
   def redirect_targets do
     case get(:redirect_targets) do
       list when is_list(list) and list != [] -> list

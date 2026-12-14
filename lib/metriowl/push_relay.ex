@@ -16,7 +16,8 @@ defmodule MetriOwl.PushRelay do
 
   * `platform`: `ios` | `android`
   * `kind`: `alert` | `signal`
-  * `token`: the device token (APNs: hex, FCM: registration token)
+  * `token`: the device token (APNs: hex, FCM: registration token; `invalid_token` also when it is so long that
+    the resulting `url` would exceed 2048 bytes, the longest push endpoint an instance stores)
   * `environment`: `production` | `sandbox` (APNs; default `production`, ignored for Android)
   * `app`: the app identifier, which must be on the relay's list (`METRIOWL_RELAY_APP_IDS`)
   * `senderKey`: the instance's sender key (P-256 public key, uncompressed, base64url, 65 bytes)
@@ -63,6 +64,7 @@ defmodule MetriOwl.PushRelay do
   alias MetriOwl.PushRelay.{Address, Config, Forward, RateLimit, Vapid}
 
   @max_body 3072
+  @max_url 2048
   @max_ttl 2_419_200
   @apns_token ~r/^[0-9A-Fa-f]{64,200}$/
   @fcm_token ~r/^[A-Za-z0-9_:\-.]{20,4096}$/
@@ -89,8 +91,9 @@ defmodule MetriOwl.PushRelay do
       with :ok <- configured(),
            :ok <- limit("issue:" <> ip_key(ip), limits[:issue_ip], limits[:window_ms]),
            {:ok, fields} <- address_fields(params),
-           {:ok, address} <- Address.issue(fields, Config.address_keys()) do
-        {:ok, %{address: address, url: "#{Config.public_url()}/v1/push/#{address}"}}
+           {:ok, address} <- Address.issue(fields, Config.address_keys()),
+           {:ok, url} <- address_url(address) do
+        {:ok, %{address: address, url: url}}
       else
         {:error, :no_key} -> {:error, 503, "not_configured"}
         {:limited, _ms} -> {:error, 429, "rate_limited"}
@@ -114,6 +117,13 @@ defmodule MetriOwl.PushRelay do
     if Config.address_keys() != [] and Config.public_url() != nil,
       do: :ok,
       else: {:error, 503, "not_configured"}
+  end
+
+  # An instance stores the URL as a push endpoint of at most 2048 bytes. A device token too long for that gets no
+  # address, instead of one that no instance (and beyond 4096 bytes not even this relay) accepts.
+  defp address_url(address) do
+    url = "#{Config.public_url()}/v1/push/#{address}"
+    if byte_size(url) <= @max_url, do: {:ok, url}, else: {:error, 400, "invalid_token"}
   end
 
   defp address_fields(nil), do: {:error, 400, "invalid_request"}

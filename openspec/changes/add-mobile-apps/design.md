@@ -176,7 +176,9 @@ Instanz --(verschluesselt fuer das Geraet)--> Relay --> APNs / FCM --> Geraet
 ```
 
 - Schlüssel: Das Gerät erzeugt ein P-256-Schlüsselpaar und ein Geheimnis, fordert beim Relay je eine Adresse für
-  Meldungen und Signale an und meldet beides an der Instanz an (`PUT /v1/devices/self/push`).
+  Meldungen und Signale an und meldet beides an der Instanz an (`PUT /v1/devices/self/push`). Antwortet die Instanz
+  mit 409 `conflict` (die Adresse gehört noch zum angemeldeten Gerät einer anderen Person), fordert die App neue
+  Adressen an und meldet diese an.
 - iOS: Eine Erweiterung für Mitteilungen entschlüsselt (CryptoKit) und setzt Titel, Text, Gruppe und Kategorie.
   Schlägt das fehl, bleibt der neutrale Ersatztext, und die App meldet ihr Push-Ziel beim nächsten Start neu an.
 - Android: Der Messaging-Dienst entschlüsselt und baut die Mitteilung selbst. Kanäle nach Dringlichkeit (Handeln,

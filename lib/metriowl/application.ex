@@ -53,6 +53,7 @@ defmodule MetriOwl.Application do
       {DynamicSupervisor, name: MetriOwl.Telegram.BotSupervisor, strategy: :one_for_one},
       {Task.Supervisor, name: MetriOwl.TaskSupervisor},
       MetriOwl.Settings.TokenCache,
+      MetriOwl.Auth.OAuth.DeviceTokenCache,
       {MetriOwl.MachineRateLimit, clean_period: :timer.minutes(5)},
       MetriOwl.Workers.Scheduler,
       # Product analytics: rejection counters (flushed once a minute) and, unless METRIOWL_GEOIP=off, this node's

@@ -205,6 +205,34 @@ defmodule MetriOwlWeb.Auth.OAuthDevicesTest do
       assert length(Devices.list(MetriOwl.Fixtures.actor(t, editor))) == 10
     end
 
+    test "confirmations at the same moment cannot pass the limit of ten devices", %{tenant: t, editor: editor} do
+      for n <- 1..9, do: sign_in_device(t, editor, name: "Device #{n}")
+      {actor, session} = AuthFixtures.session_actor(t, editor)
+
+      ids =
+        for n <- 1..4 do
+          {_verifier, challenge} = pkce()
+          {:consent, id} = OAuth.start_authorization(authorize_query(challenge, name: "Racer #{n}"), "198.51.100.1")
+          id
+        end
+
+      results =
+        ids
+        |> Enum.map(&Task.async(fn -> OAuth.approve(&1, actor, session, %{}, "198.51.100.1") end))
+        |> Task.await_many(30_000)
+
+      assert Enum.count(results, &match?({:ok, _}, &1)) == 1
+      assert Enum.count(results, &match?({:error, %MetriOwl.UserError{}}, &1)) == 3
+
+      assert MetriOwl.Repo.query!(
+               """
+               SELECT count(*) FROM oauth_devices d JOIN oauth_grants g ON g.id = d.grant_id
+                WHERE d.tenant_id = $1 AND d.user_id = $2 AND g.revoked_at IS NULL
+               """,
+               [t.id, editor.id]
+             ).rows == [[10]]
+    end
+
     test "the sign-in in the app's browser keeps the login throttle", %{tenant: t} do
       user =
         user_fixture(t, %{
@@ -281,6 +309,43 @@ defmodule MetriOwlWeb.Auth.OAuthDevicesTest do
       ids = Enum.map(Config.app_clients(), &elem(&1, 0))
       assert "metriowl-beta" in ids and "metriowl-ios" in ids
     end
+
+    test "an extra app client with its own URL scheme gets the answer after signing in and after declining",
+         %{tenant: t, editor: editor} do
+      old = Application.get_env(:metriowl, MetriOwl.Auth.OAuth, [])
+
+      Application.put_env(
+        :metriowl,
+        MetriOwl.Auth.OAuth,
+        Keyword.put(old, :app_clients, [{"metriowl-beta", "com.metriowl.beta:/cb"}])
+      )
+
+      on_exit(fn -> Application.put_env(:metriowl, MetriOwl.Auth.OAuth, old) end)
+      assert Config.app_redirect_schemes() == ["com.metriowl.app", "com.metriowl.beta"]
+
+      conn = log_in_user(build_conn(), t, editor)
+
+      consent = fn ->
+        {_verifier, challenge} = pkce()
+
+        query =
+          authorize_query(challenge, client_id: "metriowl-beta", extra: %{"redirect_uri" => "com.metriowl.beta:/cb"})
+
+        id = conn |> authorize(query) |> request_id()
+        {:ok, view, _html} = live(conn, "/oauth/consent?request=#{id}")
+        view
+      end
+
+      assert {:error, {:redirect, %{to: "com.metriowl.beta:/cb?" <> approved}}} =
+               consent.() |> element("#oauth-consent-form") |> render_submit(%{})
+
+      assert "mo_app_ac_" <> _ = URI.decode_query(approved)["code"]
+
+      assert {:error, {:redirect, %{to: "com.metriowl.beta:/cb?" <> declined}}} =
+               consent.() |> element("#oauth-deny") |> render_click()
+
+      assert URI.decode_query(declined)["error"] == "access_denied"
+    end
   end
 
   # ------------------------------------------------------------------------------------------- REST API
@@ -312,6 +377,56 @@ defmodule MetriOwlWeb.Auth.OAuthDevicesTest do
         |> post("/api/mcp", Jason.encode!(%{jsonrpc: "2.0", id: 1, method: "tools/list"}))
 
       assert conn.status == 401
+    end
+
+    test "a request keeps the address the session was last used from", %{tenant: t, editor: editor} do
+      %{access_token: token} = sign_in_device(t, editor)
+
+      used = fn ->
+        MetriOwl.Repo.query!(
+          "SELECT last_used_ip, last_used_at FROM oauth_grants WHERE tenant_id = $1 AND user_id = $2",
+          [t.id, editor.id]
+        ).rows
+      end
+
+      assert [["198.51.100.20", _]] = used.()
+
+      # Long enough ago for the next request to note the use again.
+      MetriOwl.Repo.query!(
+        "UPDATE oauth_grants SET last_used_at = last_used_at - interval '1 day' WHERE tenant_id = $1",
+        [t.id]
+      )
+
+      [[_, before]] = used.()
+      assert api(token) |> get("/api/v1/devices/self") |> json_response(200)
+      assert [["198.51.100.20", later]] = used.()
+      assert NaiveDateTime.compare(later, before) == :gt
+    end
+
+    # The random part of an API token is base64url and may begin like the prefix of a device or AI-app token.
+    test "an API token that starts like another kind of token still works at REST and /api/mcp",
+         %{tenant: t, admin: admin} do
+      open_matrix!(t)
+
+      for start <- ["app_at_", "mcp_at_"] do
+        raw = "mo_" <> start <> MetriOwl.Crypto.random_token(32)
+
+        api_token(t, admin, ["reviews:read", "analytics:read"], %{
+          token_hash: MetriOwl.Crypto.sha256_hex(raw),
+          token_prefix: String.slice(raw, 0, 12)
+        })
+
+        assert build_conn() |> api_headers(t, raw) |> get("/api/v1/reviews") |> json_response(200)
+
+        body =
+          build_conn()
+          |> api_headers(t, raw)
+          |> put_req_header("content-type", "application/json")
+          |> post("/api/mcp", Jason.encode!(%{jsonrpc: "2.0", id: 1, method: "tools/list"}))
+          |> json_response(200)
+
+        assert is_list(body["result"]["tools"])
+      end
     end
 
     test "permissions/me lists every manage permission with the reason device_session", %{tenant: t, admin: admin} do
@@ -349,6 +464,54 @@ defmodule MetriOwlWeb.Auth.OAuthDevicesTest do
       assert get_resp_header(conn, "retry-after") != []
 
       assert api(tablet.access_token) |> get("/api/v1/reviews") |> json_response(200)
+    end
+
+    # Reports every lookup of the device behind a token (the query of `OAuth.device_id_for_token/1`) to the test.
+    defp watch_device_lookups do
+      test = self()
+      handler = "device-lookups-#{System.unique_integer([:positive])}"
+
+      :telemetry.attach(
+        handler,
+        [:metri_owl, :repo, :query],
+        fn _event, _measurements, %{query: query}, _config ->
+          if query =~ "JOIN oauth_devices d ON d.grant_id = t.grant_id", do: send(test, :device_lookup)
+        end,
+        nil
+      )
+
+      on_exit(fn -> :telemetry.detach(handler) end)
+    end
+
+    test "the device behind a token is looked up once, not for every request", %{tenant: t, editor: editor} do
+      %{access_token: token, device_id: device_id} = sign_in_device(t, editor)
+      watch_device_lookups()
+
+      for _ <- 1..3, do: assert(api(token) |> get("/api/v1/reviews") |> json_response(200))
+      assert OAuth.device_id_for_token(token) == device_id
+
+      assert_received :device_lookup
+      refute_received :device_lookup
+    end
+
+    test "an address over its limit causes no lookup for invented device tokens" do
+      previous = Application.get_env(:metriowl, MetriOwlWeb.Plugs.MachineRateLimit)
+      Application.put_env(:metriowl, MetriOwlWeb.Plugs.MachineRateLimit, ip: 1, credential: 1000)
+      on_exit(fn -> Application.put_env(:metriowl, MetriOwlWeb.Plugs.MachineRateLimit, previous) end)
+      watch_device_lookups()
+
+      request = fn ->
+        ("mo_app_at_" <> MetriOwl.Crypto.random_token(32))
+        |> api()
+        |> put_req_header("x-forwarded-for", "203.0.113.77")
+        |> get("/api/v1/reviews")
+      end
+
+      assert request.().status == 401
+      for _ <- 1..3, do: assert(request.().status == 429)
+
+      assert_received :device_lookup
+      refute_received :device_lookup
     end
   end
 
@@ -700,6 +863,29 @@ defmodule MetriOwlWeb.Auth.OAuthDevicesTest do
         |> Ash.read!(MetriOwl.Tenancy.system_opts(t.id))
 
       assert entry.actor == "app:#{device_id}"
+    end
+
+    test "revoking the token at /api/oauth/revoke is logged as the device signing out", %{tenant: t, editor: editor} do
+      %{access_token: access, refresh_token: refresh, device_id: device_id} = sign_in_device(t, editor)
+
+      signed_out = fn ->
+        MetriOwl.Accounts.AuditLog
+        |> Ash.Query.filter(event == "device.signed_out")
+        |> Ash.read!(MetriOwl.Tenancy.system_opts(t.id))
+      end
+
+      assert form_post("/api/oauth/revoke", %{token: refresh}).status == 200
+      assert api(access) |> get("/api/v1/devices/self") |> json_response(401)
+
+      assert [entry] = signed_out.()
+      assert entry.entity_type == "device" and entry.entity_id == device_id
+      assert entry.actor == "app:#{device_id}" and entry.user_id == editor.id
+      assert entry.detail =~ "client_request"
+      refute entry.detail =~ "mo_app_"
+
+      # A second call finds nothing to end and logs nothing more.
+      assert form_post("/api/oauth/revoke", %{token: refresh}).status == 200
+      assert [_] = signed_out.()
     end
   end
 

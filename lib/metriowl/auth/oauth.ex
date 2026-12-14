@@ -29,7 +29,7 @@ defmodule MetriOwl.Auth.OAuth do
 
   alias MetriOwl.{Actor, Audit, Repo, UserError}
   alias MetriOwl.Auth.{Access, ApiTokens, Permissions, Session, StepUp}
-  alias MetriOwl.Auth.OAuth.{Clients, Config, Error, Secrets}
+  alias MetriOwl.Auth.OAuth.{Clients, Config, DeviceTokenCache, Error, Secrets}
   alias MetriOwl.Public.Meta
 
   @now "(now() AT TIME ZONE 'utc')"
@@ -642,6 +642,14 @@ defmodule MetriOwl.Auth.OAuth do
 
       result =
         Repo.transaction(fn ->
+          # One sign-in per user at a time: the limit is counted again under this lock, so two confirmations at the
+          # same moment cannot both pass it. A refused one leaves its request open (the page then shows the limit).
+          Repo.query!("SELECT pg_advisory_xact_lock(hashtext($1))", [
+            "oauth_devices:#{actor.tenant_id}:#{actor.user_id}"
+          ])
+
+          if device_limit_reached?(actor), do: Repo.rollback(:device_limit)
+
           case Repo.query!(
                  """
                  UPDATE oauth_authorization_requests SET consumed_at = #{@now}
@@ -722,6 +730,9 @@ defmodule MetriOwl.Auth.OAuth do
           )
 
           {:ok, redirect_url(request.redirect_uri, code: code, state: request.state)}
+
+        {:error, :device_limit} ->
+          {:error, device_limit_error()}
 
         {:error, :expired} ->
           {:error, request_expired()}
@@ -1202,7 +1213,7 @@ defmodule MetriOwl.Auth.OAuth do
                """,
                [hash]
              ) do
-          %{rows: [[grant_id] | _]} -> revoke({:grant, grant_id}, "client_request")
+          %{rows: [[grant_id] | _]} -> revoke_for_client(grant_id)
           _ -> []
         end
 
@@ -1210,6 +1221,39 @@ defmodule MetriOwl.Auth.OAuth do
 
       _ ->
         {:error, Error.new("invalid_request", "token is required")}
+    end
+  end
+
+  # A device session ended this way is a sign-out like `DELETE /api/v1/devices/self` and is audited the same.
+  defp revoke_for_client(grant_id) do
+    device = device_of_grant(grant_id)
+
+    case revoke({:grant, grant_id}, "client_request") do
+      [_] when is_map(device) ->
+        Audit.log(device.tenant_id, "device.signed_out",
+          entity_type: "device",
+          entity_id: device.id,
+          actor: "app:#{device.id}",
+          user_id: device.user_id,
+          detail: %{owner: device.user_id, reason: "client_request"}
+        )
+
+      _ ->
+        :ok
+    end
+  end
+
+  defp device_of_grant(grant_id) do
+    case Repo.query!(
+           """
+           SELECT d.id::text, d.tenant_id, d.user_id
+             FROM oauth_devices d JOIN oauth_grants g ON g.id = d.grant_id
+            WHERE g.id = $1::text::uuid AND g.kind = 'device'
+           """,
+           [grant_id]
+         ) do
+      %{rows: [[id, tenant_id, user_id]]} -> %{id: id, tenant_id: tenant_id, user_id: user_id}
+      _ -> nil
     end
   end
 
@@ -1393,25 +1437,34 @@ defmodule MetriOwl.Auth.OAuth do
 
   def device_active?(_, _), do: false
 
-  @doc "The device id behind a device access token (for per-device rate limits), or nil. No validity check."
+  @doc """
+  The device id behind a device access token (for per-device rate limits), or nil. No validity check. A found
+  device is remembered for a while (`MetriOwl.Auth.OAuth.DeviceTokenCache`), so the same token costs one lookup,
+  not one per request.
+  """
   def device_id_for_token(token) when is_binary(token) do
     if Secrets.device_access_token?(token) do
-      case Repo.query!(
-             """
-             SELECT d.id::text FROM oauth_access_tokens t JOIN oauth_devices d ON d.grant_id = t.grant_id
-              WHERE t.token_hash = $1
-             """,
-             [Secrets.hash(token)]
-           ) do
-        %{rows: [[id]]} -> id
-        _ -> nil
-      end
+      hash = Secrets.hash(token)
+      DeviceTokenCache.get(hash) || lookup_device_id(hash)
     end
   rescue
     _ -> nil
   end
 
   def device_id_for_token(_), do: nil
+
+  defp lookup_device_id(hash) do
+    case Repo.query!(
+           """
+           SELECT d.id::text FROM oauth_access_tokens t JOIN oauth_devices d ON d.grant_id = t.grant_id
+            WHERE t.token_hash = $1
+           """,
+           [hash]
+         ) do
+      %{rows: [[id]]} -> DeviceTokenCache.put(hash, id)
+      _ -> nil
+    end
+  end
 
   defp check_owner(grant_id, owner) do
     case user_allowed(owner) do
@@ -1427,9 +1480,13 @@ defmodule MetriOwl.Auth.OAuth do
     end
   end
 
+  # A caller without the client address (the REST API authenticates from the headers alone) keeps the last known one.
   defp touch_grant(grant_id, ip) do
     Repo.query!(
-      "UPDATE oauth_grants SET last_used_at = #{@now}, last_used_ip = $2 WHERE id = $1::text::uuid AND revoked_at IS NULL",
+      """
+      UPDATE oauth_grants SET last_used_at = #{@now}, last_used_ip = COALESCE($2, last_used_ip)
+       WHERE id = $1::text::uuid AND revoked_at IS NULL
+      """,
       [grant_id, ip_text(ip)]
     )
   rescue
