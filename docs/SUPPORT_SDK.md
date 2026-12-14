@@ -9,7 +9,7 @@ everything on top.
 | | Swift (iOS, iPadOS, macOS 26+) | Kotlin (Android, minSdk 26) |
 |---|---|---|
 | Repository | `https://github.com/entttom/metriowl-swift` | `https://github.com/entttom/metriowl-kotlin` |
-| Version of this guide | tag `0.1.1`, Swift 6.2 | `0.1.1` via JitPack, `compileSdk` 37.2 for the UI module |
+| Version of this guide | tag `0.3.0`, Swift 6.2 | `0.2.0` via JitPack, `compileSdk` 37.2 for the UI module |
 | Analytics core | product `MetriOwl` | module `metriowl` |
 | Support client (no UI) | product `MetriOwlSupport` | module `metriowl-support` |
 | Screens (SwiftUI / Compose) | product `MetriOwlSupportUI` | module `metriowl-support-ui` |
@@ -78,7 +78,7 @@ Everything is available in German and English, in light, dark and automatic mode
 
 ```swift
 // Package.swift – or Xcode: File → Add Package Dependencies…
-.package(url: "https://github.com/entttom/metriowl-swift", from: "0.1.1")
+.package(url: "https://github.com/entttom/metriowl-swift", from: "0.3.0")
 ```
 
 Add the products `MetriOwl`, `MetriOwlSupport` and `MetriOwlSupportUI` to your app target. Requires iOS, iPadOS or macOS
@@ -172,7 +172,7 @@ dependencyResolutionManagement { repositories { google(); mavenCentral(); maven 
 
 // app/build.gradle
 dependencies {
-    implementation 'com.github.entttom.metriowl-kotlin:metriowl-support-ui:0.1.1'   // brings metriowl and metriowl-support
+    implementation 'com.github.entttom.metriowl-kotlin:metriowl-support-ui:0.2.0'   // brings metriowl and metriowl-support
 }
 ```
 
@@ -292,6 +292,12 @@ problem**, default on, read with every check):
 | Shake the device | `shakeToReport` | *Shake to report* | an alert asks “Do you want to report a problem?” and offers a picture of the screen as an attachment |
 | Screenshot | `screenshotPrompt` | *Offer to report after a screenshot* | the same alert; the picture is the app's own window (iOS: the system screenshot notification; Android 14+: `DETECT_SCREEN_CAPTURE`) |
 | After a crash | `crashFollowUp` | *Ask after a crash* | at the next start: “The app ended unexpectedly”, the new report is of category *Bug* and connected to the error of that session |
+
+**Users can turn the shake off** (since SDK 0.3.0 on Apple platforms, 0.2.0 on Android). When the app uses
+`shakeToReport` and the team allows it, the SDK's help screen (`SupportView` / `SupportScreen`) shows the switch *Shake to
+report a problem*. It is on by default, is stored on the device and only ever turns the offer off. To show the same switch
+in your own settings, use `MetriOwlShakeToggle()`; to read or set the choice, `MetriOwlShakeSetting.isEnabled` (Swift) or
+`MetriOwlShakeSetting.isEnabled(context)` / `setEnabled(context, …)` (Kotlin).
 
 The user can always cover areas of the attached picture before sending. The crash prompt needs a *fatal error marker*:
 the SDK writes it when the app ends with an uncaught exception (the messenger installs the handler when `crashFollowUp`
