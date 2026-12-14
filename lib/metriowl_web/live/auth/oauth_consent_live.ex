@@ -5,6 +5,11 @@ defmodule MetriOwlWeb.AuthLive.OAuthConsent do
   allows or declines. A sign-in older than ten minutes confirms with the password or a 2FA code. Without a session
   the visitor goes through the sign-in and comes back here. Without `request` (or after a failed start at
   `/oauth/authorize`) the page only shows the error from the flash.
+
+  A MetriOwl app on a phone or tablet (`kind: :device`) gets its own variant: the device as reported by the app
+  (plain text), a warning, "Sign in" and "Decline", no choice of permissions (the device acts like the user in the
+  web, without Manage). When the workspace switch is off the page explains that an admin must switch it on; at ten
+  devices it names the limit and offers no sign-in.
   """
   use MetriOwlWeb, :live_view
 
@@ -49,7 +54,7 @@ defmodule MetriOwlWeb.AuthLive.OAuthConsent do
 
     case OAuth.approve(socket.assigns.request_id, actor, socket.assigns[:mo_session], params, socket.assigns.client_ip) do
       {:ok, url} ->
-        {:noreply, redirect(socket, external: url)}
+        {:noreply, redirect(socket, external: external_target(url))}
 
       {:error, %UserError{} = error} ->
         socket = Helpers.flash(socket, :error, error)
@@ -59,8 +64,20 @@ defmodule MetriOwlWeb.AuthLive.OAuthConsent do
 
   def handle_event("deny", _params, socket) do
     case OAuth.deny(socket.assigns.request_id, socket.assigns.current_actor) do
-      {:ok, url} -> {:noreply, redirect(socket, external: url)}
+      {:ok, url} -> {:noreply, redirect(socket, external: external_target(url))}
       {:error, %UserError{} = error} -> {:noreply, assign(socket, info: nil, problem: error)}
+    end
+  end
+
+  # The MetriOwl apps return through a private URI scheme (`com.metriowl.app:`, or the scheme of an extra app client
+  # from the configuration), which LiveView only redirects to as `{scheme, rest}`. Only the schemes of the fixed app
+  # clients go this way; every other address stays a string, where LiveView refuses unknown schemes (`javascript:`).
+  defp external_target(url) do
+    with [scheme, rest] <- String.split(url, ":", parts: 2),
+         true <- String.downcase(scheme) in OAuth.Config.app_redirect_schemes() do
+      {scheme, rest}
+    else
+      _ -> url
     end
   end
 
@@ -71,6 +88,8 @@ defmodule MetriOwlWeb.AuthLive.OAuthConsent do
       <main class="loginCard oauthConsent" id="main-content">
         <.login_brand />
         <%= cond do %>
+          <% @info && @info[:kind] == :device -> %>
+            <.device_consent info={@info} actor={@current_actor} flash={@flash} />
           <% @info -> %>
             <.consent info={@info} actor={@current_actor} flash={@flash} locale={@locale} />
           <% @problem -> %>
@@ -105,6 +124,100 @@ defmodule MetriOwlWeb.AuthLive.OAuthConsent do
       <.link class="authBackLink" href="/">{dgettext("auth", "Back to MetriOwl")}</.link>
     </div>
     """
+  end
+
+  attr :info, :map, required: true
+  attr :actor, :any, required: true
+  attr :flash, :map, required: true
+
+  defp device_consent(assigns) do
+    ~H"""
+    <div class="loginIntro">
+      <h1>{dgettext("auth", "Sign in with the MetriOwl app")}</h1>
+      <p>{dgettext("auth", "A MetriOwl app wants to sign in with your account on this device.")}</p>
+    </div>
+    <.login_error flash={@flash} />
+    <section class="card authPrimary">
+      <form phx-submit="approve" class="stack" id="oauth-consent-form">
+        <dl class="oauthFacts">
+          <div>
+            <dt>{dgettext("auth", "Device")}</dt>
+            <dd id="oauth-device-name">{@info.device["name"]}</dd>
+          </div>
+          <div :if={@info.device["model"] || @info.device["osVersion"]}>
+            <dt>{dgettext("auth", "Model and system")}</dt>
+            <dd>{device_system(@info.device)}</dd>
+          </div>
+          <div :if={@info.device["appVersion"]}>
+            <dt>{dgettext("auth", "App version")}</dt>
+            <dd>{@info.device["appVersion"]}</dd>
+          </div>
+          <div>
+            <dt>{dgettext("auth", "Signed in as")}</dt>
+            <dd>{signed_in_as(@actor)}</dd>
+          </div>
+        </dl>
+        <%= if @info.limit_reached do %>
+          <div class="notice bad" role="alert" id="oauth-device-limit">
+            <strong>{dgettext("auth", "You are already signed in on 10 devices.")}</strong>
+            <p>
+              {dgettext(
+                "auth",
+                "Remove a device under Settings → Security → Signed-in devices, then start signing in in the app again."
+              )}
+            </p>
+          </div>
+          <div class="oauthActions">
+            <button type="button" class="button secondary" phx-click="deny" id="oauth-deny">
+              {dgettext("auth", "Decline")}
+            </button>
+          </div>
+        <% else %>
+          <fieldset :if={@info.confirm_required} class="stepUpFields">
+            <legend>{dgettext("auth", "Confirm with your password or 2FA code")}</legend>
+            <input type="text" autocomplete="username" value={login_name(@actor)} hidden readonly />
+            <label>
+              {dgettext("auth", "Current password")}<input
+                type="password"
+                name="stepUpPassword"
+                autocomplete="current-password"
+                maxlength="1024"
+              />
+            </label>
+            <label>
+              {dgettext("auth", "… or 2FA code")}<input
+                name="stepUpCode"
+                autocomplete="one-time-code"
+                inputmode="text"
+                autocapitalize="characters"
+                spellcheck="false"
+                maxlength="128"
+              />
+            </label>
+          </fieldset>
+          <div class="notice warn">
+            <strong>{dgettext("auth", "Only sign in if you just started signing in in the app on your own device.")}</strong>
+            <p>
+              {dgettext(
+                "auth",
+                "The device can then read and work like you do in the web, but cannot change settings. You can remove it at any time under Settings → Security."
+              )}
+            </p>
+          </div>
+          <div class="oauthActions">
+            <button type="submit" class="button" id="oauth-approve">{dgettext("auth", "Sign in")}</button>
+            <button type="button" class="button secondary" phx-click="deny" id="oauth-deny">
+              {dgettext("auth", "Decline")}
+            </button>
+          </div>
+        <% end %>
+      </form>
+    </section>
+    """
+  end
+
+  defp device_system(device) do
+    [device["model"], device["osVersion"]] |> Enum.reject(&is_nil/1) |> Enum.join(" · ")
   end
 
   attr :info, :map, required: true

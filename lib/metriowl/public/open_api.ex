@@ -27,6 +27,7 @@ defmodule MetriOwl.Public.OpenAPI do
       |> Enum.group_by(&openapi_path/1)
       |> Map.new(fn {path, list} -> {path, Map.new(list, &{String.downcase(&1.method), operation(&1)})} end)
       |> Map.merge(legacy_paths())
+      |> Map.merge(public_paths())
 
     %{
       openapi: "3.1.0",
@@ -204,6 +205,50 @@ defmodule MetriOwl.Public.OpenAPI do
       "/v1/usage/sessions/{app_id}/{session_id}" => get.("Product analytics: one session", "usage:read"),
       "/v1/usage/errors/{app_id}/{id}" => get.("Product analytics: one error group", "usage:read")
     })
+  end
+
+  # Endpoints without any credential (`security: []`).
+  defp public_paths do
+    %{
+      "/v1/meta" => %{
+        "get" => %{
+          operationId: "meta_get",
+          summary: "Version, API level and capabilities of this server (no credential)",
+          description:
+            "Public, cacheable for 5 minutes. Apps compare `apiLevel` and `capabilities` before signing in. " <>
+              "Contains nothing about workspaces, users or their settings.",
+          tags: ["meta"],
+          security: [],
+          "x-metriowl-permissions": [],
+          responses: %{
+            "200" => %{
+              description: "OK",
+              content: %{
+                "application/json" => %{
+                  schema: %{
+                    type: "object",
+                    properties: %{
+                      data: %{
+                        type: "object",
+                        properties: %{
+                          service: %{type: "string", const: "metriowl"},
+                          version: %{type: "string"},
+                          apiLevel: %{type: "integer", minimum: 1},
+                          capabilities: %{type: "array", items: %{type: "string"}},
+                          demo: %{type: "boolean"},
+                          push: %{type: "object", properties: %{relay: %{type: ["string", "null"]}}}
+                        }
+                      }
+                    }
+                  }
+                }
+              }
+            },
+            "429" => %{description: "Rate limited"}
+          }
+        }
+      }
+    }
   end
 
   defp get(map, key) when is_map(map), do: Map.get(map, key, Map.get(map, to_string(key)))

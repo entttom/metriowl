@@ -468,4 +468,9 @@ defmodule MetriOwl.Auth.Permissions do
   def reason_text(:financial_access, _), do: "The user has no financial access."
   def reason_text(:confirmation_expired, "de"), do: "Verwalten braucht einen bestätigten Zugang mit Ablaufdatum."
   def reason_text(:confirmation_expired, _), do: "Manage needs a confirmed credential with an expiry date."
+
+  def reason_text(:device_session, "de"),
+    do: "Verwalten ist in den mobilen Apps nicht möglich. Bitte die Weboberfläche verwenden."
+
+  def reason_text(:device_session, _), do: "Manage is not available in the mobile apps. Please use the web interface."
 end

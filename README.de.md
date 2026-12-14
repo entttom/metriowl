@@ -144,6 +144,13 @@ Für eine öffentliche Installation setzen Sie einen Reverse-Proxy mit HTTPS dav
 - [Regeln für Mitwirkende](AGENTS.md) und die [Geschichte der Portierung](PORTING.md) aus der Node-Version
 - Eigene öffentliche Demo betreiben: `METRIOWL_DEMO_MODE=1` auf einer separaten Instanz setzen (nie bei einer echten Installation)
 
+## Mobile Apps (in Vorbereitung)
+
+MetriOwl-Apps für Smartphone und Tablet gibt es noch nicht. Der Server ist darauf vorbereitet: Geräte melden sich wie
+KI-Apps im Browser an (OAuth 2.1 mit PKCE), handeln wie ihre Person ohne Verwalten-Rechte und lassen sich pro
+Arbeitsbereich oder für den ganzen Server abschalten. Push an Geräte ist Ende-zu-Ende verschlüsselt und läuft über
+ein kleines Relay, das nichts speichert. [Details](docs/MOBILE.md) (deutsch)
+
 ## Lizenz
 
 MetriOwl ist unter der [Elastic License 2.0](LICENSE) (ELv2) quelloffen einsehbar (source-available).

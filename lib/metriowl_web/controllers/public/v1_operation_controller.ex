@@ -22,7 +22,7 @@ defmodule MetriOwlWeb.API.V1.OperationController do
     case Operations.route(method, segments) do
       {op, path_params} ->
         with {:auth, {:ok, actor}} <- {:auth, authenticate_any(conn)},
-             {:body, {:ok, body, conn}} <- {:body, read_input(conn, method, op.max_body)} do
+             {:body, {:ok, body, conn}} <- {:body, read_input(conn, method, op)} do
           input = conn.query_params |> Map.merge(body) |> Map.merge(path_params)
           respond(conn, op, actor, input, locale)
         else
@@ -42,12 +42,18 @@ defmodule MetriOwlWeb.API.V1.OperationController do
     end
   end
 
+  # A raw body (image upload) is not valid JSON text: it enters the fingerprint as its hash.
+  defp fingerprint_input(%{body: :binary}, %{"body" => body} = input) when is_binary(body),
+    do: Map.put(input, "body", :crypto.hash(:sha256, body) |> Base.encode16(case: :lower))
+
+  defp fingerprint_input(_op, input), do: input
+
   defp respond(conn, op, actor, input, locale) do
     run = fn -> answer(Executor.run(op, actor, input, locale)) end
 
     case {conn.method, get_req_header(conn, "idempotency-key")} do
       {"POST", [key | _]} when byte_size(key) in 1..200 and op.response == :json ->
-        fingerprint = op.name <> "\n" <> Jason.encode!(input)
+        fingerprint = op.name <> "\n" <> Jason.encode!(fingerprint_input(op, input))
 
         case Idempotency.run(actor.tenant_id, actor.token_id || "", key, fingerprint, fn ->
                case run.() do
@@ -61,6 +67,7 @@ defmodule MetriOwlWeb.API.V1.OperationController do
 
       _ ->
         case run.() do
+          {:json, 200, body} when op.etag? and conn.method == "GET" -> etag_resp(conn, body)
           {:json, status, body} -> json_resp(conn, status, body)
           {:file, type, filename, body} -> send_file_resp(conn, type, filename, body)
         end
@@ -73,6 +80,34 @@ defmodule MetriOwlWeb.API.V1.OperationController do
   defp answer({:error, status, code, detail, extra}),
     do: {:json, status, Map.merge(%{error: code, detail: detail}, extra)}
 
+  # Operations with `etag?`: the tag is a hash of the answer without its creation time (`generatedAt`), so an
+  # unchanged state keeps its tag; a matching `If-None-Match` gives 304 without a body.
+  defp etag_resp(conn, body) do
+    tag = etag(body)
+    conn = conn |> no_store() |> put_resp_header("etag", tag)
+
+    if none_match?(conn, tag),
+      do: send_resp(conn, 304, ""),
+      else: conn |> put_status(200) |> json(body)
+  end
+
+  @doc false
+  def etag(%{data: data} = body) when is_map(data), do: hash_tag(%{body | data: Map.delete(data, "generatedAt")})
+  def etag(body), do: hash_tag(body)
+
+  defp hash_tag(body) do
+    hash = :crypto.hash(:sha256, :erlang.term_to_binary(body, [:deterministic]))
+    ~s("#{Base.url_encode64(binary_part(hash, 0, 18), padding: false)}")
+  end
+
+  defp none_match?(conn, tag) do
+    conn
+    |> get_req_header("if-none-match")
+    |> Enum.flat_map(&String.split(&1, ","))
+    |> Enum.map(&(&1 |> String.trim() |> String.replace_prefix("W/", "")))
+    |> Enum.any?(&(&1 == tag or &1 == "*"))
+  end
+
   # Always a download (attachment, nosniff), never rendered by the browser.
   defp send_file_resp(conn, type, filename, body) do
     conn
@@ -83,9 +118,32 @@ defmodule MetriOwlWeb.API.V1.OperationController do
 
   defp authenticate_any(conn), do: MetriOwl.Auth.ApiTokens.authenticate(conn.req_headers)
 
-  defp read_input(conn, "GET", _max), do: {:ok, %{}, conn}
-  defp read_input(conn, "DELETE", max), do: maybe_body(conn, max)
-  defp read_input(conn, _method, max), do: maybe_body(conn, max)
+  defp read_input(conn, "GET", _op), do: {:ok, %{}, conn}
+
+  defp read_input(conn, method, %{body: :binary} = op) when method in ["POST", "PUT"],
+    do: binary_body(conn, op.max_body)
+
+  defp read_input(conn, _method, op), do: maybe_body(conn, op.max_body)
+
+  # Uploads (`body: :binary`): the raw bytes as `input["body"]` and the content type without parameters as
+  # `input["contentType"]`; no JSON check, the operation validates the type. Over `max` it is 413.
+  defp binary_body(conn, max) do
+    if content_length(conn) > max do
+      {:error, 413, "payload_too_large", conn}
+    else
+      case raw_body(conn, max) do
+        {:ok, body, conn} ->
+          type = conn |> content_type() |> String.split(";") |> List.first() |> String.trim()
+          {:ok, %{"body" => body, "contentType" => type}, conn}
+
+        {:error, :too_large, conn} ->
+          {:error, 413, "payload_too_large", conn}
+
+        {:error, _, conn} ->
+          {:error, 400, "invalid_body", conn}
+      end
+    end
+  end
 
   defp maybe_body(conn, max) do
     if content_length(conn) > max do

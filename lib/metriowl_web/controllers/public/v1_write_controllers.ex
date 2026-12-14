@@ -24,7 +24,7 @@ defmodule MetriOwlWeb.API.V1.NotesController do
          text = input |> body_field() |> String.trim(),
          {:body, true} <- {:body, text != ""},
          {:long, true} <- {:long, String.length(text) <= 10_000} do
-      note = API.add_note!(actor, review, text, "api:#{actor.token_id}")
+      note = API.add_note!(actor, review, text, MetriOwl.Actor.audit_label(actor))
 
       json_resp(conn, 201, %{
         data: %{id: note.id, reviewId: review.id, body: text, createdAt: MetriOwl.Public.API.iso(note.created_at)}
@@ -106,7 +106,7 @@ defmodule MetriOwlWeb.API.V1.ResponsesController do
 
   defp publish(conn, actor, review, body, input) do
     tenant_id = actor.tenant_id
-    label = "api:#{actor.token_id}"
+    label = MetriOwl.Actor.audit_label(actor)
 
     {:ok, gate} =
       Contracts.quality_gate().run(tenant_id, review, %{id: nil, review_id: review.id, body: body}, actor: label)

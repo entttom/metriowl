@@ -17,13 +17,13 @@ MIT) live in their own repositories and are documented in `docs/SUPPORT_SDK.md`.
 | Kind | Files |
 |---|---|
 | Domain | `lib/metriowl/support.ex` (Ash domain, registered in `config/config.exs`) |
-| Resources | `support_installation` (`support_installations`), `conversation` (`support_conversations`), `message` (`support_messages`), `attachment` (`support_attachments`), `support_setting` (`support_settings`) |
+| Resources | `support_installation` (`support_installations`), `conversation` (`support_conversations`), `message` (`support_messages`), `attachment` (`support_attachments`), `support_setting` (`support_settings`), `conversation_read` (`support_conversation_reads`, read state of the team) |
 | Policy parts | `lib/metriowl/support/preparations/exclude_hidden.ex`, `checks/hidden_requested.ex`, `checks/parent_app.ex` |
 | Context modules | `privacy` (deletion with the usage data), `storage` (attachment files below `tenant_files_dir/support`: `resolve/2`, `read/2`, `write/3`, `delete_files/2`, `list_files/1`), `installations` (registration, secret check), `app_conversations` (everything the app endpoints do), `images` (JPEG/PNG check and metadata removal), `diagnostics` (snapshot, app state), `rate_limit`, `app_errors` (codes, status, Gettext texts), `retention` (maintenance), `changes/erase_files_on_app_destroy` |
 | App endpoints | `lib/metriowl_web/controllers/support/{app_controller,attachment_controller,app_auth,body,respond}.ex`, routes in `routes/support.ex` (`machine_api`), `lib/metriowl/workers/support_maintenance.ex` (hourly, scheduled by `Workers.Scheduler`) |
 | Team side (group 5/6) | `lib/metriowl/support/{state,inbox,team,settings,events,known_issues,reply_helpers}.ex`, `lib/metriowl/ai/support_drafts.ex` (interface of `ai`), `lib/metriowl/workers/support_known_issues.ex` (Oban, queue `processing`, every 60 s per tenant, scheduled by `Workers.Scheduler`) |
 | Web | `lib/metriowl_web/routes/support.ex` (LiveViews `/support`, `/support/blocked`, `/support/:id`, `/settings/in-app-support`; session API `GET /api/support/attachments/:id`; `GET /api/v0/support/state`), `lib/metriowl_web/live/support/{inbox,show,blocked,settings}.ex`, `controllers/support/team_attachment_controller.ex`, `components/support_components.ex`, `assets/css/areas/support.css`, `assets/js/hooks/support.js` (imported by `app.js`), `priv/gettext/de/LC_MESSAGES/support.po` |
-| Migrations | `priv/repo/tenant_migrations/20261208155646_add_support.exs` (the five tables), `…160254_intelligence_in_app_feedback.exs` (feedback source kind `in_app`, `known_issues.public_text`/`resolved_text`), `…160337_support_message_notification.exs` (notification type), snapshots under `priv/resource_snapshots/repo/tenants/support_*` |
+| Migrations | `priv/repo/tenant_migrations/20261208155646_add_support.exs` (the five tables), `…20261214143921_support_conversation_reads.exs` (read state), `…160254_intelligence_in_app_feedback.exs` (feedback source kind `in_app`, `known_issues.public_text`/`resolved_text`), `…160337_support_message_notification.exs` (notification type), snapshots under `priv/resource_snapshots/repo/tenants/support_*` |
 | Tests | `test/metriowl/support/{schema,policies,privacy,images,retention,gettext_coverage,team,reply_helpers}_test.exs`, `test/metriowl_web/support/{app_auth,conversations,attachments,diagnostics,rate_limit,shadow_ban,state,team_live}_test.exs`, `test/metriowl/product_analytics/installation_context_test.exs`, `test/metriowl/intelligence/system_feedback_test.exs`, `test/metriowl/notifications/support_message_test.exs`, permission tests in `test/metriowl/auth/permissions_test.exs`, fixtures `test/support/fixtures/support.ex` |
 
 Foundation/shared files touched (reviewed for all areas): `config/config.exs` (domain list), `routes.ex`,
@@ -79,6 +79,7 @@ Additive interface functions of other areas (signatures stay stable):
 | `support_conversations` | `app_id`, `installation_ref` → installations, `category` (`problem`, `bug`, `idea`, `question`), `subject`, `status` (`open`, `waiting_for_user`, `resolved`), `assignee_id`, `hidden`, `last_message_at`, `last_team_message_at`, `user_read_at`, `rating` (`helpful`, `not_helpful`), `feedback_item_id`, `known_issue_id`, `close_message_on_resolve`, `idempotency_key` | unique `(installation_ref, idempotency_key)`; action `:team_update` (editors) |
 | `support_messages` | `app_id`, `conversation_id`, `author_kind` (`user`, `team`, `system`), `author_user_id`, `body`, `internal`, `hidden`, `idempotency_key`, `diagnostics`, `app_state`, `created_at` | unique `(conversation_id, idempotency_key)`; action `:reply` (editors) |
 | `support_attachments` | `app_id`, `message_id`, `path`, `content_type`, `bytes`, `width`, `height`, `hidden`, `created_at` | file below `tenant_files_dir/support/<app_id>/` |
+| `support_conversation_reads` | `app_id`, `conversation_id`, `user_id`, `read_at` | unique `(conversation_id, user_id)`; cascades with conversation, app and user; action `:mark` (upsert, the user comes from the actor) |
 | `support_settings` | `app_id` (NULL = workspace row), `expected_response`, `away_text` (map locale → text), `retention_days` (workspace row, 7–3650, default 365), `shake_enabled`, `screenshot_enabled`, `crash_prompt_enabled` | unique per app and one workspace row |
 
 Deviations from `design.md` section 2 (additive): `idempotency_key` on conversations, `app_id` on messages and
@@ -136,6 +137,7 @@ one day are swept (covers apps deleted by cascade). `Ash.destroy` of an app remo
 | `Message` | like `Conversation` | `:reply`: editors and admins, only below a conversation of the same, accessible app (`Checks.ParentApp`); delete: admins; `:create`: system only; never updated |
 | `Attachment` | like `Conversation` | `:create`: editors and admins below an accessible message of the same app; delete: admins |
 | `SupportSetting` | members (app row: access to the app, workspace row: every member) | tenant admins |
+| `ConversationRead` | only the own rows of a member, for apps the member can access | `:mark`: members below a conversation of the same, accessible app (`Checks.ParentApp`); nothing else (system only) |
 
 `hidden` rows (content of blocked installations) are removed by `Preparations.ExcludeHidden` from every default read,
 for every actor including the system actor. `Ash.Query.for_read(Resource, :read, %{include_hidden: true}, opts)` asks for
@@ -148,10 +150,10 @@ their own history.
 | Kind | Files |
 |---|---|
 | Resources | `lib/metriowl/support/announcement.ex`, `announcement_receipt.ex`, `push_credential.ex`, `push_token.ex`; migration `priv/repo/tenant_migrations/20261208232448_support_announcements_and_push.exs` |
-| Context | `Support.Announcements` (team: `list/create/update/publish/pause/finish/delete`; app: `next_due/receipt/image/state_json`), `Support.Targeting` (audience rules), `Support.Push` (tokens, enqueue, delivery), `Support.PushCredentials` (save/test/remove, `runtime/3` for the worker only), `Support.Push.APNs`, `Support.Push.FCM`, `Support.Push.TokenCache` |
+| Context | `Support.Announcements` (team: `list/create/update/publish/pause/finish/delete`; app: `next_due/receipt/image/state_json`), `Support.Targeting` (audience rules), `Support.Push` (tokens, enqueue, delivery), `Support.PushCredentials` (save/test/remove, `runtime/3` for the worker only), `Support.Push.APNs`, `Support.Push.FCM` (build the notification and map the result; the transport is `MetriOwl.PushGateway`), `Support.Push.TokenCache` (names of the gateway's token cache) |
 | Job | `MetriOwl.Workers.SupportPush` (queue `delivery`, 5 attempts, backoff 30 s doubling; kinds `reply`, `announcement` fan-out, `announcement_to`) |
 | Web | `MetriOwlWeb.SupportLive.Announcements` at `/support/announcements`; push section in `/settings/in-app-support` |
-| Foundation | `ExternalHTTP.vendor_request(…, http2: true)`, only for the hosts `api.push.apple.com`, `api.sandbox.push.apple.com`, `fcm.googleapis.com`, `oauth2.googleapis.com` |
+| Foundation | `MetriOwl.PushGateway` (`APNs.deliver/4`, `FCM.deliver/3`, `FCM.validate/3`; JWT and OAuth token cache `PushGateway.TokenCache`, keys `{:apns, tenant_id, app_id}` / `{:fcm, tenant_id, app_id}`), shared with the push relay; it sends with `ExternalHTTP.vendor_request(…, http2: true)`, only for the hosts `api.push.apple.com`, `api.sandbox.push.apple.com`, `fcm.googleapis.com`, `oauth2.googleapis.com` |
 
 App endpoints: `POST /api/v0/support/announcements/:id/receipt` (`shown`, `dismissed`, `clicked`; each kind counts once
 per installation), `GET /api/v0/support/announcements/:id/image`, `PUT|DELETE /api/v0/support/push-token`.
@@ -189,7 +191,55 @@ deletes use to look the record up (`atomic_upgrade_with`), so admins can still c
 | Protocol | `docs/SUPPORT_PROTOCOL.md`, fixtures `test/support/fixtures/support_protocol/*.json`, check `test/metriowl_web/support/protocol_test.exs` (re-record with `RECORD_SUPPORT_PROTOCOL=1`). |
 | Tests | `test/metriowl_web/support/api_test.exs`, `protocol_test.exs` |
 
-Replies over the API carry text only (no images); announcement images are web only.
+Announcement images are web only. Images of replies: see "Mobile apps" below.
+
+## Mobile apps (change `add-mobile-app-foundation`, group 9)
+
+| Kind | Files |
+|---|---|
+| Read state | `lib/metriowl/support/conversation_read.ex`; `Conversation` aggregates `last_user_message_at`, `my_read_at` (filtered by `^actor(:user_id)`) and calculation `unread`; `Inbox.mark_read/3` |
+| Uploads | `lib/metriowl/support/uploads.ex` (`store/3`, `fetch/3`, `delete/2`, `sweep/2`), files below `support/_uploads/<user_id>/` (no table) |
+| Inbox | `Inbox.list/3` filters `"q"`, `"assigned"`, `"unread"`; `Inbox.counts/2` with `unread`; `Inbox.search_term/1`; `Inbox.home_summary/2` (support block of `GET /v1/home/summary`, called through `MetriOwl.Public.Contracts.support_summary/0`) |
+| Signals | `Events` calls `touch(tenant_id, "support", app_id: …)` of the module in `config :metriowl, :signals_module` (default `MetriOwl.Notifications.Signals`) |
+| Web | `SupportLive.Inbox` (tab "Unread" with count, `unread=true`, highlighted rows `.spUnread`), `SupportLive.Show` (marks read on open, on updates while open and on reply) |
+| Tests | `test/metriowl/support/{read_state,signals}_test.exs`, `test/metriowl_web/support/{api_mobile,read_state_live}_test.exs` |
+
+Shared files touched: `controllers/public/v1_operation_controller.ex` (raw body of `body: :binary` operations as
+`input["body"]` and `input["contentType"]`, 413 above `max_body`), `plugs/early_body_limit.ex` (8.1 MB for
+`/api/v1/support/attachments`).
+
+* **Read state per member.** Unread when the newest user message (not internal) is newer than `read_at`. Without a
+  row (the state of conversations from before the update; no data migration) resolved conversations are read, the
+  others unread when the user wrote last (`last_user_message_at > last_team_message_at`). Opening a conversation in
+  the web, an update while it is open, a reply or a note of the member (`Team.reply/4`) and
+  `PUT /v1/support/conversations/:id/read` set `read_at`. A new user message makes it unread for every member again;
+  a team reply makes nobody else unread. The web and the API read the same calculation.
+* **Search and filters** (`Inbox.list/3`, `support_conversations_list`, `support_counts_get`): `q` (at least 2
+  characters after trimming; the API answers 422 `validation_failed` below that, the web ignores it) with `ILIKE`
+  over subject, messages and internal notes (`exists(messages, …)` under the read policies of `Message`, hidden
+  messages excluded) – no index, like the review work queue; `assigned=me`; `unread=true`. All combine with app,
+  status, category and platform. A fixed number of queries (test with 5000 messages).
+* **Uploads.** `POST /v1/support/attachments` (REST only, `body: :binary`, at most 8 MB, `image/png` or
+  `image/jpeg`, cleaned by `Images.sanitize/1`; 413 above the limit, 422 `validation_failed` for other formats, 429
+  `too_many_uploads` above 20 unused uploads per person). Valid for one hour; `support_reply_send` takes up to five ids
+  in `attachmentIds` and runs them through `Team.reply/4` like web uploads, then deletes them. Ids of another person,
+  another workspace, unknown or expired ids: 422 `validation_failed`, nothing is sent. `Retention.run/2` sweeps unused
+  uploads older than one hour (count `uploads`).
+* **Reply helpers.** `support_templates_list` (`ReplyHelpers.templates/2`, 404 for apps without access),
+  `support_draft_create` and `support_translate` (`ReplyHelpers.draft/3`, `translate/4`; editors; 409 `ai_unavailable`
+  with `reason` `not_configured` or `budget_exhausted`; 404 for conversations of other apps).
+* **Signals** (task 8.3, support part): one `touch` per new visible user message (a new conversation included) and
+  per status change by the team or the system (`Events.status_changed/3`, also the known issue messages); none for
+  unchanged status, notes, assignments, read state or hidden content.
+
+| Operation | Method and path | Permission |
+|---|---|---|
+| `support_counts_get` | `GET /v1/support/counts` | `support:read` |
+| `support_conversation_read` | `PUT /v1/support/conversations/:id/read` | `support:read` |
+| `support_templates_list` | `GET /v1/support/templates?app_id=` | `support:read` |
+| `support_draft_create` | `POST /v1/support/conversations/:id/draft` | `support:write` (editor) |
+| `support_translate` | `POST /v1/support/conversations/:id/translate` | `support:write` (editor) |
+| `support_attachment_upload` | `POST /v1/support/attachments` (REST only) | `support:write` (editor) |
 
 ## Audit events
 

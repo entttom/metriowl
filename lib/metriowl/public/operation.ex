@@ -16,6 +16,10 @@ defmodule MetriOwl.Public.Operation do
     * `paginated?` – list result, sliced with `limit`/`cursor` unless the operation pages itself
     * `max_body` – request size limit in bytes (default 64 000)
     * `response` – `:json` (default) or `:file` (REST only, `run` returns `{:file, type, filename, body}`)
+    * `rest_only?` – REST endpoint without an MCP tool (device endpoints, uploads)
+    * `etag?` – REST answers carry an `ETag` of the body; `If-None-Match` with the same value gives 304
+    * `body` – `:json` (default) or `:binary`: the raw request body is passed as `input["body"]` with its content
+      type in `input["contentType"]` (uploads, REST only)
     * `run` – `fn actor, input -> result` with string-keyed `input`. Results: `{:ok, value}`, `{:accepted, value}`
       (202), `{:page, items, next_cursor}`, `{:file, content_type, filename, binary}`, `{:error, %UserError{}}`,
       `{:error, :not_found}`, `{:error, :forbidden}`, `{:error, {:forbidden, %UserError{}}}`,
@@ -38,6 +42,9 @@ defmodule MetriOwl.Public.Operation do
             paginated?: false,
             max_body: 64_000,
             response: :json,
+            rest_only?: false,
+            etag?: false,
+            body: :json,
             run: nil
 
   @type t :: %__MODULE__{}

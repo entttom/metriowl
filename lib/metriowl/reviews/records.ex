@@ -7,7 +7,7 @@ defmodule MetriOwl.Reviews.Records do
   require Ash.Query
 
   alias MetriOwl.Actor
-  alias MetriOwl.Reviews.{App, Review}
+  alias MetriOwl.Reviews.{App, Review, SignalNotifier}
   alias MetriOwl.Tenancy
 
   @doc "UTC now with microseconds (all `*_at` columns are utc_datetime_usec)."
@@ -79,7 +79,7 @@ defmodule MetriOwl.Reviews.Records do
       )
     )
     |> case do
-      %Ash.BulkResult{status: :success, records: [review]} -> {:ok, review}
+      %Ash.BulkResult{status: :success, records: [review]} -> {:ok, signal_status(tenant_id, review, attrs)}
       _ -> :conflict
     end
   end
@@ -100,9 +100,17 @@ defmodule MetriOwl.Reviews.Records do
       )
     )
     |> case do
-      %Ash.BulkResult{status: :success, records: [review]} -> {:ok, review}
+      %Ash.BulkResult{status: :success, records: [review]} -> {:ok, signal_status(tenant_id, review, changes)}
       other -> {:error, other}
     end
+  end
+
+  # Bulk updates send no Ash notifications: a written status signals the apps here (`SignalNotifier`).
+  defp signal_status(tenant_id, review, changes) do
+    if Map.has_key?(Map.new(changes), :status),
+      do: SignalNotifier.touch(tenant_id, "reviews", app_id: review.app_id)
+
+    review
   end
 
   @doc "Plain update of a review as the system (the DB trigger bumps edit_version for status/assignment changes)."
@@ -110,21 +118,24 @@ defmodule MetriOwl.Reviews.Records do
 
   @doc "Creates a row of `resource` as the system."
   def create!(tenant_id, resource, attrs) do
-    # Notifications are discarded: these resources have no notifiers and the writes often run inside transactions.
-    {record, _notifications} =
+    # Notifications are not sent by Ash (the writes often run inside transactions); only the refresh signals of the
+    # MetriOwl apps use them (`SignalNotifier`, a plain mark in the same database).
+    {record, notifications} =
       resource
       |> Ash.Changeset.for_create(:create, Map.new(attrs))
       |> Ash.create!(Tenancy.system_opts(tenant_id, return_notifications?: true))
 
+    Enum.each(notifications, &SignalNotifier.notify/1)
     record
   end
 
   def update!(tenant_id, record, attrs) do
-    {record, _notifications} =
+    {record, notifications} =
       record
       |> Ash.Changeset.for_update(:update, Map.new(attrs))
       |> Ash.update!(Tenancy.system_opts(tenant_id, return_notifications?: true))
 
+    Enum.each(notifications, &SignalNotifier.notify/1)
     record
   end
 

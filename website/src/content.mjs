@@ -193,6 +193,10 @@ export const copy = {
           a: "In Ihrer eigenen PostgreSQL-Datenbank auf Ihrem Server. An den KI-Anbieter, den Sie konfigurieren, geht nur das, was Ihre Datenschutzeinstellungen zulassen.",
         },
         {
+          q: "Gibt es MetriOwl als App für Smartphone und Tablet?",
+          a: "Noch nicht. Der Server ist darauf vorbereitet: Geräte melden sich wie KI-Apps mit einer normalen Anmeldung im Browser an, arbeiten nie mit Verwalten-Rechten und lassen sich pro Arbeitsbereich abschalten. Push-Nachrichten an Geräte sind Ende-zu-Ende verschlüsselt; der Vermittlungsdienst dazwischen speichert nichts und kann sie nicht lesen.",
+        },
+        {
           q: "Wie startet man?",
           a: "Mit Docker Compose: eine App und PostgreSQL 17. Das fertige Image für amd64 und arm64 liegt auf Docker Hub und in der GitHub Container Registry. Beim ersten Aufruf legt der Einrichtungsassistent den ersten Administrator an, danach lassen sich Mandanten und Apps hinzufügen.",
         },
@@ -390,6 +394,10 @@ export const copy = {
         {
           q: "Where is the data stored?",
           a: "In your own PostgreSQL database on your own server. Only what your privacy settings allow is sent to the AI provider you configure.",
+        },
+        {
+          q: "Is there a MetriOwl app for phones and tablets?",
+          a: "Not yet. The server is prepared for it: devices sign in like AI apps with a normal sign-in in the browser, never get manage permissions and can be switched off per workspace. Push notifications to devices are end-to-end encrypted; the relay in between stores nothing and cannot read them.",
         },
         {
           q: "How do I get started?",

@@ -12,6 +12,7 @@ defmodule MetriOwl.Support.Retention do
   3. **Orphaned files:** files below `support/` without an attachment row and older than one day (left behind when an
      app, a connection or a conversation was deleted with its rows by the database cascade, or when a write failed)
      are deleted. The grace period protects files whose row is written right now.
+  4. **Unused API uploads** (`MetriOwl.Support.Uploads`, `support/_uploads/<user>/`) older than one hour are deleted.
 
   `run/2` takes `now:` (a `DateTime`) so tests do not depend on the calendar. Statements are literal SQL with
   parameters and idempotent; a failed run is repeated by the next one.
@@ -35,8 +36,9 @@ defmodule MetriOwl.Support.Retention do
     conversations = expire_conversations(tenant_id, cutoff, 0, 0)
     installations = expire_installations(tenant_id, cutoff)
     files = sweep_files(tenant_id, now)
+    uploads = MetriOwl.Support.Uploads.sweep(tenant_id, now)
 
-    %{conversations: conversations, installations: installations, orphaned_files: files}
+    %{conversations: conversations, installations: installations, orphaned_files: files, uploads: uploads}
   end
 
   @doc "Retention period of the workspace in days."

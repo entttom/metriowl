@@ -143,6 +143,13 @@ For a public installation, put a reverse proxy with HTTPS in front and set `METR
 - [Contributor rules](AGENTS.md) and the [history of the port](PORTING.md) from the Node version
 - Running your own public demo: set `METRIOWL_DEMO_MODE=1` on a separate instance (never on a real installation)
 
+## Mobile apps (in preparation)
+
+There are no MetriOwl apps for phones and tablets yet. The server is prepared for them: devices sign in through the
+browser like AI apps (OAuth 2.1 with PKCE), act like their person without manage permissions, and can be switched off
+per workspace or for the whole server. Push to devices is end-to-end encrypted and passes through a small relay that
+stores nothing. [Details](docs/MOBILE.md)
+
 ## License
 
 MetriOwl is source-available under the [Elastic License 2.0](LICENSE) (ELv2).

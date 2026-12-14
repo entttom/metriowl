@@ -27,6 +27,15 @@ defmodule MetriOwl.Notifications.Core do
   end
 
   @doc """
+  The end of the user's current day (the next local midnight, as a UTC `DateTime`), in the time zone of their
+  notification settings (default Europe/Vienna); for "due today".
+  """
+  @spec local_day_end(String.t(), String.t(), DateTime.t()) :: DateTime.t()
+  def local_day_end(tenant_id, user_id, now \\ DateTime.utc_now()) do
+    LocalTime.day_end(Preferences.for_user(tenant_id, user_id).timezone, now)
+  end
+
+  @doc """
   Notify one user (`type` e.g. \"assigned\", \"mention\", \"approval_required\", \"escalation\"; \"assignment\" is
   accepted as an alias of \"assigned\"). Options: `:review_id`, `:app_id`, `:title`, `:body`, `:rating`,
   `:group_key` (at most once per user), `:report_kind` (`weekly`, `brief`, `sales`; report toggles), `:dedupe`

@@ -2,7 +2,7 @@ defmodule MetriOwlWeb.Public.OperationsContractTest do
   @moduledoc """
   Checks that run over the whole operation directory (`MetriOwl.Public.Operations`), so every operation an area
   adds is covered: no permission → 403, viewers never reach write or manage operations, a token of tenant B never
-  sees data of tenant A, no secret (`writeOnly`) field in an answer, every REST operation is an MCP tool and listed in
+  sees data of tenant A, no secret (`writeOnly`) field in an answer, every REST operation is an MCP tool (unless marked REST-only) and listed in
   the OpenAPI document, and earlier tokens keep working.
   """
   use MetriOwlWeb.ConnCase, async: false
@@ -10,6 +10,7 @@ defmodule MetriOwlWeb.Public.OperationsContractTest do
   import MetriOwl.PublicFixtures
 
   alias MetriOwl.Auth.Permissions
+  alias MetriOwl.Fixtures.AuthDevices
   alias MetriOwl.Public.{APIJSON, Operation, Operations}
 
   setup do
@@ -100,7 +101,7 @@ defmodule MetriOwlWeb.Public.OperationsContractTest do
     end
   end
 
-  test "every REST operation is an MCP tool", %{a: a, a_admin: admin} do
+  test "every REST operation is an MCP tool (except the REST-only ones)", %{a: a, a_admin: admin} do
     token = full_token(a, admin)
 
     tools =
@@ -112,7 +113,78 @@ defmodule MetriOwlWeb.Public.OperationsContractTest do
       |> get_in(["result", "tools"])
       |> Enum.map(& &1["name"])
 
-    for op <- rest_ops(), op.response == :json, do: assert(op.name in tools, "#{op.name} is no MCP tool")
+    # REST-only operations (device endpoints, uploads with a raw body) have no tool.
+    for op <- rest_ops(),
+        op.response == :json,
+        not op.rest_only?,
+        op.body == :json,
+        do: assert(op.name in tools, "#{op.name} is no MCP tool")
+
+    for op <- rest_ops(),
+        op.rest_only? or op.body == :binary,
+        do: refute(op.name in tools, "#{op.name} is REST-only but listed as an MCP tool")
+  end
+
+  describe "device sessions of the MetriOwl apps" do
+    defp device_request(token, op, values) do
+      path =
+        Enum.reduce(Operation.path_params(op), op.path, fn name, acc ->
+          String.replace(acc, ":" <> name, URI.encode_www_form(Map.get(values, name, "x")))
+        end)
+
+      conn = build_conn() |> AuthDevices.device_headers(token)
+
+      case op.method do
+        "GET" ->
+          get(conn, "/api" <> path)
+
+        "DELETE" ->
+          delete(conn, "/api" <> path)
+
+        method ->
+          conn
+          |> put_req_header("content-type", "application/json")
+          |> dispatch(MetriOwlWeb.Endpoint, method, "/api" <> path, "{}")
+      end
+    end
+
+    defp permission_error?(conn) do
+      conn.status == 403 and
+        Jason.decode!(conn.resp_body)["error"] in ["missing_permission", "permission_disabled"]
+    end
+
+    test "every manage operation of every area is refused with missing_permission", %{a: a, a_admin: admin} do
+      %{access_token: token} = AuthDevices.sign_in_device(a, admin)
+
+      for op <- rest_ops(), Enum.any?(op.permissions, &Permissions.manage?/1) do
+        conn = device_request(token, op, %{})
+        assert conn.status == 403, "#{op.name} answered #{conn.status} for a device"
+        assert Jason.decode!(conn.resp_body)["error"] == "missing_permission", "#{op.name}"
+      end
+    end
+
+    test "every read and write operation of the role is reachable, also with the matrix switched off",
+         %{a: a, app: app, review: review} do
+      editor = user_fixture(a, role: "editor")
+
+      # The admin switched every default permission of editors off in the matrix: the app ignores the matrix.
+      for p <- Permissions.catalog(), "editor" in p.defaults do
+        MetriOwl.Fixtures.create!(a, MetriOwl.Auth.ApiPermission, %{permission: p.name, role: "editor", allowed: false})
+      end
+
+      %{access_token: token} = AuthDevices.sign_in_device(a, editor)
+      values = %{"id" => review.id, "app_id" => app.id, "appId" => app.id, "review_id" => review.id}
+
+      for op <- rest_ops(),
+          op.min_role in [nil, "viewer", "editor"],
+          not Enum.any?(op.permissions, &Permissions.manage?/1),
+          Enum.all?(op.permissions, &Permissions.eligible?(&1, "editor")),
+          "sales:financial" not in op.permissions,
+          # Signing out would end the session of this loop.
+          op.name not in ["security_token_self_revoke", "devices_self_sign_out"] do
+        refute permission_error?(device_request(token, op, values)), "#{op.name} refused a device of an editor"
+      end
+    end
   end
 
   test "earlier tokens keep working with the earlier endpoints", %{a: a, review: review} do

@@ -656,7 +656,7 @@ defmodule MetriOwlWeb.Support.APITest do
       support_ops = Enum.filter(Operations.all(), &String.starts_with?(&1.name, "support_"))
       assert length(support_ops) >= 25
 
-      for op <- support_ops, op.response == :json do
+      for op <- support_ops, op.response == :json, not op.rest_only?, op.body == :json do
         assert tool = tools[op.name], "#{op.name} is no MCP tool"
         assert tool["annotations"]["readOnlyHint"] == op.read_only?
         assert tool["annotations"]["destructiveHint"] == op.destructive?
@@ -675,6 +675,7 @@ defmodule MetriOwlWeb.Support.APITest do
       end
 
       refute Map.has_key?(tools, "support_attachment_download")
+      refute Map.has_key?(tools, "support_attachment_upload")
       assert tools["support_push_credential_save"]["inputSchema"]["properties"]["private_key"]["writeOnly"] == true
 
       ok = mcp(a, token, "tools/call", %{name: "support_conversation_get", arguments: %{id: conversation.id}})

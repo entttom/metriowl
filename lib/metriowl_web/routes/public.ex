@@ -52,6 +52,7 @@ defmodule MetriOwlWeb.Routes.Public do
       # Every other /api/v1 endpoint comes from the operation directory (MetriOwl.Public.Operations). Keep this
       # catch-all last: areas expanded after Public must not add /v1 routes.
       get "/v1/openapi.json", MetriOwlWeb.API.V1.OpenAPIController, :show
+      get "/v1/meta", MetriOwlWeb.API.V1.MetaController, :show
       match :*, "/v1/*path", MetriOwlWeb.API.V1.OperationController, :dispatch
     end
   end

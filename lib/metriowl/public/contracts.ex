@@ -9,7 +9,8 @@ defmodule MetriOwl.Public.Contracts do
     analyst: MetriOwl.Insights.Analyst,
     publishing: MetriOwl.Reviews.Publishing,
     quality_gate: MetriOwl.Reviews.QualityGate,
-    approval_policies: MetriOwl.Notifications.ApprovalPolicies
+    approval_policies: MetriOwl.Notifications.ApprovalPolicies,
+    support_summary: MetriOwl.Support.Inbox
   }
 
   @doc "Module for `key` (see `@defaults`)."
@@ -22,4 +23,11 @@ defmodule MetriOwl.Public.Contracts do
   def publishing, do: get(:publishing)
   def quality_gate, do: get(:quality_gate)
   def approval_policies, do: get(:approval_policies)
+
+  @doc """
+  Support block of `GET /v1/home/summary`: a module with `home_summary(actor, app_id_or_nil)` returning
+  `%{open: integer, unread: integer, top: [%{id, appId, preview, at}]}` (top: up to three newest unread
+  conversations of accessible apps, without hidden content of blocked installations).
+  """
+  def support_summary, do: get(:support_summary)
 end

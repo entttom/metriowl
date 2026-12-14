@@ -395,6 +395,55 @@ defmodule MetriOwl.Reviews.WorkQueue do
   end
 
   @doc """
+  Counts and the first rows for the compact overview of the API (`GET /v1/home/summary`), with the definitions of the
+  scope tabs: `%{open, mine, overdue, due_today, top_scope, top}`. `due_today` counts open reviews whose deadline is
+  still ahead but falls before `:day_end` (end of the viewer's day; without it 0). `top` holds up to `:limit` (3)
+  reviews (app loaded) in work-queue order (newest first) of the scope `"mine"` when reviews are assigned to the
+  actor, otherwise of `"open"` (`top_scope`). Options: `:app_id` (one app), `:now`, `:day_end`, `:limit`.
+  Access filtering as in every query here: only the actor's apps.
+  """
+  def home(%Actor{} = actor, opts \\ []) do
+    now = Keyword.get(opts, :now, DateTime.utc_now())
+    day_end = Keyword.get(opts, :day_end)
+    limit = max(1, Keyword.get(opts, :limit, 3))
+    filters = Map.merge(parse_params(%{}), %{app_id: Keyword.get(opts, :app_id) || ""})
+    base = base_query(filters, now)
+    count = fn scope -> base |> scope_query(scope, actor.user_id, now) |> count(actor) end
+    mine = if is_binary(actor.user_id), do: count.("mine"), else: 0
+
+    due_today =
+      case day_end do
+        %DateTime{} ->
+          base
+          |> scope_query("open", actor.user_id, now)
+          |> Ash.Query.filter(not is_nil(sla_due_at) and sla_due_at > ^now and sla_due_at <= ^day_end)
+          |> count(actor)
+
+        _ ->
+          0
+      end
+
+    top_scope = if mine > 0, do: "mine", else: "open"
+
+    top =
+      base
+      |> scope_query(top_scope, actor.user_id, now)
+      |> sort_query(filters.sort)
+      |> Ash.Query.limit(limit)
+      |> Ash.Query.load([:app])
+      |> Ash.read!(opts(actor))
+
+    %{
+      open: count.("open"),
+      mine: mine,
+      overdue: count.("overdue"),
+      due_today: due_today,
+      top_scope: top_scope,
+      top: top
+    }
+  end
+
+  @doc """
   Headline counts for dashboard, Inbox Zero and navigation (same definitions as the scope tabs):
   `%{all, open, mine, unassigned, overdue, due_soon, new, awaiting_approval, published, pending_publish}`.
   """

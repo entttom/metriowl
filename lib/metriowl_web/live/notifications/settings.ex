@@ -38,8 +38,19 @@ defmodule MetriOwlWeb.NotificationsLive.Settings do
       muted: MapSet.new(Preferences.muted_app_ids(prefs)),
       smtp_enabled: Mailer.enabled?(tenant_id),
       initial_email: email,
-      email: email
+      email: email,
+      push_devices: push_devices(socket.assigns.current_actor)
     )
+  end
+
+  # Devices of the MetriOwl apps with a push target, by the names the user knows from Security.
+  defp push_devices(actor) do
+    names = Map.new(MetriOwl.Auth.OAuth.Devices.list(actor), &{&1.id, &1.name})
+
+    actor.tenant_id
+    |> MetriOwl.Notifications.DevicePush.targets_of(actor.user_id)
+    |> Enum.filter(&Map.has_key?(names, &1.device_id))
+    |> Enum.map(&%{id: &1.device_id, name: names[&1.device_id], platform: &1.platform})
   end
 
   @impl true
@@ -330,12 +341,12 @@ defmodule MetriOwlWeb.NotificationsLive.Settings do
               <input type="hidden" name="pushEnabledPresent" value="1" />
               <.check_field
                 name="pushEnabled"
-                label={t(assigns, "Browser-Push", "Browser push")}
+                label={t(assigns, "Push (Browser und App)", "Push (browser and app)")}
                 description={
                   t(
                     assigns,
-                    "Auf Geräten, auf denen du Push unten aktiviert hast.",
-                    "On devices where you enabled push below."
+                    "In Browsern, in denen du Push unten aktiviert hast, und auf Geräten mit der MetriOwl-App.",
+                    "In browsers where you enabled push below and on devices with the MetriOwl app."
                   )
                 }
                 checked={@prefs.push_enabled}
@@ -606,6 +617,28 @@ defmodule MetriOwlWeb.NotificationsLive.Settings do
           }
         >
           <.push_controls locale={@locale} />
+          <div class="stack" id="push-app-devices">
+            <p class="fieldHint">
+              {t(
+                assigns,
+                "Geräte mit der MetriOwl-App erhalten Push nach denselben Einstellungen wie Browser.",
+                "Devices with the MetriOwl app get push by the same settings as browsers."
+              )}
+            </p>
+            <ul :if={@push_devices != []} class="admList">
+              <li :for={device <- @push_devices} id={"push-device-#{device.id}"} class="admRow">
+                <span class="admRowTitle">{device.name}</span>
+                <span class="admRowMeta">{if device.platform == "android", do: "Android", else: "iOS / iPadOS"}</span>
+              </li>
+            </ul>
+            <p :if={@push_devices == []} class="admHint">
+              {t(
+                assigns,
+                "Noch kein Gerät mit der App für Push angemeldet.",
+                "No device with the app registered for push yet."
+              )}
+            </p>
+          </div>
         </.adm_section>
 
         <div :if={@is_admin} class="notice info admNoticeRow">

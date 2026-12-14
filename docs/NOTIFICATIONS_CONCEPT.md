@@ -189,3 +189,14 @@ Alle drei Phasen sind umgesetzt. Wo es Abweichungen gibt:
 Wichtige Stellen: `Notifications.Preferences` (Klassen, Standards, Voreinstellungen), `Notifications.Core`
 (Stummschaltung, Berichtsschalter, `group_key`, `dedupe`), `Notifications.Bundle`, `Notifications.Throttle`,
 `Notifications.Delivery.prune/2`, Migration `20261113155601_notification_noise`.
+
+### Geräte der MetriOwl-Apps (Dezember 2026)
+
+Push erreicht neben Browsern auch Geräte mit der MetriOwl-App. Es gelten dieselben Regeln: Matrix, Ruhezeiten und
+Stundenbudget, dieselbe Sammelmeldung. Die Dringlichkeitsklasse wird zum Header `Urgency` (Handeln hoch, Berichte
+niedrig); sonst sieht das Push-Relay nichts, denn die Meldung ist für das Gerät verschlüsselt. Beträge aus Verkaufs-Warnungen
+erreichen nur Personen mit Finanzzugriff. Zusätzlich gibt es inhaltslose Aktualisierungssignale (höchstens eines in
+15 Minuten je Gerät), damit Widgets und die Übersicht der App frisch bleiben; sie sind keine Meldungen, erscheinen
+nicht im Posteingang und zählen nicht zum Budget. Die Seite „Benachrichtigungen“ nennt die Geräte mit App neben dem
+Browser-Push.
+

@@ -93,6 +93,9 @@ config :metriowl,
   ecto_repos: [MetriOwl.Repo],
   generators: [timestamp_type: :utc_datetime]
 
+# Mobile apps: device sign-in on by default; push to devices through this relay (see config/runtime.exs).
+config :metriowl, mobile_apps: true, push_relay_url: "https://push.metriowl.com"
+
 # Configure the endpoint
 config :metriowl, MetriOwlWeb.Endpoint,
   url: [host: "localhost"],
@@ -103,6 +106,13 @@ config :metriowl, MetriOwlWeb.Endpoint,
   ],
   pubsub_server: MetriOwl.PubSub,
   live_view: [signing_salt: "D8r8ECoJ"]
+
+# Endpoint of the push relay operating mode (METRIOWL_ROLE=push_relay, MetriOwl.Application); started only there,
+# on the same port, instead of MetriOwlWeb.Endpoint.
+config :metriowl, MetriOwlWeb.PushRelayEndpoint,
+  url: [host: "localhost"],
+  adapter: Bandit.PhoenixAdapter,
+  render_errors: [formats: [json: MetriOwlWeb.ErrorJSON], layout: false]
 
 # Configure LiveView
 config :phoenix_live_view,

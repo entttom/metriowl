@@ -24,6 +24,54 @@ Tokens legt ein Admin unter **Einstellungen → API & Webhooks → Öffentliche 
 Ein Token handelt immer als sein Benutzer: Rolle, App-Zugriff, Zuweisungen, Freigaberegeln und Quality Gate gelten wie
 in der Weboberfläche.
 
+### Geräte-Sitzungen der MetriOwl-Apps
+
+Die MetriOwl-Apps für iPhone, iPad und Android melden sich nicht mit einem API-Token an, sondern über den
+OAuth-Server (Autorisierungscode mit PKCE `S256`, feste Clients `metriowl-ios` und `metriowl-android`, Rücksprung
+`com.metriowl.app:/oauth/callback`, Ressource `<issuer>/api/v1`). Die Person bestätigt die Anmeldung im Browser; ein
+Gerät erhält ein Zugriffstoken `mo_app_at_…` (1 Stunde) und ein Erneuerungstoken `mo_app_rt_…`, das bei jeder Nutzung
+um 90 Tage weitergleitet. Wird ein altes Erneuerungstoken erneut benutzt, endet die Sitzung.
+
+```bash
+curl https://<domain>/api/v1/devices/self -H "Authorization: Bearer mo_app_at_…"
+```
+
+* Der Header `X-MetriOwl-Tenant` ist für Geräte-Tokens optional; weicht er vom Arbeitsbereich des Geräts ab → 401.
+* Ein Gerät handelt wie seine Person im Web, aber ohne `…:manage`-Berechtigungen. Die Berechtigungsmatrix gilt für
+  Geräte nicht; `GET /v1/permissions/me` nennt bei den Verwalten-Berechtigungen den Grund `device_session`.
+* Geräte-Tokens gelten nur an der REST-API; der MCP-Endpunkt lehnt sie ab, MCP-Tokens gelten umgekehrt nicht an der
+  REST-API. Operationen mit `x-metriowl-rest-only` stehen nicht im MCP-Katalog.
+* Grenzwerte zählen je Gerät (wie je Token).
+* Höchstens 10 Geräte je Person. Admins schalten die Apps pro Arbeitsbereich unter **Einstellungen → Sicherheit →
+  Mobile Apps** ab (alle Geräte werden abgemeldet); der Serverbetreiber mit `METRIOWL_MOBILE_APPS=off` für den ganzen
+  Server.
+
+Operationen für Geräte:
+
+| Operation | Methode und Pfad | Wer |
+|---|---|---|
+| `devices_self_get` | `GET /v1/devices/self` | nur Geräte: Gerät, Arbeitsbereich, Person, Push-Angaben (`push.available`, `relay`, `senderKey`, `target`) |
+| `devices_self_update` | `PATCH /v1/devices/self` | nur Geräte: Name, App- und OS-Version, Sprache |
+| `devices_self_sign_out` | `DELETE /v1/devices/self` | nur Geräte: beendet die Sitzung |
+| `devices_self_push_set` | `PUT /v1/devices/self/push` | nur Geräte: Push-Ziel beim Relay (`endpoint`, `p256dh`, `auth`, optional `signalEndpoint`, `signalTopics`) |
+| `devices_self_push_delete` | `DELETE /v1/devices/self/push` | nur Geräte |
+| `security_device_list` | `GET /v1/devices` | `security:manage` (Admin): alle Geräte des Arbeitsbereichs |
+| `security_device_remove` | `DELETE /v1/devices/:id` | `security:manage` (Admin) |
+| `security_mobile_apps_get` | `GET /v1/mobile-apps/settings` | `security:manage` (Admin) |
+| `security_mobile_apps_update` | `PATCH /v1/mobile-apps/settings` | `security:manage` (Admin); Einschalten nur im Web mit Bestätigung → 403 `confirmation_required` |
+
+Ein API-Token an den `devices_self_*`-Operationen → 403 `forbidden`.
+
+## Versionsabgleich
+
+`GET /api/v1/meta` (ohne Anmeldung, `Cache-Control: public, max-age=300`) nennt Version, `apiLevel` (derzeit 1), die
+Fähigkeiten des Servers (`device-sign-in`, `device-push`, `refresh-signals`, …) und die Adresse des Push-Relays. Die
+Apps prüfen damit vor der Anmeldung, ob der Server passt. Die Antwort enthält keine Daten eines Arbeitsbereichs.
+
+```bash
+curl https://<domain>/api/v1/meta
+```
+
 ## Berechtigungen und Matrix
 
 Jeder Token hat Berechtigungen nach dem Muster `<bereich>:read|write|manage` (dazu `sales:financial`,
@@ -104,13 +152,28 @@ nur in der Liste gesperrter Installationen.
 
 | Berechtigung | Operationen |
 |---|---|
-| `support:read` | `GET /v1/support/conversations` (Filter `app_id`, `status`, `category`, `platform`), `GET /v1/support/conversations/:id` (Nachrichten, interne Notizen, Diagnose-Kontext, Bilder), `GET /v1/support/ratings`, `GET /v1/support/attachments/:id` (Bild, nur REST), `GET /v1/support/announcements?app_id=` mit Zählern, `GET /v1/support/announcements/:id`, `GET /v1/support/settings?app_id=` |
-| `support:write` (Editor) | `POST …/conversations/:id/replies` (nur Text, endgültig), `POST …/notes`, `PUT …/status`, `PUT …/assignee`, `PUT`/`DELETE …/known-issue` |
+| `support:read` | `GET /v1/support/conversations` (Filter `app_id`, `status`, `category`, `platform`, Suche `q`, `assigned=me`, `unread=true`), `GET /v1/support/counts` (offen, wartend, erledigt, ungelesen), `GET /v1/support/conversations/:id` (Nachrichten, interne Notizen, Diagnose-Kontext, Bilder), `PUT /v1/support/conversations/:id/read` (als gelesen markieren), `GET /v1/support/templates?app_id=` (Antwortvorlagen), `GET /v1/support/ratings`, `GET /v1/support/attachments/:id` (Bild, nur REST), `GET /v1/support/announcements?app_id=` mit Zählern, `GET /v1/support/announcements/:id`, `GET /v1/support/settings?app_id=` |
+| `support:write` (Editor) | `POST …/conversations/:id/replies` (Text und/oder Bilder über `attachmentIds`, endgültig), `POST /v1/support/attachments` (ein Bild hochladen, nur REST), `POST …/conversations/:id/draft` (KI-Entwurf), `POST …/conversations/:id/translate` (Übersetzung), `POST …/notes`, `PUT …/status`, `PUT …/assignee`, `PUT`/`DELETE …/known-issue` |
 | `support:manage` (Admin) | `GET /v1/support/installations/blocked`, `POST /v1/support/installations/:id/block`, `/unblock`, `/erase`, `DELETE /v1/support/conversations/:id`, Ankündigungen anlegen, ändern, `/publish`, `/pause`, `/finish`, löschen, `PATCH /v1/support/settings`, `GET /v1/support/push-settings?app_id=`, `PUT`/`DELETE /v1/support/push-settings/:provider`, `POST …/test` |
 
 - `installation.id` einer Konversation ist die ID für Sperren, Entsperren und Löschen; `installation.installationId`
   ist die ID, die das SDK meldet.
-- Antworten tragen nur Text. Bilder der Weboberfläche und Ankündigungsbilder sind Uploads und gibt es über die API nicht.
+- Bilder in Antworten: zuerst jedes Bild einzeln mit `POST /v1/support/attachments` hochladen (Rumpf ist das Bild
+  selbst, `Content-Type: image/png` oder `image/jpeg`, höchstens 8 MB, sonst 413; anderes Format 422
+  `validation_failed`). Antwort 201 `{id, contentType, size, expiresAt}`. Das Bild wird wie im Web bereinigt und gilt
+  eine Stunde lang nur für die eigenen Antworten derselben Person im selben Arbeitsbereich; danach löscht es der
+  Wartungsjob. `support_reply_send` nimmt bis zu fünf Kennungen in `attachmentIds`; eine fremde, abgelaufene oder
+  unbekannte Kennung ergibt 422 `validation_failed`, und nichts wird gesendet. Ankündigungsbilder gibt es über die API
+  nicht.
+- Lesestand: Liste und Einzelansicht tragen `unread` (ungelesen für die Person des Zugangs), `GET /v1/support/counts`
+  zählt die ungelesenen; der Stand ist derselbe wie im Posteingang im Web. `PUT …/read` markiert nur für diese Person.
+- Suche: `q` (mindestens 2 Zeichen, sonst 422 `validation_failed`) sucht ohne Beachtung der Groß- und Kleinschreibung
+  in Betreff, Nachrichten und internen Notizen der sichtbaren Konversationen; `assigned=me` zeigt die der Person
+  zugewiesenen. Alle Filter lassen sich kombinieren.
+- KI-Entwurf und Übersetzung folgen Datenschutz und Budget des Arbeitsbereichs, liefern nur Text (`text`) und senden
+  nichts; gesendet wird erst mit `…/replies`. Ohne eingerichtete KI oder bei erschöpftem Budget: 409 `ai_unavailable`
+  mit dem Grund in `detail` und `reason` (`not_configured`, `budget_exhausted`). `translate` übersetzt `text` nach
+  `target` (`user` = Sprache des App-Nutzers, Standard; `de`; `en`).
 - Push-Zugangsdaten: `privateKey` (APNs, `.p8`) und `serviceAccount` (FCM) sind nur schreibbar; Antworten zeigen
   Key-ID, Team-ID, Bundle-ID, Umgebung bzw. Projekt-ID, `configured`, `lastError` und `verifiedAt`.
 - `appStateJson` einer Nachricht ist der maskierte App-Zustand als JSON-Text (die Schlüssel bleiben so, wie die App
@@ -120,6 +183,54 @@ nur in der Liste gesperrter Installationen.
 - Als destruktiv gekennzeichnet (MCP `destructiveHint`): Antwort senden, bekanntes Problem mit Auto-Antwort verknüpfen,
   Installation sperren, Support-Daten einer Installation löschen, Konversation, Ankündigung und Push-Zugangsdaten löschen.
 
+## Kompakte Übersicht
+
+`GET /api/v1/home/summary` (MCP: `home_summary_get`) liefert in einem Aufruf, was Startseite und Widgets der mobilen
+Apps brauchen, wahlweise für eine App (`?app_id=…`; eine App ohne Zugriff → 404). Die Operation selbst braucht keine
+Berechtigung; jeder Block erscheint nur mit seiner Berechtigung und fehlt sonst, die Antwort ist trotzdem 200. Alle
+Blöcke berücksichtigen nur Apps, auf die der Benutzer Zugriff hat. Code: `MetriOwl.Public.HomeSummary`.
+
+| Block | Inhalt | Voraussetzung |
+|---|---|---|
+| `reviews` | `open`, `mine` (mir zugewiesen), `overdue`, `dueToday` (Frist noch heute, nach der Zeitzone der Benachrichtigungseinstellungen); `top`: bis zu drei Reviews in der Reihenfolge der Arbeitsliste (neueste zuerst) aus „mir zugewiesen“, sonst aus „offen“ (`topScope`) | `reviews:read` |
+| `approvals` | `pending` (wartende Freigaben); `top`: die drei am längsten wartenden | `reviews:publish` und Rolle Admin (wie die Freigabeseite im Web) |
+| `support` | `open`, `unread` (für mich ungelesen); `top`: die drei jüngsten ungelesenen Konversationen, nie Inhalte gesperrter Installationen | `support:read` |
+| `rating` | `average` und `count` der letzten 30 Tage, `previousAverage` und `change` (Sterne) gegenüber den 30 Tagen davor, `responseRate` (Anteil beantworteter Reviews der letzten 30 Tage, wie die Auswertung), `trend`: 14 Tageswerte (UTC) mit `count` und `average`, auch für Tage ohne Reviews | `reviews:read` |
+| `sales` | `lastDay` (letzter Tag, den alle Stores geliefert haben), `units` (`unitsSold`, `downloads` (App Store), `installs` (Google Play), je `value`, `previous`, `change`), `trend`: 14 Tageswerte bis `lastDay`; mit Finanzzugriff zusätzlich `earnings` (in die Team-Währung umgerechnet, mit eigenem `trend`) und `goal` (Monatsziel mit `achieved`, `forecast`, `share`) | `sales:read`; Beträge nur mit Finanzzugriff, sonst `amountsWithheld: true` |
+
+- Ein Eintrag in `top` trägt `kind` (`review`, `approval`, `support`), `id`, `appId`, `appName`, eine kurze `preview`
+  (höchstens 140 Zeichen) und den Zeitpunkt `at`; Reviews und Freigaben zusätzlich `rating`, Freigaben `reviewId`,
+  Reviews die Frist `dueAt`.
+- `change` bei Verkäufen ist ein Verhältnis (`0.1` = +10 %) und vergleicht `lastDay` mit demselben Wochentag eine
+  Woche davor (`previous`). Hat der Store den Bericht für gestern noch nicht geliefert, endet der Verlauf am letzten
+  gelieferten Tag (`lastDay`).
+- `generatedAt` ist der Zeitpunkt der Erstellung. Die Antwort trägt einen `ETag` (berechnet ohne `generatedAt`);
+  ein Aufruf mit `If-None-Match: <ETag>` bekommt bei unverändertem Stand `304` ohne Inhalt.
+
+```json
+{"data": {
+  "generatedAt": "2026-11-04T20:00:00Z", "appId": null,
+  "reviews": {"open": 8, "mine": 5, "overdue": 1, "dueToday": 1, "topScope": "mine",
+              "top": [{"kind": "review", "id": "…", "appId": "…", "appName": "Alpha", "rating": 2,
+                       "preview": "Stürzt beim Start ab …", "dueAt": null, "at": "2026-11-04T19:00:00Z"}]},
+  "approvals": {"pending": 2, "top": [{"kind": "approval", "id": "…", "reviewId": "…", "appId": "…", "appName": "Alpha",
+                                       "rating": 4, "preview": "Danke für …", "at": "2026-11-04T15:00:00Z"}]},
+  "support": {"open": 4, "unread": 2, "top": [{"kind": "support", "id": "…", "appId": "…", "appName": "Alpha",
+                                               "preview": "Hilfe bitte", "at": "2026-11-04T19:00:00Z"}]},
+  "rating": {"days": 30, "count": 3, "average": 4.0, "previousAverage": 3.5, "change": 0.5, "responseRate": 0.67,
+             "trend": [{"date": "2026-10-22", "count": 0, "average": null}, "… 14 Tage …"]},
+  "sales": {"lastDay": "2026-11-03", "amountsWithheld": false,
+            "units": {"unitsSold": {"value": 3, "previous": 27, "change": -0.8889},
+                      "downloads": {"value": 10, "previous": 10, "change": 0.0},
+                      "installs": {"value": null, "previous": null, "change": null}},
+            "trend": [{"date": "2026-10-21", "unitsSold": 21, "downloads": 10, "installs": null, "complete": true}, "…"],
+            "earnings": {"currency": "EUR", "value": 6.0, "previous": 54.0, "change": -0.8889,
+                         "trend": [{"date": "2026-10-21", "value": 42.0}, "…"]},
+            "goal": {"month": "2026-11", "currency": "EUR", "goal": 100.0, "achieved": 12.0, "forecast": null,
+                     "share": 0.12}}
+}}
+```
+
 ## Protokoll
 
 Jede verändernde Aktion erscheint im Aktivitätsprotokoll mit dem Token als Akteur (`api:<token-id>`, bei KI-Apps
@@ -127,9 +238,10 @@ Jede verändernde Aktion erscheint im Aktivitätsprotokoll mit dem Token als Akt
 
 ## Bereiche und Endpunkte
 
-399 Operationen, jede als REST-Endpunkt und gleichnamiges MCP-Werkzeug; nur die vier Dateidownloads
+415 Operationen, jede als REST-Endpunkt und gleichnamiges MCP-Werkzeug; nur die vier Dateidownloads
 (`reviews_export_download`, `reviews_handoff_attachment_download`, `sales_export_get`, `support_attachment_download`)
-gibt es nur per REST. Die genauen Eingaben stehen in
+, der Bild-Upload `support_attachment_upload` und die Operationen für Geräte-Sitzungen (`devices_self_*`) gibt es nur
+per REST. Die genauen Eingaben stehen in
 `/api/v1/openapi.json`; hier die Übersicht.
 
 | Bereich | Pfade | Berechtigungen |
@@ -141,15 +253,18 @@ gibt es nur per REST. Die genauen Eingaben stehen in
 | Intelligence und Feedback | `/v1/intelligence/…` (Incidents, bekannte Probleme, Releases, Signale, Automatisierung, Triage, Freigaberegeln, Wettbewerber, Release-Gates), `/v1/feedback/…` | `incidents:read`, `intelligence:write`, `intelligence:manage` |
 | Insights und Analyst | `/v1/insights/…`, `/v1/analyst/…` | `analytics:read`, `analytics:manage` |
 | Verkaufsdaten | `/v1/sales/…` (Übersicht, Apps, Länder, Produkte, Abos, Funnel, Hinweise, Berichte, Export, Auszahlungen, Finanzfreigaben, Warnregeln, Ziele, Quellen) | `sales:read`, `sales:financial`, `sales:write`, `sales:manage` |
+| Kompakte Übersicht | `/v1/home/summary` (siehe oben) | keine; Blöcke je nach Berechtigung |
 | Dashboards | `/v1/home/…`, `/v1/dashboards/…`, `/v1/usage/dashboard/…` | `dashboards:write`, `dashboards:manage` |
 | ASO | `/v1/aso/…` | `aso:read`, `aso:write` |
 | Nutzungsanalyse | `/v1/usage/*` (Lesen, wie bisher), `/v1/usage/keys…`, `/feature-definitions…`, `/flags…`, `/settings`, Löschen | `usage:read`, `usage:manage` |
-| Support | `/v1/support/conversations…` (Lesen, Antworten, interne Notizen, Status, Zuweisen, bekannte Probleme, Löschen), `/v1/support/attachments/:id` (Bild laden, nur REST), `/v1/support/installations…` (Sperren, Entsperren, gesperrte Liste, Support-Daten löschen), `/v1/support/announcements…`, `/v1/support/settings`, `/v1/support/push-settings…`, `/v1/support/ratings` | `support:read`, `support:write`, `support:manage` |
+| Support | `/v1/support/conversations…` (Lesen, Suchen, Lesestand, Antworten mit Bildern, KI-Entwurf, Übersetzung, interne Notizen, Status, Zuweisen, bekannte Probleme, Löschen), `/v1/support/counts`, `/v1/support/templates`, `/v1/support/attachments` (Bild hochladen und laden, nur REST), `/v1/support/installations…` (Sperren, Entsperren, gesperrte Liste, Support-Daten löschen), `/v1/support/announcements…`, `/v1/support/settings`, `/v1/support/push-settings…`, `/v1/support/ratings` | `support:read`, `support:write`, `support:manage` |
 | Benachrichtigungen | `/v1/notifications…` (eigene) | `notifications:read`, `notifications:write` |
 | Zustellung | `/v1/delivery/smtp…`, `/v1/delivery/push…`, `/v1/telegram/…` | `notifications:manage` |
 | Integrationen | `/v1/webhooks…`, `/v1/channels…`, `/v1/integrations/{support,issues,telemetry,status,github}…` | `integrations:manage` |
 | KI | `/v1/ai/…` (Einstellungen, Budget, Kosten, Preise, Datenschutz, Markenregeln, Stil-Lernen) | `ai:manage` |
 | Benutzer | `/v1/users…` | `users:manage` |
-| Sicherheit | `/v1/tokens…`, `/v1/tokens/self`, `/v1/ai-connections…`, `/v1/sso` | `security:manage` (Selbst-Widerruf ohne) |
+| Sicherheit | `/v1/tokens…`, `/v1/tokens/self`, `/v1/ai-connections…`, `/v1/sso`, `/v1/devices`, `/v1/devices/:id`, `/v1/mobile-apps/settings` | `security:manage` (Selbst-Widerruf ohne) |
+| Geräte (nur Geräte-Sitzungen) | `/v1/devices/self`, `/v1/devices/self/push` | keine; nur mit Geräte-Token |
+| Versionsabgleich | `/v1/meta` | ohne Anmeldung |
 | Aktivitätsprotokoll | `/v1/activity` | `audit:read` |
 | Einrichtung und Diagnose | `/v1/onboarding…`, `/v1/config-warnings`, `/v1/diagnostics…` | `settings:manage` |
