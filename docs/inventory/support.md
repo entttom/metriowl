@@ -150,10 +150,10 @@ their own history.
 | Kind | Files |
 |---|---|
 | Resources | `lib/metriowl/support/announcement.ex`, `announcement_receipt.ex`, `push_credential.ex`, `push_token.ex`; migration `priv/repo/tenant_migrations/20261208232448_support_announcements_and_push.exs` |
-| Context | `Support.Announcements` (team: `list/create/update/publish/pause/finish/delete`; app: `next_due/receipt/image/state_json`), `Support.Targeting` (audience rules), `Support.Push` (tokens, enqueue, delivery), `Support.PushCredentials` (save/test/remove, `runtime/3` for the worker only), `Support.Push.APNs`, `Support.Push.FCM`, `Support.Push.TokenCache` |
+| Context | `Support.Announcements` (team: `list/create/update/publish/pause/finish/delete`; app: `next_due/receipt/image/state_json`), `Support.Targeting` (audience rules), `Support.Push` (tokens, enqueue, delivery), `Support.PushCredentials` (save/test/remove, `runtime/3` for the worker only), `Support.Push.APNs`, `Support.Push.FCM` (build the notification and map the result; the transport is `MetriOwl.PushGateway`), `Support.Push.TokenCache` (names of the gateway's token cache) |
 | Job | `MetriOwl.Workers.SupportPush` (queue `delivery`, 5 attempts, backoff 30 s doubling; kinds `reply`, `announcement` fan-out, `announcement_to`) |
 | Web | `MetriOwlWeb.SupportLive.Announcements` at `/support/announcements`; push section in `/settings/in-app-support` |
-| Foundation | `ExternalHTTP.vendor_request(…, http2: true)`, only for the hosts `api.push.apple.com`, `api.sandbox.push.apple.com`, `fcm.googleapis.com`, `oauth2.googleapis.com` |
+| Foundation | `MetriOwl.PushGateway` (`APNs.deliver/4`, `FCM.deliver/3`, `FCM.validate/3`; JWT and OAuth token cache `PushGateway.TokenCache`, keys `{:apns, tenant_id, app_id}` / `{:fcm, tenant_id, app_id}`), shared with the push relay; it sends with `ExternalHTTP.vendor_request(…, http2: true)`, only for the hosts `api.push.apple.com`, `api.sandbox.push.apple.com`, `fcm.googleapis.com`, `oauth2.googleapis.com` |
 
 App endpoints: `POST /api/v0/support/announcements/:id/receipt` (`shown`, `dismissed`, `clicked`; each kind counts once
 per installation), `GET /api/v0/support/announcements/:id/image`, `PUT|DELETE /api/v0/support/push-token`.

@@ -107,6 +107,13 @@ config :metriowl, MetriOwlWeb.Endpoint,
   pubsub_server: MetriOwl.PubSub,
   live_view: [signing_salt: "D8r8ECoJ"]
 
+# Endpoint of the push relay operating mode (METRIOWL_ROLE=push_relay, MetriOwl.Application); started only there,
+# on the same port, instead of MetriOwlWeb.Endpoint.
+config :metriowl, MetriOwlWeb.PushRelayEndpoint,
+  url: [host: "localhost"],
+  adapter: Bandit.PhoenixAdapter,
+  render_errors: [formats: [json: MetriOwlWeb.ErrorJSON], layout: false]
+
 # Configure LiveView
 config :phoenix_live_view,
   # the attribute set on all root tags. Used for Phoenix.LiveView.ColocatedCSS.
