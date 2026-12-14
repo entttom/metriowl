@@ -48,4 +48,4 @@ npm-debug.log
 /priv/static/*.gz
 
 # Wrangler (Cloudflare) local cache.
-/.wrangler/
+.wrangler/
