@@ -61,6 +61,7 @@ defmodule MetriOwlWeb.API.V1.OperationController do
 
       _ ->
         case run.() do
+          {:json, 200, body} when op.etag? and conn.method == "GET" -> etag_resp(conn, body)
           {:json, status, body} -> json_resp(conn, status, body)
           {:file, type, filename, body} -> send_file_resp(conn, type, filename, body)
         end
@@ -72,6 +73,34 @@ defmodule MetriOwlWeb.API.V1.OperationController do
 
   defp answer({:error, status, code, detail, extra}),
     do: {:json, status, Map.merge(%{error: code, detail: detail}, extra)}
+
+  # Operations with `etag?`: the tag is a hash of the answer without its creation time (`generatedAt`), so an
+  # unchanged state keeps its tag; a matching `If-None-Match` gives 304 without a body.
+  defp etag_resp(conn, body) do
+    tag = etag(body)
+    conn = conn |> no_store() |> put_resp_header("etag", tag)
+
+    if none_match?(conn, tag),
+      do: send_resp(conn, 304, ""),
+      else: conn |> put_status(200) |> json(body)
+  end
+
+  @doc false
+  def etag(%{data: data} = body) when is_map(data), do: hash_tag(%{body | data: Map.delete(data, "generatedAt")})
+  def etag(body), do: hash_tag(body)
+
+  defp hash_tag(body) do
+    hash = :crypto.hash(:sha256, :erlang.term_to_binary(body, [:deterministic]))
+    ~s("#{Base.url_encode64(binary_part(hash, 0, 18), padding: false)}")
+  end
+
+  defp none_match?(conn, tag) do
+    conn
+    |> get_req_header("if-none-match")
+    |> Enum.flat_map(&String.split(&1, ","))
+    |> Enum.map(&(&1 |> String.trim() |> String.replace_prefix("W/", "")))
+    |> Enum.any?(&(&1 == tag or &1 == "*"))
+  end
 
   # Always a download (attachment, nosniff), never rendered by the browser.
   defp send_file_resp(conn, type, filename, body) do

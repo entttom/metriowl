@@ -90,11 +90,11 @@ Audit-Detail oder Fehlertext; das prüft jeweils ein Test der Gruppe.
 
 ## 10. Kompakte Übersicht
 
-- [ ] 10.1 `MetriOwl.Public.HomeSummary.build/2` setzt vorhandene Funktionen der Bereiche zusammen (offene Reviews, Freigaben, Support mit Ungelesenen, Bewertung und Antwortquote 30 Tage, Verkäufe des letzten Tages mit Veränderung und Ziel), jeweils nur für zugängliche Apps; Unit-Tests je Block und mit `app_id`
-- [ ] 10.2 Dringendste Einträge je Block (`top`, höchstens drei: Reviews in der Reihenfolge der Arbeitsliste, Freigaben nach Alter, Support nach jüngster ungelesener Nachricht) mit Kennung, App, Sternen, kurzer Vorschau und Zeitpunkt; Tests für „Dringendste Einträge“ und dafür, dass kein Eintrag einer App ohne Zugriff oder einer gesperrten Installation erscheint
-- [ ] 10.3 Verläufe von 14 Tagen für Bewertung und Verkäufe aus den vorhandenen Diagrammfunktionen, Beträge nur mit Finanzzugriff, sonst Stückzahlen; Tests für alle Szenarien von „Verläufe in der kompakten Übersicht“ mit festem Zeitpunkt
-- [ ] 10.4 Operation `home_summary_get` (`GET /v1/home/summary`): Blöcke nur mit passender Lese-Berechtigung, Freigaben nur mit Freigaberecht, Beträge nur mit Finanzzugriff (`amountsWithheld`), `ETag` und 304; Tests für alle Szenarien von „Kompakte Übersicht“ und über Kreuz mit zwei Mandanten
-- [ ] 10.5 Antwortzeit prüfen: Test mit einem Mandanten mit 20 Apps und 5000 Reviews, der eine Obergrenze für die Zahl der Datenbankabfragen festhält; Endpunkt in `docs/API.md` beschreiben
+- [x] 10.1 `MetriOwl.Public.HomeSummary.build/2` setzt vorhandene Funktionen der Bereiche zusammen (offene Reviews, Freigaben, Support mit Ungelesenen, Bewertung und Antwortquote 30 Tage, Verkäufe des letzten Tages mit Veränderung und Ziel), jeweils nur für zugängliche Apps; Unit-Tests je Block und mit `app_id`
+- [x] 10.2 Dringendste Einträge je Block (`top`, höchstens drei: Reviews in der Reihenfolge der Arbeitsliste, Freigaben nach Alter, Support nach jüngster ungelesener Nachricht) mit Kennung, App, Sternen, kurzer Vorschau und Zeitpunkt; Tests für „Dringendste Einträge“ und dafür, dass kein Eintrag einer App ohne Zugriff oder einer gesperrten Installation erscheint
+- [x] 10.3 Verläufe von 14 Tagen für Bewertung und Verkäufe aus den vorhandenen Diagrammfunktionen, Beträge nur mit Finanzzugriff, sonst Stückzahlen; Tests für alle Szenarien von „Verläufe in der kompakten Übersicht“ mit festem Zeitpunkt
+- [x] 10.4 Operation `home_summary_get` (`GET /v1/home/summary`): Blöcke nur mit passender Lese-Berechtigung, Freigaben nur mit Freigaberecht, Beträge nur mit Finanzzugriff (`amountsWithheld`), `ETag` und 304; Tests für alle Szenarien von „Kompakte Übersicht“ und über Kreuz mit zwei Mandanten
+- [x] 10.5 Antwortzeit prüfen: Test mit einem Mandanten mit 20 Apps und 5000 Reviews, der eine Obergrenze für die Zahl der Datenbankabfragen festhält; Endpunkt in `docs/API.md` beschreiben
 
 ## 11. Betrieb des Relays
 

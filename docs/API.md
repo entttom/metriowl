@@ -168,6 +168,54 @@ nur in der Liste gesperrter Installationen.
 - Als destruktiv gekennzeichnet (MCP `destructiveHint`): Antwort senden, bekanntes Problem mit Auto-Antwort verknüpfen,
   Installation sperren, Support-Daten einer Installation löschen, Konversation, Ankündigung und Push-Zugangsdaten löschen.
 
+## Kompakte Übersicht
+
+`GET /api/v1/home/summary` (MCP: `home_summary_get`) liefert in einem Aufruf, was Startseite und Widgets der mobilen
+Apps brauchen, wahlweise für eine App (`?app_id=…`; eine App ohne Zugriff → 404). Die Operation selbst braucht keine
+Berechtigung; jeder Block erscheint nur mit seiner Berechtigung und fehlt sonst, die Antwort ist trotzdem 200. Alle
+Blöcke berücksichtigen nur Apps, auf die der Benutzer Zugriff hat. Code: `MetriOwl.Public.HomeSummary`.
+
+| Block | Inhalt | Voraussetzung |
+|---|---|---|
+| `reviews` | `open`, `mine` (mir zugewiesen), `overdue`, `dueToday` (Frist noch heute, nach der Zeitzone der Benachrichtigungseinstellungen); `top`: bis zu drei Reviews in der Reihenfolge der Arbeitsliste (neueste zuerst) aus „mir zugewiesen“, sonst aus „offen“ (`topScope`) | `reviews:read` |
+| `approvals` | `pending` (wartende Freigaben); `top`: die drei am längsten wartenden | `reviews:publish` und Rolle Admin (wie die Freigabeseite im Web) |
+| `support` | `open`, `unread` (für mich ungelesen); `top`: die drei jüngsten ungelesenen Konversationen, nie Inhalte gesperrter Installationen | `support:read` |
+| `rating` | `average` und `count` der letzten 30 Tage, `previousAverage` und `change` (Sterne) gegenüber den 30 Tagen davor, `responseRate` (Anteil beantworteter Reviews der letzten 30 Tage, wie die Auswertung), `trend`: 14 Tageswerte (UTC) mit `count` und `average`, auch für Tage ohne Reviews | `reviews:read` |
+| `sales` | `lastDay` (letzter Tag, den alle Stores geliefert haben), `units` (`unitsSold`, `downloads` (App Store), `installs` (Google Play), je `value`, `previous`, `change`), `trend`: 14 Tageswerte bis `lastDay`; mit Finanzzugriff zusätzlich `earnings` (in die Team-Währung umgerechnet, mit eigenem `trend`) und `goal` (Monatsziel mit `achieved`, `forecast`, `share`) | `sales:read`; Beträge nur mit Finanzzugriff, sonst `amountsWithheld: true` |
+
+- Ein Eintrag in `top` trägt `kind` (`review`, `approval`, `support`), `id`, `appId`, `appName`, eine kurze `preview`
+  (höchstens 140 Zeichen) und den Zeitpunkt `at`; Reviews und Freigaben zusätzlich `rating`, Freigaben `reviewId`,
+  Reviews die Frist `dueAt`.
+- `change` bei Verkäufen ist ein Verhältnis (`0.1` = +10 %) und vergleicht `lastDay` mit demselben Wochentag eine
+  Woche davor (`previous`). Hat der Store den Bericht für gestern noch nicht geliefert, endet der Verlauf am letzten
+  gelieferten Tag (`lastDay`).
+- `generatedAt` ist der Zeitpunkt der Erstellung. Die Antwort trägt einen `ETag` (berechnet ohne `generatedAt`);
+  ein Aufruf mit `If-None-Match: <ETag>` bekommt bei unverändertem Stand `304` ohne Inhalt.
+
+```json
+{"data": {
+  "generatedAt": "2026-11-04T20:00:00Z", "appId": null,
+  "reviews": {"open": 8, "mine": 5, "overdue": 1, "dueToday": 1, "topScope": "mine",
+              "top": [{"kind": "review", "id": "…", "appId": "…", "appName": "Alpha", "rating": 2,
+                       "preview": "Stürzt beim Start ab …", "dueAt": null, "at": "2026-11-04T19:00:00Z"}]},
+  "approvals": {"pending": 2, "top": [{"kind": "approval", "id": "…", "reviewId": "…", "appId": "…", "appName": "Alpha",
+                                       "rating": 4, "preview": "Danke für …", "at": "2026-11-04T15:00:00Z"}]},
+  "support": {"open": 4, "unread": 2, "top": [{"kind": "support", "id": "…", "appId": "…", "appName": "Alpha",
+                                               "preview": "Hilfe bitte", "at": "2026-11-04T19:00:00Z"}]},
+  "rating": {"days": 30, "count": 3, "average": 4.0, "previousAverage": 3.5, "change": 0.5, "responseRate": 0.67,
+             "trend": [{"date": "2026-10-22", "count": 0, "average": null}, "… 14 Tage …"]},
+  "sales": {"lastDay": "2026-11-03", "amountsWithheld": false,
+            "units": {"unitsSold": {"value": 3, "previous": 27, "change": -0.8889},
+                      "downloads": {"value": 10, "previous": 10, "change": 0.0},
+                      "installs": {"value": null, "previous": null, "change": null}},
+            "trend": [{"date": "2026-10-21", "unitsSold": 21, "downloads": 10, "installs": null, "complete": true}, "…"],
+            "earnings": {"currency": "EUR", "value": 6.0, "previous": 54.0, "change": -0.8889,
+                         "trend": [{"date": "2026-10-21", "value": 42.0}, "…"]},
+            "goal": {"month": "2026-11", "currency": "EUR", "goal": 100.0, "achieved": 12.0, "forecast": null,
+                     "share": 0.12}}
+}}
+```
+
 ## Protokoll
 
 Jede verändernde Aktion erscheint im Aktivitätsprotokoll mit dem Token als Akteur (`api:<token-id>`, bei KI-Apps
@@ -175,7 +223,7 @@ Jede verändernde Aktion erscheint im Aktivitätsprotokoll mit dem Token als Akt
 
 ## Bereiche und Endpunkte
 
-399 Operationen, jede als REST-Endpunkt und gleichnamiges MCP-Werkzeug; nur die vier Dateidownloads
+400 Operationen, jede als REST-Endpunkt und gleichnamiges MCP-Werkzeug; nur die vier Dateidownloads
 (`reviews_export_download`, `reviews_handoff_attachment_download`, `sales_export_get`, `support_attachment_download`)
 gibt es nur per REST. Die genauen Eingaben stehen in
 `/api/v1/openapi.json`; hier die Übersicht.
@@ -189,6 +237,7 @@ gibt es nur per REST. Die genauen Eingaben stehen in
 | Intelligence und Feedback | `/v1/intelligence/…` (Incidents, bekannte Probleme, Releases, Signale, Automatisierung, Triage, Freigaberegeln, Wettbewerber, Release-Gates), `/v1/feedback/…` | `incidents:read`, `intelligence:write`, `intelligence:manage` |
 | Insights und Analyst | `/v1/insights/…`, `/v1/analyst/…` | `analytics:read`, `analytics:manage` |
 | Verkaufsdaten | `/v1/sales/…` (Übersicht, Apps, Länder, Produkte, Abos, Funnel, Hinweise, Berichte, Export, Auszahlungen, Finanzfreigaben, Warnregeln, Ziele, Quellen) | `sales:read`, `sales:financial`, `sales:write`, `sales:manage` |
+| Kompakte Übersicht | `/v1/home/summary` (siehe oben) | keine; Blöcke je nach Berechtigung |
 | Dashboards | `/v1/home/…`, `/v1/dashboards/…`, `/v1/usage/dashboard/…` | `dashboards:write`, `dashboards:manage` |
 | ASO | `/v1/aso/…` | `aso:read`, `aso:write` |
 | Nutzungsanalyse | `/v1/usage/*` (Lesen, wie bisher), `/v1/usage/keys…`, `/feature-definitions…`, `/flags…`, `/settings`, Löschen | `usage:read`, `usage:manage` |

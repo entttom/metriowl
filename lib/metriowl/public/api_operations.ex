@@ -1,12 +1,13 @@
 defmodule MetriOwl.Public.APIOperations do
   @moduledoc """
-  Operations of the Public area itself: what a credential may do (`/v1/permissions/*`). The matrix can be read with
+  Operations of the Public area itself: what a credential may do (`/v1/permissions/*`) and the compact overview of the
+  home screen and widgets (`/v1/home/summary`, `MetriOwl.Public.HomeSummary`). The matrix can be read with
   `security:manage` but never changed through the API.
   """
 
   alias MetriOwl.Actor
   alias MetriOwl.Auth.Permissions
-  alias MetriOwl.Public.Operation
+  alias MetriOwl.Public.{HomeSummary, Operation}
 
   def operations do
     [
@@ -36,9 +37,31 @@ defmodule MetriOwl.Public.APIOperations do
         min_role: "admin",
         summary: "Read the workspace's permission matrix (changing it is only possible in the web interface)",
         run: &matrix/2
+      ),
+      Operation.new(
+        name: "home_summary_get",
+        method: :get,
+        path: "/v1/home/summary",
+        permissions: [],
+        summary: "Compact overview for the home screen and widgets: reviews, approvals, support, rating and sales",
+        description:
+          "Compact overview for the home screen and widgets. Every block needs its own permission and is left out " <>
+            "without it: reviews and rating reviews:read, approvals reviews:publish (admins), support support:read, " <>
+            "sales sales:read (amounts only with financial access, otherwise amountsWithheld). Only apps the " <>
+            "credential may see; app_id restricts it to one app. REST answers carry an ETag (If-None-Match gives 304).",
+        input: %{
+          type: "object",
+          properties: %{app_id: %{type: "string", minLength: 1, maxLength: 200, description: "Only this app"}},
+          additionalProperties: false
+        },
+        etag?: true,
+        run: &home_summary/2
       )
     ]
   end
+
+  @doc false
+  def home_summary(%Actor{} = actor, input), do: HomeSummary.build(actor, app_id: input["app_id"])
 
   @doc false
   def catalog(_actor, input) do
