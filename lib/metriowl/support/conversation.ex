@@ -13,6 +13,9 @@ defmodule MetriOwl.Support.Conversation do
     `close_message_on_resolve` whether the users get a closing message when that issue is fixed.
   * `idempotency_key`: the `Idempotency-Key` of the request that created the conversation (unique per installation).
     This column is an addition to design.md section 2.
+  * Read state of the team (`reads`, `MetriOwl.Support.ConversationRead`): the calculation `unread` (for the acting
+    member) is the one rule the web inbox and the API share; `last_user_message_at` and `my_read_at` are its
+    aggregates.
 
   Written by the app endpoints (system actor); editors change status, assignee and the known issue link, admins
   delete.
@@ -211,6 +214,37 @@ defmodule MetriOwl.Support.Conversation do
       public?: true
 
     has_many :messages, MetriOwl.Support.Message, destination_attribute: :conversation_id, public?: true
+    has_many :reads, MetriOwl.Support.ConversationRead, destination_attribute: :conversation_id, public?: true
+  end
+
+  calculations do
+    # Unread for the acting member: the newest user message is newer than the read state. Without a row (state
+    # before the update) resolved conversations are read and the others unread when the user wrote last.
+    calculate :unread,
+              :boolean,
+              expr(
+                not is_nil(last_user_message_at) and
+                  ((not is_nil(my_read_at) and last_user_message_at > my_read_at) or
+                     (is_nil(my_read_at) and status != "resolved" and
+                        (is_nil(last_team_message_at) or last_user_message_at > last_team_message_at)))
+              ) do
+      public? true
+    end
+  end
+
+  # Read state per team member (`MetriOwl.Support.ConversationRead`, task 9.4 of `add-mobile-app-foundation`).
+  aggregates do
+    max :last_user_message_at, :messages, :created_at do
+      description "Time of the newest message of the user (internal notes excluded)."
+      filter expr(author_kind == "user" and internal == false)
+      public? true
+    end
+
+    max :my_read_at, :reads, :read_at do
+      description "When the acting member last opened or marked the conversation as read."
+      filter expr(user_id == ^actor(:user_id))
+      public? true
+    end
   end
 
   identities do

@@ -113,6 +113,7 @@ defmodule MetriOwlWeb.Public.OperationsContractTest do
       |> get_in(["result", "tools"])
       |> Enum.map(& &1["name"])
 
+    # REST-only operations (device endpoints, uploads with a raw body) have no tool.
     for op <- rest_ops(),
         op.response == :json,
         not op.rest_only?,

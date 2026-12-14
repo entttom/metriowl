@@ -9,18 +9,21 @@ defmodule MetriOwl.Support.APIOperations do
 
   | Permission | Operations |
   |---|---|
-  | `support:read` | list and read conversations (messages, internal notes, diagnostic context, images), ratings, download an image (REST only) |
-  | `support:write` (editor) | reply, internal note, status, assignee, link/unlink a known issue |
+  | `support:read` | list (search `q`, `assigned=me`, `unread=true`), count and read conversations (messages, internal notes, diagnostic context, images), mark a conversation as read, ratings, reply templates, download an image (REST only) |
+  | `support:write` (editor) | reply (with uploaded images), internal note, status, assignee, link/unlink a known issue, AI draft, translation, upload an image (REST only) |
   | `support:manage` (admin) | blocked installations, block/unblock, delete a conversation, erase the support data of an installation |
 
-  Replies carry text only: the images of the web composer are uploads, which the JSON API does not offer. The `id`
-  of an installation (`installation.id`) is the row id used by `block`, `unblock` and `erase`; `installation.installationId`
-  is the id the SDK reports. Blocked content never shows up outside `support_installations_blocked_list`.
+  Images of a reply are uploaded first (`POST /v1/support/attachments`, raw JPEG or PNG body, REST only,
+  `MetriOwl.Support.Uploads`) and named in `attachmentIds` of `support_reply_send`. The read state (`unread`) is the
+  one of the web inbox (`MetriOwl.Support.ConversationRead`). AI draft and translation return text only and send
+  nothing; without AI (not set up, budget used up) they answer 409 `ai_unavailable`. The `id` of an installation
+  (`installation.id`) is the row id used by `block`, `unblock` and `erase`; `installation.installationId` is the id
+  the SDK reports. Blocked content never shows up outside `support_installations_blocked_list`.
   """
 
   alias MetriOwl.{Actor, UserError}
   alias MetriOwl.Public.Operation
-  alias MetriOwl.Support.{APIShapes, Inbox, KnownIssues, Team}
+  alias MetriOwl.Support.{APIShapes, Inbox, KnownIssues, ReplyHelpers, Team, Uploads}
 
   @read ["support:read"]
   @write ["support:write"]
@@ -54,18 +57,26 @@ defmodule MetriOwl.Support.APIOperations do
         summary: "List in-app support conversations (newest activity first)",
         description:
           "Conversations of the apps the caller can access, without the content of blocked installations. " <>
-            "Filter by app, status, category and platform.",
+            "Filter by app, status, category and platform, search with `q` (at least 2 characters, case-insensitive " <>
+            "over subject, messages and internal notes), `assigned=me` (assigned to the caller) and `unread=true` " <>
+            "(unread for the caller). Each row carries `unread`; the filters combine.",
         paginated?: true,
         input: %{
           type: "object",
-          properties: %{
-            app_id: app_id(),
-            status: %{type: "string", enum: @statuses},
-            category: %{type: "string", enum: Inbox.categories()},
-            platform: %{type: "string", enum: Inbox.platforms()}
-          }
+          properties: list_filters()
         },
         run: &__MODULE__.conversations_list/2
+      ),
+      read(
+        name: "support_counts_get",
+        method: :get,
+        path: "/v1/support/counts",
+        summary: "Counts of the support inbox: open, waiting, resolved and unread for the caller",
+        description:
+          "The counts of the status tabs and the number of conversations unread for the caller, for the same " <>
+            "filters as `support_conversations_list` (without status and unread).",
+        input: %{type: "object", properties: Map.drop(list_filters(), [:status, :unread])},
+        run: &__MODULE__.counts_get/2
       ),
       read(
         name: "support_conversation_get",
@@ -79,6 +90,29 @@ defmodule MetriOwl.Support.APIOperations do
             "their id; download them with `GET /v1/support/attachments/:id` (REST only).",
         input: %{type: "object", properties: %{id: id()}, required: ["id"]},
         run: &__MODULE__.conversation_get/2
+      ),
+      Operation.new(
+        name: "support_conversation_read",
+        method: :put,
+        path: "/v1/support/conversations/:id/read",
+        permissions: @read,
+        read_only?: false,
+        idempotent?: true,
+        summary: "Mark a conversation as read for the caller (the same read state as the web inbox)",
+        description: "Other team members keep their own read state.",
+        input: %{type: "object", properties: %{id: id()}, required: ["id"]},
+        run: &__MODULE__.conversation_read/2
+      ),
+      read(
+        name: "support_templates_list",
+        method: :get,
+        path: "/v1/support/templates",
+        summary: "Reply templates of an app (the same as in the web composer)",
+        description:
+          "Enabled text templates of the app with the variables filled in (`{{app}}`, `{{support_email}}`, " <>
+            "`{{support_url}}`). Unknown or inaccessible apps are 404.",
+        input: %{type: "object", properties: %{app_id: app_id()}, required: ["app_id"]},
+        run: &__MODULE__.templates_list/2
       ),
       read(
         name: "support_ratings_get",
@@ -115,16 +149,23 @@ defmodule MetriOwl.Support.APIOperations do
         destructive?: true,
         summary: "Reply to a conversation: the user sees the text in the app (and gets a push when set up)",
         description:
-          "Sends a reply as the team (status becomes `waiting_for_user`, or `resolved` with `status`). Text only: " <>
-            "images are not part of the API. Cannot be taken back.",
+          "Sends a reply as the team (status becomes `waiting_for_user`, or `resolved` with `status`). Images: " <>
+            "upload each with `POST /v1/support/attachments` (REST only) and pass the ids in `attachmentIds` " <>
+            "(at most 5; only your own uploads of the last hour). Text, images or both. Cannot be taken back.",
         input: %{
           type: "object",
           properties: %{
             id: id(),
             body: %{type: "string", maxLength: 8000, description: "The reply"},
-            status: %{type: "string", enum: ["waiting_for_user", "resolved"], description: "Default waiting_for_user"}
+            status: %{type: "string", enum: ["waiting_for_user", "resolved"], description: "Default waiting_for_user"},
+            attachmentIds: %{
+              type: "array",
+              items: %{type: "string"},
+              maxItems: 5,
+              description: "Ids of images uploaded with POST /v1/support/attachments"
+            }
           },
-          required: ["id", "body"]
+          required: ["id"]
         },
         run: &__MODULE__.reply_send/2
       ),
@@ -196,6 +237,68 @@ defmodule MetriOwl.Support.APIOperations do
         summary: "Remove the link of a conversation to a known issue",
         input: %{type: "object", properties: %{id: id()}, required: ["id"]},
         run: &__MODULE__.known_issue_unlink/2
+      ),
+      write(
+        name: "support_draft_create",
+        method: :post,
+        path: "/v1/support/conversations/:id/draft",
+        read_only?: true,
+        summary: "AI draft of a reply to a conversation (text only, nothing is sent)",
+        description:
+          "Follows the AI, privacy and budget settings of the workspace (internal notes are never sent to the AI). " <>
+            "Send the (edited) text with `support_reply_send`. 409 `ai_unavailable` when AI is not set up or the " <>
+            "budget is used up, with the reason in `detail`.",
+        input: %{
+          type: "object",
+          properties: %{
+            id: id(),
+            instruction: %{type: "string", maxLength: 2000, description: "Optional hint for the draft"}
+          },
+          required: ["id"]
+        },
+        run: &__MODULE__.draft_create/2
+      ),
+      write(
+        name: "support_translate",
+        method: :post,
+        path: "/v1/support/conversations/:id/translate",
+        read_only?: true,
+        summary: "Translate a text into the language of the user of a conversation or of the team",
+        description:
+          "`target`: `user` (the language of the app user, German or English; default), `de` or `en`. Follows the " <>
+            "AI, privacy and budget settings; returns text only. 409 `ai_unavailable` without AI.",
+        input: %{
+          type: "object",
+          properties: %{
+            id: id(),
+            text: %{type: "string", maxLength: 8000},
+            target: %{type: "string", enum: ["user", "de", "en"]}
+          },
+          required: ["id", "text"]
+        },
+        run: &__MODULE__.translate/2
+      ),
+      write(
+        name: "support_attachment_upload",
+        method: :post,
+        path: "/v1/support/attachments",
+        rest_only?: true,
+        body: :binary,
+        max_body: MetriOwl.Support.RateLimit.max_image_bytes(),
+        summary: "Upload one image (JPEG or PNG) for a reply; REST only",
+        description:
+          "The request body is the image itself with `Content-Type: image/png` or `image/jpeg` (at most 8 MB, " <>
+            "413 above). It is cleaned like an image of the web composer and kept for one hour for your own " <>
+            "replies (`attachmentIds` of `support_reply_send`). Answer 201 `{id, contentType, size, expiresAt}`.",
+        input: %{
+          type: "object",
+          properties: %{
+            body: %{description: "Raw image bytes"},
+            contentType: %{type: "string", enum: Uploads.content_types()}
+          },
+          required: ["body", "contentType"]
+        },
+        run: &__MODULE__.attachment_upload/2
       )
     ]
   end
@@ -264,16 +367,64 @@ defmodule MetriOwl.Support.APIOperations do
 
   # ------------------------------------------------------------------------------------------------ reads
 
-  @doc false
-  def conversations_list(%Actor{} = actor, input) do
-    filters = %{
+  defp list_filters do
+    %{
+      app_id: app_id(),
+      status: %{type: "string", enum: @statuses},
+      category: %{type: "string", enum: Inbox.categories()},
+      platform: %{type: "string", enum: Inbox.platforms()},
+      q: %{type: "string", minLength: 2, maxLength: 200, description: "Search text (at least 2 characters)"},
+      assigned: %{type: "string", enum: ["me"], description: "`me`: conversations assigned to the caller"},
+      unread: %{type: "boolean", description: "`true`: only conversations unread for the caller"}
+    }
+  end
+
+  defp filters(input) do
+    %{
       "app" => input["app_id"],
       "status" => input["status"],
       "category" => input["category"],
-      "platform" => input["platform"]
+      "platform" => input["platform"],
+      "q" => input["q"],
+      "assigned" => input["assigned"],
+      "unread" => input["unread"]
     }
+  end
 
-    {:ok, actor |> Inbox.list(filters, 500) |> Enum.map(&APIShapes.list_row/1)}
+  @doc false
+  def conversations_list(%Actor{} = actor, input) do
+    with :ok <- search_text(input["q"]) do
+      {:ok, actor |> Inbox.list(filters(input), 500) |> Enum.map(&APIShapes.list_row/1)}
+    end
+  end
+
+  @doc false
+  def counts_get(%Actor{} = actor, input) do
+    with :ok <- search_text(input["q"]), do: {:ok, Inbox.counts(actor, filters(input))}
+  end
+
+  # `minLength` counts the raw text; blanks around it do not count.
+  defp search_text(nil), do: :ok
+
+  defp search_text(q) do
+    if Inbox.search_term(q),
+      do: :ok,
+      else: {:error, {:validation, %{"q" => "must have at least #{Inbox.min_query()} characters"}}}
+  end
+
+  @doc false
+  def conversation_read(%Actor{} = actor, %{"id" => id}) do
+    with :ok <- Inbox.mark_read(actor, id),
+         {:ok, detail} <- Inbox.get(actor, id) do
+      {:ok, APIShapes.conversation(detail.conversation)}
+    end
+  end
+
+  @doc false
+  def templates_list(%Actor{} = actor, %{"app_id" => app_id}) do
+    if Enum.any?(Inbox.apps(actor), &(&1.id == app_id)),
+      do: {:ok, ReplyHelpers.templates(actor, app_id)},
+      else: {:error, :not_found}
   end
 
   @doc false
@@ -305,12 +456,125 @@ defmodule MetriOwl.Support.APIOperations do
 
   @doc false
   def reply_send(%Actor{} = actor, %{"id" => id} = input) do
-    with :ok <- conversation(actor, id),
+    with :ok <- text_or_images(input),
+         :ok <- conversation(actor, id),
+         {:ok, uploads} <- uploads(actor, input["attachmentIds"]),
          {:ok, %{message: message, conversation: conversation}} <-
-           Team.reply(actor, id, %{"body" => input["body"], "status" => input["status"]}) do
-      {:created, %{message: APIShapes.message(message, []), conversation: APIShapes.conversation(conversation)}}
+           Team.reply(
+             actor,
+             id,
+             %{"body" => input["body"], "status" => input["status"]},
+             Enum.map(uploads, &%{data: &1.data})
+           ) do
+      Uploads.delete(actor.tenant_id, uploads)
+      {:ok, detail} = Inbox.get(actor, id)
+      sent = Enum.find(detail.messages, &(&1.message.id == message.id))
+
+      {:created,
+       %{
+         message: APIShapes.message(message, if(sent, do: sent.attachments, else: [])),
+         conversation: APIShapes.conversation(conversation)
+       }}
     end
   end
+
+  defp text_or_images(input) do
+    if input["body"] in [nil, ""] and input["attachmentIds"] in [nil, []],
+      do: {:error, {:validation, %{"body" => "is required"}}},
+      else: :ok
+  end
+
+  # Ids of foreign, expired or unknown uploads: 422 validation_failed, nothing is sent.
+  defp uploads(_actor, nil), do: {:ok, []}
+
+  defp uploads(actor, ids) when is_list(ids) do
+    case Uploads.fetch(actor, ids) do
+      {:ok, found} -> {:ok, found}
+      {:error, error} -> {:error, {:status, 422, "validation_failed", error, %{fields: %{attachment_ids: "unknown"}}}}
+    end
+  end
+
+  @doc false
+  def draft_create(%Actor{} = actor, %{"id" => id} = input) do
+    with :ok <- conversation(actor, id),
+         :ok <- ai_available(actor),
+         {:ok, text} <- ReplyHelpers.draft(actor, id, instruction: input["instruction"]) do
+      {:ok, %{text: text}}
+    end
+  end
+
+  @doc false
+  def translate(%Actor{} = actor, %{"id" => id, "text" => text} = input) do
+    with :ok <- conversation(actor, id),
+         :ok <- ai_available(actor),
+         {:ok, target} <- target(actor, id, input["target"]),
+         {:ok, translated} <- ReplyHelpers.translate(actor, id, text, target) do
+      {:ok, %{text: translated, target: target}}
+    end
+  end
+
+  defp target(_actor, _id, target) when target in ["de", "en"], do: {:ok, target}
+
+  defp target(actor, id, _user) do
+    case Inbox.get(actor, id) do
+      {:ok, %{installation: %{locale: "de" <> _}}} -> {:ok, "de"}
+      {:ok, _} -> {:ok, "en"}
+      error -> error
+    end
+  end
+
+  defp ai_available(actor) do
+    case ReplyHelpers.ai_status(actor.tenant_id) do
+      :ok -> :ok
+      {:unavailable, reason} -> {:error, {:status, 409, "ai_unavailable", ai_reason(reason), %{reason: reason}}}
+    end
+  end
+
+  defp ai_reason(:budget_exhausted),
+    do:
+      UserError.new(
+        "Das KI-Budget dieses Monats ist aufgebraucht.",
+        "The AI budget of this month is used up."
+      )
+
+  defp ai_reason(_not_configured),
+    do: UserError.new("KI ist für diesen Arbeitsbereich nicht eingerichtet.", "AI is not set up for this workspace.")
+
+  @doc false
+  def attachment_upload(%Actor{} = actor, %{"body" => body}) when is_binary(body) do
+    case Uploads.store(actor, body) do
+      {:ok, upload} ->
+        {:created, upload}
+
+      {:error, :too_large} ->
+        {:error,
+         {:status, 413, "payload_too_large",
+          UserError.new("Ein Bild darf höchstens 8 MB groß sein.", "An image can be at most 8 MB.")}}
+
+      {:error, :invalid} ->
+        {:error,
+         {:status, 422, "validation_failed",
+          UserError.new(
+            "Nur gültige JPEG- und PNG-Bilder werden akzeptiert.",
+            "Only valid JPEG and PNG images are accepted."
+          ), %{fields: %{body: "must be a JPEG or PNG image"}}}}
+
+      {:error, :too_many} ->
+        {:error,
+         {:status, 429, "too_many_uploads",
+          UserError.new(
+            "Zu viele unbenutzte Bilder. Bitte zuerst eine Antwort senden oder eine Stunde warten.",
+            "Too many unused images. Send a reply first or wait an hour."
+          )}}
+
+      {:error, _} ->
+        {:error,
+         {:status, 422, "unprocessable",
+          UserError.new("Das Bild konnte nicht gespeichert werden.", "The image could not be stored.")}}
+    end
+  end
+
+  def attachment_upload(_actor, _input), do: {:error, {:validation, %{"body" => "is required"}}}
 
   @doc false
   def note_add(%Actor{} = actor, %{"id" => id} = input) do

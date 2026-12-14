@@ -2,9 +2,11 @@ defmodule MetriOwlWeb.SupportLive.Inbox do
   @moduledoc """
   `/support` – the team inbox of in-app conversations. Members see the conversations of the apps they can access,
   newest activity first, filterable by app, status, category and platform (query parameters `app`, `status`,
-  `category`, `platform`; the status tabs carry counts). New conversations and messages appear without reloading: the
-  view subscribes to the support topics of the accessible apps (`MetriOwl.Support.Events`). Content of blocked
-  installations never shows up here. Admins find the blocked installations behind a link.
+  `category`, `platform`; the status tabs carry counts). Conversations unread for the member are highlighted, the tab
+  "Unread" counts and filters them (`unread=true`; read state of `MetriOwl.Support.ConversationRead`, the same as in
+  the API). New conversations and messages appear without reloading: the view subscribes to the support topics of the
+  accessible apps (`MetriOwl.Support.Events`). Content of blocked installations never shows up here. Admins find the
+  blocked installations behind a link.
   """
   use MetriOwlWeb, :live_view
 
@@ -14,7 +16,7 @@ defmodule MetriOwlWeb.SupportLive.Inbox do
   alias MetriOwl.Support.{Events, Inbox}
 
   @page 50
-  @filter_keys ~w(app status category platform)
+  @filter_keys ~w(app status category platform unread)
 
   @impl true
   def mount(_params, _session, socket) do
@@ -35,7 +37,11 @@ defmodule MetriOwlWeb.SupportLive.Inbox do
 
   @impl true
   def handle_params(params, _uri, socket) do
-    filters = params |> Map.take(@filter_keys) |> Map.reject(fn {_k, v} -> v in [nil, ""] end)
+    filters =
+      params
+      |> Map.take(@filter_keys)
+      |> Map.reject(fn {k, v} -> v in [nil, ""] or (k == "unread" and v != "true") end)
+
     {:noreply, socket |> assign(filters: filters, limit: @page) |> load()}
   end
 
@@ -69,7 +75,11 @@ defmodule MetriOwlWeb.SupportLive.Inbox do
     if query == [], do: "/support", else: "/support?" <> URI.encode_query(query)
   end
 
-  defp tab_path(filters, status), do: path(Map.put(filters, "status", status))
+  defp tab_path(filters, status), do: filters |> Map.delete("unread") |> Map.put("status", status) |> path()
+  defp unread_path(filters), do: filters |> Map.delete("status") |> Map.put("unread", "true") |> path()
+
+  defp current_tab(%{"unread" => "true"}), do: "unread"
+  defp current_tab(filters), do: filters["status"] || ""
 
   defp app_name(apps, id), do: Enum.find_value(apps, id, &(&1.id == id && &1.name))
 
@@ -109,9 +119,16 @@ defmodule MetriOwlWeb.SupportLive.Inbox do
 
         <.tabs
           label={dgettext("support", "Conversation status")}
-          current={@filters["status"] || ""}
+          current={current_tab(@filters)}
           items={[
             %{key: "", href: tab_path(@filters, ""), label: dgettext("support", "All")},
+            %{
+              key: "unread",
+              href: unread_path(@filters),
+              label: dgettext("support", "Unread"),
+              count: @counts.unread,
+              count_label: dgettext("support", "%{count} unread", count: @counts.unread)
+            },
             %{
               key: "open",
               href: tab_path(@filters, "open"),
@@ -176,12 +193,19 @@ defmodule MetriOwlWeb.SupportLive.Inbox do
 
         <section class="card flush" aria-label={dgettext("support", "Conversations")}>
           <ul :if={@rows != []} class="spRows" id="support-conversations">
-            <li :for={row <- @rows} class="spRow" id={"conversation-#{row.conversation.id}"}>
+            <li
+              :for={row <- @rows}
+              class={["spRow", row.unread && "spUnread"]}
+              id={"conversation-#{row.conversation.id}"}
+            >
               <div class="spRowMain">
                 <div class="spRowTitle">
                   <.link navigate={"/support/#{row.conversation.id}"}>
                     {row.conversation.subject || row_title(row)}
                   </.link>
+                  <.status_pill :if={row.unread} tone="accent" class="spUnreadPill">
+                    {dgettext("support", "Unread")}
+                  </.status_pill>
                   <.status_pill tone={status_tone(row.conversation.status)}>
                     {status_label(row.conversation.status)}
                   </.status_pill>
@@ -217,9 +241,16 @@ defmodule MetriOwlWeb.SupportLive.Inbox do
             icon="mail"
             title={dgettext("support", "No conversations")}
             text={
-              if @filters == %{},
-                do: dgettext("support", "As soon as a user writes from inside an app, the conversation appears here."),
-                else: dgettext("support", "No conversation matches these filters.")
+              cond do
+                @filters == %{} ->
+                  dgettext("support", "As soon as a user writes from inside an app, the conversation appears here.")
+
+                @filters["unread"] == "true" ->
+                  dgettext("support", "You have read every conversation.")
+
+                true ->
+                  dgettext("support", "No conversation matches these filters.")
+              end
             }
           />
           <div :if={@more?} class="spMore">

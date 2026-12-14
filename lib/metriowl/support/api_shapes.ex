@@ -8,9 +8,15 @@ defmodule MetriOwl.Support.APIShapes do
 
   alias MetriOwl.Support.{Announcement, Attachment, Conversation, Message, SupportInstallation}
 
-  @doc "A conversation without messages."
+  @doc "A conversation without messages; `unread` (for the acting member) when it was loaded."
   @spec conversation(Conversation.t()) :: map()
   def conversation(%Conversation{} = c) do
+    c
+    |> base_conversation()
+    |> then(fn map -> if is_boolean(c.unread), do: Map.put(map, :unread, c.unread), else: map end)
+  end
+
+  defp base_conversation(c) do
     %{
       id: c.id,
       app_id: c.app_id,

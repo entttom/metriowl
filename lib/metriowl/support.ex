@@ -17,6 +17,7 @@ defmodule MetriOwl.Support do
     resource MetriOwl.Support.Conversation
     resource MetriOwl.Support.Message
     resource MetriOwl.Support.Attachment
+    resource MetriOwl.Support.ConversationRead
     resource MetriOwl.Support.SupportSetting
     resource MetriOwl.Support.Announcement
     resource MetriOwl.Support.AnnouncementReceipt

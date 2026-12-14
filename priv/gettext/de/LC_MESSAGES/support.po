@@ -403,6 +403,15 @@ msgstr "Alle"
 msgid "%{count} open"
 msgstr "%{count} offen"
 
+msgid "Unread"
+msgstr "Ungelesen"
+
+msgid "%{count} unread"
+msgstr "%{count} ungelesen"
+
+msgid "You have read every conversation."
+msgstr "Du hast alle Konversationen gelesen."
+
 msgid "%{count} waiting"
 msgstr "%{count} wartend"
 
