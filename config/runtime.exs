@@ -12,6 +12,20 @@ app_env = fn name ->
   end
 end
 
+# Operating mode (MetriOwl.Application): the instance (default) or the push relay (METRIOWL_ROLE=push_relay: no
+# database, only the relay endpoints; MetriOwl.PushRelay, docs/MOBILE.md). Tests always run as the instance.
+role_value =
+  if config_env() == :test, do: "", else: String.downcase(String.trim(System.get_env("METRIOWL_ROLE") || ""))
+
+role =
+  case role_value do
+    value when value in ["", "app"] -> :app
+    "push_relay" -> :push_relay
+    _ -> raise "METRIOWL_ROLE must be empty, app or push_relay"
+  end
+
+config :metriowl, :role, role
+
 # Public demo mode (MetriOwl.DemoMode): no outbound traffic, demo AI instead of AI providers, guarded
 # account/server actions, an own sandbox per visitor (MetriOwl.DemoMode.Sandbox, maintained every minute), anonymous
 # visitor statistics and a nightly reset of the shared demo workspace at 03:30 UTC.
@@ -53,6 +67,26 @@ end
 port = String.to_integer(System.get_env("PORT") || "3100")
 config :metriowl, MetriOwlWeb.Endpoint, http: [port: port]
 
+# Push relay (METRIOWL_ROLE=push_relay): address keys, public origin, allowed apps, APNs key and FCM service account
+# from the METRIOWL_RELAY_* variables (MetriOwl.PushRelay.Config). The start stops here with a clear message when
+# something is missing or malformed; the message names the variable, never its value.
+if role == :push_relay do
+  relay =
+    case MetriOwl.PushRelay.Config.from_env(System.get_env()) do
+      {:ok, relay} -> relay
+      {:error, message} -> raise message
+    end
+
+  config :metriowl, MetriOwl.PushRelay, relay
+
+  relay_uri = URI.parse(relay[:public_url])
+
+  config :metriowl, MetriOwlWeb.PushRelayEndpoint,
+    url: [host: relay_uri.host, port: relay_uri.port, scheme: relay_uri.scheme],
+    http: [ip: if(config_env() == :prod, do: {0, 0, 0, 0, 0, 0, 0, 0}, else: {127, 0, 0, 1}), port: port],
+    server: System.get_env("PHX_SERVER") != nil
+end
+
 if url = System.get_env("DATABASE_URL") do
   maybe_ipv6 = if System.get_env("ECTO_IPV6") in ~w(true 1), do: [:inet6], else: []
 
@@ -76,7 +110,7 @@ api_limits =
 
 if api_limits != [], do: config(:metriowl, MetriOwlWeb.Plugs.MachineRateLimit, api_limits)
 
-if config_env() != :test do
+if config_env() != :test and role == :app do
   data_dir =
     app_env.("DATA_DIR") ||
       if(config_env() == :prod, do: "/data", else: Path.expand("../tmp/data", __DIR__))
@@ -105,7 +139,7 @@ if config_env() != :test do
     keyset_signing_secret: :crypto.mac(:hmac, :sha256, secret_key_base, "ash keyset signing")
 end
 
-if config_env() == :prod do
+if config_env() == :prod and role == :app do
   System.get_env("DATABASE_URL") ||
     raise """
     environment variable DATABASE_URL is missing.

@@ -24,14 +24,16 @@ Postgres läuft lokal auf `localhost:5432` (postgres/postgres). Parallele Arbeit
   `priv/gettext/de/LC_MESSAGES/<bereich>.po`, `test/metriowl/<bereich>/`, `test/metriowl_web/<bereich>/`,
   `test/support/fixtures/<bereich>.ex`.
   (Bereiche: `auth`, `reviews`, `notifications`, `ai`, `intelligence`, `insights`, `settings`, `public`, `sales`, `aso`,
-  `product_analytics`, `support`.)
+  `product_analytics`, `support`, `push_relay`.)
   Zuständigkeiten, Datenmodell, Schnittstellen und Produktregeln der Bereiche `sales` (Verkaufsdaten, Revenue
   Intelligence) und `aso` (ASO-Light) stehen in `docs/inventory/sales.md`, die von `product_analytics` (Nutzungsanalyse,
   Aptabase-kompatible Ingestion unter `/api/v0/*`) in `docs/inventory/product_analytics.md`, die von `support`
   (In-App-Konversationen, Posteingang, Ankündigungen, Push an App-Nutzer; Verhalten in
-  `openspec/changes/add-in-app-support`) in `docs/inventory/support.md`.
-* Gemeinsame Dateien (Router, Layouts, CoreComponents, Nav, Actor/Policies/Tenancy, ExternalHTTP, Crypto, Audit,
-  config, mix.exs, Migrationen, application.ex) gehören dem Fundament. Wer dort etwas ändert, prüft die Wirkung auf alle
+  `openspec/changes/add-in-app-support`) in `docs/inventory/support.md`, die von `push_relay` (Push-Relay zwischen
+  Instanzen und Apple/Google als eigene Betriebsart `METRIOWL_ROLE=push_relay` ohne Datenbank; Endpoint, Router und
+  Controller in `lib/metriowl_web/controllers/push_relay/`) in `docs/MOBILE.md`.
+* Gemeinsame Dateien (Router, Layouts, CoreComponents, Nav, Actor/Policies/Tenancy, ExternalHTTP, PushGateway, Crypto,
+  Audit, config, mix.exs, Migrationen, application.ex, `rel/`, Dockerfile) gehören dem Fundament. Wer dort etwas ändert, prüft die Wirkung auf alle
   Bereiche (alle Tests, Seiten in beiden Themes und Sprachen).
 * **Schnittstellen zwischen Bereichen** sind die Schnittstellenmodule der Bereiche (z. B. `MetriOwl.Reviews.Publishing`,
   `MetriOwl.Notifications.Core`, `MetriOwl.AI.Drafts`, `MetriOwl.Insights.Analyst`, `MetriOwl.Auth.StepUp`).
@@ -90,6 +92,8 @@ Postgres läuft lokal auf `localhost:5432` (postgres/postgres). Parallele Arbeit
 
 * HTTP nur über `MetriOwl.ExternalHTTP`: `request/3` für vom Nutzer eingegebene Ziele (SSRF-Schutz, IP-Pinning),
   `vendor_request/3` für feste Vendor-Hosts (Apple, Google, GitHub, Telegram, OpenAI). Kein direktes Req/Finch/Mint.
+* Versand an Apple (APNs) und Google (FCM) nur über `MetriOwl.PushGateway` (`APNs.deliver/4`, `FCM.deliver/3`;
+  Zugangsdaten und fertige Nachricht kommen vom Aufrufer, Ergebnis ohne Wortlaut des Anbieters).
 * Tests mocken HTTP mit `Req.Test.stub(MetriOwl.ExternalHTTP, fn conn -> … end)` und DNS mit
   `MetriOwl.TestDNS.put/2`. Keine echten Zugangsdaten, keine echten Netzaufrufe.
 * E-Mail über Swoosh (`Swoosh.Adapters.SMTP`/gen_smtp) mit pro Mandant gebauter Konfiguration.

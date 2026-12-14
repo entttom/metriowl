@@ -40,6 +40,9 @@ COPY --from=build --chown=metriowl:metriowl /app/_build/prod/rel/metriowl ./
 USER metriowl
 VOLUME ["/data"]
 EXPOSE 3100
+# The push relay (METRIOWL_ROLE=push_relay) answers only /health; the instance /api/health.
 HEALTHCHECK --interval=30s --timeout=5s --start-period=40s --retries=3 \
-  CMD curl -fsS http://127.0.0.1:3100/api/health || exit 1
+  CMD if [ "$(printf '%s' "${METRIOWL_ROLE:-}" | tr '[:upper:]' '[:lower:]')" = "push_relay" ]; \
+      then curl -fsS http://127.0.0.1:${PORT:-3100}/health; \
+      else curl -fsS http://127.0.0.1:${PORT:-3100}/api/health; fi || exit 1
 CMD ["/app/bin/server"]
