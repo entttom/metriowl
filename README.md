@@ -9,7 +9,7 @@
 MetriOwl brings App Store and Google Play reviews and customer feedback into one self-hosted workspace.
 AI writes the drafts, your team approves them, and the insights land straight with product.
 
-[Live demo](https://demo.metriowl.com/demo?utm_source=github) · [Website](https://metriowl.com) · [Deutsch](README.de.md)
+[Live demo](https://demo.metriowl.com/demo?utm_source=github) · [Website](https://metriowl.com) · [GitHub](https://github.com/entttom/metriowl) · [Docker Hub](https://hub.docker.com/r/entttom/metriowl) · [Deutsch](README.de.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/en-dashboard-dark.jpg">
@@ -101,7 +101,8 @@ Sign-in works with passkeys, authenticator apps or your own identity provider.
 ## Get started
 
 You need [Docker](https://docs.docker.com/get-docker/). A ready-made image for `linux/amd64` and `linux/arm64` is
-published as `ghcr.io/entttom/metriowl` with every change. Download [`docker-compose.yaml`](docker-compose.yaml) and
+published with every change on [GitHub Container Registry](https://github.com/entttom/metriowl/pkgs/container/metriowl) (`ghcr.io/entttom/metriowl`) and
+[Docker Hub](https://hub.docker.com/r/entttom/metriowl) (`entttom/metriowl`). Download [`docker-compose.yaml`](docker-compose.yaml) and
 start it:
 
 ```bash

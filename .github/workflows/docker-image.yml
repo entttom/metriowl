@@ -1,5 +1,7 @@
 # Builds the public self-hosting image for every push to main and every version tag (v1.2.3)
-# and publishes it to ghcr.io/entttom/metriowl for linux/amd64 and linux/arm64.
+# for linux/amd64 and linux/arm64 and publishes it to
+#   ghcr.io/entttom/metriowl                 (always)
+#   docker.io/entttom/metriowl   (when the repository secret DOCKERHUB_TOKEN is set; Docker Hub user entttom)
 #
 # Tags:
 #   push to main  -> latest, main, sha-<short>
@@ -32,7 +34,10 @@ permissions:
   contents: read
 
 env:
-  IMAGE: ghcr.io/${{ github.repository }}
+  GHCR_IMAGE: ghcr.io/${{ github.repository }}
+  DOCKERHUB_USERNAME: entttom
+  DOCKERHUB_IMAGE: docker.io/entttom/metriowl
+  DOCKERHUB_TOKEN: ${{ secrets.DOCKERHUB_TOKEN }}
 
 jobs:
   build:
@@ -52,8 +57,15 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Platform slug
-        run: echo "PLATFORM_SLUG=${PLATFORM//\//-}" >> "$GITHUB_ENV"
+      - name: Targets
+        run: |
+          echo "PLATFORM_SLUG=${PLATFORM//\//-}" >> "$GITHUB_ENV"
+          images="$GHCR_IMAGE"
+          if [ -n "$DOCKERHUB_TOKEN" ]; then
+            images="$images,$DOCKERHUB_IMAGE"
+            echo "DOCKERHUB_ENABLED=true" >> "$GITHUB_ENV"
+          fi
+          echo "IMAGES=$images" >> "$GITHUB_ENV"
         env:
           PLATFORM: ${{ matrix.platform }}
 
@@ -67,11 +79,18 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Log in to Docker Hub
+        if: github.event_name != 'pull_request' && env.DOCKERHUB_ENABLED == 'true'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ env.DOCKERHUB_TOKEN }}
+
       - name: Image labels
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.IMAGE }}
+          images: ${{ env.IMAGES }}
           labels: |
             org.opencontainers.image.title=MetriOwl
             org.opencontainers.image.description=Self-hosted App Store and Google Play reviews, sales and product analytics
@@ -85,9 +104,10 @@ jobs:
           context: .
           platforms: ${{ matrix.platform }}
           labels: ${{ steps.meta.outputs.labels }}
+          tags: ${{ env.IMAGES }}
           cache-from: type=gha,scope=${{ env.PLATFORM_SLUG }}
           cache-to: type=gha,mode=max,scope=${{ env.PLATFORM_SLUG }}
-          outputs: ${{ github.event_name == 'pull_request' && 'type=cacheonly' || format('type=image,name={0},push-by-digest=true,name-canonical=true,push=true', env.IMAGE) }}
+          outputs: ${{ github.event_name == 'pull_request' && 'type=cacheonly' || 'type=image,push-by-digest=true,name-canonical=true,push=true' }}
 
       - name: Export digest
         if: github.event_name != 'pull_request'
@@ -120,6 +140,15 @@ jobs:
           pattern: digest-*
           merge-multiple: true
 
+      - name: Targets
+        run: |
+          images="$GHCR_IMAGE"
+          if [ -n "$DOCKERHUB_TOKEN" ]; then
+            images="$images,$DOCKERHUB_IMAGE"
+            echo "DOCKERHUB_ENABLED=true" >> "$GITHUB_ENV"
+          fi
+          echo "IMAGES=$images" >> "$GITHUB_ENV"
+
       - uses: docker/setup-buildx-action@v3
 
       - uses: docker/login-action@v3
@@ -128,11 +157,18 @@ jobs:
           username: ${{ github.actor }}
           password: ${{ secrets.GITHUB_TOKEN }}
 
+      - name: Log in to Docker Hub
+        if: env.DOCKERHUB_ENABLED == 'true'
+        uses: docker/login-action@v3
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ env.DOCKERHUB_TOKEN }}
+
       - name: Tags
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.IMAGE }}
+          images: ${{ env.IMAGES }}
           tags: |
             type=raw,value=latest,enable={{is_default_branch}}
             type=ref,event=branch
@@ -141,13 +177,15 @@ jobs:
             type=semver,pattern={{major}}
             type=sha,prefix=sha-
 
-      - name: Create manifest list and push
+      - name: Create manifest lists and push
         working-directory: ${{ runner.temp }}/digests
         run: |
-          mapfile -t tags < <(jq -r '.tags[] | "-t", .' <<< "$DOCKER_METADATA_OUTPUT_JSON")
-          sources=()
-          for digest in *; do sources+=("$IMAGE@sha256:$digest"); done
-          docker buildx imagetools create "${tags[@]}" "${sources[@]}"
-
-      - name: Inspect
-        run: docker buildx imagetools inspect "$IMAGE:sha-${GITHUB_SHA::7}"
+          IFS=',' read -ra images <<< "$IMAGES"
+          for image in "${images[@]}"; do
+            mapfile -t tags < <(jq -r --arg img "$image" \
+              '.tags[] | select(startswith($img + ":")) | "-t", .' <<< "$DOCKER_METADATA_OUTPUT_JSON")
+            sources=()
+            for digest in *; do sources+=("$image@sha256:$digest"); done
+            docker buildx imagetools create "${tags[@]}" "${sources[@]}"
+            docker buildx imagetools inspect "$image:sha-${GITHUB_SHA::7}"
+          done

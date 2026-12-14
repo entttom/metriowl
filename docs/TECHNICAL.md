@@ -47,7 +47,8 @@ With an `https://` base URL the app uses `__Host-` cookies, redirects HTTP to HT
 ### Published image
 
 `.github/workflows/docker-image.yml` builds the `Dockerfile` natively for `linux/amd64` and `linux/arm64` and pushes
-a multi-arch image to `ghcr.io/entttom/metriowl`:
+a multi-arch image to `ghcr.io/entttom/metriowl` and, when the repository secret `DOCKERHUB_TOKEN` (a Docker Hub
+access token of the user `entttom` with read/write scope) is set, to `docker.io/entttom/metriowl`:
 
 | Trigger | Tags |
 |---|---|

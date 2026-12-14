@@ -9,7 +9,7 @@
 MetriOwl bündelt App-Store- und Google-Play-Reviews sowie Kundenfeedback in einem selbst gehosteten Arbeitsbereich.
 Die KI schreibt Entwürfe, Ihr Team gibt frei, und die Erkenntnisse landen direkt beim Produkt.
 
-[Live-Demo](https://demo.metriowl.com/demo?utm_source=github) · [Website](https://metriowl.com/de/) · [English](README.md)
+[Live-Demo](https://demo.metriowl.com/demo?utm_source=github) · [Website](https://metriowl.com/de/) · [GitHub](https://github.com/entttom/metriowl) · [Docker Hub](https://hub.docker.com/r/entttom/metriowl) · [English](README.md)
 
 <picture>
   <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/de-dashboard-dark.jpg">
@@ -101,7 +101,8 @@ und was sie kosten darf. Die Anmeldung funktioniert mit Passkeys, Authenticator-
 ## Loslegen
 
 Sie brauchen [Docker](https://docs.docker.com/get-docker/). Ein fertiges Image für `linux/amd64` und `linux/arm64`
-erscheint mit jeder Änderung als `ghcr.io/entttom/metriowl`. Laden Sie [`docker-compose.yaml`](docker-compose.yaml)
+erscheint mit jeder Änderung in der [GitHub Container Registry](https://github.com/entttom/metriowl/pkgs/container/metriowl) (`ghcr.io/entttom/metriowl`) und auf
+[Docker Hub](https://hub.docker.com/r/entttom/metriowl) (`entttom/metriowl`). Laden Sie [`docker-compose.yaml`](docker-compose.yaml)
 herunter und starten Sie es:
 
 ```bash

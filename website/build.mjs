@@ -305,6 +305,7 @@ ${ogImage ? `<meta property="og:image" content="${ogImage}">\n<meta name="twitte
         <a class="btn btn-primary" href="${primaryHref}">${esc(demoOn ? t.demo.button : t.cta.button)}</a>
         ${demoOn ? `<a class="btn btn-ghost" href="${site.ctaHref}">${esc(t.nav.signIn)}</a>` : `<a class="btn btn-ghost" href="#screens">${esc(t.hero.secondary)}</a>`}
       </div>
+      <p class="note">${esc(t.cta.selfHost)} <a href="${site.githubUrl}">${esc(t.cta.github)}</a> · <a href="${site.dockerHubUrl}">${esc(t.cta.docker)}</a></p>
     </div>
   </section>
 </main>
@@ -316,6 +317,8 @@ ${ogImage ? `<meta property="og:image" content="${ogImage}">\n<meta name="twitte
       <a href="#security">${esc(t.nav.security)}</a>
       <a href="#faq">${esc(t.nav.faq)}</a>
       <a href="${site.appUrl}">${esc(t.nav.signIn)}</a>
+      <a href="${site.githubUrl}">GitHub</a>
+      <a href="${site.dockerHubUrl}">Docker Hub</a>
     </nav>
   </div>
   <div class="container footer-end"><span>© ${site.year} ${site.name}. ${esc(t.footer.rights)}</span><span class="footer-links">${legalComplete ? `<a href="/${lang}/${legalCopy[lang].imprint.slug}/">${esc(legalCopy[lang].imprint.title)}</a><a href="/${lang}/${legalCopy[lang].privacy.slug}/">${esc(legalCopy[lang].privacy.title)}</a>` : ""}<a href="/${other}/" hreflang="${other}" lang="${other}">${other === "de" ? "Deutsch" : "English"}</a></span></div>

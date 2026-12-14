@@ -11,6 +11,9 @@ export const site = {
   // METRIOWL_DEMO_MODE=1; keep demoLive false until that host answers, then flip it to true.
   demoUrl: "https://demo.metriowl.com/demo?utm_source=website",
   demoLive: true,
+  // Source code and the published self-hosting image.
+  githubUrl: "https://github.com/entttom/metriowl",
+  dockerHubUrl: "https://hub.docker.com/r/entttom/metriowl",
   year: 2026,
 };
 
@@ -189,7 +192,7 @@ export const copy = {
         },
         {
           q: "Wie startet man?",
-          a: "Mit Docker Compose: eine App und PostgreSQL 17. Beim ersten Aufruf legt der Einrichtungsassistent den ersten Administrator an, danach lassen sich Mandanten und Apps hinzufügen.",
+          a: "Mit Docker Compose: eine App und PostgreSQL 17. Das fertige Image für amd64 und arm64 liegt auf Docker Hub und in der GitHub Container Registry. Beim ersten Aufruf legt der Einrichtungsassistent den ersten Administrator an, danach lassen sich Mandanten und Apps hinzufügen.",
         },
         {
           q: "Unter welcher Lizenz steht MetriOwl?",
@@ -226,6 +229,9 @@ export const copy = {
       title: "Bereit, Reviews in Fortschritt zu verwandeln?",
       text: "Melden Sie sich an oder sehen Sie sich die Ansichten an.",
       button: "Anmelden",
+      selfHost: "Selbst betreiben:",
+      github: "Quellcode auf GitHub",
+      docker: "Image auf Docker Hub",
     },
     footer: {
       tagline: "Selbst gehosteter Arbeitsbereich für App-Reviews und Kundenfeedback.",
@@ -381,7 +387,7 @@ export const copy = {
         },
         {
           q: "How do I get started?",
-          a: "With Docker Compose: one app and PostgreSQL 17. On first visit the setup wizard creates the first administrator, after which you can add tenants and apps.",
+          a: "With Docker Compose: one app and PostgreSQL 17. The ready-made image for amd64 and arm64 is on Docker Hub and the GitHub Container Registry. On first visit the setup wizard creates the first administrator, after which you can add tenants and apps.",
         },
         {
           q: "Which license does MetriOwl use?",
@@ -418,6 +424,9 @@ export const copy = {
       title: "Ready to turn reviews into progress?",
       text: "Sign in or take a look at the screens.",
       button: "Sign in",
+      selfHost: "Run it yourself:",
+      github: "Source code on GitHub",
+      docker: "Image on Docker Hub",
     },
     footer: {
       tagline: "Self-hosted workspace for app reviews and customer feedback.",
