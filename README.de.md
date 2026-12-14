@@ -42,6 +42,7 @@ Apps, rund 200 Reviews, Entwürfe, Freigaben, Incidents und Auswertungen, dazu V
 | **Verkäufe und Umsatz** | Downloads, Installationen, In-App-Käufe, Abos, Erlöse und Auszahlungen aus App Store Connect **und Google Play** nebeneinander und neben Ihren Reviews. Persönliche Dashboards, die Sie selbst anordnen, geräteübergreifend gemerkte Filter, automatische Auffälligkeiten und Wochen-/Monatsberichte. [Details](docs/SALES.md) (englisch) |
 | **Nutzungsanalyse** | Wie Ihre Apps wirklich genutzt werden: aktive Installationen, Sitzungen, Ereignisse, Feature Adoption und Retention, empfangen von den offiziellen Aptabase-SDKs (Swift, Kotlin) direkt durch MetriOwl – ohne Analytics-Dienst und ohne zusätzliche Datenbank. [Kurzanleitung](docs/PRODUCT_ANALYTICS_KURZANLEITUNG.md) · [Details](docs/PRODUCT_ANALYTICS.md) (englisch) |
 | **ASO-Light** | Store-Einträge analysieren, prüfbare KI-Vorschläge und Keyword-Ideen aus Reviews, Lokalisierungen und Conversion prüfen. Ohne kostenpflichtigen ASO-Dienst. |
+| **In-App-Support** | Ein Chat „Hilfe & Feedback“ direkt in Ihren iOS-, iPadOS-, macOS- und Android-Apps mit dem quelloffenen MetriOwl SDK (Swift, Kotlin): Nutzer melden Probleme, Fehler, Ideen und Fragen mit Fotos und, wenn sie zustimmen, Diagnosedaten. Ihr Team antwortet aus einem gemeinsamen Postfach mit Vorlagen, KI-Entwürfen, Übersetzung und Verknüpfung mit bekannten Problemen. Einmalige Ankündigungen und optionale Push-Nachrichten erreichen die Nutzer Ihrer App ebenfalls. Ohne Nutzerkonten. [Details](docs/SUPPORT_SDK.md) (englisch) |
 | **Incidents** | Wiederkehrende Probleme werden gebündelt, nach Schwere bewertet und gegen Fristen verfolgt. |
 | **Benachrichtigungen** | Slack, Microsoft Teams, Telegram, E-Mail und Push, dazu Übergabelinks für den Support. Drei Dringlichkeitsklassen halten den Lärm klein: Berichte kommen als eine Sammelmeldung, Push und Telegram senden höchstens sechs Hinweise pro Stunde und fassen danach zusammen, einzelne Apps lassen sich stummschalten. |
 | **Offene Schnittstellen** | REST-API und MCP-Endpunkt. KI-Apps wie Claude, ChatGPT oder Codex verbinden sich mit einer normalen Anmeldung (OAuth 2.1) und arbeiten immer mit den Rechten der angemeldeten Person: Reviews suchen und lesen, Product Health, Incidents und Nutzungszahlen abfragen, interne Notizen anlegen. [Details](docs/MCP.md) (deutsch) |
@@ -91,6 +92,20 @@ Hell und dunkel, Deutsch und Englisch.
 </picture>
 
 *ASO-Light: Vorschläge für Ihren Store-Eintrag, die Sie prüfen und selbst umsetzen.*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/de-support-dark.jpg">
+  <img src="docs/screenshots/de-support-light.jpg" alt="Eine Support-Unterhaltung mit Antwort, interner Notiz, KI-Entwurf und Diagnosedaten" width="900">
+</picture>
+
+*In-App-Support: Nutzern aus MetriOwl antworten, mit internen Notizen, Vorlagen, KI-Entwurf, Übersetzung und Diagnosedaten.*
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/screenshots/de-support-sdk-dark.jpg">
+  <img src="docs/screenshots/de-support-sdk-light.jpg" alt="Die Ansicht „Neue Unterhaltung“ des MetriOwl SDK in einer iPhone-App" width="900">
+</picture>
+
+*In Ihrer App: fertige SwiftUI- und Compose-Ansichten aus dem MetriOwl SDK.*
 
 ## Ihre Daten bleiben bei Ihnen
 

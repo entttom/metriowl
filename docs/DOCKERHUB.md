@@ -13,6 +13,19 @@ dark mode.
 
 ![MetriOwl overview](https://raw.githubusercontent.com/entttom/metriowl/main/docs/screenshots/en-dashboard-light.jpg)
 
+### In-app support
+
+Add a "Help & Feedback" chat to your iOS, iPadOS, macOS and Android apps with the open-source MetriOwl SDK
+([Swift](https://github.com/entttom/metriowl-swift), [Kotlin](https://github.com/entttom/metriowl-kotlin)). Users send
+problems, bugs, ideas and questions with photos and, if they agree, diagnostic data; your team answers from a shared
+inbox with templates, AI drafts, translation and links to known issues. One-time announcements and optional push
+notifications reach your app's users too, without any user accounts.
+[SDK guide](https://github.com/entttom/metriowl/blob/main/docs/SUPPORT_SDK.md)
+
+![A support conversation in MetriOwl](https://raw.githubusercontent.com/entttom/metriowl/main/docs/screenshots/en-support-light.jpg)
+
+![The MetriOwl SDK inside an iPhone app](https://raw.githubusercontent.com/entttom/metriowl/main/docs/screenshots/en-support-sdk-light.jpg)
+
 ## Quick start
 
 MetriOwl runs as one container plus PostgreSQL 17. Get the compose file and start it:

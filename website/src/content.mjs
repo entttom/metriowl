@@ -40,6 +40,8 @@ export const icons = {
   wallet: '<path d="M3 7a2 2 0 0 1 2-2h13v4"/><path d="M3 7v11a2 2 0 0 0 2 2h15V9H5a2 2 0 0 1-2-2z"/><path d="M16 14h.01"/>',
   activity: '<path d="M22 12h-4l-3 9L9 3l-3 9H2"/>',
   tag: '<path d="M20.6 13.4 13.4 20.6a2 2 0 0 1-2.8 0L3 13V3h10l7.6 7.6a2 2 0 0 1 0 2.8z"/><path d="M7.5 7.5h.01"/>',
+  lifebuoy:
+    '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.93 4.93 4.24 4.24M14.83 9.17l4.24-4.24M14.83 14.83l4.24 4.24M9.17 14.83l-4.24 4.24"/>',
   plug: '<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
 };
@@ -87,7 +89,7 @@ export const copy = {
         {
           icon: "inbox",
           title: "Ein Posteingang für alle Stores",
-          text: "Reviews aus App Store und Google Play an einem Ort: gespeicherte Ansichten, Sammelaktionen, Zuweisungen und ein Inbox-Zero-Modus.",
+          text: "Reviews aus App Store und Google Play an einem Ort: gespeicherte Ansichten, Sammelaktionen, Zuweisungen und ein Inbox-Zero-Modus. Apps lädt MetriOwl direkt aus App Store Connect und der Play Console, Android- und iOS-App werden zu einem Produkt.",
         },
         {
           icon: "sparkles",
@@ -140,9 +142,9 @@ export const copy = {
           text: "Store-Einträge gegen die Store-Regeln prüfen, KI-Vorschläge und Keyword-Ideen aus Reviews erhalten. Nichts wird automatisch veröffentlicht.",
         },
         {
-          icon: "plug",
-          title: "Store-Konten und Import",
-          text: "Apps aus App Store Connect und der Google Play Console laden, Android- und iOS-App zu einem Produkt zusammenführen und je Konto sehen, was schon funktioniert.",
+          icon: "lifebuoy",
+          title: "In-App-Support",
+          text: "Ein Chat „Hilfe & Feedback“ in Ihren iOS-, macOS- und Android-Apps mit dem quelloffenen MetriOwl SDK. Ihr Team antwortet aus einem Postfach mit Vorlagen, KI-Entwurf und Übersetzung, dazu Ankündigungen und Push an Ihre Nutzer.",
         },
       ],
     },
@@ -205,6 +207,10 @@ export const copy = {
         {
           q: "Kann ich KI-Apps wie Claude oder ChatGPT anbinden?",
           a: "Ja, über den MCP-Endpunkt. Ein Admin schaltet das für den Arbeitsbereich ein, danach verbindet sich jede Person mit ihrem eigenen Konto per Anmeldung. Die App arbeitet immer nur mit den Rechten dieser Person.",
+        },
+        {
+          q: "Kann ich Nutzern direkt in meiner App helfen?",
+          a: "Ja. Mit dem MetriOwl SDK für Swift und Kotlin (Open Source, MIT) bekommt Ihre App einen fertigen Chat für Probleme, Fehler, Ideen und Fragen, auf Wunsch mit Fotos und Diagnosedaten. Nutzerkonten braucht es nicht. Ihr Team antwortet im Support-Postfach von MetriOwl, einmalige Ankündigungen und Push-Nachrichten gehen an die Nutzer Ihrer App.",
         },
         {
           q: "Gibt es die Oberfläche auch auf Englisch?",
@@ -282,7 +288,7 @@ export const copy = {
         {
           icon: "inbox",
           title: "One inbox for every store",
-          text: "Reviews from the App Store and Google Play in one place: saved views, bulk actions, assignments and an Inbox Zero mode.",
+          text: "Reviews from the App Store and Google Play in one place: saved views, bulk actions, assignments and an Inbox Zero mode. Apps load straight from App Store Connect and the Play Console, and an Android and iOS app become one product.",
         },
         {
           icon: "sparkles",
@@ -335,9 +341,9 @@ export const copy = {
           text: "Check store listings against the store rules and get AI suggestions and keyword ideas from reviews. Nothing is published automatically.",
         },
         {
-          icon: "plug",
-          title: "Store accounts and import",
-          text: "Load apps from App Store Connect and the Google Play Console, merge an Android and an iOS app into one product and see per account what already works.",
+          icon: "lifebuoy",
+          title: "In-app support",
+          text: "A “Help & Feedback” chat in your iOS, macOS and Android apps with the open-source MetriOwl SDK. Your team answers from one inbox with templates, AI drafts and translation, plus announcements and push to your users.",
         },
       ],
     },
@@ -400,6 +406,10 @@ export const copy = {
         {
           q: "Can I connect AI apps such as Claude or ChatGPT?",
           a: "Yes, through the MCP endpoint. An admin switches it on for the workspace, then each person connects with their own account by signing in. The app only ever works with that person's permissions.",
+        },
+        {
+          q: "Can I help users right inside my app?",
+          a: "Yes. With the MetriOwl SDK for Swift and Kotlin (open source, MIT) your app gets a ready-made chat for problems, bugs, ideas and questions, with photos and diagnostic data if the user agrees. No user accounts are needed. Your team answers in MetriOwl's support inbox, and one-time announcements and push notifications reach your app's users.",
         },
         {
           q: "Is the interface available in English?",
