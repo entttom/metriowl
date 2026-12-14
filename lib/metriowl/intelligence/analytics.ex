@@ -262,11 +262,12 @@ defmodule MetriOwl.Intelligence.Analytics do
   @doc """
   Data for the analytics page, aggregated in SQL (`analyticsPageData`). `app_ids`: visible apps (`nil` = all);
   `period` in days; `buckets` are `%{from: ms, to: ms}` (ranges `(from, to]`). Windows: current = age ∈ (−1d, period],
-  previous = (period, 2·period]. Returns `%{metrics, cur, prev, per_app, buckets}`.
+  previous = (period, 2·period]. Returns `%{metrics, cur, prev, per_app, buckets}`. Option `:now` fixes the reference
+  time (compact overview of the API, tests).
   """
-  def page_data(tenant_id, app_ids, period, buckets) do
+  def page_data(tenant_id, app_ids, period, buckets, opts \\ []) do
     ids = app_ids || Util.all(tenant_id, from(a in "apps", select: a.id))
-    now = Util.now()
+    now = Keyword.get_lazy(opts, :now, &Util.now/0)
     cut7 = DateTime.add(now, -7 * @day, :second)
     cut30 = DateTime.add(now, -30 * @day, :second)
     cur_from = DateTime.add(now, -period * @day, :second)

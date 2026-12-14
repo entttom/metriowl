@@ -26,6 +26,22 @@ defmodule MetriOwl.Notifications.LocalTime do
     %{date_key: date_key, hour: String.to_integer(hour), minute: String.to_integer(minute)}
   end
 
+  @doc "The next midnight after `datetime` in `zone` (start of the following local day) as a UTC `DateTime`."
+  def day_end(zone, datetime \\ DateTime.utc_now()) do
+    zone = if valid_zone?(zone), do: zone, else: @fallback
+
+    %{rows: [[value]]} =
+      MetriOwl.Repo.query!(
+        "SELECT (date_trunc('day', ($1::timestamptz) AT TIME ZONE $2) + interval '1 day') AT TIME ZONE $2",
+        [datetime, zone]
+      )
+
+    to_utc(value)
+  end
+
+  defp to_utc(%DateTime{} = value), do: DateTime.shift_zone!(value, "Etc/UTC")
+  defp to_utc(%NaiveDateTime{} = value), do: DateTime.from_naive!(value, "Etc/UTC")
+
   defp zones do
     case :persistent_term.get(@cache_key, nil) do
       nil ->
