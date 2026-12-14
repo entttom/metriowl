@@ -1,0 +1,7 @@
+# Override for contributors: build the app image from this checkout instead of pulling it.
+#   docker compose -f docker-compose.yaml -f docker-compose.build.yaml up --build
+services:
+  app:
+    image: metriowl:local
+    build:
+      context: .

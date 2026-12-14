@@ -1,5 +1,8 @@
-# MetriOwl (Elixir) with PostgreSQL 17.
-#   docker compose -f elixir/docker-compose.yaml up --build
+# MetriOwl with PostgreSQL 17, using the published image ghcr.io/entttom/metriowl.
+#   docker compose up -d                 # latest release from main
+#   METRIOWL_VERSION=1.0.0 docker compose up -d   # pin a version
+#   docker compose pull && docker compose up -d   # update
+# Build from this checkout instead: docker compose -f docker-compose.yaml -f docker-compose.build.yaml up --build
 # Secrets (APP_ENCRYPTION_KEY, SESSION_SECRET) are generated once into the metriowl-data volume when not set.
 # Behind a TLS reverse proxy set METRIOWL_BASE_URL=https://reviews.example.com (enables __Host- cookies).
 services:
@@ -19,8 +22,7 @@ services:
       retries: 20
 
   app:
-    build:
-      context: .
+    image: ghcr.io/entttom/metriowl:${METRIOWL_VERSION:-latest}
     restart: unless-stopped
     depends_on:
       postgres:

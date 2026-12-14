@@ -100,11 +100,17 @@ Sign-in works with passkeys, authenticator apps or your own identity provider.
 
 ## Get started
 
-You need [Docker](https://docs.docker.com/get-docker/).
+You need [Docker](https://docs.docker.com/get-docker/). A ready-made image for `linux/amd64` and `linux/arm64` is
+published as `ghcr.io/entttom/metriowl` with every change. Download [`docker-compose.yaml`](docker-compose.yaml) and
+start it:
 
 ```bash
-docker compose up --build
+curl -fsSLO https://raw.githubusercontent.com/entttom/metriowl/main/docker-compose.yaml
+docker compose up -d
 ```
+
+Update later with `docker compose pull && docker compose up -d`. To pin a release, set `METRIOWL_VERSION`
+(for example `METRIOWL_VERSION=1.0.0`).
 
 Open <http://localhost:3100>. On the first visit a short setup creates the first administrator, then you add your
 team and your apps.

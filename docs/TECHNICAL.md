@@ -20,7 +20,13 @@ History of the port from the Node version (finished; parity is no longer a goal)
 ## Quick start (Docker)
 
 ```bash
-docker compose up --build
+docker compose up -d
+```
+
+The compose file pulls `ghcr.io/entttom/metriowl:${METRIOWL_VERSION:-latest}`. To build from the checkout instead:
+
+```bash
+docker compose -f docker-compose.yaml -f docker-compose.build.yaml up --build
 ```
 
 Open http://localhost:3100. On a fresh database `/setup` creates the first server administrator; the server admin
@@ -37,6 +43,19 @@ METRIOWL_BASE_URL=https://app.metriowl.com docker compose up -d
 ```
 
 With an `https://` base URL the app uses `__Host-` cookies, redirects HTTP to HTTPS and sends HSTS.
+
+### Published image
+
+`.github/workflows/docker-image.yml` builds the `Dockerfile` natively for `linux/amd64` and `linux/arm64` and pushes
+a multi-arch image to `ghcr.io/entttom/metriowl`:
+
+| Trigger | Tags |
+|---|---|
+| push to `main` | `latest`, `main`, `sha-<short>` |
+| tag `v1.2.3` | `1.2.3`, `1.2`, `1`, `sha-<short>` |
+| pull request touching the build | built only, not pushed |
+
+Update an installation with `docker compose pull && docker compose up -d`; migrations run on container start.
 
 ## Configuration
 

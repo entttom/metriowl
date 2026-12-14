@@ -100,11 +100,17 @@ und was sie kosten darf. Die Anmeldung funktioniert mit Passkeys, Authenticator-
 
 ## Loslegen
 
-Sie brauchen [Docker](https://docs.docker.com/get-docker/).
+Sie brauchen [Docker](https://docs.docker.com/get-docker/). Ein fertiges Image für `linux/amd64` und `linux/arm64`
+erscheint mit jeder Änderung als `ghcr.io/entttom/metriowl`. Laden Sie [`docker-compose.yaml`](docker-compose.yaml)
+herunter und starten Sie es:
 
 ```bash
-docker compose up --build
+curl -fsSLO https://raw.githubusercontent.com/entttom/metriowl/main/docker-compose.yaml
+docker compose up -d
 ```
+
+Später aktualisieren Sie mit `docker compose pull && docker compose up -d`. Eine feste Version wählen Sie mit
+`METRIOWL_VERSION` (zum Beispiel `METRIOWL_VERSION=1.0.0`).
 
 Öffnen Sie <http://localhost:3100>. Beim ersten Aufruf legt eine kurze Einrichtung den ersten Administrator an, danach
 fügen Sie Ihr Team und Ihre Apps hinzu.
