@@ -48,7 +48,8 @@ defmodule MetriOwl.Sales.Sync do
   starts at the first day of the history window (so it stays behind while an older day is still missing), the source
   `status` becomes `"backfilling"`, `"ok"`, `"attention"` (permission or format problem, needs a person) or `"error"`
   (transient), and `last_success_at` / `last_error` are updated. Persistent failures call
-  `Sales.Insights.report_sync_failure/3`, a healthy pass `clear_sync_failure/2`.
+  `Sales.Insights.report_sync_failure/3`, a healthy pass `clear_sync_failure/2`, but only once no report of the source
+  is failing any more (`Importer.failing?/2`).
 
   ## Options
 
@@ -1090,8 +1091,12 @@ defmodule MetriOwl.Sales.Sync do
       status == "error" and previous == "error" ->
         Insights.report_sync_failure(pass.tenant_id, pass.source.id, text)
 
-      status in ["ok", "backfilling"] and previous in ["attention", "error"] ->
-        Insights.clear_sync_failure(pass.tenant_id, pass.source.id)
+      # A healthy pass clears the failure only once no report is failing any more: a pass that merely did not
+      # retry the failing report yet is no recovery (otherwise every retry would announce the failure anew). Not
+      # tied to the previous status, so a failure kept open by such a pass is cleared by a later healthy one.
+      status in ["ok", "backfilling"] ->
+        unless Importer.failing?(pass.tenant_id, pass.source.id),
+          do: Insights.clear_sync_failure(pass.tenant_id, pass.source.id)
 
       true ->
         :ok

@@ -419,6 +419,21 @@ defmodule MetriOwl.Sales.Importer do
     |> Ash.read!(Tenancy.system_opts(tenant_id))
   end
 
+  @doc """
+  True while a report of the source failed and is still being retried: an import in status `"error"` that was
+  written within the last `within_hours` (retries run at least daily, so an older error is no longer retried).
+  """
+  @spec failing?(String.t(), String.t(), pos_integer()) :: boolean()
+  def failing?(tenant_id, source_id, within_hours \\ 72) do
+    since = DateTime.add(now(), -within_hours * 3600, :second)
+
+    SalesImport
+    |> Ash.Query.filter(source_id == ^source_id and status == "error" and updated_at >= ^since)
+    |> Ash.Query.limit(1)
+    |> Ash.read!(Tenancy.system_opts(tenant_id))
+    |> Kernel.!=([])
+  end
+
   defp spec_attrs(source, spec) do
     Map.merge(spec, %{source_id: source.id})
   end

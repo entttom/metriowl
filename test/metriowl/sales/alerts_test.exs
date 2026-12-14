@@ -748,12 +748,18 @@ defmodule MetriOwl.Sales.AlertsTest do
         change_pct: nil,
         sample_size: 0,
         confidence: "low",
-        period_end: Date.add(today(), -30)
+        period_start: Date.add(today(), -32),
+        period_end: Date.add(today(), -30),
+        evidence_json:
+          Jason.encode!(%{"params" => %{"message" => "invalid_report: total rows 5 does not match 10 data rows"}})
       })
 
       run(ctx.tenant)
-      assert [%{title: title}] = alerts_of(ctx.tenant, ctx.admin)
+      assert [%{title: title, body: body}] = alerts_of(ctx.tenant, ctx.admin)
       assert title == "Verkaufsdaten-Abruf gestört: Alle Apps"
+      assert body =~ "Gestört seit: " <> Calendar.strftime(Date.add(today(), -32), "%d.%m.%Y")
+      assert body =~ "Meldung: invalid_report: total rows 5 does not match 10 data rows"
+      refute body =~ "Betroffener Zeitraum"
       assert alerts_of(ctx.tenant, editor) == []
       assert audit(ctx.tenant, "sales.alert_notified") |> length() == 1
     end

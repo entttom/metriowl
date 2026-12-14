@@ -107,6 +107,33 @@ defmodule MetriOwl.Sales.Apple.SubscriptionFinanceReportsTest do
                FinanceReport.parse(tsv, "2026-10", "ZZ")
     end
 
+    test "a consolidated report with one section per currency adds up the total rows of all sections" do
+      eur = finance_tsv([finance_row(), finance_row(%{"Country Of Sale" => "AT"})])
+
+      usd =
+        finance_tsv([
+          finance_row(%{"Partner Share Currency" => "USD", "Customer Currency" => "USD", "Country Of Sale" => "US"})
+        ])
+
+      # Second section with its own (repeated) header line and summary lines, separated by a blank line.
+      tsv = eur <> "\n" <> usd
+
+      assert {:ok, %{rows: rows, raw_rows: 3, declared_rows: 3}} = FinanceReport.parse(tsv, "2026-10", "ZZ")
+      assert rows |> Enum.map(& &1.partner_share_currency) |> Enum.sort() == ["EUR", "EUR", "USD"]
+
+      # Without the repeated header the sections are added up as well.
+      [_header | usd_body] = String.split(usd, "\n")
+
+      assert {:ok, %{raw_rows: 3, declared_rows: 3}} =
+               FinanceReport.parse(eur <> Enum.join(usd_body, "\n"), "2026-10", "ZZ")
+
+      # A truncated second section is still rejected.
+      truncated = eur <> "\n" <> finance_tsv([finance_row(%{"Country Of Sale" => "US"})], total_rows: 4)
+
+      assert {:error, {:invalid_report, "total rows 6 does not match 3 data rows"}} =
+               FinanceReport.parse(truncated, "2026-10", "ZZ")
+    end
+
     test "works without total lines and sums identical lines" do
       tsv = finance_tsv([finance_row(), finance_row()], total_rows: :none)
       assert {:ok, %{rows: [row], declared_rows: nil}} = FinanceReport.parse(tsv, "2026-10", "ZZ")

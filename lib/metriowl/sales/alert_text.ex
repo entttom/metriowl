@@ -169,8 +169,8 @@ defmodule MetriOwl.Sales.AlertText do
 
     body =
       [
-        t(locale, "Betroffener Zeitraum: ", "Affected period: ") <>
-          period(insight.period_start, insight.period_end, locale),
+        t(locale, "Gestört seit: ", "Failing since: ") <> date(insight.period_start, locale),
+        failure_line(insight, locale),
         t(
           locale,
           "Bis zur Behebung können Verkaufszahlen veraltet sein; fehlende Tage werden nicht als 0 gezählt.",
@@ -182,6 +182,7 @@ defmodule MetriOwl.Sales.AlertText do
           "Cause and status are shown under Store accounts."
         )
       ]
+      |> Enum.reject(&is_nil/1)
       |> Enum.join("\n")
 
     {title, body}
@@ -235,6 +236,22 @@ defmodule MetriOwl.Sales.AlertText do
 
   defp insight_label("sync_failure", _, _), do: {"Verkaufsdaten-Abruf gestört", "Sales data import failing"}
   defp insight_label(_kind, _, _), do: {"Umsatz-Hinweis", "Sales alert"}
+
+  # The import error of a `sync_failure` insight (sanitised and shortened; Google error codes in the reader's language).
+  defp failure_line(insight, locale) do
+    message =
+      case insight |> Map.get(:evidence_json) |> decode_json() do
+        %{"params" => %{"message" => message}} when is_binary(message) -> message
+        _ -> ""
+      end
+
+    text =
+      if MetriOwl.Sales.Google.Errors.stored?(message),
+        do: MetriOwl.Sales.Sources.error_message(message, locale),
+        else: MetriOwl.ExternalHTTP.sanitize_upstream_text(message, 200)
+
+    if text in [nil, ""], do: nil, else: t(locale, "Meldung: ", "Message: ") <> text
+  end
 
   # The store an insight is about, read from its evidence; insights from before Google Play are the App Store's.
   defp insight_store(%{kind: "sync_failure"}), do: nil

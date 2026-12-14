@@ -3,7 +3,9 @@ defmodule MetriOwl.Sales.InsightsTest do
 
   import MetriOwl.SalesIntelFixtures
 
-  alias MetriOwl.Sales.Insights
+  require Ash.Query
+
+  alias MetriOwl.Sales.{Insights, SalesInsight}
   alias MetriOwl.{SalesFixtures, TestTenants}
 
   doctest MetriOwl.Sales.Insights
@@ -332,6 +334,25 @@ defmodule MetriOwl.Sales.InsightsTest do
 
       Insights.report_sync_failure(ctx.tenant.id, source_id, "again")
       assert [%{state: "open"}] = list(ctx.admin)
+    end
+
+    test "an open failure keeps the day it started; a new episode starts today", ctx do
+      source_id = ctx.source.id
+      key = "sync_failure|#{source_id}"
+      today = MetriOwl.Sales.Filters.pacific_today()
+      started = Date.add(today, -3)
+      sys = MetriOwl.Tenancy.system_opts(ctx.tenant.id)
+      read = fn -> SalesInsight |> Ash.Query.filter(insight_key == ^key) |> Ash.read_one!(sys) end
+
+      Insights.report_sync_failure(ctx.tenant.id, source_id, "invalid_report: broken")
+      read.() |> Ash.Changeset.for_update(:update, %{period_start: started}, sys) |> Ash.update!(sys)
+
+      Insights.report_sync_failure(ctx.tenant.id, source_id, "invalid_report: broken")
+      assert %{period_start: ^started, period_end: ^today} = read.()
+
+      Insights.clear_sync_failure(ctx.tenant.id, source_id)
+      Insights.report_sync_failure(ctx.tenant.id, source_id, "invalid_report: broken")
+      assert %{state: "open", period_start: ^today} = read.()
     end
   end
 

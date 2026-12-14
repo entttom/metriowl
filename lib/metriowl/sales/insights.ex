@@ -732,7 +732,8 @@ defmodule MetriOwl.Sales.Insights do
   Records (upserts, deterministic `insight_key` per source) a workspace-wide `sync_failure` insight for a source whose
   import keeps failing; called by `MetriOwl.Sales.Sync` (apple agent 2) for persistent errors only (permission lost,
   malformed reports, repeated failures), never for "report not yet published". `message` is already sanitised (no
-  secrets). Owner: intelligence agent (3). A resolved insight of the same source is reopened.
+  secrets). Owner: intelligence agent (3). A resolved insight of the same source is reopened. While the insight is
+  open, `period_start` stays the first day of the failure and `period_end` is today.
   """
   @spec report_sync_failure(String.t(), String.t(), String.t()) :: :ok
   def report_sync_failure(tenant_id, source_id, message) do
@@ -740,6 +741,7 @@ defmodule MetriOwl.Sales.Insights do
       sys = Tenancy.system_opts(tenant_id)
       today = Filters.pacific_today()
       key = "sync_failure|#{source_id}"
+      since = failing_since(sys, key) || today
 
       evidence = %{
         "params" => %{
@@ -755,7 +757,7 @@ defmodule MetriOwl.Sales.Insights do
         kind: "sync_failure",
         metric: nil,
         severity: "warning",
-        period_start: today,
+        period_start: since,
         period_end: today,
         sample_size: 0,
         confidence: "high",
@@ -775,6 +777,17 @@ defmodule MetriOwl.Sales.Insights do
     error ->
       Logger.error("sales sync failure insight failed: #{Exception.message(error)}")
       :ok
+  end
+
+  # While the failure is still open, the period keeps the day it started (`period_start`), the end moves on.
+  defp failing_since(sys, key) do
+    SalesInsight
+    |> Ash.Query.filter(insight_key == ^key and state in ["open", "acknowledged"])
+    |> Ash.read_one!(sys)
+    |> case do
+      %{period_start: %Date{} = start} -> start
+      _ -> nil
+    end
   end
 
   defp source_store(sys, source_id) do

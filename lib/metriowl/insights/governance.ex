@@ -315,11 +315,14 @@ defmodule MetriOwl.Insights.Governance do
   end
 
   @brief_app_limit 15
+  @brief_repeat_days 7
 
   @doc """
   Today's executive briefs go out once (`executive_brief.delivered` per brief) as one combined notification per
   user: one line per accessible app, apps without anything notable are left out. A user with nothing notable gets no
-  notification at all.
+  notification at all. A brief that says the same as one delivered for the app in the last #{@brief_repeat_days} days
+  (same summary lines, same unanswered questions) is not delivered again, so an unchanged state is announced at most
+  once a week.
   """
   def deliver_executive_briefs(tenant_id) do
     SQL.run(tenant_id, fn ->
@@ -330,7 +333,9 @@ defmodule MetriOwl.Insights.Governance do
         )
         |> rows()
         |> Enum.map(&Map.put(&1, "summary", brief_summary(&1)))
-        |> Enum.reject(&(&1["summary"] == [] or delivered?("executive_brief.delivered", &1["id"])))
+        |> Enum.reject(
+          &(&1["summary"] == [] or delivered?("executive_brief.delivered", &1["id"]) or repeated_brief?(&1))
+        )
 
       recipients = notify_brief_recipients(tenant_id, pending)
 
@@ -345,6 +350,33 @@ defmodule MetriOwl.Insights.Governance do
 
       %{delivered: length(pending), recipients: recipients}
     end)
+  end
+
+  # True when a brief of the app delivered in the last `@brief_repeat_days` days said the same.
+  defp repeated_brief?(b) do
+    today = Date.utc_today()
+    from = today |> Date.add(-(@brief_repeat_days - 1)) |> Date.to_iso8601()
+    fingerprint = brief_fingerprint(b["body_json"])
+
+    Repo.query!(
+      "SELECT b.body_json FROM executive_briefs b WHERE b.app_id=$1 AND b.brief_date>=$2 AND b.brief_date<$3 AND " <>
+        "EXISTS (SELECT 1 FROM audit_logs l WHERE l.event='executive_brief.delivered' AND l.entity_id=b.id)",
+      [b["app_id"], from, Date.to_iso8601(today)]
+    )
+    |> rows()
+    |> Enum.any?(&(brief_fingerprint(&1["body_json"]) == fingerprint))
+  end
+
+  defp brief_fingerprint(body_json) do
+    body = SQL.decode(body_json, %{})
+
+    questions =
+      case body["unansweredQuestions"] do
+        list when is_list(list) -> list |> Enum.map(&(is_map(&1) && &1["id"])) |> Enum.sort()
+        _ -> []
+      end
+
+    {List.wrap(body["summary"]), questions}
   end
 
   defp brief_summary(b) do

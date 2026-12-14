@@ -485,8 +485,12 @@ defmodule MetriOwl.Sales.Google.Sync do
       status == "error" and previous == "error" ->
         Insights.report_sync_failure(pass.tenant_id, pass.source.id, text)
 
-      status in ["ok", "backfilling"] and previous in ["attention", "error"] ->
-        Insights.clear_sync_failure(pass.tenant_id, pass.source.id)
+      # A healthy pass clears the failure only once no report is failing any more: a pass that merely did not
+      # retry the failing report yet is no recovery (otherwise every retry would announce the failure anew). Not
+      # tied to the previous status, so a failure kept open by such a pass is cleared by a later healthy one.
+      status in ["ok", "backfilling"] ->
+        unless Importer.failing?(pass.tenant_id, pass.source.id),
+          do: Insights.clear_sync_failure(pass.tenant_id, pass.source.id)
 
       true ->
         :ok

@@ -83,6 +83,7 @@ defmodule MetriOwlWeb.IntelI18n do
       {~r"Gibt es passende Backend-\/Crash-\/Support-Signale\?"u, "Are there matching backend/crash/support signals?"},
       {~r"^Hoher Issue Cost: "u, "High issue cost: "},
       {~r"^Mindestens ein Release mit erhöhtem Risiko$"u, "At least one release with elevated risk"},
+      {~r"^1 priorisierte unbeantwortete Frage$"u, "1 prioritized unanswered question"},
       {~r"^(\d+) priorisierte unbeantwortete Fragen$"u, "\\1 prioritized unanswered questions"},
       {~r"Antwort könnte '(.+?)' als unterstützt darstellen, obwohl es als nicht unterstützt hinterlegt ist\."u,
        "Response may present '\\1' as supported although it is recorded as unsupported."},

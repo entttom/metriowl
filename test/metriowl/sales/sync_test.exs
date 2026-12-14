@@ -406,6 +406,37 @@ defmodule MetriOwl.Sales.SyncTest do
       refute Enum.any?(requests(), &(&1.path == "/v1/financeReports"))
     end
 
+    test "a failing report keeps the failure open until it imports; a pass that does not retry it clears nothing", %{
+      tenant: tenant,
+      source: source
+    } do
+      update!(tenant, source, %{finance_enabled: true, history_from: ~D[2026-10-01]})
+      failure = fn -> tenant |> rows(MetriOwl.Sales.SalesInsight) |> Enum.filter(&(&1.kind == "sync_failure")) end
+      broken = finance_tsv([finance_row()], total_rows: 5)
+
+      stub_apple(fn
+        %{path: "/v1/financeReports"} -> {:report, broken}
+        _ -> {:status, 404}
+      end)
+
+      assert %{sources: [%{status: "attention"}]} = run(tenant)
+      assert [%{state: "open"} = open] = failure.()
+
+      # The next pass does not retry the report yet (back-off): the source looks healthy, the failure stays open.
+      assert %{sources: [%{status: "ok"}]} = run(tenant)
+      assert [%{state: "open", id: id}] = failure.()
+      assert id == open.id
+
+      # Once the report imports, the failure is resolved.
+      stub_apple(fn
+        %{path: "/v1/financeReports"} -> {:report, finance_tsv([finance_row()])}
+        _ -> {:status, 404}
+      end)
+
+      assert %{sources: [%{status: "ok"}]} = run(tenant, force: true)
+      assert [%{state: "resolved"}] = failure.()
+    end
+
     test "403 on finance marks the capability and keeps the sales import", %{tenant: tenant, source: source} do
       update!(tenant, source, %{finance_enabled: true})
 

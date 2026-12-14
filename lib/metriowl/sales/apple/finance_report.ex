@@ -11,9 +11,11 @@ defmodule MetriOwl.Sales.Apple.FinanceReport do
   ## Trailing total rows
 
   Apple ends the file with summary lines such as `Total_Rows<TAB>12` and `Total_Amount<TAB>...`. Lines whose first
-  cell starts with `Total` are **never** data rows. If a `Total_Rows` line is present its number must equal the number
-  of data rows, otherwise the report is rejected (`{:error, {:invalid_report, "total rows ..."}}`: a truncated
-  download is not imported). Amount totals are skipped.
+  cell starts with `Total` are **never** data rows. A consolidated report (region `ZZ`) can hold several sections (one
+  per currency), each with its own summary lines and possibly its own repeated header line; repeated header lines are
+  skipped and the `Total_Rows` numbers of all sections are added up. If `Total_Rows` lines are present their sum must
+  equal the number of data rows, otherwise the report is rejected (`{:error, {:invalid_report, "total rows ..."}}`: a
+  truncated download is not imported). Amount totals are skipped.
 
   Row maps: `start_date`, `end_date`, `sku`, `apple_identifier`, `title`, `product_type_identifier`,
   `country_of_sale`, `quantity`, `partner_share`, `extended_partner_share`, `partner_share_currency`,
@@ -48,8 +50,12 @@ defmodule MetriOwl.Sales.Apple.FinanceReport do
     if "sales or return" in headers, do: [], else: ["sale or return"]
   end
 
+  # Summary lines go to `totals`; a repeated header line (first cell equals the first header) of a further section is
+  # dropped.
   defp split_totals([first | _], rows) do
-    Enum.split_with(rows, fn row -> not total_row?(Map.get(row, first)) end)
+    rows
+    |> Enum.reject(&(TSV.norm(Map.get(&1, first) || "") == first))
+    |> Enum.split_with(fn row -> not total_row?(Map.get(row, first)) end)
   end
 
   defp total_row?(cell) when is_binary(cell),
@@ -61,17 +67,13 @@ defmodule MetriOwl.Sales.Apple.FinanceReport do
     [first, second | _] = headers ++ ["", ""]
 
     totals
-    |> Enum.find(fn row -> row |> Map.get(first, "") |> String.trim() |> String.downcase() == "total_rows" end)
-    |> case do
-      nil ->
-        {:ok, nil}
-
-      row ->
-        case Integer.parse(String.trim(Map.get(row, second, ""))) do
-          {count, ""} when count >= 0 -> {:ok, count}
-          _ -> {:error, {:invalid_report, "total rows line is not a number"}}
-        end
-    end
+    |> Enum.filter(fn row -> row |> Map.get(first, "") |> String.trim() |> String.downcase() == "total_rows" end)
+    |> Enum.reduce_while({:ok, nil}, fn row, {:ok, sum} ->
+      case Integer.parse(String.trim(Map.get(row, second, ""))) do
+        {count, ""} when count >= 0 -> {:cont, {:ok, (sum || 0) + count}}
+        _ -> {:halt, {:error, {:invalid_report, "total rows line is not a number"}}}
+      end
+    end)
   end
 
   defp check_declared(nil, _count), do: :ok

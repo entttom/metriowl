@@ -203,7 +203,7 @@ defmodule MetriOwl.Insights.PipelinesTest do
     assert %{created: 1} = Predictive.generate_executive_briefs(tenant.id)
     assert %{created: 0} = Predictive.generate_executive_briefs(tenant.id)
     body = Jason.decode!(value!(tenant, "SELECT body_json FROM executive_briefs WHERE app_id='pl-app'"))
-    assert "1 priorisierte unbeantwortete Fragen" in body["summary"]
+    assert "1 priorisierte unbeantwortete Frage" in body["summary"]
 
     assert %{created: 1} = Predictive.generate_board_packs(tenant.id)
     assert %{created: 0} = Predictive.generate_board_packs(tenant.id)
@@ -268,6 +268,54 @@ defmodule MetriOwl.Insights.PipelinesTest do
 
     assert sql!(tenant, "SELECT entity_id FROM audit_logs WHERE event='executive_brief.delivered' ORDER BY 1") ==
              [%{"entity_id" => "brief-pl-app"}, %{"entity_id" => "brief-pl-b"}]
+  end
+
+  test "executive briefs: an unchanged brief is announced at most once a week", %{tenant: tenant} do
+    MetriOwl.Fixtures.user_fixture(tenant, role: "admin")
+    today = Date.utc_today()
+    same = %{summary: ["1 priorisierte unbeantwortete Frage"], unansweredQuestions: [%{id: "r-1"}]}
+
+    brief = fn id, day, body ->
+      sql!(
+        tenant,
+        "INSERT INTO executive_briefs (id,app_id,brief_date,body_json,created_at) VALUES ($1,'pl-app',$2,$3,$4)",
+        [id, Date.to_iso8601(day), Jason.encode!(body), NaiveDateTime.utc_now()]
+      )
+    end
+
+    delivered = fn id ->
+      MetriOwl.Audit.log(tenant.id, "executive_brief.delivered", entity_type: "executive_brief", entity_id: id)
+    end
+
+    # Delivered three days ago with the same content: today's brief stays quiet.
+    brief.("brief-old", Date.add(today, -3), same)
+    delivered.("brief-old")
+    brief.("brief-today", today, same)
+    assert %{delivered: 0} = Governance.deliver_executive_briefs(tenant.id)
+
+    # A different question is news again.
+    sql!(tenant, "UPDATE executive_briefs SET body_json=$1 WHERE id='brief-today'", [
+      Jason.encode!(%{same | unansweredQuestions: [%{id: "r-2"}]})
+    ])
+
+    assert %{delivered: 1} = Governance.deliver_executive_briefs(tenant.id)
+  end
+
+  test "executive briefs: the same content is repeated after a week", %{tenant: tenant} do
+    MetriOwl.Fixtures.user_fixture(tenant, role: "admin")
+    today = Date.utc_today()
+    body = Jason.encode!(%{summary: ["Product Health 55/100"]})
+
+    for {id, day} <- [{"brief-week", Date.add(today, -7)}, {"brief-now", today}] do
+      sql!(
+        tenant,
+        "INSERT INTO executive_briefs (id,app_id,brief_date,body_json,created_at) VALUES ($1,'pl-app',$2,$3,$4)",
+        [id, Date.to_iso8601(day), body, NaiveDateTime.utc_now()]
+      )
+    end
+
+    MetriOwl.Audit.log(tenant.id, "executive_brief.delivered", entity_type: "executive_brief", entity_id: "brief-week")
+    assert %{delivered: 1} = Governance.deliver_executive_briefs(tenant.id)
   end
 
   test "executive briefs: English users get the summary lines in English", %{tenant: tenant} do

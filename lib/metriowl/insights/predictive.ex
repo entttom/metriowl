@@ -1329,7 +1329,7 @@ defmodule MetriOwl.Insights.Predictive do
           do: "Hoher Issue Cost: #{top_issue["title"]} (#{top_issue["cost_score"]}/100)"
         ),
         if(Enum.any?(risk, &(num(&1["risk_score"]) >= 60)), do: "Mindestens ein Release mit erhöhtem Risiko"),
-        if(questions != [], do: "#{length(questions)} priorisierte unbeantwortete Fragen")
+        question_line(length(questions))
       ]
       |> Enum.reject(&is_nil/1)
 
@@ -1352,6 +1352,10 @@ defmodule MetriOwl.Insights.Predictive do
 
     SQL.affected(result) > 0
   end
+
+  defp question_line(0), do: nil
+  defp question_line(1), do: "1 priorisierte unbeantwortete Frage"
+  defp question_line(count), do: "#{count} priorisierte unbeantwortete Fragen"
 
   @doc "Monthly board pack per enabled app for the previous calendar month (write-once)."
   def generate_board_packs(tenant_id) do
