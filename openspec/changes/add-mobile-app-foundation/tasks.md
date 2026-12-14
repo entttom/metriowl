@@ -9,39 +9,39 @@ Audit-Detail oder Fehlertext; das prüft jeweils ein Test der Gruppe.
 
 ## 1. Versionsabgleich
 
-- [ ] 1.1 Modul `MetriOwl.Public.Meta` mit `api_level/0` (Start 1) und `capabilities/0` (feste Namen aus design.md Abschnitt 8, abhängig von `METRIOWL_MOBILE_APPS`, Demo-Modus und Relay-Adresse); Unit-Tests für normale Instanz, Demo-Modus und serverweit abgeschaltete Geräte-Anmeldung
-- [ ] 1.2 `GET /api/v1/meta` als öffentlicher Controller in `routes/public.ex` (ohne Zugang, `Cache-Control: public, max-age=300`, Grenzwert je Herkunft); Controller-Tests für alle Szenarien der Spec `mobile/server-compatibility`, darunter dass die Antwort bei ausgeschaltetem Schalter eines Mandanten gleich bleibt
-- [ ] 1.3 Endpunkt in der OpenAPI-Beschreibung als Operation ohne Anmeldung führen und in `docs/API.md` beschreiben; prüfen mit dem bestehenden OpenAPI-Test und einem Test, dass `meta` ohne Token 200 liefert
+- [x] 1.1 Modul `MetriOwl.Public.Meta` mit `api_level/0` (Start 1) und `capabilities/0` (feste Namen aus design.md Abschnitt 8, abhängig von `METRIOWL_MOBILE_APPS`, Demo-Modus und Relay-Adresse); Unit-Tests für normale Instanz, Demo-Modus und serverweit abgeschaltete Geräte-Anmeldung
+- [x] 1.2 `GET /api/v1/meta` als öffentlicher Controller in `routes/public.ex` (ohne Zugang, `Cache-Control: public, max-age=300`, Grenzwert je Herkunft); Controller-Tests für alle Szenarien der Spec `mobile/server-compatibility`, darunter dass die Antwort bei ausgeschaltetem Schalter eines Mandanten gleich bleibt
+- [x] 1.3 Endpunkt in der OpenAPI-Beschreibung als Operation ohne Anmeldung führen und in `docs/API.md` beschreiben; prüfen mit dem bestehenden OpenAPI-Test und einem Test, dass `meta` ohne Token 200 liefert
 
 ## 2. Geräte-Sitzung im OAuth-Server
 
-- [ ] 2.1 Migration und Resource: `oauth_grants.kind` (`mcp` Standard, `device`), `oauth_tenant_settings.mobile_enabled` (Standard `true`), neue Resource `MetriOwl.Auth.OAuth.Device` (`oauth_devices`) mit Policies (eigene Geräte lesen, Admin die des Mandanten, Schreiben nur System-Actor); prüfen mit `mix ash.codegen --check` und Policy-Tests über Kreuz mit `TestTenants.a/0` und `b/0`
-- [ ] 2.2 Feste App-Clients in `MetriOwl.Auth.OAuth.Config` (`metriowl-ios`, `metriowl-android`, je eine Rücksprungadresse mit privatem Schema, über `config/runtime.exs` erweiterbar) und Prüfung in `OAuth.Clients`, dass nur diese Clients die Ressource `/api/v1` anfordern dürfen; Tests für „Nur hinterlegte Apps“ (dynamischer Client abgelehnt, fremde Rücksprungadresse ohne Weiterleitung)
-- [ ] 2.3 Autorisierungsanfrage für Geräte: Pflicht für PKCE S256, Geräteangaben (Name, Plattform, Modell, App- und OS-Version, Sprache) längenbegrenzt übernehmen, Höchstzahl von 10 Geräten je Person; Tests für „Anmeldung über den Browser“ und „Mehrere Geräte“
-- [ ] 2.4 Token-Art für Geräte in `OAuth.Secrets` (`mo_app_at_…`, `mo_app_rt_…`), Code-Tausch legt Grant (`kind: device`) und `Device` an, Erneuerung gleitet 90 Tage ohne absolute Grenze, Wiederverwendung eines alten Erneuerungstokens beendet die Sitzung; Tests für „Lebensdauer“ mit festem Zeitpunkt statt Kalender
-- [ ] 2.5 `OAuth.verify_device_token/2`: prüft Ressource, Schalter des Mandanten, serverweiten Notschalter, Benutzer und Kontoversion und liefert den Actor nach design.md Abschnitt 4 (`kind: :api_token`, `label: "app:<id>"`, Berechtigungen aus der Rolle ohne `manage`, `sales:financial` nur mit Finanzzugriff, Matrix wird nicht gelesen); Tests für „Rechte einer Geräte-Sitzung“, „Kein Verwalten über Geräte“ und „Sofortiges Ende“ (Passwort, 2FA, Rolle, deaktiviert)
-- [ ] 2.6 MCP-Endpunkt lehnt Geräte-Tokens ab, Liste „Verbundene Apps“ filtert auf `kind: mcp`; Tests für „Bindung an die REST-API“ und Regressionstest, dass bestehende MCP-Verbindungen unverändert arbeiten
-- [ ] 2.7 Bestätigungsseite: Variante für Geräte in `MetriOwlWeb.AuthLive.OAuthConsent` (Gerätename als Text, Warnhinweis, „Anmelden“ und „Ablehnen“, Hinweis bei ausgeschaltetem Schalter, Grund bei 10 Geräten, frische Anmeldung höchstens 10 Minuten); LiveView-Tests für „Bestätigung des Geräts“ und ein Test, dass Markup im Gerätenamen nicht gerendert wird
-- [ ] 2.8 Demo-Modus: Geräte-Anmeldung an einem Demo-Arbeitsbereich zulassen; Test für „Demo aus der App starten“
-- [ ] 2.9 `docs/inventory/auth.md` um Geräte-Sitzungen ergänzen (Tabellen, Token-Arten, Lebensdauer, Audit-Ereignisse); prüfen durch Abgleich mit den Modulen dieser Gruppe
+- [x] 2.1 Migration und Resource: `oauth_grants.kind` (`mcp` Standard, `device`), `oauth_tenant_settings.mobile_enabled` (Standard `true`), neue Resource `MetriOwl.Auth.OAuth.Device` (`oauth_devices`) mit Policies (eigene Geräte lesen, Admin die des Mandanten, Schreiben nur System-Actor); prüfen mit `mix ash.codegen --check` und Policy-Tests über Kreuz mit `TestTenants.a/0` und `b/0`
+- [x] 2.2 Feste App-Clients in `MetriOwl.Auth.OAuth.Config` (`metriowl-ios`, `metriowl-android`, je eine Rücksprungadresse mit privatem Schema, über `config/runtime.exs` erweiterbar) und Prüfung in `OAuth.Clients`, dass nur diese Clients die Ressource `/api/v1` anfordern dürfen; Tests für „Nur hinterlegte Apps“ (dynamischer Client abgelehnt, fremde Rücksprungadresse ohne Weiterleitung)
+- [x] 2.3 Autorisierungsanfrage für Geräte: Pflicht für PKCE S256, Geräteangaben (Name, Plattform, Modell, App- und OS-Version, Sprache) längenbegrenzt übernehmen, Höchstzahl von 10 Geräten je Person; Tests für „Anmeldung über den Browser“ und „Mehrere Geräte“
+- [x] 2.4 Token-Art für Geräte in `OAuth.Secrets` (`mo_app_at_…`, `mo_app_rt_…`), Code-Tausch legt Grant (`kind: device`) und `Device` an, Erneuerung gleitet 90 Tage ohne absolute Grenze, Wiederverwendung eines alten Erneuerungstokens beendet die Sitzung; Tests für „Lebensdauer“ mit festem Zeitpunkt statt Kalender
+- [x] 2.5 `OAuth.verify_device_token/2`: prüft Ressource, Schalter des Mandanten, serverweiten Notschalter, Benutzer und Kontoversion und liefert den Actor nach design.md Abschnitt 4 (`kind: :api_token`, `label: "app:<id>"`, Berechtigungen aus der Rolle ohne `manage`, `sales:financial` nur mit Finanzzugriff, Matrix wird nicht gelesen); Tests für „Rechte einer Geräte-Sitzung“, „Kein Verwalten über Geräte“ und „Sofortiges Ende“ (Passwort, 2FA, Rolle, deaktiviert)
+- [x] 2.6 MCP-Endpunkt lehnt Geräte-Tokens ab, Liste „Verbundene Apps“ filtert auf `kind: mcp`; Tests für „Bindung an die REST-API“ und Regressionstest, dass bestehende MCP-Verbindungen unverändert arbeiten
+- [x] 2.7 Bestätigungsseite: Variante für Geräte in `MetriOwlWeb.AuthLive.OAuthConsent` (Gerätename als Text, Warnhinweis, „Anmelden“ und „Ablehnen“, Hinweis bei ausgeschaltetem Schalter, Grund bei 10 Geräten, frische Anmeldung höchstens 10 Minuten); LiveView-Tests für „Bestätigung des Geräts“ und ein Test, dass Markup im Gerätenamen nicht gerendert wird
+- [x] 2.8 Demo-Modus: Geräte-Anmeldung an einem Demo-Arbeitsbereich zulassen; Test für „Demo aus der App starten“
+- [x] 2.9 `docs/inventory/auth.md` um Geräte-Sitzungen ergänzen (Tabellen, Token-Arten, Lebensdauer, Audit-Ereignisse); prüfen durch Abgleich mit den Modulen dieser Gruppe
 
 ## 3. Anmeldung der REST-API mit Geräte-Sitzung
 
-- [ ] 3.1 API-Authenticator entscheidet am Präfix zwischen API-Token und Geräte-Token; Geräte-Token ohne Mandanten-Header gültig, mit abweichendem Header 401, MCP-Token an der REST-API 401; Controller-Tests für alle Szenarien von „Anmeldung an der REST-API“
-- [ ] 3.2 Grenzwerte pro Zugang je Gerät (`MachineRateLimit` mit der Geräte-ID als Schlüssel); Test für „Grenzwerte je Gerät“ mit zwei Geräten einer Person
-- [ ] 3.3 `GET /v1/permissions/me` nennt für Geräte den Grund `device_session` bei allen `manage`-Berechtigungen (Texte de/en in `Permissions.reason_text/2`); Test für „Auskunft über die eigenen Berechtigungen“
-- [ ] 3.4 Durchstich über alle Bereiche: je Bereich ein Test, dass ein Geräte-Actor eine Lese- und eine Schreib-Operation wie im Web ausführen darf, eine `manage`-Operation 403 `missing_permission` ergibt und bei ausgeschalteter Matrix-Berechtigung trotzdem arbeitet; Protokolleintrag trägt `app:<id>` und den Ereignisnamen des Webs
-- [ ] 3.5 `docs/API.md` (Abschnitt Anmeldung) um die zweite Token-Art ergänzen; prüfen, dass die Beispiele mit einem Geräte-Token aus einem Test funktionieren
+- [x] 3.1 API-Authenticator entscheidet am Präfix zwischen API-Token und Geräte-Token; Geräte-Token ohne Mandanten-Header gültig, mit abweichendem Header 401, MCP-Token an der REST-API 401; Controller-Tests für alle Szenarien von „Anmeldung an der REST-API“
+- [x] 3.2 Grenzwerte pro Zugang je Gerät (`MachineRateLimit` mit der Geräte-ID als Schlüssel); Test für „Grenzwerte je Gerät“ mit zwei Geräten einer Person
+- [x] 3.3 `GET /v1/permissions/me` nennt für Geräte den Grund `device_session` bei allen `manage`-Berechtigungen (Texte de/en in `Permissions.reason_text/2`); Test für „Auskunft über die eigenen Berechtigungen“
+- [x] 3.4 Durchstich über alle Bereiche: je Bereich ein Test, dass ein Geräte-Actor eine Lese- und eine Schreib-Operation wie im Web ausführen darf, eine `manage`-Operation 403 `missing_permission` ergibt und bei ausgeschalteter Matrix-Berechtigung trotzdem arbeitet; Protokolleintrag trägt `app:<id>` und den Ereignisnamen des Webs
+- [x] 3.5 `docs/API.md` (Abschnitt Anmeldung) um die zweite Token-Art ergänzen; prüfen, dass die Beispiele mit einem Geräte-Token aus einem Test funktionieren
 
 ## 4. Schalter, Geräteliste und Protokoll
 
-- [ ] 4.1 `MetriOwl.Auth.OAuth.Devices` als Schnittstelle (`list/1`, `list_all/1`, `remove/3`, `sign_out/1`, `update_self/2`, `set_enabled/3`), Ausschalten widerruft alle Geräte-Grants des Mandanten, Einschalten nur mit `StepUp`; Tests für „Schalter pro Arbeitsbereich“ und „Angemeldete Geräte“ über Kreuz mit zwei Mandanten
-- [ ] 4.2 Audit-Ereignisse `device.signed_in`, `device.signed_out`, `device.removed`, `mobile_apps.updated` mit Labels de/en in `Auth.EventLabels`; Test, dass kein Ereignis Tokens enthält und das Entfernen durch einen Admin den Admin nennt
-- [ ] 4.3 Seite Sicherheit: Abschnitt „Angemeldete Geräte“ (Name, Plattform, App-Version, angemeldet am, zuletzt verwendet, Entfernen) in `MetriOwlWeb.SecurityLive.Index`; LiveView-Tests und Sichtprüfung in Hell und Dunkel, Deutsch und Englisch
-- [ ] 4.4 Abschnitt „Mobile Apps“ für Admins (Schalter mit Step-up beim Einschalten, Hinweis dass die API-Matrix für Geräte nicht gilt, alle Geräte des Arbeitsbereichs mit Entfernen); LiveView-Tests für Admin, Mitglied und fremden Mandanten
-- [ ] 4.5 API-Operationen `devices_self_get`, `devices_self_update`, `devices_self_sign_out` (nur Geräte-Sitzungen, sonst 403 `forbidden`, nur REST), `security_device_list`, `security_device_remove`, `security_mobile_apps_get`, `security_mobile_apps_update` (`security:manage`, Einschalten 403 `confirmation_required`); Tests für „Geräte der mobilen Apps“ und „Geräte über API-Zugänge verwalten“
-- [ ] 4.6 Serverweiter Notschalter `METRIOWL_MOBILE_APPS=off` in `config/runtime.exs` und `docs/TECHNICAL.md`; Test, dass keine neuen Grants entstehen, bestehende abgelehnt werden und `device-sign-in` aus `meta` verschwindet
-- [ ] 4.7 Aufräumen im Wartungsjob: abgelaufene Geräte-Grants samt Geräten und Push-Zielen löschen; Test mit festem Zeitpunkt (91 Tage)
+- [x] 4.1 `MetriOwl.Auth.OAuth.Devices` als Schnittstelle (`list/1`, `list_all/1`, `remove/3`, `sign_out/1`, `update_self/2`, `set_enabled/3`), Ausschalten widerruft alle Geräte-Grants des Mandanten, Einschalten nur mit `StepUp`; Tests für „Schalter pro Arbeitsbereich“ und „Angemeldete Geräte“ über Kreuz mit zwei Mandanten
+- [x] 4.2 Audit-Ereignisse `device.signed_in`, `device.signed_out`, `device.removed`, `mobile_apps.updated` mit Labels de/en in `Auth.EventLabels`; Test, dass kein Ereignis Tokens enthält und das Entfernen durch einen Admin den Admin nennt
+- [x] 4.3 Seite Sicherheit: Abschnitt „Angemeldete Geräte“ (Name, Plattform, App-Version, angemeldet am, zuletzt verwendet, Entfernen) in `MetriOwlWeb.SecurityLive.Index`; LiveView-Tests und Sichtprüfung in Hell und Dunkel, Deutsch und Englisch
+- [x] 4.4 Abschnitt „Mobile Apps“ für Admins (Schalter mit Step-up beim Einschalten, Hinweis dass die API-Matrix für Geräte nicht gilt, alle Geräte des Arbeitsbereichs mit Entfernen); LiveView-Tests für Admin, Mitglied und fremden Mandanten
+- [x] 4.5 API-Operationen `devices_self_get`, `devices_self_update`, `devices_self_sign_out` (nur Geräte-Sitzungen, sonst 403 `forbidden`, nur REST), `security_device_list`, `security_device_remove`, `security_mobile_apps_get`, `security_mobile_apps_update` (`security:manage`, Einschalten 403 `confirmation_required`); Tests für „Geräte der mobilen Apps“ und „Geräte über API-Zugänge verwalten“
+- [x] 4.6 Serverweiter Notschalter `METRIOWL_MOBILE_APPS=off` in `config/runtime.exs` und `docs/TECHNICAL.md`; Test, dass keine neuen Grants entstehen, bestehende abgelehnt werden und `device-sign-in` aus `meta` verschwindet
+- [x] 4.7 Aufräumen im Wartungsjob: abgelaufene Geräte-Grants samt Geräten und Push-Zielen löschen; Test mit festem Zeitpunkt (91 Tage)
 
 ## 5. Versand an Apple und Google als gemeinsames Modul
 
@@ -62,20 +62,20 @@ Audit-Detail oder Fehlertext; das prüft jeweils ein Test der Gruppe.
 
 ## 7. Push an Geräte
 
-- [ ] 7.1 Migration und Resource: `push_subscriptions` um `kind`, `device_id`, `platform`, `signal_endpoint`, `signal_topics`, `signal_pending`, `signal_sent_at` erweitern, höchstens ein Abo je Gerät; prüfen mit `mix ash.codegen --check` und Test, dass bestehende Browser-Abos unverändert zustellen
-- [ ] 7.2 Absenderschlüssel für Geräte pro Mandant (entsteht beim ersten Abruf, privater Teil mit `Crypto.encrypt_secret/2`), unabhängig vom VAPID-Paar des Web-Push; Tests für „Absenderschlüssel des Arbeitsbereichs“
-- [ ] 7.3 Operationen `devices_self_push_set` und `devices_self_push_delete` (`PUT`/`DELETE /v1/devices/self/push`, nur REST): Ziel muss unter `METRIOWL_PUSH_RELAY_URL` liegen, neues Abo ersetzt das alte, erstes Abo schaltet den persönlichen Hauptschalter ein; Tests für „Push-Ziel eines Geräts“
-- [ ] 7.4 Versand in `Notifications.Delivery`: Geräte-Abos neben Browser-Abos, Klartext nach design.md Abschnitt 9 mit Kennungen und Kürzung auf 2800 Bytes, Köpfe `Urgency`, `Topic`, `TTL`, Versand über `ExternalHTTP.vendor_request/3` an den Relay-Host; Tests, die das Paket mit dem Geräteschlüssel entschlüsseln, und Tests für „Meldungen nach den persönlichen Einstellungen“, „Inhalt nur für das Gerät lesbar“, „Dringlichkeit als einziger offener Hinweis“ und „Beträge nur mit Finanzzugriff“
-- [ ] 7.5 Fehlerbehandlung (404/410 löscht das Abo, 429/5xx begrenzte Wiederholung, Meldung bleibt im Posteingang) und Löschen des Abos bei jedem Ende der Sitzung; Tests für „Fehlerbehandlung“, „Ende der Sitzung entfernt das Ziel“ und „Trennung der Arbeitsbereiche“ mit zwei Mandanten
-- [ ] 7.6 Demo-Modus sendet nichts an das Relay, `device-push` fehlt in `meta`; Test für „Kein Versand im Demo-Modus“
-- [ ] 7.7 `docs/inventory/notifications.md` und `docs/NOTIFICATIONS_CONCEPT.md` um Geräte-Abos ergänzen, Benachrichtigungsseite im Web nennt angemeldete Geräte neben Browsern; LiveView-Test und Sichtprüfung in beiden Themes und Sprachen
+- [x] 7.1 Migration und Resource: `push_subscriptions` um `kind`, `device_id`, `platform`, `signal_endpoint`, `signal_topics`, `signal_pending`, `signal_sent_at` erweitern, höchstens ein Abo je Gerät; prüfen mit `mix ash.codegen --check` und Test, dass bestehende Browser-Abos unverändert zustellen
+- [x] 7.2 Absenderschlüssel für Geräte pro Mandant (entsteht beim ersten Abruf, privater Teil mit `Crypto.encrypt_secret/2`), unabhängig vom VAPID-Paar des Web-Push; Tests für „Absenderschlüssel des Arbeitsbereichs“
+- [x] 7.3 Operationen `devices_self_push_set` und `devices_self_push_delete` (`PUT`/`DELETE /v1/devices/self/push`, nur REST): Ziel muss unter `METRIOWL_PUSH_RELAY_URL` liegen, neues Abo ersetzt das alte, erstes Abo schaltet den persönlichen Hauptschalter ein; Tests für „Push-Ziel eines Geräts“
+- [x] 7.4 Versand in `Notifications.Delivery`: Geräte-Abos neben Browser-Abos, Klartext nach design.md Abschnitt 9 mit Kennungen und Kürzung auf 2800 Bytes, Köpfe `Urgency`, `Topic`, `TTL`, Versand über `ExternalHTTP.vendor_request/3` an den Relay-Host; Tests, die das Paket mit dem Geräteschlüssel entschlüsseln, und Tests für „Meldungen nach den persönlichen Einstellungen“, „Inhalt nur für das Gerät lesbar“, „Dringlichkeit als einziger offener Hinweis“ und „Beträge nur mit Finanzzugriff“
+- [x] 7.5 Fehlerbehandlung (404/410 löscht das Abo, 429/5xx begrenzte Wiederholung, Meldung bleibt im Posteingang) und Löschen des Abos bei jedem Ende der Sitzung; Tests für „Fehlerbehandlung“, „Ende der Sitzung entfernt das Ziel“ und „Trennung der Arbeitsbereiche“ mit zwei Mandanten
+- [x] 7.6 Demo-Modus sendet nichts an das Relay, `device-push` fehlt in `meta`; Test für „Kein Versand im Demo-Modus“
+- [x] 7.7 `docs/inventory/notifications.md` und `docs/NOTIFICATIONS_CONCEPT.md` um Geräte-Abos ergänzen, Benachrichtigungsseite im Web nennt angemeldete Geräte neben Browsern; LiveView-Test und Sichtprüfung in beiden Themes und Sprachen
 
 ## 8. Aktualisierungssignale
 
-- [ ] 8.1 Schnittstelle `MetriOwl.Notifications.Signals.touch/3` (Themen `sales`, `reviews`, `approvals`, `support`, `rating`; markiert Geräte-Abos von Personen mit App-Zugriff und abonniertem Thema, `sales` nur mit Finanzzugriff); Tests für „Aktualisierungssignale“ einschließlich App ohne Zugriff und nicht abonniertem Thema
-- [ ] 8.2 Versand im Takt der Zustellung: fällige Abos mit letztem Signal vor mindestens 15 Minuten bekommen genau eine leere Anfrage an `signal_endpoint`; Tests für „Bündelung der Signale“ mit festem Zeitpunkt und für „Signale sind keine Meldungen“ (kein Eintrag, kein Budget, trotz Ruhezeit)
-- [ ] 8.3 Aufrufe in den Bereichen: `Sales.Sync` nach Lauf mit importierten oder korrigierten Berichten, `reviews` bei neuen Reviews, Statuswechsel und Freigaben, `support` bei Nutzer-Nachricht und Statuswechsel, tägliche Bewertung; je Bereich ein Test, dass genau ein `touch` mit dem richtigen Thema entsteht und ein Lauf ohne Änderung keinen auslöst
-- [ ] 8.4 Kein Signal im Demo-Modus, `refresh-signals` in `meta` nur bei eingerichtetem Relay; Test und Ergänzung in `docs/MOBILE.md` (Themen, Bündelung, Grenzen der Zustellung bei Apple)
+- [x] 8.1 Schnittstelle `MetriOwl.Notifications.Signals.touch/3` (Themen `sales`, `reviews`, `approvals`, `support`, `rating`; markiert Geräte-Abos von Personen mit App-Zugriff und abonniertem Thema, `sales` nur mit Finanzzugriff); Tests für „Aktualisierungssignale“ einschließlich App ohne Zugriff und nicht abonniertem Thema
+- [x] 8.2 Versand im Takt der Zustellung: fällige Abos mit letztem Signal vor mindestens 15 Minuten bekommen genau eine leere Anfrage an `signal_endpoint`; Tests für „Bündelung der Signale“ mit festem Zeitpunkt und für „Signale sind keine Meldungen“ (kein Eintrag, kein Budget, trotz Ruhezeit)
+- [x] 8.3 Aufrufe in den Bereichen: `Sales.Sync` nach Lauf mit importierten oder korrigierten Berichten, `reviews` bei neuen Reviews, Statuswechsel und Freigaben, `support` bei Nutzer-Nachricht und Statuswechsel, tägliche Bewertung; je Bereich ein Test, dass genau ein `touch` mit dem richtigen Thema entsteht und ein Lauf ohne Änderung keinen auslöst
+- [x] 8.4 Kein Signal im Demo-Modus, `refresh-signals` in `meta` nur bei eingerichtetem Relay; Test und Ergänzung in `docs/MOBILE.md` (Themen, Bündelung, Grenzen der Zustellung bei Apple)
 
 ## 9. Support über die API
 
@@ -108,9 +108,9 @@ ausgeführt. Zugriff auf Coolify nur über die REST-API mit `curl`; das Projekt 
 
 ## 12. Abschluss
 
-- [ ] 12.1 Durchgängiger Test ohne echte Geräte: Anmeldung mit PKCE, Push-Ziel anmelden, Ereignis auslösen, Relay-Controller im Test statt HTTP aufrufen, Paket beim gestubbten Anbieter mit dem Geräteschlüssel entschlüsseln, Gerät entfernen, erneutes Ereignis erzeugt keine Anfrage
-- [ ] 12.2 README, `docs/TECHNICAL.md` und Website-Text um einen kurzen Abschnitt „Mobile Apps (Vorbereitung)“ ergänzen, ohne Apps anzukündigen, die es noch nicht gibt; prüfen durch Gegenlesen in beiden Sprachen
-- [ ] 12.3 Prüfbefehl vollständig grün und `openspec validate add-mobile-app-foundation --strict` ohne Fehler
+- [x] 12.1 Durchgängiger Test ohne echte Geräte: Anmeldung mit PKCE, Push-Ziel anmelden, Ereignis auslösen, Relay-Controller im Test statt HTTP aufrufen, Paket beim gestubbten Anbieter mit dem Geräteschlüssel entschlüsseln, Gerät entfernen, erneutes Ereignis erzeugt keine Anfrage
+- [x] 12.2 README, `docs/TECHNICAL.md` und Website-Text um einen kurzen Abschnitt „Mobile Apps (Vorbereitung)“ ergänzen, ohne Apps anzukündigen, die es noch nicht gibt; prüfen durch Gegenlesen in beiden Sprachen
+- [x] 12.3 Prüfbefehl vollständig grün und `openspec validate add-mobile-app-foundation --strict` ohne Fehler
 
 ## Workflow follow-up
 

@@ -204,6 +204,29 @@ defmodule MetriOwlWeb.Support.APIMobileTest do
   # ------------------------------------------------------------------------------------------------ 9.2, 9.3
 
   describe "images in replies" do
+    test "an upload with Idempotency-Key is answered once and replayed for the same bytes", ctx do
+      %{a: a, editor_token: token} = ctx
+      bytes = png_fixture()
+
+      send_upload = fn body ->
+        build_conn()
+        |> api_headers(a, token)
+        |> put_req_header("content-type", "image/png")
+        |> put_req_header("idempotency-key", "upload-1")
+        |> dispatch(MetriOwlWeb.Endpoint, :post, "/api/v1/support/attachments", body)
+      end
+
+      first = send_upload.(bytes)
+      assert %{"data" => %{"id" => id}} = json_response(first, 201)
+
+      replay = send_upload.(bytes)
+      assert %{"data" => %{"id" => ^id}} = json_response(replay, 201)
+      assert get_resp_header(replay, "idempotent-replayed") == ["true"]
+
+      # Other bytes under the same key are a conflict, not a second upload.
+      assert %{"error" => "idempotency_conflict"} = send_upload.(bytes <> <<0, 255>>) |> json_response(409)
+    end
+
     test "upload a PNG and reply with it: the app shows the reply with the image", ctx do
       %{a: a, app: app, conversation: conversation, editor_token: token} = ctx
 

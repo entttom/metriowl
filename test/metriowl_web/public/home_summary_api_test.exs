@@ -301,4 +301,30 @@ defmodule MetriOwlWeb.Public.HomeSummaryAPITest do
       assert elapsed < 10_000, "#{elapsed} ms"
     end
   end
+
+  describe "support block with the real support area" do
+    test "Inbox.home_summary/2 fills the block: unread of the user, nothing of blocked installations", ctx do
+      %{a: a, b: b, app: app, admin: admin, b_admin: b_admin} = ctx
+      Application.delete_env(:metriowl, :public_contracts)
+      on_exit(fn -> File.rm_rf(MetriOwl.Support.Storage.root(a.id)) end)
+
+      installation = MetriOwl.SupportFixtures.installation_fixture(a, app)
+      conversation = MetriOwl.SupportFixtures.conversation_fixture(a, app, installation)
+      MetriOwl.SupportFixtures.message_fixture(a, conversation, %{body: "Need help with the export"})
+
+      blocked = MetriOwl.SupportFixtures.installation_fixture(a, app, %{blocked_at: DateTime.utc_now()})
+      hidden = MetriOwl.SupportFixtures.conversation_fixture(a, app, blocked, %{hidden: true})
+      MetriOwl.SupportFixtures.message_fixture(a, hidden, %{body: "secret spam", hidden: true})
+
+      conn = summary(a, full_token(a, admin))
+      body = data(conn)
+      assert %{"open" => 1, "unread" => 1, "top" => [top]} = body["support"]
+      assert top["id"] == conversation.id and top["appId"] == app.id
+      assert top["preview"] =~ "Need help"
+      refute conn.resp_body =~ "secret spam"
+
+      # The other tenant sees none of it.
+      assert %{"open" => 0, "unread" => 0, "top" => []} = data(summary(b, full_token(b, b_admin)))["support"]
+    end
+  end
 end

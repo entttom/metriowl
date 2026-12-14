@@ -185,6 +185,15 @@ MetriOwl uses its own encrypted formats (`MetriOwl.Settings.BackupFormat`):
 Restore commands (release, inside the container): see `bin/restore-tenant`, `bin/restore-server` and
 `bin/db-check` (documented in PORTING.md, section Settings).
 
+## Mobile apps (in preparation)
+
+The MetriOwl apps for iPhone, iPad and Android are not released yet; the server side is in place. Devices sign in
+through the OAuth server, use the REST API with device tokens and get push through the push relay
+(`push.metriowl.com`, the same image with `METRIOWL_ROLE=push_relay`). `GET /api/v1/meta` tells an app what the server
+offers. Switches: `METRIOWL_MOBILE_APPS=off` (whole server), Settings → Security → Mobile apps (per workspace),
+`METRIOWL_PUSH_RELAY_URL` (empty: no push to devices). Everything else, including running your own relay, is in
+[MOBILE.md](MOBILE.md).
+
 ## Security notes
 
 * Strict CSP with per-request nonces, `frame-ancestors 'none'`, nosniff, Referrer-Policy, Permissions-Policy, COOP.

@@ -335,8 +335,10 @@ defmodule MetriOwlWeb.Auth.OAuthDevicesTest do
     end
 
     test "limits count per device: the phone at its limit, the tablet goes on", %{tenant: t, editor: editor} do
+      previous = Application.get_env(:metriowl, MetriOwlWeb.Plugs.MachineRateLimit)
       Application.put_env(:metriowl, MetriOwlWeb.Plugs.MachineRateLimit, credential: 2, ip: 1000)
-      on_exit(fn -> Application.delete_env(:metriowl, MetriOwlWeb.Plugs.MachineRateLimit) end)
+      # Restore the test limits of config/test.exs; deleting them would leave the real limits for later tests.
+      on_exit(fn -> Application.put_env(:metriowl, MetriOwlWeb.Plugs.MachineRateLimit, previous) end)
 
       phone = sign_in_device(t, editor, name: "Phone")
       tablet = sign_in_device(t, editor, name: "Tablet")

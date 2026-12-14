@@ -42,12 +42,18 @@ defmodule MetriOwlWeb.API.V1.OperationController do
     end
   end
 
+  # A raw body (image upload) is not valid JSON text: it enters the fingerprint as its hash.
+  defp fingerprint_input(%{body: :binary}, %{"body" => body} = input) when is_binary(body),
+    do: Map.put(input, "body", :crypto.hash(:sha256, body) |> Base.encode16(case: :lower))
+
+  defp fingerprint_input(_op, input), do: input
+
   defp respond(conn, op, actor, input, locale) do
     run = fn -> answer(Executor.run(op, actor, input, locale)) end
 
     case {conn.method, get_req_header(conn, "idempotency-key")} do
       {"POST", [key | _]} when byte_size(key) in 1..200 and op.response == :json ->
-        fingerprint = op.name <> "\n" <> Jason.encode!(input)
+        fingerprint = op.name <> "\n" <> Jason.encode!(fingerprint_input(op, input))
 
         case Idempotency.run(actor.tenant_id, actor.token_id || "", key, fingerprint, fn ->
                case run.() do

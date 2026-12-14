@@ -238,7 +238,7 @@ Jede verändernde Aktion erscheint im Aktivitätsprotokoll mit dem Token als Akt
 
 ## Bereiche und Endpunkte
 
-405 Operationen, jede als REST-Endpunkt und gleichnamiges MCP-Werkzeug; nur die vier Dateidownloads
+415 Operationen, jede als REST-Endpunkt und gleichnamiges MCP-Werkzeug; nur die vier Dateidownloads
 (`reviews_export_download`, `reviews_handoff_attachment_download`, `sales_export_get`, `support_attachment_download`)
 , der Bild-Upload `support_attachment_upload` und die Operationen für Geräte-Sitzungen (`devices_self_*`) gibt es nur
 per REST. Die genauen Eingaben stehen in

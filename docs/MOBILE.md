@@ -1,8 +1,73 @@
 # Mobile Apps – Server-Seite
 
 Dieses Dokument beschreibt, was der Server für die mobilen Apps von MetriOwl bereitstellt (Change
-`add-mobile-app-foundation`). Die Abschnitte zur Anmeldung der Geräte und zum Push der Instanz folgen; dieser Stand
-beschreibt das Push-Relay.
+`add-mobile-app-foundation`): Versionsabgleich, Anmeldung der Geräte, Push und Aktualisierungssignale der Instanz und
+das Push-Relay. Die Apps selbst sind noch nicht erschienen.
+
+## Versionsabgleich
+
+`GET /api/v1/meta` (ohne Anmeldung) nennt `version`, `apiLevel` (derzeit 1), `capabilities`, `demo` und `push.relay`. Die App
+prüft damit vor der Anmeldung, ob sie mit dem Server arbeiten kann; ein zu niedriges `apiLevel` meldet sie als
+„Server zu alt“. Fähigkeiten:
+
+| Name | Bedeutung | fehlt, wenn |
+|---|---|---|
+| `device-sign-in` | Anmeldung mit der App | `METRIOWL_MOBILE_APPS=off` |
+| `device-push` | Push an Geräte | Demo-Modus, kein Relay (`METRIOWL_PUSH_RELAY_URL` leer), Apps aus |
+| `refresh-signals` | Aktualisierungssignale | wie `device-push` |
+| `support-reply-aids`, `support-reply-images`, `support-read-state`, `support-search` | Support über die API | – |
+| `home-summary` | `GET /v1/home/summary` | – |
+
+## Anmeldung der Geräte
+
+Die App öffnet im Browser die OAuth-Autorisierung des Servers (Client `metriowl-ios` bzw. `metriowl-android`,
+PKCE `S256`, Rücksprung `com.metriowl.app:/oauth/callback`, Ressource `<issuer>/api/v1`, Geräteangaben als
+Parameter). Die Person meldet sich wie im Web an und bestätigt das Gerät; bei mehr als 10 Geräten oder
+ausgeschaltetem Schalter erklärt die Seite den Grund. Der Code (60 Sekunden, einmalig) wird gegen ein
+Zugriffstoken `mo_app_at_…` (1 Stunde) und ein Erneuerungstoken `mo_app_rt_…` getauscht, das bei jeder Nutzung um
+90 Tage weitergleitet. Ein Gerät handelt wie seine Person im Web, ohne Verwalten-Berechtigungen; die
+Berechtigungsmatrix der API gilt nicht. Die Sitzung endet bei Abmeldung in der App, Entfernen unter Einstellungen →
+Sicherheit, neuem Passwort, Rollenwechsel, Entfernen der Person, Ausschalten des Schalters „Mobile Apps“ des
+Arbeitsbereichs oder `METRIOWL_MOBILE_APPS=off`. Einzelheiten der Endpunkte: [API.md](API.md#geräte-sitzungen-der-metriowl-apps).
+
+## Push an Geräte
+
+1. Die App holt beim Relay eine Adresse (`POST /v1/addresses`, mit dem Absenderschlüssel aus
+   `GET /v1/devices/self` → `push.senderKey`) und meldet sie mit ihrem P-256-Schlüssel und Auth-Geheimnis an
+   (`PUT /v1/devices/self/push`). Die Adresse muss unter `METRIOWL_PUSH_RELAY_URL` liegen. Das erste Ziel schaltet
+   den persönlichen Push ein.
+2. Die Zustellung (alle 15 Sekunden) behandelt Geräte wie Browser: Matrix, Ruhezeiten, Stundenbudget und
+   Sammelmeldung gelten gleich. Der Inhalt (JSON mit `v`, `id`, `type`, `class`, `title`, `body`, `url`, `tag`,
+   `appId`, `reviewId`, `draftId`, `conversationId`, `sentAt`, höchstens 2800 Bytes) wird nach RFC 8291 für das
+   Gerät verschlüsselt und mit VAPID (RFC 8292, Absenderschlüssel des Arbeitsbereichs) an das Relay geschickt.
+3. Offen sieht das Relay nur `Urgency` (Handeln `high`, Berichte `low`, sonst `normal`), `TTL` (Handeln 1 Tag, sonst
+   1 Stunde) und `Topic` (HMAC des Meldungs-Tags, ohne Rückschluss auf den Typ).
+4. 404/410 löscht das Ziel. 429, 5xx und Netzfehler werden bis zu dreimal versucht (nach 1 und 2 Minuten), danach
+   steht der Fehler an der Meldung; der Posteingang bleibt vollständig. Beträge aus Verkaufs-Warnungen erhalten nur
+   Personen mit Finanzzugriff.
+
+## Aktualisierungssignale
+
+Damit Widgets und die Übersicht der App frisch bleiben, schickt der Server inhaltslose Signale an eine zweite
+Adresse des Geräts (`signalEndpoint`) für die abonnierten Themen (`signalTopics`):
+
+| Thema | ausgelöst durch |
+|---|---|
+| `reviews` | neue oder geänderte Store-Reviews (je App und Abruf), Statuswechsel |
+| `rating` | neue Store-Reviews (die Bewertung des Tages ändert sich) |
+| `approvals` | ein Entwurf beginnt oder beendet das Warten auf Freigabe |
+| `support` | Nachricht einer App-Nutzerin oder eines App-Nutzers, Statuswechsel |
+| `sales` | Verkaufsimport mit neuen oder korrigierten Berichten; nur Personen mit Finanzzugriff |
+
+Signale erreichen nur Personen mit Zugriff auf die App. Ein Gerät erhält höchstens ein Signal in 15 Minuten;
+Änderungen in dieser Zeit führen zu genau einem weiteren Signal danach. Signale sind keine Meldungen: kein
+Posteingang, kein Budget, unabhängig von Ruhezeiten und Hauptschalter. Im Demo-Modus und ohne Relay gibt es keine
+Signale (`refresh-signals` fehlt dann in `meta`).
+
+Grenzen bei Apple: Hintergrund- und Widget-Pushes (`apns-push-type` `background` bzw. `widgets`) stellt iOS nach
+eigenem Ermessen zu, gedrosselt bei wenig Akku, im Stromsparmodus oder wenn die App lange nicht geöffnet wurde. Ein
+Signal ist deshalb ein Hinweis, kein Versprechen; die App lädt beim Öffnen ohnehin neu. Code:
+`MetriOwl.Notifications.Signals`, `MetriOwl.Notifications.DevicePush`, `MetriOwl.Reviews.SignalNotifier`.
 
 ## Push-Relay
 
