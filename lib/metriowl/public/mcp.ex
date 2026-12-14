@@ -164,7 +164,13 @@ defmodule MetriOwl.Public.MCP do
   end
 
   def tool_names, do: Map.keys(tool_scopes()) ++ Enum.map(Operations.all(), & &1.name)
-  def known_tool?(name), do: Map.has_key?(tool_scopes(), name) or not is_nil(Operations.by_name(name))
+  def known_tool?(name), do: Map.has_key?(tool_scopes(), name) or mcp_operation?(Operations.by_name(name))
+
+  # REST-only operations (device endpoints, uploads) and file downloads have no tool.
+  defp mcp_operation?(%Operation{rest_only?: true}), do: false
+  defp mcp_operation?(%Operation{body: :binary}), do: false
+  defp mcp_operation?(%Operation{}), do: true
+  defp mcp_operation?(_), do: false
 
   def required_scopes(name) do
     case Map.fetch(tool_scopes(), name) do
@@ -196,8 +202,8 @@ defmodule MetriOwl.Public.MCP do
     ops =
       Operations.all()
       |> Enum.filter(fn op ->
-        # File downloads are REST only: no tool.
-        op.response != :file and missing_scopes(op.name, actor) == [] and
+        # File downloads and REST-only operations: no tool.
+        op.response != :file and mcp_operation?(op) and missing_scopes(op.name, actor) == [] and
           MetriOwl.Auth.Permissions.role_at_least?(actor.role || "", op.min_role)
       end)
       |> Enum.map(&Operation.tool/1)
@@ -228,7 +234,7 @@ defmodule MetriOwl.Public.MCP do
     cond do
       UsageTools.tool?(name) -> UsageTools.call(name, args, actor)
       Map.has_key?(tool_scopes(), name) -> {:ok, run(name, args, actor, API.accessible_apps(actor))}
-      op = Operations.by_name(name) -> call_operation(op, args, actor)
+      (op = Operations.by_name(name)) && mcp_operation?(op) -> call_operation(op, args, actor)
       true -> {:error, "Unknown tool"}
     end
   rescue
