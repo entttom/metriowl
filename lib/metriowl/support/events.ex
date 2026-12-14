@@ -9,6 +9,11 @@ defmodule MetriOwl.Support.Events do
     conversation and for every new message of a user, to the members with access to the app. The body ends with the
     in-app path of the conversation (`MetriOwl.Notifications.SalesLink` carries it to the inbox, e-mail, Telegram and
     push). Group keys `support:conversation:<id>` and `support:message:<id>` make a notification appear once per user.
+  * **Refresh signal** for the widgets of the mobile apps (`MetriOwl.Notifications.Signals.touch/3`, topic
+    `support`, task 8.3 of `add-mobile-app-foundation`): exactly one per new visible message of a user (a new
+    conversation included; reopening by that message is the same event) and one per change of the status by the
+    team or the system (`status_changed/3`); nothing when the status stays the same. The module comes from
+    `config :metriowl, :signals_module` (default `MetriOwl.Notifications.Signals`), so tests can watch the calls.
   * **Feedback hub entry** (task 6.1): one entry per new, visible conversation in the built-in source `in_app` of the
     app (`MetriOwl.Intelligence.FeedbackHub`), with category, first message and the path of the conversation in the
     metadata; the entry id is kept in `Conversation.feedback_item_id` and removed again by `conversation_deleted/2`.
@@ -57,6 +62,7 @@ defmodule MetriOwl.Support.Events do
         feedback_entry(tenant_id, conversation, message)
         notify(tenant_id, conversation, message, :conversation)
         broadcast(tenant_id, conversation.app_id, :conversation_created, conversation.id)
+        signal(tenant_id, conversation.app_id)
       end
     end)
   end
@@ -67,6 +73,7 @@ defmodule MetriOwl.Support.Events do
       if visible?(conversation, message) do
         notify(tenant_id, conversation, message, :message)
         broadcast(tenant_id, conversation.app_id, :message, conversation.id)
+        signal(tenant_id, conversation.app_id)
       end
     end)
   end
@@ -82,6 +89,17 @@ defmodule MetriOwl.Support.Events do
     :ok
   end
 
+  @doc """
+  The team or the system set the status of a conversation (`before` is the status it had): one refresh signal when
+  it changed and the conversation is visible, nothing otherwise.
+  """
+  def status_changed(tenant_id, before, %Conversation{} = conversation) do
+    guarded(fn ->
+      if before != conversation.status and AppConversations.visible?(conversation),
+        do: signal(tenant_id, conversation.app_id)
+    end)
+  end
+
   @doc "A conversation was deleted: removes its feedback hub entry and informs open inboxes."
   def conversation_deleted(tenant_id, %Conversation{} = conversation) do
     guarded(fn ->
@@ -90,6 +108,13 @@ defmodule MetriOwl.Support.Events do
 
       broadcast(tenant_id, conversation.app_id, :deleted, conversation.id)
     end)
+  end
+
+  # ------------------------------------------------------------------------------------------------ signals
+
+  defp signal(tenant_id, app_id) do
+    module = Application.get_env(:metriowl, :signals_module, MetriOwl.Notifications.Signals)
+    module.touch(tenant_id, "support", app_id: app_id)
   end
 
   # ------------------------------------------------------------------------------------------------ feedback hub

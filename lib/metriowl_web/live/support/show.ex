@@ -4,7 +4,9 @@ defmodule MetriOwlWeb.SupportLive.Show do
   with images, the reply helpers (templates, AI draft, translation), status, assignment, the link with a known issue,
   the diagnostics panel with links into the product analytics, and – for admins – blocking the installation and
   deleting the conversation. Viewers read but cannot change anything; the buttons are not shown and the domain
-  functions (`MetriOwl.Support.Team`) refuse them anyway. New messages arrive live (PubSub of the app).
+  functions (`MetriOwl.Support.Team`) refuse them anyway. New messages arrive live (PubSub of the app). Opening the
+  page (and every update while it is open, and a reply) marks the conversation as read for the member
+  (`MetriOwl.Support.Inbox.mark_read/2`).
   """
   use MetriOwlWeb, :live_view
 
@@ -21,7 +23,10 @@ defmodule MetriOwlWeb.SupportLive.Show do
 
     case Inbox.get(actor, id) do
       {:ok, data} ->
-        if connected?(socket), do: Events.subscribe(actor.tenant_id, [data.conversation.app_id])
+        if connected?(socket) do
+          Events.subscribe(actor.tenant_id, [data.conversation.app_id])
+          Inbox.mark_read(actor, id)
+        end
 
         {:ok,
          socket
@@ -296,8 +301,10 @@ defmodule MetriOwlWeb.SupportLive.Show do
      socket |> put_flash(:error, dgettext("support", "This conversation was deleted.")) |> push_navigate(to: "/support")}
   end
 
-  def handle_info({:support_event, %{conversation_id: id}}, %{assigns: %{id: id}} = socket),
-    do: {:noreply, load(socket)}
+  def handle_info({:support_event, %{conversation_id: id}}, %{assigns: %{id: id}} = socket) do
+    Inbox.mark_read(socket.assigns.current_actor, id)
+    {:noreply, load(socket)}
+  end
 
   def handle_info(_other, socket), do: {:noreply, socket}
 

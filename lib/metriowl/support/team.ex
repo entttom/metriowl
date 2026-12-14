@@ -171,9 +171,12 @@ defmodule MetriOwl.Support.Team do
         {:ok, %{message: message, conversation: updated, notifications: notifications} = done} ->
           Ash.Notifier.notify(notifications)
           audit_reply(actor, updated, message, attrs, done.attachments)
+          # Whoever answers (or writes a note) has read the conversation.
+          MetriOwl.Support.Inbox.mark_read(actor, updated.id)
 
           unless attrs.internal do
             Events.changed(tenant_id, updated)
+            Events.status_changed(tenant_id, conversation.status, updated)
             Push.enqueue_reply(tenant_id, updated, message)
           end
 
@@ -288,6 +291,7 @@ defmodule MetriOwl.Support.Team do
       end
 
       Events.changed(actor.tenant_id, updated)
+      Events.status_changed(actor.tenant_id, conversation.status, updated)
       {:ok, updated}
     end
   end

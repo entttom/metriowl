@@ -9,6 +9,9 @@
 .spRow{display:grid;gap:6px;padding:var(--space-3) var(--space-4);border-top:1px solid var(--line);min-width:0}
 .spRows>.spRow:first-child{border-top:0}
 .spRow:hover{background:var(--panel2)}
+.spRow.spUnread{box-shadow:inset 3px 0 0 var(--accent)}
+.spRow.spUnread .spRowTitle a{color:var(--text);font-weight:var(--weight-bold)}
+.spRow:not(.spUnread) .spRowTitle a{font-weight:var(--weight-semibold)}
 .spRowMain{display:grid;gap:4px;min-width:0}
 .spRowTitle{display:flex;align-items:center;gap:var(--space-2);flex-wrap:wrap;min-width:0;font-weight:var(--weight-bold);font-size:var(--text-base);line-height:var(--leading-tight)}
 .spRowTitle a{color:var(--text);overflow-wrap:anywhere}

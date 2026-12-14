@@ -189,6 +189,7 @@ defmodule MetriOwl.Support.KnownIssues do
             |> Ash.update!()
             |> then(fn updated ->
               Events.changed(tenant_id, updated)
+              Events.status_changed(tenant_id, conversation.status, updated)
               MetriOwl.Support.Push.enqueue_reply(tenant_id, updated, message)
             end)
 

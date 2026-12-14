@@ -104,13 +104,28 @@ nur in der Liste gesperrter Installationen.
 
 | Berechtigung | Operationen |
 |---|---|
-| `support:read` | `GET /v1/support/conversations` (Filter `app_id`, `status`, `category`, `platform`), `GET /v1/support/conversations/:id` (Nachrichten, interne Notizen, Diagnose-Kontext, Bilder), `GET /v1/support/ratings`, `GET /v1/support/attachments/:id` (Bild, nur REST), `GET /v1/support/announcements?app_id=` mit Zählern, `GET /v1/support/announcements/:id`, `GET /v1/support/settings?app_id=` |
-| `support:write` (Editor) | `POST …/conversations/:id/replies` (nur Text, endgültig), `POST …/notes`, `PUT …/status`, `PUT …/assignee`, `PUT`/`DELETE …/known-issue` |
+| `support:read` | `GET /v1/support/conversations` (Filter `app_id`, `status`, `category`, `platform`, Suche `q`, `assigned=me`, `unread=true`), `GET /v1/support/counts` (offen, wartend, erledigt, ungelesen), `GET /v1/support/conversations/:id` (Nachrichten, interne Notizen, Diagnose-Kontext, Bilder), `PUT /v1/support/conversations/:id/read` (als gelesen markieren), `GET /v1/support/templates?app_id=` (Antwortvorlagen), `GET /v1/support/ratings`, `GET /v1/support/attachments/:id` (Bild, nur REST), `GET /v1/support/announcements?app_id=` mit Zählern, `GET /v1/support/announcements/:id`, `GET /v1/support/settings?app_id=` |
+| `support:write` (Editor) | `POST …/conversations/:id/replies` (Text und/oder Bilder über `attachmentIds`, endgültig), `POST /v1/support/attachments` (ein Bild hochladen, nur REST), `POST …/conversations/:id/draft` (KI-Entwurf), `POST …/conversations/:id/translate` (Übersetzung), `POST …/notes`, `PUT …/status`, `PUT …/assignee`, `PUT`/`DELETE …/known-issue` |
 | `support:manage` (Admin) | `GET /v1/support/installations/blocked`, `POST /v1/support/installations/:id/block`, `/unblock`, `/erase`, `DELETE /v1/support/conversations/:id`, Ankündigungen anlegen, ändern, `/publish`, `/pause`, `/finish`, löschen, `PATCH /v1/support/settings`, `GET /v1/support/push-settings?app_id=`, `PUT`/`DELETE /v1/support/push-settings/:provider`, `POST …/test` |
 
 - `installation.id` einer Konversation ist die ID für Sperren, Entsperren und Löschen; `installation.installationId`
   ist die ID, die das SDK meldet.
-- Antworten tragen nur Text. Bilder der Weboberfläche und Ankündigungsbilder sind Uploads und gibt es über die API nicht.
+- Bilder in Antworten: zuerst jedes Bild einzeln mit `POST /v1/support/attachments` hochladen (Rumpf ist das Bild
+  selbst, `Content-Type: image/png` oder `image/jpeg`, höchstens 8 MB, sonst 413; anderes Format 422
+  `validation_failed`). Antwort 201 `{id, contentType, size, expiresAt}`. Das Bild wird wie im Web bereinigt und gilt
+  eine Stunde lang nur für die eigenen Antworten derselben Person im selben Arbeitsbereich; danach löscht es der
+  Wartungsjob. `support_reply_send` nimmt bis zu fünf Kennungen in `attachmentIds`; eine fremde, abgelaufene oder
+  unbekannte Kennung ergibt 422 `validation_failed`, und nichts wird gesendet. Ankündigungsbilder gibt es über die API
+  nicht.
+- Lesestand: Liste und Einzelansicht tragen `unread` (ungelesen für die Person des Zugangs), `GET /v1/support/counts`
+  zählt die ungelesenen; der Stand ist derselbe wie im Posteingang im Web. `PUT …/read` markiert nur für diese Person.
+- Suche: `q` (mindestens 2 Zeichen, sonst 422 `validation_failed`) sucht ohne Beachtung der Groß- und Kleinschreibung
+  in Betreff, Nachrichten und internen Notizen der sichtbaren Konversationen; `assigned=me` zeigt die der Person
+  zugewiesenen. Alle Filter lassen sich kombinieren.
+- KI-Entwurf und Übersetzung folgen Datenschutz und Budget des Arbeitsbereichs, liefern nur Text (`text`) und senden
+  nichts; gesendet wird erst mit `…/replies`. Ohne eingerichtete KI oder bei erschöpftem Budget: 409 `ai_unavailable`
+  mit dem Grund in `detail` und `reason` (`not_configured`, `budget_exhausted`). `translate` übersetzt `text` nach
+  `target` (`user` = Sprache des App-Nutzers, Standard; `de`; `en`).
 - Push-Zugangsdaten: `privateKey` (APNs, `.p8`) und `serviceAccount` (FCM) sind nur schreibbar; Antworten zeigen
   Key-ID, Team-ID, Bundle-ID, Umgebung bzw. Projekt-ID, `configured`, `lastError` und `verifiedAt`.
 - `appStateJson` einer Nachricht ist der maskierte App-Zustand als JSON-Text (die Schlüssel bleiben so, wie die App
@@ -127,9 +142,9 @@ Jede verändernde Aktion erscheint im Aktivitätsprotokoll mit dem Token als Akt
 
 ## Bereiche und Endpunkte
 
-399 Operationen, jede als REST-Endpunkt und gleichnamiges MCP-Werkzeug; nur die vier Dateidownloads
+405 Operationen, jede als REST-Endpunkt und gleichnamiges MCP-Werkzeug; nur die vier Dateidownloads
 (`reviews_export_download`, `reviews_handoff_attachment_download`, `sales_export_get`, `support_attachment_download`)
-gibt es nur per REST. Die genauen Eingaben stehen in
+und der Bild-Upload `support_attachment_upload` gibt es nur per REST. Die genauen Eingaben stehen in
 `/api/v1/openapi.json`; hier die Übersicht.
 
 | Bereich | Pfade | Berechtigungen |
@@ -144,7 +159,7 @@ gibt es nur per REST. Die genauen Eingaben stehen in
 | Dashboards | `/v1/home/…`, `/v1/dashboards/…`, `/v1/usage/dashboard/…` | `dashboards:write`, `dashboards:manage` |
 | ASO | `/v1/aso/…` | `aso:read`, `aso:write` |
 | Nutzungsanalyse | `/v1/usage/*` (Lesen, wie bisher), `/v1/usage/keys…`, `/feature-definitions…`, `/flags…`, `/settings`, Löschen | `usage:read`, `usage:manage` |
-| Support | `/v1/support/conversations…` (Lesen, Antworten, interne Notizen, Status, Zuweisen, bekannte Probleme, Löschen), `/v1/support/attachments/:id` (Bild laden, nur REST), `/v1/support/installations…` (Sperren, Entsperren, gesperrte Liste, Support-Daten löschen), `/v1/support/announcements…`, `/v1/support/settings`, `/v1/support/push-settings…`, `/v1/support/ratings` | `support:read`, `support:write`, `support:manage` |
+| Support | `/v1/support/conversations…` (Lesen, Suchen, Lesestand, Antworten mit Bildern, KI-Entwurf, Übersetzung, interne Notizen, Status, Zuweisen, bekannte Probleme, Löschen), `/v1/support/counts`, `/v1/support/templates`, `/v1/support/attachments` (Bild hochladen und laden, nur REST), `/v1/support/installations…` (Sperren, Entsperren, gesperrte Liste, Support-Daten löschen), `/v1/support/announcements…`, `/v1/support/settings`, `/v1/support/push-settings…`, `/v1/support/ratings` | `support:read`, `support:write`, `support:manage` |
 | Benachrichtigungen | `/v1/notifications…` (eigene) | `notifications:read`, `notifications:write` |
 | Zustellung | `/v1/delivery/smtp…`, `/v1/delivery/push…`, `/v1/telegram/…` | `notifications:manage` |
 | Integrationen | `/v1/webhooks…`, `/v1/channels…`, `/v1/integrations/{support,issues,telemetry,status,github}…` | `integrations:manage` |

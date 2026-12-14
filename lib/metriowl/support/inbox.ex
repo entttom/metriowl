@@ -1,13 +1,24 @@
 defmodule MetriOwl.Support.Inbox do
   @moduledoc """
-  Reads of the team inbox (LiveViews `/support`, `/support/:id`, `/support/blocked`). Everything runs with the actor's
-  Ash options, so the policies decide: members see the conversations of the apps they can access, never hidden content
-  (shadow-banned installations); only tenant admins ask for hidden rows, and only in `blocked/1`.
+  Reads of the team inbox (LiveViews `/support`, `/support/:id`, `/support/blocked`, and the API). Everything runs
+  with the actor's Ash options, so the policies decide: members see the conversations of the apps they can access,
+  never hidden content (shadow-banned installations); only tenant admins ask for hidden rows, and only in `blocked/1`.
+
+  Read state: per member in `MetriOwl.Support.ConversationRead`; whether a conversation is unread is the calculation
+  `unread` of `MetriOwl.Support.Conversation`, so the web and the API show the same state. Text search needs no
+  index (`ILIKE`, like the search of the review work queue; design 12 of `add-mobile-app-foundation`).
 
   * `list/3` – conversations of the accessible apps, newest activity first. Filters (string keys, all optional):
-    `"app"`, `"status"`, `"category"`, `"platform"`.
-  * `counts/2` – open, waiting and resolved counts for the same filters (without the status filter).
+    `"app"`, `"status"`, `"category"`, `"platform"`, `"q"` (text, at least #{2} characters after trimming, else
+    ignored; case-insensitive over subject, messages and internal notes), `"assigned"` (`"me"`: assigned to the
+    acting member) and `"unread"` (`"true"`: unread for the acting member). Every row carries `unread`.
+  * `counts/2` – open, waiting, resolved and unread counts for the same filters (without the status and unread
+    filter).
   * `get/2` – one conversation with installation, messages (internal notes included for the team) and attachments.
+  * `mark_read/2` – marks a conversation as read for the acting member (web: opening and replying; API:
+    `PUT /v1/support/conversations/:id/read`).
+  * `home_summary/2` – open and unread counts and the three newest unread conversations (compact overview of the
+    mobile apps, `MetriOwl.Public.Contracts.support_summary/0`).
   * `blocked/1` – blocked installations and the hidden content of shadow-banned installations (admins).
   * `ratings/1` – helpful / not helpful ratings per app.
   * `attachment/3` – an image of a conversation with its file (web and API download).
@@ -16,12 +27,14 @@ defmodule MetriOwl.Support.Inbox do
   require Ash.Query
 
   alias MetriOwl.{Actor, Tenancy}
-  alias MetriOwl.Support.{Attachment, Conversation, Message, Storage, SupportInstallation}
+  alias MetriOwl.Support.{Attachment, Conversation, ConversationRead, Message, Storage, SupportInstallation}
 
   @statuses ~w(open waiting_for_user resolved)
   @categories ~w(problem bug idea question)
   @platforms ~w(ios macos android web other)
   @preview 140
+  @min_query 2
+  @max_query 200
 
   def statuses, do: @statuses
   def categories, do: @categories
@@ -45,6 +58,8 @@ defmodule MetriOwl.Support.Inbox do
       actor
       |> scoped(filters)
       |> filter_status(filters["status"])
+      |> filter_unread(filters["unread"])
+      |> Ash.Query.load(:unread)
       |> Ash.Query.sort(last_message_at: :desc, id: :asc)
       |> Ash.Query.limit(limit)
       |> Ash.read!(opts)
@@ -62,23 +77,38 @@ defmodule MetriOwl.Support.Inbox do
         app_name: Map.get(names, conversation.app_id, ""),
         installation: Map.get(installations, conversation.installation_ref),
         preview: if(last, do: String.slice(last.body, 0, @preview), else: ""),
-        last_author: last && last.author_kind
+        last_author: last && last.author_kind,
+        unread: conversation.unread == true
       }
     end
   end
 
-  @doc "`%{open, waiting_for_user, resolved}` for the filters without the status filter."
+  @doc "`%{open, waiting_for_user, resolved, unread}` for the filters without the status and unread filter."
   def counts(%Actor{} = actor, filters) do
     opts = Tenancy.opts(actor)
+    query = scoped(actor, filters)
 
-    count = fn status -> actor |> scoped(filters) |> Ash.Query.filter(status == ^status) |> Ash.count!(opts) end
+    count = fn status -> query |> Ash.Query.filter(status == ^status) |> Ash.count!(opts) end
 
     %{
       open: count.("open"),
       waiting_for_user: count.("waiting_for_user"),
-      resolved: count.("resolved")
+      resolved: count.("resolved"),
+      unread: query |> filter_unread("true") |> Ash.count!(opts)
     }
   end
+
+  @doc "The search text of a filter (trimmed), or nil when it is shorter than #{@min_query} characters."
+  @spec search_term(term()) :: String.t() | nil
+  def search_term(value) when is_binary(value) do
+    term = value |> String.replace(<<0>>, "") |> String.trim() |> String.slice(0, @max_query)
+    if String.length(term) >= @min_query, do: term
+  end
+
+  def search_term(_value), do: nil
+
+  @doc "Least number of characters of the text search."
+  def min_query, do: @min_query
 
   defp scoped(actor, filters) do
     app_ids = actor |> apps() |> Enum.map(& &1.id)
@@ -88,7 +118,34 @@ defmodule MetriOwl.Support.Inbox do
     |> filter_app(filters["app"])
     |> filter_category(filters["category"])
     |> filter_platform(filters["platform"])
+    |> filter_assigned(filters["assigned"], actor)
+    |> filter_text(search_term(filters["q"]))
   end
+
+  defp filter_unread(query, value) when value in [true, "true"], do: Ash.Query.filter(query, unread == true)
+  defp filter_unread(query, _), do: query
+
+  defp filter_assigned(query, "me", %Actor{user_id: user_id}) when is_binary(user_id),
+    do: Ash.Query.filter(query, assignee_id == ^user_id)
+
+  # Without a user behind the actor nothing is assigned to "me".
+  defp filter_assigned(query, "me", _actor), do: Ash.Query.filter(query, false)
+  defp filter_assigned(query, _, _actor), do: query
+
+  # Subject, messages and internal notes; hidden messages never match (their conversations are hidden as well, the
+  # condition only makes it explicit). The related read policies of `Message` apply inside `exists`.
+  defp filter_text(query, nil), do: query
+
+  defp filter_text(query, term) do
+    pattern = "%" <> escape_like(term) <> "%"
+
+    Ash.Query.filter(
+      query,
+      ilike(subject, ^pattern) or exists(messages, hidden == false and ilike(body, ^pattern))
+    )
+  end
+
+  defp escape_like(value), do: String.replace(value, ~r/[\\%_]/, fn match -> "\\" <> match end)
 
   defp filter_app(query, app) when is_binary(app) and app != "", do: Ash.Query.filter(query, app_id == ^app)
   defp filter_app(query, _), do: query
@@ -139,13 +196,97 @@ defmodule MetriOwl.Support.Inbox do
   def get(%Actor{} = actor, id) when is_binary(id) do
     opts = Tenancy.opts(actor)
 
-    case Ash.get(Conversation, id, Keyword.put(opts, :not_found_error?, false)) do
+    case Ash.get(Conversation, id, Keyword.merge(opts, not_found_error?: false, load: [:unread])) do
       {:ok, %Conversation{} = conversation} -> {:ok, load(actor, conversation, opts)}
       _ -> {:error, :not_found}
     end
   end
 
   def get(_actor, _id), do: {:error, :not_found}
+
+  # ------------------------------------------------------------------------------------------------ read state
+
+  @doc """
+  Marks a conversation the actor can see as read for the acting member (`read_at` now, or `opts[:at]`). `:ok`, or
+  `{:error, :not_found}` for unknown, hidden and foreign conversations and actors without a user.
+  """
+  @spec mark_read(Actor.t(), String.t(), keyword()) :: :ok | {:error, :not_found}
+  def mark_read(actor, id, opts \\ [])
+
+  def mark_read(%Actor{user_id: user_id} = actor, id, opts) when is_binary(id) and is_binary(user_id) do
+    tenant_opts = Tenancy.opts(actor)
+
+    with {:ok, %Conversation{} = conversation} <-
+           Ash.get(Conversation, id, Keyword.put(tenant_opts, :not_found_error?, false)),
+         {:ok, _} <-
+           ConversationRead
+           |> Ash.Changeset.for_create(
+             :mark,
+             %{
+               conversation_id: conversation.id,
+               app_id: conversation.app_id,
+               read_at: Keyword.get_lazy(opts, :at, &DateTime.utc_now/0)
+             },
+             tenant_opts
+           )
+           |> Ash.create() do
+      :ok
+    else
+      _ -> {:error, :not_found}
+    end
+  end
+
+  def mark_read(_actor, _id, _opts), do: {:error, :not_found}
+
+  # ------------------------------------------------------------------------------------------------ home summary
+
+  @doc """
+  Support block of the compact overview (`GET /v1/home/summary`): `open` (conversations with status `open`),
+  `unread` (unread for the acting member) and `top`, the up to three unread conversations with the newest user
+  message (`%{id, appId, preview, at}`, preview at most #{@preview} characters of that message). Only accessible apps
+  (and only `app_id` when given); hidden content of blocked installations never counts.
+  """
+  @spec home_summary(Actor.t(), String.t() | nil) :: %{open: integer(), unread: integer(), top: [map()]}
+  def home_summary(%Actor{} = actor, app_id) do
+    opts = Tenancy.opts(actor)
+    query = scoped(actor, %{"app" => app_id})
+    unread = filter_unread(query, "true")
+
+    top =
+      unread
+      |> Ash.Query.load(:last_user_message_at)
+      |> Ash.Query.sort(last_user_message_at: :desc, id: :asc)
+      |> Ash.Query.limit(3)
+      |> Ash.read!(opts)
+
+    latest = latest_user_messages(opts, Enum.map(top, & &1.id))
+
+    %{
+      open: query |> Ash.Query.filter(status == "open") |> Ash.count!(opts),
+      unread: Ash.count!(unread, opts),
+      top:
+        for conversation <- top do
+          %{
+            id: conversation.id,
+            appId: conversation.app_id,
+            preview: latest |> Map.get(conversation.id, "") |> String.slice(0, @preview),
+            at: conversation.last_user_message_at
+          }
+        end
+    }
+  end
+
+  defp latest_user_messages(_opts, []), do: %{}
+
+  defp latest_user_messages(opts, ids) do
+    Message
+    |> Ash.Query.filter(conversation_id in ^ids and internal == false and author_kind == "user")
+    |> Ash.Query.distinct(:conversation_id)
+    |> Ash.Query.distinct_sort(created_at: :desc)
+    |> Ash.Query.sort(conversation_id: :asc)
+    |> Ash.read!(opts)
+    |> Map.new(&{&1.conversation_id, &1.body})
+  end
 
   defp load(actor, conversation, opts) do
     messages =

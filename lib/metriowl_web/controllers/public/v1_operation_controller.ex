@@ -22,7 +22,7 @@ defmodule MetriOwlWeb.API.V1.OperationController do
     case Operations.route(method, segments) do
       {op, path_params} ->
         with {:auth, {:ok, actor}} <- {:auth, authenticate_any(conn)},
-             {:body, {:ok, body, conn}} <- {:body, read_input(conn, method, op.max_body)} do
+             {:body, {:ok, body, conn}} <- {:body, read_input(conn, method, op)} do
           input = conn.query_params |> Map.merge(body) |> Map.merge(path_params)
           respond(conn, op, actor, input, locale)
         else
@@ -83,9 +83,32 @@ defmodule MetriOwlWeb.API.V1.OperationController do
 
   defp authenticate_any(conn), do: MetriOwl.Auth.ApiTokens.authenticate(conn.req_headers)
 
-  defp read_input(conn, "GET", _max), do: {:ok, %{}, conn}
-  defp read_input(conn, "DELETE", max), do: maybe_body(conn, max)
-  defp read_input(conn, _method, max), do: maybe_body(conn, max)
+  defp read_input(conn, "GET", _op), do: {:ok, %{}, conn}
+
+  defp read_input(conn, method, %{body: :binary} = op) when method in ["POST", "PUT"],
+    do: binary_body(conn, op.max_body)
+
+  defp read_input(conn, _method, op), do: maybe_body(conn, op.max_body)
+
+  # Uploads (`body: :binary`): the raw bytes as `input["body"]` and the content type without parameters as
+  # `input["contentType"]`; no JSON check, the operation validates the type. Over `max` it is 413.
+  defp binary_body(conn, max) do
+    if content_length(conn) > max do
+      {:error, 413, "payload_too_large", conn}
+    else
+      case raw_body(conn, max) do
+        {:ok, body, conn} ->
+          type = conn |> content_type() |> String.split(";") |> List.first() |> String.trim()
+          {:ok, %{"body" => body, "contentType" => type}, conn}
+
+        {:error, :too_large, conn} ->
+          {:error, 413, "payload_too_large", conn}
+
+        {:error, _, conn} ->
+          {:error, 400, "invalid_body", conn}
+      end
+    end
+  end
 
   defp maybe_body(conn, max) do
     if content_length(conn) > max do

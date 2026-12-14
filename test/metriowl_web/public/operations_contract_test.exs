@@ -112,7 +112,14 @@ defmodule MetriOwlWeb.Public.OperationsContractTest do
       |> get_in(["result", "tools"])
       |> Enum.map(& &1["name"])
 
-    for op <- rest_ops(), op.response == :json, do: assert(op.name in tools, "#{op.name} is no MCP tool")
+    # REST-only operations (device endpoints, uploads with a raw body) have no tool.
+    for op <- rest_ops(),
+        op.response == :json,
+        not op.rest_only?,
+        op.body == :json,
+        do: assert(op.name in tools, "#{op.name} is no MCP tool")
+
+    for op <- rest_ops(), op.rest_only? or op.body == :binary, do: refute(op.name in tools, "#{op.name} is an MCP tool")
   end
 
   test "earlier tokens keep working with the earlier endpoints", %{a: a, review: review} do
