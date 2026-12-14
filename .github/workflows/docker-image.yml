@@ -134,6 +134,11 @@ jobs:
       contents: read
       packages: write
     steps:
+      - uses: actions/checkout@v5
+        with:
+          sparse-checkout: docs/DOCKERHUB.md
+          sparse-checkout-cone-mode: false
+
       - uses: actions/download-artifact@v4
         with:
           path: ${{ runner.temp }}/digests
@@ -189,3 +194,15 @@ jobs:
             docker buildx imagetools create "${tags[@]}" "${sources[@]}"
             docker buildx imagetools inspect "$image:sha-${GITHUB_SHA::7}"
           done
+
+      # Overview page on Docker Hub, from docs/DOCKERHUB.md (the token needs Read, Write, Delete scope).
+      - name: Update Docker Hub description
+        if: env.DOCKERHUB_ENABLED == 'true' && github.ref == 'refs/heads/main'
+        uses: peter-evans/dockerhub-description@v4
+        with:
+          username: ${{ env.DOCKERHUB_USERNAME }}
+          password: ${{ env.DOCKERHUB_TOKEN }}
+          repository: entttom/metriowl
+          short-description: Self-hosted workspace for App Store and Google Play reviews, sales and analytics
+          readme-filepath: docs/DOCKERHUB.md
+          enable-url-completion: true
