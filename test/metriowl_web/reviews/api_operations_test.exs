@@ -157,6 +157,40 @@ defmodule MetriOwlWeb.Reviews.APIOperationsTest do
                call(:get, "/v1/reviews/summary", t, token) |> json(200)
     end
 
+    test "language filter matches the primary subtag; summary lists languages; detail has the device", %{
+      t: t,
+      app: app,
+      editor: e
+    } do
+      german = review_fixture(t, app, detected_language: "de", device: "Google Pixel 8 · Android 14")
+      austrian = review_fixture(t, app, detected_language: "de-AT")
+      google = review_fixture(t, app, detected_language: "de_DE")
+      english = review_fixture(t, app, detected_language: "en")
+      token = api_token(t, e, ["reviews:read"])
+
+      %{"data" => rows} = call(:get, "/v1/reviews/queue?scope=all&appId=#{app.id}&language=DE", t, token) |> json(200)
+      ids = rows |> Enum.map(& &1["id"]) |> MapSet.new()
+      assert ids == MapSet.new([german.id, austrian.id, google.id])
+      refute english.id in ids
+
+      %{"data" => summary} =
+        call(:get, "/v1/reviews/summary?scope=all&appId=#{app.id}&language=de", t, token) |> json(200)
+
+      assert summary["matchedCount"] == 3
+      assert "de" in summary["languages"] and "en" in summary["languages"]
+      refute "de-at" in summary["languages"]
+
+      %{"data" => detail} = call(:get, "/v1/reviews/#{german.id}", t, token) |> json(200)
+      assert detail["device"] == "Google Pixel 8 · Android 14" and detail["language"] == "de"
+
+      # Tenant B sees neither the reviews nor their languages.
+      b = TestTenants.b()
+      btoken = api_token(b, user_fixture(b, role: "editor"), ["reviews:read"])
+      %{"data" => brows} = call(:get, "/v1/reviews/queue?scope=all&language=de", b, btoken) |> json(200)
+      refute Enum.any?(brows, &(&1["id"] in [german.id, austrian.id, google.id]))
+      assert %{"error" => "not_found"} = call(:get, "/v1/reviews/#{german.id}", b, btoken) |> json(404)
+    end
+
     test "detail with drafts, gates, notes and history; context tabs", %{t: t, review: review, editor: e} do
       draft = draft_fixture(t, review)
       {:ok, _} = MetriOwl.Reviews.QualityGate.run(t.id, review, draft, draft_id: draft.id)

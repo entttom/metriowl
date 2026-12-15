@@ -22,7 +22,7 @@ defmodule MetriOwl.Reviews.WorkQueue do
   @priority_values ~w(low normal high urgent)
   @route_values ~w(general support development)
   @status_groups %{"new" => ["new", "notified"], "no_reply" => ["no_reply", "ignored"]}
-  @query_keys ~w(scope q app version rating status assignee label priority route sort)
+  @query_keys ~w(scope q app version rating status assignee label language priority route sort)
 
   def scopes, do: @scopes
   def sorts, do: @sorts
@@ -46,6 +46,7 @@ defmodule MetriOwl.Reviews.WorkQueue do
       status: get.("status"),
       assignee_id: get.("assignee"),
       label_id: get.("label"),
+      language: normalize_language(get.("language")),
       priority: if(get.("priority") in @priority_values, do: get.("priority"), else: ""),
       route: if(get.("route") in @route_values, do: get.("route"), else: ""),
       sort: if(get.("sort") in @sorts, do: get.("sort"), else: "date_desc"),
@@ -71,6 +72,7 @@ defmodule MetriOwl.Reviews.WorkQueue do
       {"status", filters.status},
       {"assignee", filters.assignee_id},
       {"label", filters.label_id},
+      {"language", Map.get(filters, :language, "")},
       {"priority", filters.priority},
       {"route", filters.route},
       {"sort", if(filters.sort == "date_desc", do: nil, else: filters.sort)}
@@ -94,6 +96,7 @@ defmodule MetriOwl.Reviews.WorkQueue do
       fn q, v -> Ash.Query.filter(q, exists(label_assignments, label_id == ^v)) end,
       filters.label_id
     )
+    |> language_filter(Map.get(filters, :language, ""))
     |> filter_if(
       filters.priority != "",
       fn q, v -> Ash.Query.filter(q, exists(triage_state, priority == ^v)) end,
@@ -104,6 +107,28 @@ defmodule MetriOwl.Reviews.WorkQueue do
       fn q, v -> Ash.Query.filter(q, exists(triage_state, route == ^v)) end,
       filters.route
     )
+  end
+
+  # "de" matches "de", "de-AT" and "de_AT" (BCP 47 from the AI, Google's reviewerLanguage with underscore).
+  defp language_filter(query, ""), do: query
+
+  defp language_filter(query, code) do
+    dash = code <> "-%"
+    underscore = code <> "\\_%"
+
+    Ash.Query.filter(
+      query,
+      fragment("lower(?)", detected_language) == ^code or ilike(detected_language, ^dash) or
+        ilike(detected_language, ^underscore)
+    )
+  end
+
+  @doc ~s|Primary language subtag in lower case ("de-AT" → "de"), "" for anything else.|
+  def normalize_language(value) do
+    case Regex.run(~r/^\s*([A-Za-z]{2,3})(?:[-_][A-Za-z0-9]+)*\s*$/, to_string(value)) do
+      [_, code] -> String.downcase(code)
+      _ -> ""
+    end
   end
 
   defp filter_if(query, true, fun, value), do: fun.(query, value)
@@ -261,6 +286,7 @@ defmodule MetriOwl.Reviews.WorkQueue do
       page_end: offset + length(rows),
       statuses: statuses,
       versions: versions(actor, filters.app_id),
+      languages: languages(actor),
       has_accessible_reviews: statuses != []
     }
   end
@@ -302,6 +328,19 @@ defmodule MetriOwl.Reviews.WorkQueue do
   end
 
   def label_names(_), do: []
+
+  # Languages that occur among the actor's reviews, as primary subtags.
+  defp languages(actor) do
+    Review
+    |> Ash.Query.filter(not is_nil(detected_language) and detected_language != "")
+    |> Ash.Query.distinct([:detected_language])
+    |> Ash.Query.select([:detected_language])
+    |> Ash.read!(opts(actor))
+    |> Enum.map(&normalize_language(&1.detected_language))
+    |> Enum.reject(&(&1 == ""))
+    |> Enum.uniq()
+    |> Enum.sort()
+  end
 
   defp versions(actor, app_id) do
     Review

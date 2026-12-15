@@ -14,6 +14,15 @@ defmodule MetriOwl.DemoSeed.Reviews do
   @day 86_400
   @hour 3_600
 
+  # Devices of Google Play reviews (no random draw, so the rest of the demo data stays the same).
+  @android_devices [
+    "Google Pixel 8 · Android 14",
+    "Samsung Galaxy S23 · Android 14",
+    "Samsung Galaxy A54 · Android 13",
+    "Xiaomi Redmi Note 12 · Android 13",
+    "OnePlus 11 · Android 14"
+  ]
+
   # ------------------------------------------------------------------------------------------------ generation
 
   @doc "Generates the review set (maps with seed-only keys such as `:topic`, `:cluster`, `:labels`), oldest first."
@@ -365,6 +374,7 @@ defmodule MetriOwl.DemoSeed.Reviews do
           do: to_string(10_000 + String.to_integer(String.replace(review.version, ".", "")))
         ),
       source_updated_at: if(google, do: review.apple_created_at),
+      device: if(google, do: Enum.at(@android_devices, :erlang.phash2(short, length(@android_devices)))),
       spam_state: review.spam,
       spam_score: if(review.spam == "clean", do: Float.round(Rand.float() * 0.08, 3), else: 0.94),
       spam_reason:

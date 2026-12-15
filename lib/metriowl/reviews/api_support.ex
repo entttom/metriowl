@@ -88,6 +88,11 @@ defmodule MetriOwl.Reviews.APISupport do
     status: %{type: "string", maxLength: 40},
     assigneeId: %{type: "string", maxLength: 200, description: "User id or \"unassigned\""},
     labelId: %{type: "string", maxLength: 200},
+    language: %{
+      type: "string",
+      maxLength: 20,
+      description: "Language code of the review (\"de\" also matches \"de-AT\"); values in the summary's languages"
+    },
     priority: %{type: "string", enum: ~w(low normal high urgent)},
     route: %{type: "string", enum: ~w(general support development)},
     sort: %{type: "string", enum: WorkQueue.sorts()},
@@ -108,6 +113,7 @@ defmodule MetriOwl.Reviews.APISupport do
       "status" => input["status"],
       "assignee" => input["assigneeId"],
       "label" => input["labelId"],
+      "language" => input["language"],
       "priority" => input["priority"],
       "route" => input["route"],
       "sort" => input["sort"]
@@ -137,6 +143,7 @@ defmodule MetriOwl.Reviews.APISupport do
       reviewer: review.reviewer_nickname,
       territory: review.territory,
       language: review.detected_language,
+      device: review.device,
       app_version: review.app_version,
       platform: review.platform,
       status: review.status,

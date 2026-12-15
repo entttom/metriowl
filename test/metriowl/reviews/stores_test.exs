@@ -188,7 +188,9 @@ defmodule MetriOwl.Reviews.StoresTest do
                 "text" => "Crash beim Start",
                 "starRating" => 1,
                 "lastModified" => %{"seconds" => "1767312000"},
-                "appVersionName" => "2.0.1"
+                "appVersionName" => "2.0.1",
+                "androidOsVersion" => 34,
+                "deviceMetadata" => %{"manufacturer" => "Google", "productName" => "Pixel 8"}
               }
             }
           ]
@@ -209,6 +211,7 @@ defmodule MetriOwl.Reviews.StoresTest do
       assert first.status == "imported" and second.status == "new"
       assert Enum.all?(imported, &(&1.source == "google_play"))
       assert second.platform == "ANDROID" and second.app_version == "2.0.1"
+      assert second.device == "Google Pixel 8 · Android 14" and is_nil(first.device)
 
       assert {:ok, _} = Poller.poll_tenant(tenant.id)
       assert {:ok, 0} = AppStore.sync_release_notes(tenant.id, app)

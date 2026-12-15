@@ -37,6 +37,7 @@ ausgeführt.
 - [x] 2.8 Auffälligkeiten und Ziel: `intelligence_anomaly_acknowledge` (Editor) und `sales_goal_progress_get` (Finanzzugriff, ohne Verwaltungsrecht); Tests für Editor, Viewer, ohne Finanzzugriff und ohne Ziel
 - [x] 2.9 Support: `support_conversation_messages_list` (seitenweise, neueste zuerst) und `support_apps_list`; Tests mit 120 Nachrichten, zwei Mandanten und ohne eingerichteten Support
 - [x] 2.10 `GET /api/v1/meta` um die Fähigkeiten aus `mobile/server-compatibility` („Fähigkeiten für die Apps 1.0“, „Grenzen für Bilder im Support“) erweitern, neue Operationen in `docs/mobile/operations.txt` aufnehmen; Tests für Meta und den Vertragstest aus 2.1
+- [x] 2.11 Arbeitsliste: Filter `language` (Hauptsprache) und `languages` in der Zusammenfassung; Feld `device` am Review aus Google Play (Migration, Import, Demo-Daten); Tests mit zwei Mandanten
 
 ## 3. Server und Website
 
@@ -71,9 +72,9 @@ ausgeführt.
 
 ## 7. iOS: Reviews
 
-- [ ] 7.1 Warteschlange mit Blättern, Filtern, gespeicherten Ansichten und Leerzustand; Tests für „Warteschlange“ und „Filter und gespeicherte Ansichten“ (iOS fertig bis auf den Filter nach Sprache: die API der Arbeitsliste kennt keinen Sprachfilter)
+- [x] 7.1 Warteschlange mit Blättern, Filtern, gespeicherten Ansichten und Leerzustand; Tests für „Warteschlange“ und „Filter und gespeicherte Ansichten“
 - [x] 7.2 Schnellaktionen per Wischgeste mit Rückgängig, gesperrt für Viewer; Tests für „Schnellaktionen in der Liste“
-- [ ] 7.3 Detailansicht mit Verlauf, Notizen, Labels, ähnlichen Reviews und Übersetzung; Bearbeiten von Status, Priorität, Labels und Notizen nach den Regeln des Webs; Tests für „Detailansicht“ und „Bearbeiten nach den Regeln des Webs“ (iOS fertig bis auf das Gerät: `reviews_review_get` liefert kein Gerät)
+- [x] 7.3 Detailansicht mit Verlauf, Notizen, Labels, ähnlichen Reviews und Übersetzung; Bearbeiten von Status, Priorität, Labels und Notizen nach den Regeln des Webs; Tests für „Detailansicht“ und „Bearbeiten nach den Regeln des Webs“
 - [x] 7.4 Antwort schreiben mit Vorlage, KI-Entwurf, Rückübersetzung und lokal erhaltenem Text; Tests für „Antwort schreiben“ einschließlich beendeter App
 - [x] 7.5 Quality Gate und Veröffentlichen nach den Freigaberegeln, Fehler des Stores, doppeltes Tippen; Tests für „Quality Gate vor dem Veröffentlichen“ und „Veröffentlichen nach den Freigaberegeln“
 - [x] 7.6 Liste der Freigaben für Personen mit Freigaberecht; Tests für „Freigaben erteilen“ und „Ohne Verbindung“

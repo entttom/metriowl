@@ -21,6 +21,21 @@ befolgen (App-Zugriff, Bearbeiter, Protokoll).
 - **WHEN** ein Viewer eine der beiden Operationen aufruft
 - **THEN** antwortet die API mit 403
 
+### Requirement: Sprache und Gerät in der Arbeitsliste
+
+Die Arbeitsliste (`reviews_queue_list`, `reviews_queue_summary`) SHALL nach der Sprache eines Reviews filtern können
+(Parameter `language`, Hauptsprache wie `de`, die auch `de-AT` und `de_DE` trifft) und in der Zusammenfassung die
+vorkommenden Sprachen nennen (`languages`). Ein Review MUST das Gerät der schreibenden Person ausliefern (`device`),
+wenn der Store eines meldet; Google Play liefert Hersteller, Modell und Android-Version, Apple keines.
+
+#### Scenario: Nach Sprache filtern
+- **WHEN** eine Person die Arbeitsliste mit `language=de` abruft
+- **THEN** enthält sie die Reviews in Deutsch einschließlich regionaler Varianten und keine in anderen Sprachen
+
+#### Scenario: Gerät aus Google Play
+- **WHEN** Google Play zu einer Bewertung Hersteller, Modell und Android-Version meldet
+- **THEN** zeigt das Review dieses Gerät, etwa „Google Pixel 8 · Android 14“
+
 ### Requirement: Sternverteilung
 
 Die API SHALL für eine App und einen Zeitraum die Verteilung der Sterne von 1 bis 5 liefern

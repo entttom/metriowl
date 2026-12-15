@@ -615,7 +615,8 @@ defmodule MetriOwl.Reviews.GooglePlay do
         source_locale: nullable(user["reviewerLanguage"]),
         source_version_code: if(user["appVersionCode"], do: to_string(user["appVersionCode"])),
         source_updated_at: modified,
-        detected_language: nullable(user["reviewerLanguage"])
+        detected_language: nullable(user["reviewerLanguage"]),
+        device: device(user)
       }
       |> Map.merge(
         if(version_name, do: %{app_version: version_name, platform: "ANDROID", version_mapped_at: now}, else: %{})
@@ -636,6 +637,61 @@ defmodule MetriOwl.Reviews.GooglePlay do
         :skipped
     end
   end
+
+  @doc """
+  The reviewer's device from `userComment.deviceMetadata` and `androidOsVersion`, e.g. "Google Pixel 7 · Android 14".
+  Nil when Google sends nothing usable.
+  """
+  def device(%{} = user) do
+    meta = if is_map(user["deviceMetadata"]), do: user["deviceMetadata"], else: %{}
+    maker = trimmed(meta["manufacturer"])
+    model = trimmed(meta["productName"]) || trimmed(user["device"])
+
+    name =
+      cond do
+        maker && model && String.starts_with?(String.downcase(model), String.downcase(maker)) -> model
+        maker && model -> maker <> " " <> model
+        true -> model || maker
+      end
+
+    android = android_release(user["androidOsVersion"])
+
+    case [name, android] |> Enum.reject(&is_nil/1) do
+      [] -> nil
+      parts -> parts |> Enum.join(" · ") |> String.slice(0, 120)
+    end
+  end
+
+  def device(_), do: nil
+
+  defp trimmed(value) when is_binary(value), do: value |> String.trim() |> nullable()
+  defp trimmed(_), do: nil
+
+  # Google sends the API level (34); people know the release (Android 14).
+  @android_releases %{
+    21 => "5.0",
+    22 => "5.1",
+    23 => "6",
+    24 => "7.0",
+    25 => "7.1",
+    26 => "8.0",
+    27 => "8.1",
+    28 => "9",
+    29 => "10",
+    30 => "11",
+    31 => "12",
+    32 => "12L",
+    33 => "13",
+    34 => "14",
+    35 => "15",
+    36 => "16",
+    37 => "17"
+  }
+
+  defp android_release(level) when is_integer(level) and level > 0,
+    do: "Android " <> Map.get(@android_releases, level, "API #{level}")
+
+  defp android_release(_), do: nil
 
   defp update_existing(tenant_id, app, existing, remote, user, rating, body, modified, dev) do
     author = nullable(remote["authorName"])
@@ -672,7 +728,8 @@ defmodule MetriOwl.Reviews.GooglePlay do
             body: body,
             reviewer_nickname: author,
             source_updated_at: modified,
-            detected_language: nullable(user["reviewerLanguage"]) || existing.detected_language
+            detected_language: nullable(user["reviewerLanguage"]) || existing.detected_language,
+            device: device(user) || existing.device
           }
           |> Map.merge(
             case nullable(user["appVersionName"]) do

@@ -50,7 +50,8 @@ defmodule MetriOwl.Reviews.APIReads do
        scope_counts: result.scope_counts,
        matched_count: result.matched_count,
        statuses: result.statuses,
-       versions: result.versions
+       versions: result.versions,
+       languages: result.languages
      }}
   end
 

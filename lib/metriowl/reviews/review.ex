@@ -159,6 +159,9 @@ defmodule MetriOwl.Reviews.Review do
 
     attribute :source_updated_at, :utc_datetime_usec, allow_nil?: true, public?: true
 
+    # Device of the reviewer as the store reports it (Google Play: maker, model, Android version). Apple sends none.
+    attribute :device, :string, allow_nil?: true, constraints: [allow_empty?: true, trim?: false], public?: true
+
     attribute :spam_state, :string,
       allow_nil?: false,
       default: "unchecked",

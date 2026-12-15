@@ -232,4 +232,27 @@ defmodule MetriOwl.Reviews.WorkQueueTest do
                match?({:error, %Ash.Error.Forbidden{}}, Ash.read(MetriOwl.Reviews.Review, cross_opts))
     end
   end
+
+  describe "language filter" do
+    test "normalize_language keeps the primary subtag" do
+      assert WorkQueue.normalize_language("de-AT") == "de"
+      assert WorkQueue.normalize_language(" EN_us ") == "en"
+      assert WorkQueue.normalize_language("ja") == "ja"
+      assert WorkQueue.normalize_language("German") == ""
+      assert WorkQueue.normalize_language("de%") == ""
+      assert WorkQueue.normalize_language("") == ""
+    end
+
+    test "the web query string keeps the language", %{tenant: tenant, admin: admin} do
+      filters = WorkQueue.parse_params(%{"scope" => "all", "language" => "de-AT"})
+      assert filters.language == "de"
+      assert WorkQueue.query_string(filters) =~ "language=de"
+      app = app_fixture(tenant)
+      review_fixture(tenant, app, %{detected_language: "de"})
+      review_fixture(tenant, app, %{detected_language: "fr"})
+      result = WorkQueue.query(actor(tenant, admin), Map.put(filters, :app_id, app.id))
+      assert result.matched_count == 1
+      assert "fr" in result.languages
+    end
+  end
 end
