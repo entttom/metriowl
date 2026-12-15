@@ -71,12 +71,12 @@ ausgeführt.
 
 ## 7. iOS: Reviews
 
-- [ ] 7.1 Warteschlange mit Blättern, Filtern, gespeicherten Ansichten und Leerzustand; Tests für „Warteschlange“ und „Filter und gespeicherte Ansichten“
-- [ ] 7.2 Schnellaktionen per Wischgeste mit Rückgängig, gesperrt für Viewer; Tests für „Schnellaktionen in der Liste“
-- [ ] 7.3 Detailansicht mit Verlauf, Notizen, Labels, ähnlichen Reviews und Übersetzung; Bearbeiten von Status, Priorität, Labels und Notizen nach den Regeln des Webs; Tests für „Detailansicht“ und „Bearbeiten nach den Regeln des Webs“
-- [ ] 7.4 Antwort schreiben mit Vorlage, KI-Entwurf, Rückübersetzung und lokal erhaltenem Text; Tests für „Antwort schreiben“ einschließlich beendeter App
-- [ ] 7.5 Quality Gate und Veröffentlichen nach den Freigaberegeln, Fehler des Stores, doppeltes Tippen; Tests für „Quality Gate vor dem Veröffentlichen“ und „Veröffentlichen nach den Freigaberegeln“
-- [ ] 7.6 Liste der Freigaben für Personen mit Freigaberecht; Tests für „Freigaben erteilen“ und „Ohne Verbindung“
+- [ ] 7.1 Warteschlange mit Blättern, Filtern, gespeicherten Ansichten und Leerzustand; Tests für „Warteschlange“ und „Filter und gespeicherte Ansichten“ (iOS fertig bis auf den Filter nach Sprache: die API der Arbeitsliste kennt keinen Sprachfilter)
+- [x] 7.2 Schnellaktionen per Wischgeste mit Rückgängig, gesperrt für Viewer; Tests für „Schnellaktionen in der Liste“
+- [ ] 7.3 Detailansicht mit Verlauf, Notizen, Labels, ähnlichen Reviews und Übersetzung; Bearbeiten von Status, Priorität, Labels und Notizen nach den Regeln des Webs; Tests für „Detailansicht“ und „Bearbeiten nach den Regeln des Webs“ (iOS fertig bis auf das Gerät: `reviews_review_get` liefert kein Gerät)
+- [x] 7.4 Antwort schreiben mit Vorlage, KI-Entwurf, Rückübersetzung und lokal erhaltenem Text; Tests für „Antwort schreiben“ einschließlich beendeter App
+- [x] 7.5 Quality Gate und Veröffentlichen nach den Freigaberegeln, Fehler des Stores, doppeltes Tippen; Tests für „Quality Gate vor dem Veröffentlichen“ und „Veröffentlichen nach den Freigaberegeln“
+- [x] 7.6 Liste der Freigaben für Personen mit Freigaberecht; Tests für „Freigaben erteilen“ und „Ohne Verbindung“
 
 ## 8. iOS: Support
 
