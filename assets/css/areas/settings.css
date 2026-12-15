@@ -115,3 +115,9 @@
 @keyframes repoPickerSpin{to{transform:rotate(360deg)}}
 @media (prefers-reduced-motion:reduce){.repoPickerSpinner{animation:none}}
 
+
+/* Keep the QR's white quiet zone in either theme. */
+.mobilePairing{display:flex;align-items:center;gap:var(--space-5);flex-wrap:wrap}
+.mobilePairing img{box-sizing:border-box;max-width:100%;height:auto;margin-inline:auto;padding:12px;background:#fff;image-rendering:pixelated}
+.mobilePairing .stack{flex:1 1 270px;min-width:0}
+.mobilePairing code{overflow-wrap:anywhere;user-select:all;color:var(--text);background:var(--panel2);padding:var(--space-3);border:1px solid var(--line);border-radius:8px}

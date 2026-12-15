@@ -1,8 +1,73 @@
-# Mobile Apps – Server-Seite
+# Mobile Apps – Bedienung und Server
 
-Dieses Dokument beschreibt, was der Server für die mobilen Apps von MetriOwl bereitstellt (Change
-`add-mobile-app-foundation`): Versionsabgleich, Anmeldung der Geräte, Push und Aktualisierungssignale der Instanz und
-das Push-Relay. Die Apps selbst sind noch nicht erschienen.
+Die Apps für iPhone und iPad ab iOS/iPadOS 26 sowie Android ab Version 13 sind in Vorbereitung.
+Diese Anleitung beschreibt die Bedienung der Testversionen und die Voraussetzungen für die Freigabe.
+Die Hinweise zur Anmeldung, zu den Rechten und zum Push-Relay gelten auch für selbst betriebene Instanzen.
+
+## Einrichten und bedienen
+
+1. **Verbinden.** Im Web unter **Mein Konto → Mobile App verbinden** (`/settings/mobile`) den QR-Code
+   mit der Kamera des Telefons scannen. Alternativ die dort angezeigte HTTPS-Adresse in die App kopieren.
+   Der QR-Code enthält keine Anmeldedaten. Die Adresse folgt im Link auf `#` und wird beim Aufruf von
+   `metriowl.com/connect` nicht an die Website übertragen. Die Adresse kann im lokalen Browserverlauf
+   stehen. Den Link deshalb nicht öffentlich teilen.
+2. **Anmelden.** In der App die angezeigte Adresse prüfen. Nur fortfahren, wenn es die richtige Instanz
+   ist. Im Systembrowser anmelden und das Gerät bestätigen. Die App braucht kein API-Token.
+   Ohne eigene Instanz „Demo ausprobieren“ wählen. Die Demo liefert Beispieldaten, aber keine Push-Meldungen.
+3. **Heute** zeigt eigene offene Reviews, ausstehende Freigaben und Support-Nachrichten, soweit die
+   angemeldete Person darauf Zugriff hat. Auf eine Gruppe oder einen Eintrag tippen, um weiterzuarbeiten.
+   Widgets nutzen dieselbe Zusammenfassung. Ohne Finanzzugriff bleiben Geldbeträge verborgen.
+4. **Reviews und Support.** In der Liste suchen, einen Eintrag übernehmen und antworten. Vor dem Senden
+   kontrollieren, ob die Eingabe eine öffentliche Antwort oder eine interne Notiz ist. Bei Freigabepflicht
+   geht der Entwurf zuerst zur Prüfung. Ohne Verbindung den Zeitstand beachten und erst wieder online senden.
+5. **Kennzahlen und Mitteilungen.** In den Kennzahlen App und Zeitraum wählen. Die Glocke öffnet den
+   Posteingang. Push ist optional. Bei ausgeschalteten Systemmitteilungen oder einem Ausfall des Relays
+   bleibt der Posteingang erreichbar. Geräte können keine Verwalten-Rechte erhalten.
+6. **Konto wechseln.** Zuerst abmelden, auch vor einem Wechsel zur Demo. Bei einem verlorenen Gerät im
+   Web unter **Mein Konto → Sicherheit** die Gerätesitzung beenden. Die Workspace-Administration kann
+   dort alle Geräte abmelden und im Abschnitt „Mobile Apps“ auf „Ausschalten“ klicken.
+
+**Datenschutz.** Die standardmäßig aktive Nutzungsanalyse lässt sich in den Einstellungen abschalten.
+Sie meldet direkt an den Hersteller z. B. das Senden einer Antwort, nicht ihren Text, die Namen der Apps,
+Personen oder Arbeitsbereiche oder die Adresse der Instanz. „Hilfe und Feedback“ ist ein Kontakt zum
+Hersteller, nicht zum eigenen Team. Keine vertraulichen Inhalte oder unbereinigten Bildschirmfotos anhängen.
+Siehe auch [Was das Relay sieht](#was-das-relay-sieht).
+
+## QR-Code und Store-Links betreiben
+
+* `METRIOWL_BASE_URL` muss die vertrauenswürdige HTTPS-Adresse der Instanz enthalten, ohne Benutzerinfo,
+  Query oder Fragment. Die Seite errät diese Adresse nicht aus HTTP-Headern. Bei fehlender gültiger Adresse
+  erscheint statt des Codes ein Hinweis. Bei ausgeschalteten Apps zeigt die Seite den Sperrgrund.
+* Die Website und das Verbindungsfenster verlinken nur veröffentlichte Apps. Erst bei Verfügbarkeit für
+  die Instanz und beim Website-Build `METRIOWL_IOS_APP_ID` (numerische App-Store-ID) bzw.
+  `METRIOWL_GOOGLE_PLAY_LIVE=1` setzen. Sonst steht am jeweiligen Store „Demnächst“.
+* Für die Website `METRIOWL_ANDROID_SHA256` mit dem SHA-256-Fingerabdruck des **App-Signaturschlüssels**
+  aus Play Console konfigurieren, nicht dem Upload-Schlüssel. Doppelpunktgetrennte Hex-Bytes; mehrere
+  Fingerabdrücke mit Komma trennen. Keine privaten Schlüssel einchecken. Ohne Fingerabdruck wird keine
+  `assetlinks.json` erzeugt; eine als live markierte Android-Veröffentlichung bricht den Build dann ab.
+* Lokal mit `node website/build.mjs` bauen und mit `node --test website/mobile.test.mjs` prüfen.
+  Beim Ausliefern müssen `/.well-known/apple-app-site-association` und `/.well-known/assetlinks.json`
+  per HTTPS ohne Umleitung als JSON erreichbar sein. Die Apple-Team-ID und beide App-Kennungen stehen in
+  `website/src/content.mjs`. Den HTTPS-Link mit der Kamera auf einem Gerät mit und ohne installierter App
+  prüfen. Für die Abnahme ausschließlich synthetische Instanzadressen verwenden und kontrollieren,
+  dass sie weder im Request noch im Referrer oder in Zugriffsprotokollen auftauchen.
+
+## Pairing and use (English)
+
+Open **My account → Connect mobile app** on the web. Scan the QR code or enter the instance’s HTTPS address.
+Check the address in the app before signing in through your system browser. The QR code is not a credential.
+Its fragment stays on your device, but may be in browser history. **Try demo** works without a personal
+instance and does not send push notifications.
+
+Start in **Today**. Choose a review or support conversation, claim it and write a reply. Check whether you
+are sending a public reply or an internal note. A reply may need approval. Offline results can be stale;
+reconnect before sending. Metrics and widgets follow workspace access. The bell opens the inbox even when
+push is disabled. To change accounts, sign out first. Revoke a lost device under **My account → Security**
+on the web.
+
+Usage analytics are on by default and can be turned off in settings. The developer receives usage events,
+not message content, names or the address of your instance. **Help and feedback** sends your chosen messages
+and attachments to the developer, not your workspace. Avoid sharing confidential data.
 
 ## Versionsabgleich
 

@@ -68,6 +68,24 @@ defmodule MetriOwlWeb.Public.MobileContractTest do
       assert Enum.reject(listed, &MapSet.member?(ids, &1)) == []
     end
 
+    test "mock routes match OpenAPI paths and methods" do
+      listed = listed_operations()
+      file = Path.join(@root, "docs/mobile/mock/routes.json")
+
+      routes =
+        for {path, verbs} <- MetriOwl.Public.OpenAPI.document().paths,
+            {verb, %{operationId: id}} <- verbs,
+            id in listed,
+            into: %{},
+            do: {id, String.upcase(verb) <> " /api" <> path}
+
+      if System.get_env("METRIOWL_WRITE_MOBILE_CONTRACT") == "1" do
+        File.write!(file, Jason.encode!(routes, pretty: true) <> "\n")
+      end
+
+      assert file |> File.read!() |> Jason.decode!() == routes
+    end
+
     test "no listed operation needs a manage permission" do
       ops = openapi_operations()
 

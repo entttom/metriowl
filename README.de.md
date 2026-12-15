@@ -146,10 +146,12 @@ Für eine öffentliche Installation setzen Sie einen Reverse-Proxy mit HTTPS dav
 
 ## Mobile Apps (in Vorbereitung)
 
-MetriOwl-Apps für Smartphone und Tablet gibt es noch nicht. Der Server ist darauf vorbereitet: Geräte melden sich wie
-KI-Apps im Browser an (OAuth 2.1 mit PKCE), handeln wie ihre Person ohne Verwalten-Rechte und lassen sich pro
-Arbeitsbereich oder für den ganzen Server abschalten. Push an Geräte ist Ende-zu-Ende verschlüsselt und läuft über
-ein kleines Relay, das nichts speichert. [Details](docs/MOBILE.md) (deutsch)
+Die Apps für iPhone, iPad und Android bringen fällige Reviews, Freigaben und Support-Nachrichten in eine
+Tagesübersicht. Unter **Mein Konto → Mobile App verbinden** den QR-Code scannen oder die HTTPS-Adresse
+der Instanz eingeben. Adresse prüfen und im Browser anmelden. Die App übernimmt die Rechte der angemeldeten
+Person, aber keine Verwalten-Rechte. [Verbindung, Datenschutz und Betrieb](docs/MOBILE.md)
+
+<img src="website/src/mobile-de.svg" width="560" alt="Illustration mit Beispieldaten: Heute und Support auf zwei Telefonen">
 
 ## Lizenz
 

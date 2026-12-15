@@ -1,6 +1,13 @@
 // All site copy lives here (DE + EN). build.mjs renders it into /de/ and /en/.
 // Keep claims to what the product does (see README.md and PORTING.md).
 
+// Public listing metadata only. Never accept arbitrary URLs or include signing keys in the site build.
+const appId = process.env.METRIOWL_IOS_APP_ID || "";
+if (appId && !/^[1-9][0-9]{0,18}$/.test(appId)) throw new Error("METRIOWL_IOS_APP_ID must be numeric");
+const signingCertificates = (process.env.METRIOWL_ANDROID_SHA256 || "").split(",").filter(Boolean);
+const playLive = process.env.METRIOWL_GOOGLE_PLAY_LIVE === "1";
+if (playLive && !signingCertificates.length) throw new Error("Google Play requires METRIOWL_ANDROID_SHA256");
+
 export const site = {
   name: "MetriOwl",
   origin: "https://metriowl.com",
@@ -17,8 +24,8 @@ export const site = {
   year: 2026,
   // Store pages of the mobile apps (com.metriowl.app). Keep null until the listing is live: /connect then shows
   // "coming soon" instead of a link.
-  appStoreUrl: null,
-  playStoreUrl: null,
+  appStoreUrl: appId ? `https://apps.apple.com/app/id${appId}` : null,
+  playStoreUrl: playLive ? "https://play.google.com/store/apps/details?id=com.metriowl.app" : null,
   // Universal Links (iOS) and App Links (Android) for https://metriowl.com/connect#<instance address>.
   // build.mjs writes /.well-known/apple-app-site-association only when appleTeamId is set (10 characters from the
   // Apple Developer account) and /.well-known/assetlinks.json only when androidSha256 lists at least one signing
@@ -27,7 +34,7 @@ export const site = {
     bundleId: "com.metriowl.app",
     androidPackage: "com.metriowl.app",
     appleTeamId: "RG7FE682S2",
-    androidSha256: [],
+    androidSha256: signingCertificates,
   },
 };
 
@@ -178,6 +185,13 @@ export const copy = {
       eyebrow: "Ansichten",
       title: "So sieht der Arbeitsalltag aus.",
       lead: "Echte Oberfläche mit Demodaten, im hellen und im dunklen Design.",
+    },
+    mobile: {
+      eyebrow: "iPhone, iPad und Android · In Vorbereitung",
+      title: "Was braucht heute eine Antwort?",
+      text: "Sehen Sie unterwegs, welche Reviews fällig sind und wo eine Support-Nachricht wartet. Übernehmen Sie eine Anfrage, schreiben Sie eine Antwort oder geben Sie einen Entwurf frei.",
+      connect: "Im Web unter „Mein Konto → Mobile App verbinden“ den QR-Code scannen, die Adresse in der App prüfen und im Browser anmelden. Die Rechte Ihres Arbeitsbereichs gelten auch unterwegs.",
+      alt: "Illustration der mobilen Tagesübersicht und einer Support-Unterhaltung mit Beispieldaten",
     },
     security: {
       eyebrow: "Sicherheit und Betrieb",
@@ -382,6 +396,13 @@ export const copy = {
       title: "What a working day looks like.",
       lead: "The real interface with demo data, in light and dark mode.",
     },
+    mobile: {
+      eyebrow: "iPhone, iPad and Android · In development",
+      title: "What needs a reply today?",
+      text: "See which reviews are due and which support messages are waiting. Pick up a conversation, send a reply or approve a draft on the go.",
+      connect: "On the web, go to My account → Connect mobile app. Scan the QR code, check the address in the app and sign in through your browser. Your workspace permissions still apply.",
+      alt: "Illustration of the mobile Today screen and a support conversation with sample data",
+    },
     security: {
       eyebrow: "Security and operations",
       title: "Your data stays with you.",
@@ -537,6 +558,20 @@ export const legalCopy = {
           p: ["Links führen zur Anwendung unter app.metriowl.com. Für die dortige Verarbeitung von Daten gelten die Hinweise der jeweiligen Betreiber der Instanz."],
         },
         {
+          h: "Mobile Apps: Verbindung und Nachrichten",
+          p: [
+            "Beim Scannen steht die Adresse Ihrer Instanz hinter dem # im Link. Dieser Teil wird nicht an die Website übertragen. Die App verbindet sich nach Ihrer Bestätigung mit Ihrer Instanz. Für Anmeldung, Reviews und Nachrichten im Arbeitsbereich ist der Betreiber der Instanz zuständig.",
+            "Wenn Sie Push aktivieren, sendet Ihre Instanz die Ende-zu-Ende verschlüsselte Nachricht über das Push-Relay an Apple (APNs) oder Google (FCM). Die Zustellung erfordert das Geräte-Token und technische Verbindungsdaten. Das Relay verarbeitet unter anderem Plattform, Absenderschlüssel und IP-Adresse während der Anfrage. Es kann den Inhalt nicht lesen. Seine Betriebsprotokolle enthalten Zeitpunkt, Plattform, Art, Größe und Ergebnis, aber keine Tokens, Schlüssel, IP-Adressen oder Inhalte.",
+          ],
+        },
+        {
+          h: "Nutzungsanalyse und Hilfe in den Apps",
+          p: [
+            "Die Nutzungsanalyse der Apps ist standardmäßig eingeschaltet. In den Einstellungen können Sie sie jederzeit mit sofortiger Wirkung ausschalten. Der Hersteller erhält direkt Nutzungsereignisse, etwa dass eine Antwort gesendet wurde. Nicht übertragen werden Texte, Namen von Personen, Apps oder Arbeitsbereichen und die Adresse der Instanz. Diese Ereignisse gehen nicht über die Instanz Ihres Teams.",
+            "„Hilfe und Feedback“ richtet sich direkt an den Hersteller. Senden Sie dort keine vertraulichen Daten. Die von Ihnen mitgeschickten Nachrichten und Anhänge dienen der Bearbeitung Ihrer Anfrage.",
+          ],
+        },
+        {
           h: "Ihre Rechte",
           p: [
             "Sie haben das Recht auf Auskunft, Berichtigung, Löschung, Einschränkung der Verarbeitung, Datenübertragbarkeit und Widerspruch. Wenden Sie sich dafür an die oben genannte Kontaktadresse.",
@@ -595,6 +630,20 @@ export const legalCopy = {
           p: ["Links lead to the application at app.metriowl.com. Processing there is governed by the notices of the respective instance operator."],
         },
         {
+          h: "Mobile apps: connection and notifications",
+          p: [
+            "When you scan the QR code, the address of your instance follows the # in the link. This part is not sent to the website. Once you confirm the address, the app connects to your instance. Its operator is responsible for sign-in, reviews and workspace messages.",
+            "If you enable push, your instance sends end-to-end encrypted notifications via the push relay to Apple (APNs) or Google (FCM). Delivery requires a device token and technical connection data. During the request, the relay processes the platform, sender key and IP address, among other details. It cannot read the content. Its operational logs contain time, platform, type, size and result, but no tokens, keys, IP addresses or content.",
+          ],
+        },
+        {
+          h: "Usage analytics and help in the apps",
+          p: [
+            "App usage analytics are on by default. You can turn them off in settings at any time with immediate effect. The developer receives usage events directly, such as the fact that a reply was sent. Events do not include text, names of people, apps or workspaces, or your instance address. They do not pass through your team’s instance.",
+            "Help and feedback goes directly to the developer. Do not send sensitive information. The messages and attachments you choose to send are used to handle your request.",
+          ],
+        },
+        {
           h: "Your rights",
           p: [
             "You have the right of access, rectification, erasure, restriction of processing, data portability and objection. Please use the contact address above.",
@@ -616,7 +665,7 @@ export const connectCopy = {
     title: "MetriOwl-App verbinden",
     eyebrow: "Mobile App",
     lead:
-      "Dieser Link verbindet die MetriOwl-App mit Ihrer MetriOwl-Instanz. Ist die App installiert, öffnet sie sich direkt. Sie sehen diese Seite, weil die App auf diesem Gerät noch fehlt.",
+      "Dieser Link verbindet die MetriOwl-App mit Ihrer MetriOwl-Instanz. Ist die App installiert, öffnet sie sich direkt. Falls sich die App nicht öffnet, installieren Sie sie oder geben Sie die Adresse unten in der App ein.",
     steps: [
       { title: "App installieren", text: "Laden Sie MetriOwl aus dem App Store oder von Google Play." },
       {
@@ -648,7 +697,7 @@ export const connectCopy = {
     title: "Connect the MetriOwl app",
     eyebrow: "Mobile app",
     lead:
-      "This link connects the MetriOwl app to your MetriOwl instance. If the app is installed, it opens right away. You are seeing this page because the app is not on this device yet.",
+      "This link connects the MetriOwl app to your MetriOwl instance. If the app is installed, it opens right away. If the app does not open, install it or enter the address below in the app.",
     steps: [
       { title: "Install the app", text: "Get MetriOwl from the App Store or Google Play." },
       {

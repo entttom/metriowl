@@ -1117,3 +1117,21 @@ ol {
     justify-content: center;
   }
 }
+
+.mobile-row .eyebrow {
+  font-size: 14px;
+}
+
+.mobile-row img {
+  display: block;
+  width: 100%;
+  height: auto;
+  max-width: 680px;
+  margin-inline: auto;
+}
+
+@media (min-width: 961px) {
+  .row.mobile-row {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr);
+  }
+}

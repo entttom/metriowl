@@ -248,7 +248,7 @@ function associationFiles() {
         details: [
           {
             appIDs: [`${m.appleTeamId}.${m.bundleId}`],
-            components: [{ "/": "/connect*", comment: "QR code from an instance: https://metriowl.com/connect#<address>" }],
+            components: [{ "/": "/connect" }, { "/": "/connect/" }],
           },
         ],
       },
@@ -444,7 +444,23 @@ ${ogImage ? `<meta property="og:image" content="${ogImage}">\n<meta name="twitte
       : ""
   }
 
-  <section class="section${demoOn ? "" : " section-alt"}" id="security">
+  <section class="section" id="mobile" aria-labelledby="mobile-heading">
+    <div class="container row mobile-row">
+      <div class="row-text">
+        <p class="eyebrow">${esc(t.mobile.eyebrow)}</p>
+        <h2 id="mobile-heading">${esc(t.mobile.title)}</h2>
+        <p>${esc(t.mobile.text)}</p>
+        <p>${esc(t.mobile.connect)}</p>
+        <div class="stores">
+          ${storeLink(site.appStoreUrl, connectCopy[lang].appStore, connectCopy[lang].appStoreSoon)}
+          ${storeLink(site.playStoreUrl, connectCopy[lang].playStore, connectCopy[lang].playStoreSoon)}
+        </div>
+      </div>
+      <img src="/mobile-${lang}.svg" width="680" height="510" loading="lazy" alt="${esc(t.mobile.alt)}">
+    </div>
+  </section>
+
+  <section class="section section-alt" id="security">
     <div class="container">
       <p class="eyebrow">${esc(t.security.eyebrow)}</p>
       <h2>${esc(t.security.title)}</h2>
@@ -478,6 +494,7 @@ ${ogImage ? `<meta property="og:image" content="${ogImage}">\n<meta name="twitte
     <div class="footer-brand">${logo}<div><strong>${site.name}</strong><p>${esc(t.footer.tagline)}</p></div></div>
     <nav class="footer-nav" aria-label="${esc(t.footer.product)}">
       <a href="#features">${esc(t.nav.features)}</a>
+      <a href="#mobile">${esc(connectCopy[lang].eyebrow)}</a>
       <a href="#security">${esc(t.nav.security)}</a>
       <a href="#faq">${esc(t.nav.faq)}</a>
       <a href="${site.appUrl}">${esc(t.nav.signIn)}</a>
@@ -532,7 +549,7 @@ async function main() {
   await mkdir(path.join(out, "de"), { recursive: true });
   await mkdir(path.join(out, "en"), { recursive: true });
 
-  for (const f of ["style.css", "site.js", "connect.js", "theme-init.js", "lang-redirect.js", "favicon.svg"]) {
+  for (const f of ["mobile-de.svg", "mobile-en.svg", "style.css", "site.js", "connect.js", "theme-init.js", "lang-redirect.js", "favicon.svg"]) {
     await cp(path.join(root, "src", f), path.join(out, f));
   }
   if (existsSync(screensSrc)) await cp(screensSrc, path.join(out, "assets", "screens"), { recursive: true });
@@ -589,7 +606,7 @@ async function main() {
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   Permissions-Policy: camera=(), microphone=(), geolocation=(), interest-cohort=()
-  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
+  Content-Security-Policy: default-src 'self'; img-src 'self' data:; style-src 'self'; script-src 'self'; connect-src 'none'; base-uri 'self'; form-action 'none'; frame-ancestors 'none'
   Strict-Transport-Security: max-age=31536000
 
 /assets/*

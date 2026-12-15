@@ -31,7 +31,7 @@ ausgeführt.
 - [x] 2.2 Kompakte Übersicht als einzige Datenquelle für „Heute“ und Widgets belegen: ein Aufruf gegen die Demo-Instanz liefert Zahlen, Antwortquote, Verläufe von 14 Tagen und die dringendsten Einträge; die Antwort als Beispiel in `docs/mobile/` ablegen und im Schein-Server aus 2.5 verwenden
 - [x] 2.3 Testvektoren für die Push-Entschlüsselung aus den Servertests exportieren (`docs/mobile/push-vectors.json`: Schlüssel, Geheimnis, Paket, erwarteter Klartext für jede Art von Mitteilung, dazu ein unlesbares Paket); ein Servertest hält die Datei aktuell
 - [x] 2.4 Gestaltungsvorgaben als Dateien in diesem Repository (`docs/mobile/design/`): Farbwerte für Hell und Dunkel aus `assets/css/tokens.css`, Statusfarben, Eule als Vektor, Maße und Ablauf der Startanimation, Aufbau der Ringe; Nachweis ist eine Übersichtsseite, die beide App-Repositories verlinken
-- [ ] 2.5 Schein-Server für Oberflächentests aus den Beispielen der OpenAPI-Beschreibung (statische Antworten für die Operationen aus 2.1, einschließlich leerer Listen, fehlendem Finanzzugriff, 401 und 429); prüfen, dass beide Apps ihn in Tests ansprechen können
+- [x] 2.5 Schein-Server für Oberflächentests aus den Beispielen der OpenAPI-Beschreibung (statische Antworten für die Operationen aus 2.1, einschließlich leerer Listen, fehlendem Finanzzugriff, 401 und 429); prüfen, dass beide Apps ihn in Tests ansprechen können
 - [x] 2.6 Lücken der API für die Apps schließen, Reviews: `reviews_review_note_add` und `reviews_review_reopen` nach `api/rest-v1` („Interne Notizen und Wiedereröffnen von Reviews“); Tests mit zwei Mandanten und für Viewer
 - [x] 2.7 Bewertungen und Nutzung: `insights_rating_distribution_get`, `usage_app_overview_get`, `usage_app_versions_get`, `usage_app_errors_list` nach „Sternverteilung“ und „Nutzungszahlen einer App“; Tests mit zwei Mandanten, fremder App und App ohne Nutzungsanalyse
 - [x] 2.8 Auffälligkeiten und Ziel: `intelligence_anomaly_acknowledge` (Editor) und `sales_goal_progress_get` (Finanzzugriff, ohne Verwaltungsrecht); Tests für Editor, Viewer, ohne Finanzzugriff und ohne Ziel
@@ -41,7 +41,7 @@ ausgeführt.
 
 ## 3. Server und Website
 
-- [ ] 3.1 Seite „Mobile App verbinden“ im Bereich `settings` (QR-Code mit `https://metriowl.com/connect#<Adresse der Instanz>`, Adresse zum Abtippen, Links zu beiden Stores, Hinweis bei ausgeschaltetem Schalter „Mobile Apps erlauben“), Texte de/en; LiveView-Tests und Sichtprüfung in beiden Themes
+- [x] 3.1 Seite „Mobile App verbinden“ im Bereich `settings` (QR-Code mit `https://metriowl.com/connect#<Adresse der Instanz>`, Adresse zum Abtippen, Links zu beiden Stores, Hinweis bei ausgeschaltetem Schalter „Mobile Apps erlauben“), Texte de/en; LiveView-Tests und Sichtprüfung in beiden Themes
 - [ ] 3.2 Website: Seite `/connect`, die ohne App die Store-Links zeigt und die Adresse hinter dem `#` nie an den Server sendet, sowie die Zuordnungsdateien für iOS und Android; prüfen mit den Prüfwerkzeugen von Apple und Google und einem Blick in die Zugriffsprotokolle, dass keine Adresse einer Instanz auftaucht
 - [ ] 3.3 Website und README: Abschnitt zu den Apps mit Bildern, Datenschutzerklärung um Relay und Nutzungsanalyse der Apps ergänzen; `docs/MOBILE.md` um die Bedienung der Apps erweitern; Gegenlesen in beiden Sprachen
 

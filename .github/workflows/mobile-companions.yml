@@ -1,0 +1,133 @@
+# A change to a companion is reviewed here by updating its immutable Git pin.
+# No signing, store access, uploads, relay contact or publication.
+name: Mobile integration
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - .github/workflows/mobile-companions.yml
+      - dev/*mobile_companions.py
+      - docs/mobile/**
+      - openspec/changes/add-mobile-apps/**
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  server:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      MIX_ENV: test
+    services:
+      postgres:
+        # Official PostgreSQL 17 (bookworm), local to this disposable test runner.
+        image: postgres@sha256:1eff563f6c868b9b433566e9f3cf6e5c79fbd3b95bf70ec7277d376cdbfc50d7
+        env:
+          POSTGRES_PASSWORD: postgres
+        ports:
+          - "127.0.0.1:5432:5432"
+        options: >-
+          --health-cmd "pg_isready -U postgres" --health-interval 5s
+          --health-timeout 5s --health-retries 12
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          persist-credentials: false
+      - name: Validate pins, mock server and connection page
+        run: |
+          python3 -m unittest discover -s dev -p test_mobile_companions.py
+          python3 -m unittest discover -s docs/mobile/mock
+          node --test website/mobile.test.mjs
+      - uses: erlef/setup-beam@54075bcc5e249e4758d363f27d099f55d843f124 # v1.24.1
+        with:
+          otp-version: '28.1.1'
+          elixir-version: '1.19.2'
+      - name: Verify server
+        run: |
+          mix deps.get --only test --check-locked
+          mix compile --warnings-as-errors
+          mix format --check-formatted
+          mix credo --strict
+          mix sobelow --exit
+          mix test
+
+  companion:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - platform: ios
+            repository: entttom/metriowl-ios
+            runner: macos-15
+          - platform: android
+            repository: entttom/metriowl-android
+            runner: ubuntu-24.04
+    runs-on: ${{ matrix.runner }}
+    timeout-minutes: 45
+    env:
+      PLATFORM: ${{ matrix.platform }}
+    steps:
+      - name: Check out server contract
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          path: server
+          persist-credentials: false
+      - name: Validate both commit pins
+        id: pin
+        run: python3 -I server/dev/mobile_companions.py "$PLATFORM" >> "$GITHUB_OUTPUT"
+      - name: Check out pinned companion
+        uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6.1.0
+        with:
+          path: client
+          repository: ${{ matrix.repository }}
+          ref: ${{ steps.pin.outputs.sha }}
+          persist-credentials: false
+      - name: Verify exact revision, operation list and push test vectors
+        run: python3 -I server/dev/mobile_companions.py "$PLATFORM" client
+      - name: Prepare Xcode and XcodeGen
+        if: matrix.platform == 'ios'
+        working-directory: ${{ runner.temp }}
+        run: |
+          test -d /Applications/Xcode_26.3.app/Contents/Developer
+          echo "DEVELOPER_DIR=/Applications/Xcode_26.3.app/Contents/Developer" >> "$GITHUB_ENV"
+          curl -fsSL --retry 3 https://github.com/yonaskolb/XcodeGen/releases/download/2.49.1/xcodegen.zip -o xcodegen.zip
+          echo '85a9fc411a8d0c1679093b9cd56f6cc4d6b360758eb8a0819cc730e10730f63b  xcodegen.zip' | shasum -a 256 -c -
+          unzip -q xcodegen.zip
+          echo "$RUNNER_TEMP/xcodegen/bin" >> "$GITHUB_PATH"
+      - name: Prepare Java and Gradle
+        if: matrix.platform == 'android'
+        working-directory: ${{ runner.temp }}
+        run: |
+          echo "JAVA_HOME=$JAVA_HOME_21_X64" >> "$GITHUB_ENV"
+          echo "$JAVA_HOME_21_X64/bin" >> "$GITHUB_PATH"
+          test -d "$ANDROID_HOME/platforms/android-36"
+          test -d "$ANDROID_HOME/build-tools/36.0.0"
+          curl -fsSL --retry 3 https://services.gradle.org/distributions/gradle-8.13-bin.zip -o gradle.zip
+          echo '20f1b1176237254a6fc204d8434196fa11a4cfb387567519c61556e8710aed78  gradle.zip' | sha256sum -c -
+          unzip -q gradle.zip
+          echo "$RUNNER_TEMP/gradle-8.13/bin" >> "$GITHUB_PATH"
+      - name: Run companion checks with the local mock
+        env:
+          METRIOWL_MOCK_URL: http://127.0.0.1:8765
+        run: |
+          python3 server/docs/mobile/mock/server.py &
+          mock_pid=$!
+          trap 'kill "$mock_pid" 2>/dev/null || true' EXIT
+          curl -fsS --retry 10 --retry-delay 1 --retry-connrefused "$METRIOWL_MOCK_URL/api/v1/meta" -o /dev/null
+          kill -0 "$mock_pid"
+          cd client
+          case "$PLATFORM" in
+            ios) TEST_RUNNER_METRIOWL_MOCK_URL="$METRIOWL_MOCK_URL" make check ;;
+            android) gradle --no-daemon :app:assembleDebug testDebugUnitTest ;;
+            *) exit 1 ;;
+          esac

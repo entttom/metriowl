@@ -196,6 +196,7 @@ defmodule MetriOwlWeb.SettingsLive.Index do
       <p class="fieldHint admHubFoot">
         {dgettext("settings", "Your password, two-factor and personal notifications:")}
         <.link class="link" navigate="/security">{dgettext("settings", "Security")}</.link>
+        · <.link class="link" navigate="/settings/mobile">{dgettext("settings", "Connect mobile app")}</.link>
         · <.link class="link" navigate="/notification-settings">{dgettext("settings", "My notifications")}</.link>
       </p>
     </Layouts.settings>

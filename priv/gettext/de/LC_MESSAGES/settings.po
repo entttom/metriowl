@@ -1931,3 +1931,51 @@ msgstr "Abbrechen"
 
 msgid "Set new password"
 msgstr "Neues Passwort setzen"
+
+#: lib/metriowl_web/live/settings/mobile_live.ex
+msgid "Connect mobile app"
+msgstr "Mobile App verbinden"
+
+#: lib/metriowl_web/live/settings/mobile_live.ex
+msgid "Your instance"
+msgstr "Ihre Instanz"
+
+#: lib/metriowl_web/live/settings/mobile_live.ex
+msgid "Mobile apps are disabled. Ask your workspace administrator to switch them on under Security."
+msgstr "Mobile Apps sind deaktiviert. Bitten Sie die Administration Ihres Arbeitsbereichs, sie unter „Sicherheit“ einzuschalten."
+
+#: lib/metriowl_web/live/settings/mobile_live.ex
+msgid "Check mobile app settings"
+msgstr "Einstellungen für mobile Apps prüfen"
+
+#: lib/metriowl_web/live/settings/mobile_live.ex
+msgid "Ask the server operator to set METRIOWL_BASE_URL to the public HTTPS address of this instance."
+msgstr "Bitten Sie den Serverbetreiber, METRIOWL_BASE_URL auf die öffentliche HTTPS-Adresse dieser Instanz zu setzen."
+
+#: lib/metriowl_web/live/settings/mobile_live.ex
+msgid "QR code for this instance"
+msgstr "QR-Code für diese Instanz"
+
+#: lib/metriowl_web/live/settings/mobile_live.ex
+msgid "Scan the QR code with your phone’s camera or enter this address in the app:"
+msgstr "Scannen Sie den QR-Code mit der Kamera Ihres Telefons oder geben Sie diese Adresse in der App ein:"
+
+#: lib/metriowl_web/live/settings/mobile_live.ex
+msgid "Check the address in the app, then sign in using your browser. The QR code contains no sign-in details."
+msgstr "Prüfen Sie die Adresse in der App und melden Sie sich dann im Browser an. Der QR-Code enthält keine Anmeldedaten."
+
+#: lib/metriowl_web/live/settings/mobile_live.ex
+msgid "Get the app"
+msgstr "App herunterladen"
+
+#: lib/metriowl_web/live/settings/mobile_live.ex
+msgid "App Store · Coming soon"
+msgstr "App Store · Demnächst"
+
+#: lib/metriowl_web/live/settings/mobile_live.ex
+msgid "Google Play · Coming soon"
+msgstr "Google Play · Demnächst"
+
+#: lib/metriowl_web/live/settings/mobile_live.ex
+msgid "The server operator has disabled mobile apps for this server."
+msgstr "Der Betreiber hat mobile Apps für diesen Server deaktiviert."

@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="680" height="510" viewBox="0 0 680 510" role="img" aria-labelledby="title description">
+  <title id="title">MetriOwl · Heute und Support</title>
+  <desc id="description">Illustration mit Beispieldaten: Aufgaben, Kennzahlen und eine Antwort im Chat.</desc>
+  <rect x="4" y="24" width="672" height="462" rx="66" fill="#eef1fe"/>
+  <circle cx="605" cy="94" r="44" fill="#ced9ff"/>
+  <circle cx="64" cy="406" r="34" fill="#c4ecdf"/>
+  <g font-family="system-ui, sans-serif" font-size="15" font-weight="550" fill="#172137">
+    <g transform="translate(63 10)">
+      <rect x="5" y="10" width="262" height="464" rx="38" fill="#ced5ed"/>
+      <rect width="262" height="464" rx="38" fill="#172137"/>
+      <rect x="7" y="7" width="248" height="450" rx="31" fill="#f6f7f9"/>
+      <rect x="98" y="15" width="66" height="14" rx="7" fill="#172137"/>
+      <text x="23" y="68" font-size="28" font-weight="750">Heute</text>
+      <text x="236" y="65" text-anchor="end" fill="#3b57e0">MetriOwl</text>
+      <rect x="19" y="86" width="224" height="136" rx="18" fill="#fff"/>
+      <path d="M37 131h190M37 176h190" stroke="#e4e7ec"/>
+      <text x="36" y="115">Meine Reviews</text>
+      <text x="36" y="160">Freigaben</text>
+      <text x="36" y="205">Support</text>
+      <g text-anchor="end" fill="#3b57e0" font-weight="750">
+        <text x="224" y="115">8</text>
+        <text x="224" y="160">2</text>
+        <text x="224" y="205">1</text>
+      </g>
+      <rect x="19" y="236" width="224" height="181" rx="18" fill="#fff"/>
+      <text x="36" y="266" font-size="16" font-weight="700">Kennzahlen</text>
+      <g stroke-width="8" fill="none" stroke="#eef1fe">
+        <circle cx="82" cy="328" r="36"/>
+        <circle cx="180" cy="328" r="36"/>
+        <path stroke="#4361ee" stroke-linecap="round" d="M82 292a36 36 0 1 1-17 4"/>
+        <path stroke="#1baf7a" stroke-linecap="round" d="M180 292a36 36 0 1 1-35 45"/>
+      </g>
+      <g text-anchor="middle" font-weight="700">
+        <text x="82" y="334" font-size="19">4,6</text>
+        <text x="180" y="334" font-size="19">71%</text>
+        <text x="82" y="393" fill="#5d6779" font-size="13">Bewertung</text>
+        <text x="180" y="393" fill="#5d6779" font-size="13">Umsatzziel</text>
+      </g>
+      <rect x="89" y="438" width="84" height="5" rx="2.5" fill="#172137"/>
+    </g>
+    <g transform="translate(355 29)">
+      <rect x="5" y="10" width="262" height="464" rx="38" fill="#ced5ed"/>
+      <rect width="262" height="464" rx="38" fill="#101627"/>
+      <rect x="7" y="7" width="248" height="450" rx="31" fill="#1c253a"/>
+      <rect x="98" y="15" width="66" height="14" rx="7" fill="#101627"/>
+      <g fill="#fff">
+        <text x="23" y="68" font-size="28" font-weight="750">Support</text>
+        <text x="24" y="95" fill="#c0cae0">Export · Offen</text>
+        <path d="M22 116h218" stroke="#414e67"/>
+        <rect x="22" y="145" width="186" height="83" rx="18" fill="#303c55"/>
+        <text x="37" y="171">Wie kann ich meine</text>
+        <text x="37" y="193">Daten exportieren?</text>
+        <text x="147" y="214" font-size="12" fill="#c0cae0">10:21</text>
+        <rect x="45" y="248" width="195" height="84" rx="18" fill="#3b57e0"/>
+        <text x="59" y="274">Unter Einstellungen</text>
+        <text x="59" y="296">auf Export tippen.</text>
+        <text x="179" y="318" font-size="12">10:24</text>
+        <rect x="22" y="377" width="218" height="44" rx="22" fill="#303c55"/>
+        <text x="40" y="405" fill="#c0cae0">Antwort …</text>
+        <circle cx="218" cy="399" r="16" fill="#4361ee"/>
+        <path d="M218 406v-14m-6 6 6-6 6 6" fill="none" stroke="#fff" stroke-width="2.5" stroke-linecap="round"/>
+        <rect x="89" y="438" width="84" height="5" rx="2.5"/>
+      </g>
+    </g>
+  </g>
+</svg>
