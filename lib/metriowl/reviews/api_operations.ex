@@ -236,6 +236,27 @@ defmodule MetriOwl.Reviews.APIOperations do
         run: &APIWrites.unsnooze/2
       ),
       write(
+        name: "reviews_review_reopen",
+        path: "/v1/reviews/:id/reopen",
+        summary: "Reopen a review that was closed without a response",
+        description:
+          "Undoes reviews_review_status_set: a review marked no_reply or ignored gets back the status it had before " <>
+            "and is open in the work queue again. Same rules as marking it (assigned editor or admin).",
+        input: object(%{id: @id}, ["id"]),
+        run: &APIWrites.reopen/2
+      ),
+      write(
+        name: "reviews_review_note_add",
+        path: "/v1/reviews/:id/internal-notes",
+        permissions: ["notes:write"],
+        summary: "Add an internal note to a review",
+        description:
+          "The same internal note as in the web (at most 4000 characters, @username notifies a colleague with " <>
+            "access to the app). Notes are never published; they are listed in reviews_review_get.",
+        input: object(%{id: @id, body: %{type: "string", minLength: 1, maxLength: 4000}}, ["id", "body"]),
+        run: &APIWrites.add_note/2
+      ),
+      write(
         name: "reviews_review_label_set",
         path: "/v1/reviews/:id/labels",
         summary: "Add or remove a label of a review",

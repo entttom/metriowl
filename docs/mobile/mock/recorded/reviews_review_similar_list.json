@@ -1,0 +1,243 @@
+{
+  "operation": "reviews_review_similar_list",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/reviews/f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d/similar",
+    "query": {},
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "publishedExamples": [
+        {
+          "appVersion": "4.0.0",
+          "body": "Die App braucht inzwischen fast zehn Sekunden zum Starten. das Intervalltraining lädt ewig.",
+          "id": "4f66af58-57c0-45e5-9b77-945cfef819fe",
+          "publishedResponseBody": "Danke für den Hinweis. Wir haben uns den Fall angesehen und eine Korrektur ist bereits in Arbeit. Wir melden uns, sobald das Update verfügbar ist.",
+          "rating": 3,
+          "similarity": 0.13801311186847084,
+          "territory": "AUT",
+          "title": "Sehr langsam geworden"
+        },
+        {
+          "appVersion": "4.0.0",
+          "body": "Daten zwischen iPhone und iPad werden nicht mehr abgeglichen. die Laufstatistiken zeigt auf beiden Geräten etwas anderes.",
+          "id": "90b182af-9c6c-4222-9535-1fb9fc9d1e1f",
+          "publishedResponseBody": "Danke für den Hinweis. Wir haben uns den Fall angesehen und eine Korrektur ist bereits in Arbeit. Wir melden uns, sobald das Update verfügbar ist.",
+          "rating": 1,
+          "similarity": 0.13333333333333333,
+          "territory": "CHE",
+          "title": "Synchronisierung funktioniert nicht"
+        },
+        {
+          "appVersion": "3.9.0",
+          "body": "Daten zwischen iPhone und iPad werden nicht mehr abgeglichen. die Laufstatistiken zeigt auf beiden Geräten etwas anderes.",
+          "id": "91c1e2e0-a3fd-4afe-91e8-e3d80a567024",
+          "publishedResponseBody": "Danke für den Hinweis. Wir haben uns den Fall angesehen und eine Korrektur ist bereits in Arbeit. Wir melden uns, sobald das Update verfügbar ist.",
+          "rating": 3,
+          "similarity": 0.13333333333333333,
+          "territory": "DEU",
+          "title": "Synchronisierung funktioniert nicht"
+        }
+      ],
+      "similarReviews": [
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "appVersion": "4.0.0",
+          "body": "Jedes Mal wenn ich etwas speichern will, schließt sich die App und die Daten sind weg. Sehr ärgerlich.",
+          "id": "f7b5958f-48c5-4959-b795-9e8012e1e93a",
+          "publishedResponseBody": null,
+          "rating": 1,
+          "reviewDate": "2026-11-22T18:00:38.000000Z",
+          "score": 0.9700000000000001,
+          "status": "draft_ready",
+          "territory": "DEU",
+          "title": "Crash beim Speichern"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "appVersion": "4.0.0",
+          "body": "Jedes Mal wenn ich etwas speichern will, schließt sich die App und die Daten sind weg. Sehr ärgerlich.",
+          "id": "81f07f9b-8345-4946-8cd0-e04b38269c92",
+          "publishedResponseBody": null,
+          "rating": 1,
+          "reviewDate": "2026-11-24T13:12:38.000000Z",
+          "score": 0.9700000000000001,
+          "status": "draft_ready",
+          "territory": "DEU",
+          "title": "Crash beim Speichern"
+        },
+        {
+          "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+          "appVersion": "2.15.0",
+          "body": "Jedes Mal wenn ich etwas speichern will, schließt sich die App und die Daten sind weg. Sehr ärgerlich.",
+          "id": "a1c0ed20-26f6-43cc-b363-c300389ceffd",
+          "publishedResponseBody": "Danke für den Hinweis. Wir haben uns den Fall angesehen und eine Korrektur ist bereits in Arbeit. Wir melden uns, sobald das Update verfügbar ist.",
+          "rating": 1,
+          "reviewDate": "2026-10-23T15:16:55.000000Z",
+          "score": 0.6466666666666667,
+          "status": "published",
+          "territory": null,
+          "title": null
+        },
+        {
+          "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+          "appVersion": "2.15.3",
+          "body": "Jedes Mal wenn ich etwas speichern will, schließt sich die App und die Daten sind weg. Sehr ärgerlich.",
+          "id": "bcc0570f-2276-4068-8cf8-6ca8e90f13e8",
+          "publishedResponseBody": null,
+          "rating": 1,
+          "reviewDate": "2026-11-24T19:43:37.000000Z",
+          "score": 0.5666666666666668,
+          "status": "new",
+          "territory": null,
+          "title": null
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "appVersion": "4.0.0",
+          "body": "Freezes and then closes. Lost my data twice now. Please fix asap.",
+          "id": "56a1a3b6-a872-4ea3-a363-84a1f097760b",
+          "publishedResponseBody": null,
+          "rating": 2,
+          "reviewDate": "2026-11-18T09:45:00.000000Z",
+          "score": 0.36857142857142855,
+          "status": "awaiting_approval",
+          "territory": "USA",
+          "title": "Crash after update"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "appVersion": "4.0.0",
+          "body": "Freezes and then closes. Lost my data twice now. Please fix asap.",
+          "id": "d71dd38c-1363-4e70-ae48-1fc0adf96d79",
+          "publishedResponseBody": null,
+          "rating": 2,
+          "reviewDate": "2026-11-23T15:36:38.000000Z",
+          "score": 0.36857142857142855,
+          "status": "draft_ready",
+          "territory": "GBR",
+          "title": "Crash after update"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "appVersion": "3.8.2",
+          "body": "Freezes and then closes. Lost my data twice now. Please fix asap.",
+          "id": "eba782eb-910c-4625-ad29-43c413fa2fa3",
+          "publishedResponseBody": "Thanks for letting us know, and sorry for the trouble. We're aware of the issue and working on a fix. Please reach out to support@demo.test so we can help you directly.",
+          "rating": 2,
+          "reviewDate": "2026-09-18T20:24:35.000000Z",
+          "score": 0.3185714285714286,
+          "status": "published",
+          "territory": "USA",
+          "title": "Crash after update"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "appVersion": "4.0.0",
+          "body": "Since the update the app crashes every time I open the running stats. Reinstalling didn't help.",
+          "id": "78798f91-4186-462a-bd75-fd115a3d682d",
+          "publishedResponseBody": null,
+          "rating": 1,
+          "reviewDate": "2026-11-21T20:24:38.000000Z",
+          "score": 0.29,
+          "status": "draft_ready",
+          "territory": "USA",
+          "title": "Crashes constantly"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "appVersion": "4.0.0",
+          "body": "Since the update the app crashes every time I open the running stats. Reinstalling didn't help.",
+          "id": "97118be4-2925-4139-bf8a-418a3315b491",
+          "publishedResponseBody": null,
+          "rating": 1,
+          "reviewDate": "2026-11-25T10:48:38.000000Z",
+          "score": 0.29,
+          "status": "new",
+          "territory": "USA",
+          "title": "Crashes constantly"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "appVersion": "4.0.0",
+          "body": "Nach dem Update friert alles ein und schließt sich. So kann ich die App nicht nutzen.",
+          "id": "780b5dc2-dd8a-46bb-afc8-fa05539369d4",
+          "publishedResponseBody": null,
+          "rating": 1,
+          "reviewDate": "2026-11-22T22:25:11.000000Z",
+          "score": 0.278,
+          "status": "draft_ready",
+          "territory": "DEU",
+          "title": "Unbrauchbar nach Update"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "appVersion": "4.0.0",
+          "body": "Seit dem letzten Update stürzt die App jedes Mal ab, sobald ich die Laufstatistiken öffne. Neu installieren hat nichts gebracht.",
+          "id": "858c076c-51de-4e78-979a-a9c9b6506716",
+          "publishedResponseBody": null,
+          "rating": 1,
+          "reviewDate": "2026-11-16T06:57:32.000000Z",
+          "score": 0.21000000000000002,
+          "status": "new",
+          "territory": "AUT",
+          "title": "Stürzt ständig ab"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "appVersion": "4.0.0",
+          "body": "Seit dem letzten Update stürzt die App jedes Mal ab, sobald ich die Laufstatistiken öffne. Neu installieren hat nichts gebracht.",
+          "id": "afc6a17b-f355-4980-893b-5b7364d07919",
+          "publishedResponseBody": null,
+          "rating": 1,
+          "reviewDate": "2026-11-21T20:40:53.000000Z",
+          "score": 0.21000000000000002,
+          "status": "new",
+          "territory": "DEU",
+          "title": "Stürzt ständig ab"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "appVersion": "4.0.0",
+          "body": "Daten zwischen iPhone und iPad werden nicht mehr abgeglichen. die Laufstatistiken zeigt auf beiden Geräten etwas anderes.",
+          "id": "90b182af-9c6c-4222-9535-1fb9fc9d1e1f",
+          "publishedResponseBody": "Danke für den Hinweis. Wir haben uns den Fall angesehen und eine Korrektur ist bereits in Arbeit. Wir melden uns, sobald das Update verfügbar ist.",
+          "rating": 1,
+          "reviewDate": "2026-11-24T15:21:20.000000Z",
+          "score": 0.1725,
+          "status": "published",
+          "territory": "CHE",
+          "title": "Synchronisierung funktioniert nicht"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "appVersion": "4.0.0",
+          "body": "Daten zwischen iPhone und iPad werden nicht mehr abgeglichen. die Trainingspläne zeigt auf beiden Geräten etwas anderes.",
+          "id": "9f00bf70-d14e-44be-a9c0-d9ea2e62e250",
+          "publishedResponseBody": null,
+          "rating": 1,
+          "reviewDate": "2026-11-23T02:49:46.000000Z",
+          "score": 0.1725,
+          "status": "draft_ready",
+          "territory": "DEU",
+          "title": "Synchronisierung funktioniert nicht"
+        },
+        {
+          "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "appVersion": "5.1.0",
+          "body": "Desde la última actualización la app se cierra al abrirla. Inservible.",
+          "id": "8d34e061-345b-40ce-8c2c-2ee0c8402699",
+          "publishedResponseBody": "Gracias por tu comentario y disculpa las molestias. Ya estamos trabajando en una solución. Escríbenos a support@demo.test.",
+          "rating": 1,
+          "reviewDate": "2026-09-12T11:22:52.000000Z",
+          "score": 0.16,
+          "status": "published",
+          "territory": null,
+          "title": null
+        }
+      ]
+    }
+  }
+}

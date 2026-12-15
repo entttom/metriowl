@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" role="img" aria-labelledby="title">
+  <title id="title">MetriOwl</title>
+  <rect width="512" height="512" rx="112" fill="#4361ee"/>
+  <path d="M108 92 Q170 150 214 168 L256 212 L298 168 Q342 150 404 92 Q398 160 400 230 L400 300 Q400 428 256 428 Q112 428 112 300 L112 230 Q114 160 108 92 Z" fill="#fff"/>
+  <circle cx="190" cy="274" r="60" fill="#4361ee"/>
+  <circle cx="322" cy="274" r="60" fill="#4361ee"/>
+  <circle cx="198" cy="266" r="23" fill="#fff"/>
+  <circle cx="330" cy="266" r="23" fill="#fff"/>
+  <path d="M234 334 L256 374 L278 334 Z" fill="#4361ee"/>
+</svg>

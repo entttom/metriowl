@@ -1,0 +1,18 @@
+{
+  "operation": "reviews_review_label_set",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/reviews/f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d/labels",
+    "query": {},
+    "body": {
+      "labelId": "default:crash",
+      "mode": "add"
+    }
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "message": "Label \"Absturz\" added."
+    }
+  }
+}

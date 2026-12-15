@@ -1,0 +1,49 @@
+{
+  "operation": "dashboards_currency_get",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/dashboards/currency",
+    "query": {},
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "available": [
+        "AUD",
+        "BRL",
+        "CAD",
+        "CHF",
+        "CNY",
+        "CZK",
+        "DKK",
+        "EUR",
+        "GBP",
+        "HKD",
+        "HUF",
+        "IDR",
+        "ILS",
+        "INR",
+        "ISK",
+        "JPY",
+        "KRW",
+        "MXN",
+        "MYR",
+        "NOK",
+        "NZD",
+        "PHP",
+        "PLN",
+        "RON",
+        "SEK",
+        "SGD",
+        "THB",
+        "TRY",
+        "USD",
+        "ZAR"
+      ],
+      "currency": "EUR",
+      "personal": null,
+      "team": null
+    }
+  }
+}

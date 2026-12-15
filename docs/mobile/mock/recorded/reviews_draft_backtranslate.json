@@ -1,0 +1,17 @@
+{
+  "operation": "reviews_draft_backtranslate",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/reviews/f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d/drafts/03b7a2ed-54d2-4dc6-8aee-7b0beafa3f41/backtranslate",
+    "query": {},
+    "body": {
+      "targetLanguage": "en"
+    }
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "message": "Draft back-translation created."
+    }
+  }
+}

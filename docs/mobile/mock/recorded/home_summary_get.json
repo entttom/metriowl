@@ -1,0 +1,361 @@
+{
+  "operation": "home_summary_get",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/home/summary",
+    "query": {},
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "appId": null,
+      "approvals": {
+        "pending": 4,
+        "top": [
+          {
+            "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+            "appName": "Kochbuch Pro",
+            "at": "2026-11-14T07:58:12.000000Z",
+            "id": "545e4177-0ec0-4dab-8f3b-c92814cb0c71",
+            "kind": "approval",
+            "preview": "Herzlichen Dank! Deinen Vorschlag haben wir an unser Produktteam weitergegeben. Wir erstatten dir den Kaufpreis selbstverständlich zurück.",
+            "rating": 5,
+            "reviewId": "99bbf692-0650-408d-a0c9-9dfa1e497225"
+          },
+          {
+            "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+            "appName": "Pulse Fitness",
+            "at": "2026-11-19T08:08:00.000000Z",
+            "id": "88540140-2c6c-4fc6-a646-392a3e348111",
+            "kind": "approval",
+            "preview": "Thanks for letting us know, and sorry for the trouble. We're aware of the issue and working on a fix. Please reach out to support@demo.test…",
+            "rating": 2,
+            "reviewId": "56a1a3b6-a872-4ea3-a363-84a1f097760b"
+          },
+          {
+            "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+            "appName": "Kochbuch Pro",
+            "at": "2026-11-20T21:14:46.000000Z",
+            "id": "21ca2de1-e796-4f29-8f94-ee46b6a92bbe",
+            "kind": "approval",
+            "preview": "Thanks for letting us know, and sorry for the trouble. We're aware of the issue and working on a fix. Please reach out to support@demo.test…",
+            "rating": 2,
+            "reviewId": "6440a024-9757-4bfc-a91f-3dd939cfa851"
+          }
+        ]
+      },
+      "generatedAt": "2026-12-15T09:10:46.161855Z",
+      "rating": {
+        "average": 3.23,
+        "change": -0.34,
+        "count": 75,
+        "days": 30,
+        "previousAverage": 3.57,
+        "responseRate": 0.1467,
+        "trend": [
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-02"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-03"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-04"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-05"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-06"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-07"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-08"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-09"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-10"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-11"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-12"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-13"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-14"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-15"
+          }
+        ]
+      },
+      "reviews": {
+        "dueToday": 0,
+        "mine": 18,
+        "open": 92,
+        "overdue": 78,
+        "top": [
+          {
+            "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+            "appName": "Haushaltsbuch Plus",
+            "at": "2026-11-26T05:53:00.000000Z",
+            "dueAt": null,
+            "id": "44b1b1cb-aecb-42fa-8e69-c1cc79b3b289",
+            "kind": "review",
+            "preview": "Nach dem Probezeitraum wurde sofort das Jahresabo abgebucht, ohne Erinnerung. Gibt es eine Rückerstattung?",
+            "rating": 3
+          },
+          {
+            "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+            "appName": "Haushaltsbuch Plus",
+            "at": "2026-11-25T13:12:38.000000Z",
+            "dueAt": "2026-11-26T17:13:01.299280Z",
+            "id": "ac885e0e-a69b-4aa0-8cfa-78f2687faa73",
+            "kind": "review",
+            "preview": "Daten zwischen iPhone und iPad werden nicht mehr abgeglichen. die Budgetübersicht zeigt auf beiden Geräten etwas anderes.",
+            "rating": 2
+          },
+          {
+            "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+            "appName": "Kochbuch Pro",
+            "at": "2026-11-24T05:18:26.000000Z",
+            "dueAt": "2026-11-27T05:40:26.000000Z",
+            "id": "47515793-5c08-46b5-b9e0-3aef9b630b61",
+            "kind": "review",
+            "preview": "Daten zwischen iPhone und iPad werden nicht mehr abgeglichen. die Einkaufsliste zeigt auf beiden Geräten etwas anderes.",
+            "rating": 3
+          }
+        ],
+        "topScope": "mine"
+      },
+      "sales": {
+        "amountsWithheld": false,
+        "earnings": {
+          "change": -0.2873,
+          "currency": "EUR",
+          "previous": 637.28,
+          "trend": [
+            {
+              "date": "2026-11-12",
+              "value": 600.05
+            },
+            {
+              "date": "2026-11-13",
+              "value": 668.88
+            },
+            {
+              "date": "2026-11-14",
+              "value": 537.42
+            },
+            {
+              "date": "2026-11-15",
+              "value": 528.06
+            },
+            {
+              "date": "2026-11-16",
+              "value": 659.79
+            },
+            {
+              "date": "2026-11-17",
+              "value": 630.89
+            },
+            {
+              "date": "2026-11-18",
+              "value": 637.28
+            },
+            {
+              "date": "2026-11-19",
+              "value": 558.62
+            },
+            {
+              "date": "2026-11-20",
+              "value": 534.34
+            },
+            {
+              "date": "2026-11-21",
+              "value": 469.36
+            },
+            {
+              "date": "2026-11-22",
+              "value": 441.27
+            },
+            {
+              "date": "2026-11-23",
+              "value": 573.68
+            },
+            {
+              "date": "2026-11-24",
+              "value": 612.8
+            },
+            {
+              "date": "2026-11-25",
+              "value": 454.18
+            }
+          ],
+          "value": 454.18
+        },
+        "goal": null,
+        "lastDay": "2026-11-25",
+        "trend": [
+          {
+            "complete": true,
+            "date": "2026-11-12",
+            "downloads": 350,
+            "installs": 187,
+            "unitsSold": 115
+          },
+          {
+            "complete": true,
+            "date": "2026-11-13",
+            "downloads": 312,
+            "installs": 177,
+            "unitsSold": 114
+          },
+          {
+            "complete": true,
+            "date": "2026-11-14",
+            "downloads": 281,
+            "installs": 164,
+            "unitsSold": 99
+          },
+          {
+            "complete": true,
+            "date": "2026-11-15",
+            "downloads": 354,
+            "installs": 170,
+            "unitsSold": 105
+          },
+          {
+            "complete": true,
+            "date": "2026-11-16",
+            "downloads": 406,
+            "installs": 195,
+            "unitsSold": 119
+          },
+          {
+            "complete": true,
+            "date": "2026-11-17",
+            "downloads": 420,
+            "installs": 193,
+            "unitsSold": 112
+          },
+          {
+            "complete": true,
+            "date": "2026-11-18",
+            "downloads": 417,
+            "installs": 185,
+            "unitsSold": 115
+          },
+          {
+            "complete": true,
+            "date": "2026-11-19",
+            "downloads": 379,
+            "installs": 178,
+            "unitsSold": 107
+          },
+          {
+            "complete": true,
+            "date": "2026-11-20",
+            "downloads": 342,
+            "installs": 168,
+            "unitsSold": 89
+          },
+          {
+            "complete": true,
+            "date": "2026-11-21",
+            "downloads": 311,
+            "installs": 157,
+            "unitsSold": 81
+          },
+          {
+            "complete": true,
+            "date": "2026-11-22",
+            "downloads": 334,
+            "installs": 151,
+            "unitsSold": 80
+          },
+          {
+            "complete": true,
+            "date": "2026-11-23",
+            "downloads": 397,
+            "installs": 169,
+            "unitsSold": 100
+          },
+          {
+            "complete": true,
+            "date": "2026-11-24",
+            "downloads": 398,
+            "installs": 177,
+            "unitsSold": 104
+          },
+          {
+            "complete": true,
+            "date": "2026-11-25",
+            "downloads": 407,
+            "installs": 185,
+            "unitsSold": 91
+          }
+        ],
+        "units": {
+          "downloads": {
+            "change": -0.024,
+            "previous": 417,
+            "value": 407
+          },
+          "installs": {
+            "change": 0.0,
+            "previous": 185,
+            "value": 185
+          },
+          "unitsSold": {
+            "change": -0.2087,
+            "previous": 115,
+            "value": 91
+          }
+        }
+      },
+      "support": {
+        "open": 0,
+        "top": [],
+        "unread": 0
+      }
+    }
+  }
+}

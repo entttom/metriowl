@@ -1,0 +1,6904 @@
+{
+  "operation": "sales_overview_get",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/sales/overview",
+    "query": {
+      "period": "90"
+    },
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "availability": {
+        "dataThrough": "2026-11-25",
+        "lastSuccessAt": "2026-11-26T13:12:38.000000Z",
+        "measures": {
+          "analytics": true,
+          "finance": true,
+          "installs": true,
+          "sales": true,
+          "subscriptions": true
+        },
+        "missingDays": [],
+        "note": {
+          "de": "App Store: Die Daten reichen nur bis 2026-11-25 (Apple-Berichtstag, PT); neuere Berichte fehlen noch. Google Play: Die Daten reichen nur bis 2026-11-25 (letzter Tag der importierten Monatsdatei); Google aktualisiert die Datei des laufenden Monats einmal täglich.",
+          "en": "App Store: Data is only available through 2026-11-25 (Apple report day, PT); newer reports are missing. Google Play: Data is only available through 2026-11-25 (last day of the imported monthly file); Google updates the file of the running month once a day."
+        },
+        "sourceCount": 2,
+        "status": "stale",
+        "stores": {
+          "apple": {
+            "dataThrough": "2026-11-25",
+            "lastSuccessAt": "2026-11-26T13:12:38.000000Z",
+            "measures": {
+              "analytics": true,
+              "finance": true,
+              "installs": false,
+              "sales": true,
+              "subscriptions": true
+            },
+            "missingDays": [],
+            "note": {
+              "de": "Die Daten reichen nur bis 2026-11-25 (Apple-Berichtstag, PT); neuere Berichte fehlen noch.",
+              "en": "Data is only available through 2026-11-25 (Apple report day, PT); newer reports are missing."
+            },
+            "sourceCount": 1,
+            "status": "stale"
+          },
+          "googlePlay": {
+            "dataThrough": "2026-11-25",
+            "lastSuccessAt": "2026-11-26T13:12:38.000000Z",
+            "measures": {
+              "analytics": false,
+              "finance": true,
+              "installs": true,
+              "sales": true,
+              "subscriptions": false
+            },
+            "missingDays": [],
+            "note": {
+              "de": "Die Daten reichen nur bis 2026-11-25 (letzter Tag der importierten Monatsdatei); Google aktualisiert die Datei des laufenden Monats einmal täglich.",
+              "en": "Data is only available through 2026-11-25 (last day of the imported monthly file); Google updates the file of the running month once a day."
+            },
+            "sourceCount": 1,
+            "status": "stale"
+          }
+        }
+      },
+      "comparison": {
+        "stores": [
+          "apple",
+          "google_play"
+        ],
+        "through": "2026-11-25"
+      },
+      "currencies": [
+        "EUR",
+        "USD",
+        "GBP",
+        "CHF",
+        "PLN"
+      ],
+      "filters": {
+        "compare": "previous_period",
+        "granularity": "day",
+        "period": "90"
+      },
+      "financial": true,
+      "kpis": {
+        "current": {
+          "deviceInstalls": 13087,
+          "deviceUninstalls": 5143,
+          "deviceUpdates": 37377,
+          "downloads": 22840,
+          "firstDownloads": 18942,
+          "impressions": 551205,
+          "installs": 11677,
+          "pageViews": 99084,
+          "proceeds": {
+            "EUR": 17590.58,
+            "GBP": 3674.26,
+            "USD": 8134.48
+          },
+          "redownloads": 3898,
+          "refundProceeds": {
+            "EUR": 352.24,
+            "GBP": 77.82,
+            "USD": 150.23
+          },
+          "refundUnits": 213,
+          "revenue": {
+            "CHF": 1654.8,
+            "EUR": 38165.04,
+            "GBP": 7711.48,
+            "PLN": 2776.71,
+            "USD": 13438.87
+          },
+          "transactions": 5352,
+          "uninstalls": 4676,
+          "unitsSold": 8355,
+          "updates": 21005
+        },
+        "delta": {
+          "deviceInstalls": {
+            "abs": 8394,
+            "pct": 1.7886213509482207
+          },
+          "deviceUninstalls": {
+            "abs": 3333,
+            "pct": 1.8414364640883978
+          },
+          "deviceUpdates": {
+            "abs": 23970,
+            "pct": 1.7878720071604386
+          },
+          "downloads": {
+            "abs": 4240,
+            "pct": 0.22795698924731184
+          },
+          "firstDownloads": {
+            "abs": 3446,
+            "pct": 0.22237996902426432
+          },
+          "impressions": {
+            "abs": 116722,
+            "pct": 0.2686457237682487
+          },
+          "installs": {
+            "abs": 7485,
+            "pct": 1.785543893129771
+          },
+          "pageViews": {
+            "abs": 20797,
+            "pct": 0.2656507466118257
+          },
+          "proceeds": {
+            "EUR": {
+              "abs": 725.04,
+              "pct": 0.04298943289097182
+            },
+            "GBP": {
+              "abs": 317.22,
+              "pct": 0.09449395896384918
+            },
+            "USD": {
+              "abs": 300.12,
+              "pct": 0.03830817067380104
+            }
+          },
+          "redownloads": {
+            "abs": 794,
+            "pct": 0.25579896907216493
+          },
+          "refundProceeds": {
+            "EUR": {
+              "abs": 141.96,
+              "pct": 0.6750998668442078
+            },
+            "GBP": {
+              "abs": 61.51,
+              "pct": 3.771305947271612
+            },
+            "USD": {
+              "abs": 52.53,
+              "pct": 0.5376663254861821
+            }
+          },
+          "refundUnits": {
+            "abs": 41,
+            "pct": 0.23837209302325582
+          },
+          "revenue": {
+            "CHF": {
+              "abs": -89.0,
+              "pct": -0.05103796306915931
+            },
+            "EUR": {
+              "abs": 1470.34,
+              "pct": 0.04006954682828866
+            },
+            "GBP": {
+              "abs": 565.92,
+              "pct": 0.07919883116228807
+            },
+            "PLN": {
+              "abs": -153.82,
+              "pct": -0.05248879895445539
+            },
+            "USD": {
+              "abs": 382.69,
+              "pct": 0.02931102359189292
+            }
+          },
+          "transactions": {
+            "abs": 300,
+            "pct": 0.05938242280285035
+          },
+          "uninstalls": {
+            "abs": 3023,
+            "pct": 1.8287961282516636
+          },
+          "unitsSold": {
+            "abs": 44,
+            "pct": 0.0052941884249789435
+          },
+          "updates": {
+            "abs": 4128,
+            "pct": 0.24459323339456066
+          }
+        },
+        "previous": {
+          "deviceInstalls": 7677,
+          "deviceUninstalls": 2955,
+          "deviceUpdates": 21956,
+          "downloads": 23672,
+          "firstDownloads": 19735,
+          "impressions": 553658,
+          "installs": 6860,
+          "pageViews": 99713,
+          "proceeds": {
+            "EUR": 21636.96,
+            "GBP": 4181.2,
+            "USD": 9981.67
+          },
+          "redownloads": 3937,
+          "refundProceeds": {
+            "EUR": 268.51,
+            "GBP": 30.86,
+            "USD": 155.01
+          },
+          "refundUnits": 236,
+          "revenue": {
+            "CHF": 2195.4,
+            "EUR": 47034.34,
+            "GBP": 9033.51,
+            "PLN": 3790.16,
+            "USD": 16600.66
+          },
+          "transactions": 6476,
+          "uninstalls": 2696,
+          "unitsSold": 10599,
+          "updates": 21468
+        }
+      },
+      "previousRange": [
+        "2026-06-18",
+        "2026-09-15"
+      ],
+      "previousSeries": [
+        {
+          "complete": true,
+          "date": "2026-06-18",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 254,
+          "firstDownloads": 214,
+          "impressions": 6288,
+          "installs": null,
+          "pageViews": 1101,
+          "partial": false,
+          "periodEnd": "2026-06-18",
+          "proceeds": {
+            "EUR": 250.24,
+            "GBP": 37.29,
+            "USD": 124.99
+          },
+          "redownloads": 40,
+          "refundProceeds": {
+            "EUR": 8.7,
+            "USD": 2.79
+          },
+          "refundUnits": 7,
+          "revenue": {
+            "CHF": 22.9,
+            "EUR": 593.48,
+            "GBP": 84.77,
+            "PLN": 48.97,
+            "USD": 199.64
+          },
+          "transactions": 78,
+          "uninstalls": null,
+          "unitsSold": 115,
+          "updates": 231
+        },
+        {
+          "complete": true,
+          "date": "2026-06-19",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 248,
+          "firstDownloads": 208,
+          "impressions": 5700,
+          "installs": null,
+          "pageViews": 1029,
+          "partial": false,
+          "periodEnd": "2026-06-19",
+          "proceeds": {
+            "EUR": 181.62,
+            "GBP": 43.41,
+            "USD": 126.39
+          },
+          "redownloads": 40,
+          "refundProceeds": {
+            "EUR": 2.33,
+            "USD": 2.79
+          },
+          "refundUnits": 4,
+          "revenue": {
+            "CHF": 13.9,
+            "EUR": 388.09,
+            "GBP": 118.24,
+            "PLN": 33.98,
+            "USD": 200.64
+          },
+          "transactions": 66,
+          "uninstalls": null,
+          "unitsSold": 108,
+          "updates": 236
+        },
+        {
+          "complete": true,
+          "date": "2026-06-20",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 210,
+          "firstDownloads": 178,
+          "impressions": 4823,
+          "installs": null,
+          "pageViews": 880,
+          "partial": false,
+          "periodEnd": "2026-06-20",
+          "proceeds": {
+            "EUR": 197.58,
+            "GBP": 38.15,
+            "USD": 107.55
+          },
+          "redownloads": 32,
+          "refundProceeds": {},
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 22.3,
+            "EUR": 411.12,
+            "GBP": 85.77,
+            "PLN": 16.99,
+            "USD": 173.7
+          },
+          "transactions": 67,
+          "uninstalls": null,
+          "unitsSold": 104,
+          "updates": 195
+        },
+        {
+          "complete": true,
+          "date": "2026-06-21",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 233,
+          "firstDownloads": 193,
+          "impressions": 5480,
+          "installs": null,
+          "pageViews": 976,
+          "partial": false,
+          "periodEnd": "2026-06-21",
+          "proceeds": {
+            "EUR": 231.86,
+            "GBP": 38.75,
+            "USD": 121.5
+          },
+          "redownloads": 40,
+          "refundProceeds": {
+            "EUR": 5.29
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 14.5,
+            "EUR": 510.07,
+            "GBP": 84.77,
+            "PLN": 16.99,
+            "USD": 194.65
+          },
+          "transactions": 67,
+          "uninstalls": null,
+          "unitsSold": 105,
+          "updates": 212
+        },
+        {
+          "complete": true,
+          "date": "2026-06-22",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 283,
+          "firstDownloads": 236,
+          "impressions": 6521,
+          "installs": null,
+          "pageViews": 1165,
+          "partial": false,
+          "periodEnd": "2026-06-22",
+          "proceeds": {
+            "EUR": 261.15,
+            "GBP": 43.41,
+            "USD": 100.46
+          },
+          "redownloads": 47,
+          "refundProceeds": {
+            "EUR": 2.33,
+            "USD": 2.79
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 22.9,
+            "EUR": 567.82,
+            "GBP": 92.75,
+            "PLN": 16.99,
+            "USD": 162.61
+          },
+          "transactions": 71,
+          "uninstalls": null,
+          "unitsSold": 128,
+          "updates": 257
+        },
+        {
+          "complete": true,
+          "date": "2026-06-23",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 273,
+          "firstDownloads": 228,
+          "impressions": 6379,
+          "installs": null,
+          "pageViews": 1137,
+          "partial": false,
+          "periodEnd": "2026-06-23",
+          "proceeds": {
+            "EUR": 238.43,
+            "GBP": 44.86,
+            "USD": 94.19
+          },
+          "redownloads": 45,
+          "refundProceeds": {
+            "EUR": 10.57,
+            "GBP": 2.04
+          },
+          "refundUnits": 5,
+          "revenue": {
+            "CHF": 12.9,
+            "EUR": 558.91,
+            "GBP": 94.75,
+            "PLN": 48.97,
+            "USD": 188.12
+          },
+          "transactions": 79,
+          "uninstalls": null,
+          "unitsSold": 123,
+          "updates": 248
+        },
+        {
+          "complete": true,
+          "date": "2026-06-24",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 284,
+          "firstDownloads": 238,
+          "impressions": 6782,
+          "installs": null,
+          "pageViews": 1208,
+          "partial": false,
+          "periodEnd": "2026-06-24",
+          "proceeds": {
+            "EUR": 237.38,
+            "GBP": 40.78,
+            "USD": 118.71
+          },
+          "redownloads": 46,
+          "refundProceeds": {
+            "EUR": 12.82,
+            "USD": 3.49
+          },
+          "refundUnits": 7,
+          "revenue": {
+            "CHF": 22.9,
+            "EUR": 556.91,
+            "GBP": 80.29,
+            "PLN": 36.98,
+            "USD": 215.66
+          },
+          "transactions": 79,
+          "uninstalls": null,
+          "unitsSold": 119,
+          "updates": 256
+        },
+        {
+          "complete": true,
+          "date": "2026-06-25",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 267,
+          "firstDownloads": 218,
+          "impressions": 6441,
+          "installs": null,
+          "pageViews": 1141,
+          "partial": false,
+          "periodEnd": "2026-06-25",
+          "proceeds": {
+            "EUR": 263.0,
+            "GBP": 40.2,
+            "USD": 162.77
+          },
+          "redownloads": 49,
+          "refundProceeds": {
+            "EUR": 32.1
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 49.8,
+            "EUR": 540.93,
+            "GBP": 114.26,
+            "PLN": 31.98,
+            "USD": 256.11
+          },
+          "transactions": 77,
+          "uninstalls": null,
+          "unitsSold": 121,
+          "updates": 243
+        },
+        {
+          "complete": true,
+          "date": "2026-06-26",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 249,
+          "firstDownloads": 208,
+          "impressions": 5573,
+          "installs": null,
+          "pageViews": 1018,
+          "partial": false,
+          "periodEnd": "2026-06-26",
+          "proceeds": {
+            "EUR": 250.4,
+            "GBP": 60.91,
+            "USD": 94.88
+          },
+          "redownloads": 41,
+          "refundProceeds": {},
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 542.01,
+            "GBP": 114.8,
+            "PLN": 46.97,
+            "USD": 158.12
+          },
+          "transactions": 69,
+          "uninstalls": null,
+          "unitsSold": 114,
+          "updates": 216
+        },
+        {
+          "complete": true,
+          "date": "2026-06-27",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 226,
+          "firstDownloads": 188,
+          "impressions": 5025,
+          "installs": null,
+          "pageViews": 898,
+          "partial": false,
+          "periodEnd": "2026-06-27",
+          "proceeds": {
+            "EUR": 202.83,
+            "GBP": 32.63,
+            "USD": 105.45
+          },
+          "redownloads": 38,
+          "refundProceeds": {
+            "GBP": 3.49,
+            "USD": 2.79
+          },
+          "refundUnits": 4,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 448.62,
+            "GBP": 71.79,
+            "PLN": 16.99,
+            "USD": 166.21
+          },
+          "transactions": 66,
+          "uninstalls": null,
+          "unitsSold": 99,
+          "updates": 195
+        },
+        {
+          "complete": true,
+          "date": "2026-06-28",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 231,
+          "firstDownloads": 195,
+          "impressions": 5250,
+          "installs": null,
+          "pageViews": 945,
+          "partial": false,
+          "periodEnd": "2026-06-28",
+          "proceeds": {
+            "EUR": 219.79,
+            "GBP": 29.14,
+            "USD": 145.33
+          },
+          "redownloads": 36,
+          "refundProceeds": {
+            "EUR": 2.35,
+            "USD": 2.79
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 25.6,
+            "EUR": 485.52,
+            "GBP": 60.33,
+            "PLN": 155.98,
+            "USD": 227.68
+          },
+          "transactions": 67,
+          "uninstalls": null,
+          "unitsSold": 109,
+          "updates": 207
+        },
+        {
+          "complete": true,
+          "date": "2026-06-29",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 283,
+          "firstDownloads": 235,
+          "impressions": 6426,
+          "installs": null,
+          "pageViews": 1139,
+          "partial": false,
+          "periodEnd": "2026-06-29",
+          "proceeds": {
+            "EUR": 291.48,
+            "GBP": 69.06,
+            "USD": 87.21
+          },
+          "redownloads": 48,
+          "refundProceeds": {
+            "EUR": 1.74,
+            "GBP": 2.04
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 12.9,
+            "EUR": 622.31,
+            "GBP": 136.75,
+            "PLN": 16.99,
+            "USD": 144.66
+          },
+          "transactions": 76,
+          "uninstalls": null,
+          "unitsSold": 127,
+          "updates": 251
+        },
+        {
+          "complete": true,
+          "date": "2026-06-30",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 286,
+          "firstDownloads": 241,
+          "impressions": 6801,
+          "installs": null,
+          "pageViews": 1218,
+          "partial": false,
+          "periodEnd": "2026-06-30",
+          "proceeds": {
+            "EUR": 277.65,
+            "GBP": 41.37,
+            "USD": 168.35
+          },
+          "redownloads": 45,
+          "refundProceeds": {
+            "EUR": 4.64
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 12.9,
+            "EUR": 603.35,
+            "GBP": 84.27,
+            "PLN": 36.98,
+            "USD": 260.6
+          },
+          "transactions": 73,
+          "uninstalls": null,
+          "unitsSold": 126,
+          "updates": 262
+        },
+        {
+          "complete": true,
+          "date": "2026-07-01",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 277,
+          "firstDownloads": 228,
+          "impressions": 6416,
+          "installs": null,
+          "pageViews": 1180,
+          "partial": false,
+          "periodEnd": "2026-07-01",
+          "proceeds": {
+            "EUR": 296.22,
+            "GBP": 42.82,
+            "USD": 78.83
+          },
+          "redownloads": 49,
+          "refundProceeds": {
+            "EUR": 2.35,
+            "USD": 2.79
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 614.32,
+            "GBP": 90.26,
+            "PLN": 16.99,
+            "USD": 166.16
+          },
+          "transactions": 70,
+          "uninstalls": null,
+          "unitsSold": 120,
+          "updates": 264
+        },
+        {
+          "complete": true,
+          "date": "2026-07-02",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 272,
+          "firstDownloads": 226,
+          "impressions": 6206,
+          "installs": null,
+          "pageViews": 1114,
+          "partial": false,
+          "periodEnd": "2026-07-02",
+          "proceeds": {
+            "EUR": 218.76,
+            "GBP": 65.57,
+            "USD": 92.09
+          },
+          "redownloads": 46,
+          "refundProceeds": {},
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 22.9,
+            "EUR": 468.97,
+            "GBP": 125.76,
+            "PLN": 28.98,
+            "USD": 151.64
+          },
+          "transactions": 67,
+          "uninstalls": null,
+          "unitsSold": 116,
+          "updates": 241
+        },
+        {
+          "complete": true,
+          "date": "2026-07-03",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 243,
+          "firstDownloads": 201,
+          "impressions": 5549,
+          "installs": null,
+          "pageViews": 1018,
+          "partial": false,
+          "periodEnd": "2026-07-03",
+          "proceeds": {
+            "EUR": 206.69,
+            "GBP": 69.06,
+            "USD": 124.29
+          },
+          "redownloads": 42,
+          "refundProceeds": {
+            "EUR": 2.31
+          },
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 467.54,
+            "GBP": 132.26,
+            "PLN": 16.99,
+            "USD": 197.64
+          },
+          "transactions": 63,
+          "uninstalls": null,
+          "unitsSold": 108,
+          "updates": 227
+        },
+        {
+          "complete": true,
+          "date": "2026-07-04",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 225,
+          "firstDownloads": 189,
+          "impressions": 5276,
+          "installs": null,
+          "pageViews": 947,
+          "partial": false,
+          "periodEnd": "2026-07-04",
+          "proceeds": {
+            "EUR": 183.94,
+            "GBP": 56.83,
+            "USD": 87.21
+          },
+          "redownloads": 36,
+          "refundProceeds": {},
+          "refundUnits": 0,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 387.08,
+            "GBP": 110.81,
+            "PLN": 36.98,
+            "USD": 147.65
+          },
+          "transactions": 59,
+          "uninstalls": null,
+          "unitsSold": 104,
+          "updates": 198
+        },
+        {
+          "complete": true,
+          "date": "2026-07-05",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 225,
+          "firstDownloads": 186,
+          "impressions": 5284,
+          "installs": null,
+          "pageViews": 955,
+          "partial": false,
+          "periodEnd": "2026-07-05",
+          "proceeds": {
+            "EUR": 230.06,
+            "GBP": 39.33,
+            "USD": 76.04
+          },
+          "redownloads": 39,
+          "refundProceeds": {},
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 16.8,
+            "EUR": 495.1,
+            "GBP": 107.77,
+            "PLN": 16.99,
+            "USD": 167.16
+          },
+          "transactions": 62,
+          "uninstalls": null,
+          "unitsSold": 105,
+          "updates": 211
+        },
+        {
+          "complete": true,
+          "date": "2026-07-06",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 296,
+          "firstDownloads": 242,
+          "impressions": 6891,
+          "installs": null,
+          "pageViews": 1225,
+          "partial": false,
+          "periodEnd": "2026-07-06",
+          "proceeds": {
+            "EUR": 221.23,
+            "GBP": 38.75,
+            "USD": 105.35
+          },
+          "redownloads": 54,
+          "refundProceeds": {
+            "EUR": 2.35,
+            "USD": 2.79
+          },
+          "refundUnits": 4,
+          "revenue": {
+            "CHF": 45.9,
+            "EUR": 487.41,
+            "GBP": 83.27,
+            "PLN": 48.97,
+            "USD": 171.6
+          },
+          "transactions": 71,
+          "uninstalls": null,
+          "unitsSold": 120,
+          "updates": 256
+        },
+        {
+          "complete": true,
+          "date": "2026-07-07",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 284,
+          "firstDownloads": 239,
+          "impressions": 6612,
+          "installs": null,
+          "pageViews": 1202,
+          "partial": false,
+          "periodEnd": "2026-07-07",
+          "proceeds": {
+            "EUR": 260.66,
+            "GBP": 89.19,
+            "USD": 101.16
+          },
+          "redownloads": 45,
+          "refundProceeds": {},
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 55.3,
+            "EUR": 540.33,
+            "GBP": 173.74,
+            "PLN": 36.98,
+            "USD": 194.6
+          },
+          "transactions": 79,
+          "uninstalls": null,
+          "unitsSold": 135,
+          "updates": 257
+        },
+        {
+          "complete": true,
+          "date": "2026-07-08",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 277,
+          "firstDownloads": 233,
+          "impressions": 6841,
+          "installs": null,
+          "pageViews": 1208,
+          "partial": false,
+          "periodEnd": "2026-07-08",
+          "proceeds": {
+            "EUR": 249.58,
+            "GBP": 44.28,
+            "USD": 136.15
+          },
+          "redownloads": 44,
+          "refundProceeds": {
+            "USD": 2.79
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 58.6,
+            "EUR": 531.93,
+            "GBP": 97.24,
+            "PLN": 16.99,
+            "USD": 218.09
+          },
+          "transactions": 73,
+          "uninstalls": null,
+          "unitsSold": 127,
+          "updates": 259
+        },
+        {
+          "complete": true,
+          "date": "2026-07-09",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 265,
+          "firstDownloads": 222,
+          "impressions": 6219,
+          "installs": null,
+          "pageViews": 1103,
+          "partial": false,
+          "periodEnd": "2026-07-09",
+          "proceeds": {
+            "EUR": 232.2,
+            "GBP": 37.29,
+            "USD": 87.21
+          },
+          "redownloads": 43,
+          "refundProceeds": {},
+          "refundUnits": 0,
+          "revenue": {
+            "CHF": 14.5,
+            "EUR": 488.94,
+            "GBP": 85.27,
+            "PLN": 135.99,
+            "USD": 151.64
+          },
+          "transactions": 70,
+          "uninstalls": null,
+          "unitsSold": 120,
+          "updates": 249
+        },
+        {
+          "complete": true,
+          "date": "2026-07-10",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 251,
+          "firstDownloads": 209,
+          "impressions": 5802,
+          "installs": null,
+          "pageViews": 1045,
+          "partial": false,
+          "periodEnd": "2026-07-10",
+          "proceeds": {
+            "EUR": 259.09,
+            "GBP": 29.14,
+            "USD": 76.04
+          },
+          "redownloads": 42,
+          "refundProceeds": {},
+          "refundUnits": 0,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 584.95,
+            "GBP": 69.8,
+            "PLN": 36.98,
+            "USD": 137.17
+          },
+          "transactions": 68,
+          "uninstalls": null,
+          "unitsSold": 115,
+          "updates": 221
+        },
+        {
+          "complete": true,
+          "date": "2026-07-11",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 225,
+          "firstDownloads": 187,
+          "impressions": 5453,
+          "installs": null,
+          "pageViews": 973,
+          "partial": false,
+          "periodEnd": "2026-07-11",
+          "proceeds": {
+            "EUR": 209.58,
+            "GBP": 33.21,
+            "USD": 114.52
+          },
+          "redownloads": 38,
+          "refundProceeds": {
+            "EUR": 2.94,
+            "GBP": 2.04,
+            "USD": 3.49
+          },
+          "refundUnits": 4,
+          "revenue": {
+            "CHF": 22.3,
+            "EUR": 468.66,
+            "GBP": 70.81,
+            "PLN": 36.98,
+            "USD": 195.14
+          },
+          "transactions": 71,
+          "uninstalls": null,
+          "unitsSold": 102,
+          "updates": 197
+        },
+        {
+          "complete": true,
+          "date": "2026-07-12",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 237,
+          "firstDownloads": 200,
+          "impressions": 5522,
+          "installs": null,
+          "pageViews": 991,
+          "partial": false,
+          "periodEnd": "2026-07-12",
+          "proceeds": {
+            "EUR": 213.9,
+            "GBP": 42.23,
+            "USD": 75.35
+          },
+          "redownloads": 37,
+          "refundProceeds": {},
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 16.8,
+            "EUR": 438.58,
+            "GBP": 91.75,
+            "PLN": 43.97,
+            "USD": 132.19
+          },
+          "transactions": 69,
+          "uninstalls": null,
+          "unitsSold": 109,
+          "updates": 216
+        },
+        {
+          "complete": true,
+          "date": "2026-07-13",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 270,
+          "firstDownloads": 226,
+          "impressions": 6224,
+          "installs": null,
+          "pageViews": 1125,
+          "partial": false,
+          "periodEnd": "2026-07-13",
+          "proceeds": {
+            "EUR": 252.69,
+            "GBP": 38.75,
+            "USD": 111.63
+          },
+          "redownloads": 44,
+          "refundProceeds": {
+            "EUR": 29.41
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 26.8,
+            "EUR": 579.46,
+            "GBP": 84.77,
+            "PLN": 31.98,
+            "USD": 186.56
+          },
+          "transactions": 75,
+          "uninstalls": null,
+          "unitsSold": 126,
+          "updates": 236
+        },
+        {
+          "complete": true,
+          "date": "2026-07-14",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 285,
+          "firstDownloads": 236,
+          "impressions": 6637,
+          "installs": null,
+          "pageViews": 1220,
+          "partial": false,
+          "periodEnd": "2026-07-14",
+          "proceeds": {
+            "EUR": 266.97,
+            "GBP": 65.58,
+            "USD": 122.2
+          },
+          "redownloads": 49,
+          "refundProceeds": {
+            "USD": 2.79
+          },
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 16.8,
+            "EUR": 590.28,
+            "GBP": 126.26,
+            "PLN": 48.97,
+            "USD": 201.63
+          },
+          "transactions": 76,
+          "uninstalls": null,
+          "unitsSold": 133,
+          "updates": 261
+        },
+        {
+          "complete": true,
+          "date": "2026-07-15",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 278,
+          "firstDownloads": 232,
+          "impressions": 6401,
+          "installs": null,
+          "pageViews": 1158,
+          "partial": false,
+          "periodEnd": "2026-07-15",
+          "proceeds": {
+            "EUR": 266.65,
+            "GBP": 44.86,
+            "USD": 88.61
+          },
+          "redownloads": 46,
+          "refundProceeds": {
+            "USD": 6.28
+          },
+          "refundUnits": 4,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 551.41,
+            "GBP": 96.23,
+            "PLN": 48.97,
+            "USD": 146.66
+          },
+          "transactions": 77,
+          "uninstalls": null,
+          "unitsSold": 123,
+          "updates": 249
+        },
+        {
+          "complete": true,
+          "date": "2026-07-16",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 268,
+          "firstDownloads": 224,
+          "impressions": 6004,
+          "installs": null,
+          "pageViews": 1062,
+          "partial": false,
+          "periodEnd": "2026-07-16",
+          "proceeds": {
+            "EUR": 234.82,
+            "GBP": 42.24,
+            "USD": 164.86
+          },
+          "redownloads": 44,
+          "refundProceeds": {
+            "EUR": 4.08,
+            "USD": 2.79
+          },
+          "refundUnits": 6,
+          "revenue": {
+            "CHF": 14.5,
+            "EUR": 509.96,
+            "GBP": 86.77,
+            "PLN": 31.98,
+            "USD": 263.59
+          },
+          "transactions": 77,
+          "uninstalls": null,
+          "unitsSold": 118,
+          "updates": 243
+        },
+        {
+          "complete": true,
+          "date": "2026-07-17",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 267,
+          "firstDownloads": 226,
+          "impressions": 6160,
+          "installs": null,
+          "pageViews": 1107,
+          "partial": false,
+          "periodEnd": "2026-07-17",
+          "proceeds": {
+            "EUR": 246.01,
+            "GBP": 37.29,
+            "USD": 83.72
+          },
+          "redownloads": 41,
+          "refundProceeds": {
+            "EUR": 2.35
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 546.47,
+            "GBP": 78.79,
+            "PLN": 51.97,
+            "USD": 147.65
+          },
+          "transactions": 72,
+          "uninstalls": null,
+          "unitsSold": 117,
+          "updates": 236
+        },
+        {
+          "complete": true,
+          "date": "2026-07-18",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 229,
+          "firstDownloads": 189,
+          "impressions": 5223,
+          "installs": null,
+          "pageViews": 959,
+          "partial": false,
+          "periodEnd": "2026-07-18",
+          "proceeds": {
+            "EUR": 168.68,
+            "GBP": 63.81,
+            "USD": 70.46
+          },
+          "redownloads": 40,
+          "refundProceeds": {
+            "EUR": 2.89
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 22.3,
+            "EUR": 351.65,
+            "GBP": 129.76,
+            "PLN": 43.97,
+            "USD": 120.71
+          },
+          "transactions": 63,
+          "uninstalls": null,
+          "unitsSold": 99,
+          "updates": 211
+        },
+        {
+          "complete": true,
+          "date": "2026-07-19",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 240,
+          "firstDownloads": 201,
+          "impressions": 5417,
+          "installs": null,
+          "pageViews": 1001,
+          "partial": false,
+          "periodEnd": "2026-07-19",
+          "proceeds": {
+            "EUR": 193.26,
+            "GBP": 58.28,
+            "USD": 78.14
+          },
+          "redownloads": 39,
+          "refundProceeds": {},
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 50.8,
+            "EUR": 406.03,
+            "GBP": 114.81,
+            "PLN": 16.99,
+            "USD": 127.7
+          },
+          "transactions": 66,
+          "uninstalls": null,
+          "unitsSold": 103,
+          "updates": 217
+        },
+        {
+          "complete": true,
+          "date": "2026-07-20",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 287,
+          "firstDownloads": 238,
+          "impressions": 6600,
+          "installs": null,
+          "pageViews": 1185,
+          "partial": false,
+          "periodEnd": "2026-07-20",
+          "proceeds": {
+            "EUR": 254.73,
+            "GBP": 65.57,
+            "USD": 120.79
+          },
+          "redownloads": 49,
+          "refundProceeds": {
+            "USD": 9.78
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 17.4,
+            "EUR": 565.34,
+            "GBP": 163.73,
+            "PLN": 33.98,
+            "USD": 222.63
+          },
+          "transactions": 78,
+          "uninstalls": null,
+          "unitsSold": 130,
+          "updates": 257
+        },
+        {
+          "complete": true,
+          "date": "2026-07-21",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 290,
+          "firstDownloads": 244,
+          "impressions": 6455,
+          "installs": null,
+          "pageViews": 1200,
+          "partial": false,
+          "periodEnd": "2026-07-21",
+          "proceeds": {
+            "EUR": 268.82,
+            "GBP": 43.41,
+            "USD": 127.08
+          },
+          "redownloads": 46,
+          "refundProceeds": {
+            "EUR": 2.35
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 20.7,
+            "EUR": 575.3,
+            "GBP": 91.25,
+            "PLN": 16.99,
+            "USD": 206.12
+          },
+          "transactions": 76,
+          "uninstalls": null,
+          "unitsSold": 131,
+          "updates": 265
+        },
+        {
+          "complete": true,
+          "date": "2026-07-22",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 286,
+          "firstDownloads": 241,
+          "impressions": 6749,
+          "installs": null,
+          "pageViews": 1213,
+          "partial": false,
+          "periodEnd": "2026-07-22",
+          "proceeds": {
+            "EUR": 269.04,
+            "GBP": 39.92,
+            "USD": 135.45
+          },
+          "redownloads": 45,
+          "refundProceeds": {
+            "EUR": 2.33
+          },
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 19.0,
+            "EUR": 607.4,
+            "GBP": 81.77,
+            "PLN": 16.99,
+            "USD": 212.6
+          },
+          "transactions": 68,
+          "uninstalls": null,
+          "unitsSold": 122,
+          "updates": 258
+        },
+        {
+          "complete": true,
+          "date": "2026-07-23",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 263,
+          "firstDownloads": 218,
+          "impressions": 6093,
+          "installs": null,
+          "pageViews": 1094,
+          "partial": false,
+          "periodEnd": "2026-07-23",
+          "proceeds": {
+            "EUR": 236.7,
+            "GBP": 34.67,
+            "USD": 96.97
+          },
+          "redownloads": 45,
+          "refundProceeds": {
+            "EUR": 2.35
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 552.42,
+            "GBP": 75.79,
+            "PLN": 16.99,
+            "USD": 154.63
+          },
+          "transactions": 68,
+          "uninstalls": null,
+          "unitsSold": 116,
+          "updates": 231
+        },
+        {
+          "complete": true,
+          "date": "2026-07-24",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 251,
+          "firstDownloads": 209,
+          "impressions": 5977,
+          "installs": null,
+          "pageViews": 1062,
+          "partial": false,
+          "periodEnd": "2026-07-24",
+          "proceeds": {
+            "EUR": 224.6,
+            "GBP": 40.2,
+            "USD": 75.35
+          },
+          "redownloads": 42,
+          "refundProceeds": {
+            "EUR": 2.35
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 22.3,
+            "EUR": 498.0,
+            "GBP": 91.24,
+            "PLN": 31.98,
+            "USD": 132.69
+          },
+          "transactions": 76,
+          "uninstalls": null,
+          "unitsSold": 115,
+          "updates": 227
+        },
+        {
+          "complete": true,
+          "date": "2026-07-25",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 217,
+          "firstDownloads": 182,
+          "impressions": 4969,
+          "installs": null,
+          "pageViews": 922,
+          "partial": false,
+          "periodEnd": "2026-07-25",
+          "proceeds": {
+            "EUR": 201.21,
+            "GBP": 60.32,
+            "USD": 119.41
+          },
+          "redownloads": 35,
+          "refundProceeds": {
+            "EUR": 2.31
+          },
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 55.3,
+            "EUR": 451.58,
+            "GBP": 143.28,
+            "PLN": 36.98,
+            "USD": 190.16
+          },
+          "transactions": 68,
+          "uninstalls": null,
+          "unitsSold": 109,
+          "updates": 199
+        },
+        {
+          "complete": true,
+          "date": "2026-07-26",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 234,
+          "firstDownloads": 194,
+          "impressions": 5636,
+          "installs": null,
+          "pageViews": 1009,
+          "partial": false,
+          "periodEnd": "2026-07-26",
+          "proceeds": {
+            "EUR": 226.8,
+            "GBP": 32.63,
+            "USD": 72.55
+          },
+          "redownloads": 40,
+          "refundProceeds": {
+            "GBP": 2.62
+          },
+          "refundUnits": 5,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 456.13,
+            "GBP": 65.82,
+            "PLN": 31.98,
+            "USD": 122.7
+          },
+          "transactions": 66,
+          "uninstalls": null,
+          "unitsSold": 97,
+          "updates": 205
+        },
+        {
+          "complete": true,
+          "date": "2026-07-27",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 268,
+          "firstDownloads": 221,
+          "impressions": 6288,
+          "installs": null,
+          "pageViews": 1112,
+          "partial": false,
+          "periodEnd": "2026-07-27",
+          "proceeds": {
+            "EUR": 236.77,
+            "GBP": 43.41,
+            "USD": 91.4
+          },
+          "redownloads": 47,
+          "refundProceeds": {},
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 22.9,
+            "EUR": 492.45,
+            "GBP": 95.74,
+            "PLN": 53.97,
+            "USD": 150.65
+          },
+          "transactions": 70,
+          "uninstalls": null,
+          "unitsSold": 120,
+          "updates": 235
+        },
+        {
+          "complete": true,
+          "date": "2026-07-28",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 300,
+          "firstDownloads": 250,
+          "impressions": 6975,
+          "installs": null,
+          "pageViews": 1276,
+          "partial": false,
+          "periodEnd": "2026-07-28",
+          "proceeds": {
+            "EUR": 290.51,
+            "GBP": 65.57,
+            "USD": 146.62
+          },
+          "redownloads": 50,
+          "refundProceeds": {
+            "EUR": 7.53
+          },
+          "refundUnits": 5,
+          "revenue": {
+            "CHF": 53.1,
+            "EUR": 615.33,
+            "GBP": 126.77,
+            "PLN": 48.97,
+            "USD": 236.55
+          },
+          "transactions": 82,
+          "uninstalls": null,
+          "unitsSold": 132,
+          "updates": 276
+        },
+        {
+          "complete": true,
+          "date": "2026-07-29",
+          "days": 1,
+          "deviceInstalls": 159,
+          "deviceUninstalls": 60,
+          "deviceUpdates": 453,
+          "downloads": 273,
+          "firstDownloads": 224,
+          "impressions": 6501,
+          "installs": 142,
+          "pageViews": 1175,
+          "partial": false,
+          "periodEnd": "2026-07-29",
+          "proceeds": {
+            "EUR": 261.72,
+            "GBP": 40.78,
+            "USD": 129.87
+          },
+          "redownloads": 49,
+          "refundProceeds": {},
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 22.3,
+            "EUR": 534.94,
+            "GBP": 113.76,
+            "PLN": 51.97,
+            "USD": 209.11
+          },
+          "transactions": 74,
+          "uninstalls": 58,
+          "unitsSold": 123,
+          "updates": 252
+        },
+        {
+          "complete": true,
+          "date": "2026-07-30",
+          "days": 1,
+          "deviceInstalls": 157,
+          "deviceUninstalls": 62,
+          "deviceUpdates": 451,
+          "downloads": 282,
+          "firstDownloads": 234,
+          "impressions": 6534,
+          "installs": 141,
+          "pageViews": 1177,
+          "partial": false,
+          "periodEnd": "2026-07-30",
+          "proceeds": {
+            "EUR": 236.78,
+            "GBP": 43.41,
+            "USD": 132.66
+          },
+          "redownloads": 48,
+          "refundProceeds": {},
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 20.1,
+            "EUR": 483.96,
+            "GBP": 92.75,
+            "PLN": 16.99,
+            "USD": 248.08
+          },
+          "transactions": 68,
+          "uninstalls": 55,
+          "unitsSold": 119,
+          "updates": 251
+        },
+        {
+          "complete": true,
+          "date": "2026-07-31",
+          "days": 1,
+          "deviceInstalls": 150,
+          "deviceUninstalls": 60,
+          "deviceUpdates": 427,
+          "downloads": 251,
+          "firstDownloads": 209,
+          "impressions": 5811,
+          "installs": 133,
+          "pageViews": 1063,
+          "partial": false,
+          "periodEnd": "2026-07-31",
+          "proceeds": {
+            "EUR": 226.14,
+            "GBP": 61.49,
+            "USD": 83.72
+          },
+          "redownloads": 42,
+          "refundProceeds": {
+            "EUR": 4.68
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 537.45,
+            "GBP": 115.8,
+            "PLN": 36.98,
+            "USD": 139.67
+          },
+          "transactions": 71,
+          "uninstalls": 55,
+          "unitsSold": 112,
+          "updates": 235
+        },
+        {
+          "complete": true,
+          "date": "2026-08-01",
+          "days": 1,
+          "deviceInstalls": 138,
+          "deviceUninstalls": 53,
+          "deviceUpdates": 396,
+          "downloads": 219,
+          "firstDownloads": 184,
+          "impressions": 5229,
+          "installs": 124,
+          "pageViews": 934,
+          "partial": false,
+          "periodEnd": "2026-08-01",
+          "proceeds": {
+            "EUR": 164.17,
+            "GBP": 32.04,
+            "USD": 110.34
+          },
+          "redownloads": 35,
+          "refundProceeds": {
+            "EUR": 2.35
+          },
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 12.3,
+            "EUR": 386.14,
+            "GBP": 68.32,
+            "PLN": 43.97,
+            "USD": 178.69
+          },
+          "transactions": 61,
+          "uninstalls": 51,
+          "unitsSold": 96,
+          "updates": 206
+        },
+        {
+          "complete": true,
+          "date": "2026-08-02",
+          "days": 1,
+          "deviceInstalls": 146,
+          "deviceUninstalls": 56,
+          "deviceUpdates": 418,
+          "downloads": 241,
+          "firstDownloads": 199,
+          "impressions": 5695,
+          "installs": 131,
+          "pageViews": 1027,
+          "partial": false,
+          "periodEnd": "2026-08-02",
+          "proceeds": {
+            "EUR": 181.53,
+            "GBP": 38.16,
+            "USD": 122.19
+          },
+          "redownloads": 42,
+          "refundProceeds": {
+            "EUR": 2.35
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 14.5,
+            "EUR": 420.07,
+            "GBP": 75.8,
+            "PLN": 60.96,
+            "USD": 194.14
+          },
+          "transactions": 67,
+          "uninstalls": 49,
+          "unitsSold": 108,
+          "updates": 220
+        },
+        {
+          "complete": true,
+          "date": "2026-08-03",
+          "days": 1,
+          "deviceInstalls": 162,
+          "deviceUninstalls": 63,
+          "deviceUpdates": 458,
+          "downloads": 273,
+          "firstDownloads": 228,
+          "impressions": 6380,
+          "installs": 144,
+          "pageViews": 1138,
+          "partial": false,
+          "periodEnd": "2026-08-03",
+          "proceeds": {
+            "EUR": 298.79,
+            "GBP": 71.1,
+            "USD": 88.61
+          },
+          "redownloads": 45,
+          "refundProceeds": {
+            "USD": 3.49
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 632.39,
+            "GBP": 136.75,
+            "PLN": 63.96,
+            "USD": 146.66
+          },
+          "transactions": 74,
+          "uninstalls": 60,
+          "unitsSold": 124,
+          "updates": 253
+        },
+        {
+          "complete": true,
+          "date": "2026-08-04",
+          "days": 1,
+          "deviceInstalls": 163,
+          "deviceUninstalls": 60,
+          "deviceUpdates": 467,
+          "downloads": 288,
+          "firstDownloads": 239,
+          "impressions": 6713,
+          "installs": 146,
+          "pageViews": 1209,
+          "partial": false,
+          "periodEnd": "2026-08-04",
+          "proceeds": {
+            "EUR": 217.07,
+            "GBP": 39.33,
+            "USD": 170.45
+          },
+          "redownloads": 49,
+          "refundProceeds": {
+            "EUR": 4.62,
+            "USD": 2.79
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 14.5,
+            "EUR": 463.39,
+            "GBP": 85.77,
+            "PLN": 31.98,
+            "USD": 264.6
+          },
+          "transactions": 71,
+          "uninstalls": 55,
+          "unitsSold": 121,
+          "updates": 262
+        },
+        {
+          "complete": true,
+          "date": "2026-08-05",
+          "days": 1,
+          "deviceInstalls": 165,
+          "deviceUninstalls": 65,
+          "deviceUpdates": 473,
+          "downloads": 289,
+          "firstDownloads": 239,
+          "impressions": 6720,
+          "installs": 148,
+          "pageViews": 1192,
+          "partial": false,
+          "periodEnd": "2026-08-05",
+          "proceeds": {
+            "EUR": 298.95,
+            "GBP": 38.74,
+            "USD": 97.67
+          },
+          "redownloads": 50,
+          "refundProceeds": {},
+          "refundUnits": 0,
+          "revenue": {
+            "CHF": 51.4,
+            "EUR": 636.77,
+            "GBP": 87.27,
+            "PLN": 33.98,
+            "USD": 159.12
+          },
+          "transactions": 72,
+          "uninstalls": 60,
+          "unitsSold": 133,
+          "updates": 261
+        },
+        {
+          "complete": true,
+          "date": "2026-08-06",
+          "days": 1,
+          "deviceInstalls": 160,
+          "deviceUninstalls": 63,
+          "deviceUpdates": 458,
+          "downloads": 273,
+          "firstDownloads": 228,
+          "impressions": 6499,
+          "installs": 143,
+          "pageViews": 1157,
+          "partial": false,
+          "periodEnd": "2026-08-06",
+          "proceeds": {
+            "EUR": 198.54,
+            "GBP": 66.44,
+            "USD": 90.68
+          },
+          "redownloads": 45,
+          "refundProceeds": {
+            "EUR": 2.31,
+            "USD": 12.57
+          },
+          "refundUnits": 4,
+          "revenue": {
+            "CHF": 12.9,
+            "EUR": 425.48,
+            "GBP": 138.24,
+            "PLN": 68.96,
+            "USD": 152.12
+          },
+          "transactions": 73,
+          "uninstalls": 57,
+          "unitsSold": 118,
+          "updates": 246
+        },
+        {
+          "complete": true,
+          "date": "2026-08-07",
+          "days": 1,
+          "deviceInstalls": 153,
+          "deviceUninstalls": 59,
+          "deviceUpdates": 432,
+          "downloads": 262,
+          "firstDownloads": 217,
+          "impressions": 6042,
+          "installs": 135,
+          "pageViews": 1100,
+          "partial": false,
+          "periodEnd": "2026-08-07",
+          "proceeds": {
+            "EUR": 218.42,
+            "GBP": 42.82,
+            "USD": 95.58
+          },
+          "redownloads": 45,
+          "refundProceeds": {
+            "EUR": 5.83
+          },
+          "refundUnits": 4,
+          "revenue": {
+            "CHF": 14.5,
+            "EUR": 445.05,
+            "GBP": 83.78,
+            "PLN": 16.99,
+            "USD": 156.13
+          },
+          "transactions": 62,
+          "uninstalls": 53,
+          "unitsSold": 106,
+          "updates": 239
+        },
+        {
+          "complete": true,
+          "date": "2026-08-08",
+          "days": 1,
+          "deviceInstalls": 145,
+          "deviceUninstalls": 51,
+          "deviceUpdates": 406,
+          "downloads": 224,
+          "firstDownloads": 188,
+          "impressions": 5434,
+          "installs": 127,
+          "pageViews": 985,
+          "partial": false,
+          "periodEnd": "2026-08-08",
+          "proceeds": {
+            "EUR": 197.58,
+            "GBP": 33.22,
+            "USD": 79.54
+          },
+          "redownloads": 36,
+          "refundProceeds": {
+            "EUR": 2.29,
+            "USD": 3.49
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 12.9,
+            "EUR": 404.64,
+            "GBP": 70.3,
+            "PLN": 33.98,
+            "USD": 129.7
+          },
+          "transactions": 58,
+          "uninstalls": 49,
+          "unitsSold": 92,
+          "updates": 206
+        },
+        {
+          "complete": true,
+          "date": "2026-08-09",
+          "days": 1,
+          "deviceInstalls": 141,
+          "deviceUninstalls": 58,
+          "deviceUpdates": 405,
+          "downloads": 244,
+          "firstDownloads": 200,
+          "impressions": 5684,
+          "installs": 126,
+          "pageViews": 1036,
+          "partial": false,
+          "periodEnd": "2026-08-09",
+          "proceeds": {
+            "EUR": 211.6,
+            "GBP": 40.19,
+            "USD": 80.23
+          },
+          "redownloads": 44,
+          "refundProceeds": {
+            "EUR": 4.68
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 9.0,
+            "EUR": 433.08,
+            "GBP": 84.77,
+            "PLN": 16.99,
+            "USD": 141.16
+          },
+          "transactions": 64,
+          "uninstalls": 51,
+          "unitsSold": 103,
+          "updates": 219
+        },
+        {
+          "complete": true,
+          "date": "2026-08-10",
+          "days": 1,
+          "deviceInstalls": 171,
+          "deviceUninstalls": 64,
+          "deviceUpdates": 495,
+          "downloads": 286,
+          "firstDownloads": 237,
+          "impressions": 6885,
+          "installs": 155,
+          "pageViews": 1263,
+          "partial": false,
+          "periodEnd": "2026-08-10",
+          "proceeds": {
+            "EUR": 341.2,
+            "GBP": 36.12,
+            "USD": 143.13
+          },
+          "redownloads": 49,
+          "refundProceeds": {
+            "EUR": 4.66
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 677.83,
+            "GBP": 78.28,
+            "PLN": 31.98,
+            "USD": 255.57
+          },
+          "transactions": 80,
+          "uninstalls": 59,
+          "unitsSold": 130,
+          "updates": 260
+        },
+        {
+          "complete": true,
+          "date": "2026-08-11",
+          "days": 1,
+          "deviceInstalls": 170,
+          "deviceUninstalls": 64,
+          "deviceUpdates": 492,
+          "downloads": 284,
+          "firstDownloads": 238,
+          "impressions": 6908,
+          "installs": 154,
+          "pageViews": 1237,
+          "partial": false,
+          "periodEnd": "2026-08-11",
+          "proceeds": {
+            "EUR": 273.83,
+            "GBP": 73.73,
+            "USD": 106.04
+          },
+          "redownloads": 46,
+          "refundProceeds": {
+            "EUR": 2.33,
+            "USD": 2.79
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 22.3,
+            "EUR": 587.38,
+            "GBP": 144.22,
+            "PLN": 43.97,
+            "USD": 179.57
+          },
+          "transactions": 75,
+          "uninstalls": 57,
+          "unitsSold": 127,
+          "updates": 275
+        },
+        {
+          "complete": true,
+          "date": "2026-08-12",
+          "days": 1,
+          "deviceInstalls": 161,
+          "deviceUninstalls": 61,
+          "deviceUpdates": 460,
+          "downloads": 296,
+          "firstDownloads": 248,
+          "impressions": 6749,
+          "installs": 143,
+          "pageViews": 1238,
+          "partial": false,
+          "periodEnd": "2026-08-12",
+          "proceeds": {
+            "EUR": 266.33,
+            "GBP": 39.33,
+            "USD": 99.78
+          },
+          "redownloads": 48,
+          "refundProceeds": {
+            "EUR": 2.94
+          },
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 22.3,
+            "EUR": 573.41,
+            "GBP": 80.78,
+            "PLN": 16.99,
+            "USD": 162.63
+          },
+          "transactions": 67,
+          "uninstalls": 53,
+          "unitsSold": 123,
+          "updates": 262
+        },
+        {
+          "complete": true,
+          "date": "2026-08-13",
+          "days": 1,
+          "deviceInstalls": 163,
+          "deviceUninstalls": 63,
+          "deviceUpdates": 467,
+          "downloads": 277,
+          "firstDownloads": 228,
+          "impressions": 6410,
+          "installs": 145,
+          "pageViews": 1162,
+          "partial": false,
+          "periodEnd": "2026-08-13",
+          "proceeds": {
+            "EUR": 290.37,
+            "GBP": 42.82,
+            "USD": 171.84
+          },
+          "redownloads": 49,
+          "refundProceeds": {
+            "USD": 2.79
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 22.9,
+            "EUR": 618.82,
+            "GBP": 110.77,
+            "PLN": 48.97,
+            "USD": 274.07
+          },
+          "transactions": 79,
+          "uninstalls": 56,
+          "unitsSold": 131,
+          "updates": 245
+        },
+        {
+          "complete": true,
+          "date": "2026-08-14",
+          "days": 1,
+          "deviceInstalls": 150,
+          "deviceUninstalls": 59,
+          "deviceUpdates": 428,
+          "downloads": 259,
+          "firstDownloads": 219,
+          "impressions": 6009,
+          "installs": 134,
+          "pageViews": 1087,
+          "partial": false,
+          "periodEnd": "2026-08-14",
+          "proceeds": {
+            "EUR": 266.94,
+            "GBP": 41.37,
+            "USD": 118.02
+          },
+          "redownloads": 40,
+          "refundProceeds": {},
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 14.5,
+            "EUR": 578.92,
+            "GBP": 81.28,
+            "PLN": 36.98,
+            "USD": 189.17
+          },
+          "transactions": 70,
+          "uninstalls": 55,
+          "unitsSold": 120,
+          "updates": 226
+        },
+        {
+          "complete": true,
+          "date": "2026-08-15",
+          "days": 1,
+          "deviceInstalls": 137,
+          "deviceUninstalls": 52,
+          "deviceUpdates": 395,
+          "downloads": 220,
+          "firstDownloads": 186,
+          "impressions": 5079,
+          "installs": 123,
+          "pageViews": 920,
+          "partial": false,
+          "periodEnd": "2026-08-15",
+          "proceeds": {
+            "EUR": 184.75,
+            "GBP": 38.15,
+            "USD": 112.43
+          },
+          "redownloads": 34,
+          "refundProceeds": {
+            "EUR": 10.57
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 17.4,
+            "EUR": 458.62,
+            "GBP": 85.77,
+            "PLN": 16.99,
+            "USD": 183.67
+          },
+          "transactions": 71,
+          "uninstalls": 48,
+          "unitsSold": 105,
+          "updates": 199
+        },
+        {
+          "complete": true,
+          "date": "2026-08-16",
+          "days": 1,
+          "deviceInstalls": 148,
+          "deviceUninstalls": 55,
+          "deviceUpdates": 425,
+          "downloads": 231,
+          "firstDownloads": 191,
+          "impressions": 5417,
+          "installs": 132,
+          "pageViews": 984,
+          "partial": false,
+          "periodEnd": "2026-08-16",
+          "proceeds": {
+            "EUR": 267.73,
+            "GBP": 35.25,
+            "USD": 150.91
+          },
+          "redownloads": 40,
+          "refundProceeds": {},
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 21.3,
+            "EUR": 572.53,
+            "GBP": 84.77,
+            "PLN": 36.98,
+            "USD": 227.68
+          },
+          "transactions": 74,
+          "uninstalls": 51,
+          "unitsSold": 111,
+          "updates": 220
+        },
+        {
+          "complete": true,
+          "date": "2026-08-17",
+          "days": 1,
+          "deviceInstalls": 165,
+          "deviceUninstalls": 67,
+          "deviceUpdates": 468,
+          "downloads": 274,
+          "firstDownloads": 225,
+          "impressions": 6484,
+          "installs": 146,
+          "pageViews": 1184,
+          "partial": false,
+          "periodEnd": "2026-08-17",
+          "proceeds": {
+            "EUR": 243.63,
+            "GBP": 62.95,
+            "USD": 137.55
+          },
+          "redownloads": 49,
+          "refundProceeds": {},
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 55.3,
+            "EUR": 564.4,
+            "GBP": 121.28,
+            "PLN": 135.99,
+            "USD": 225.08
+          },
+          "transactions": 77,
+          "uninstalls": 59,
+          "unitsSold": 127,
+          "updates": 252
+        },
+        {
+          "complete": true,
+          "date": "2026-08-18",
+          "days": 1,
+          "deviceInstalls": 174,
+          "deviceUninstalls": 67,
+          "deviceUpdates": 490,
+          "downloads": 293,
+          "firstDownloads": 242,
+          "impressions": 6985,
+          "installs": 154,
+          "pageViews": 1269,
+          "partial": false,
+          "periodEnd": "2026-08-18",
+          "proceeds": {
+            "EUR": 264.1,
+            "GBP": 42.82,
+            "USD": 133.36
+          },
+          "redownloads": 51,
+          "refundProceeds": {
+            "USD": 2.79
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 59.8,
+            "EUR": 610.78,
+            "GBP": 95.73,
+            "PLN": 16.99,
+            "USD": 219.09
+          },
+          "transactions": 80,
+          "uninstalls": 61,
+          "unitsSold": 136,
+          "updates": 267
+        },
+        {
+          "complete": true,
+          "date": "2026-08-19",
+          "days": 1,
+          "deviceInstalls": 165,
+          "deviceUninstalls": 66,
+          "deviceUpdates": 476,
+          "downloads": 280,
+          "firstDownloads": 234,
+          "impressions": 6754,
+          "installs": 149,
+          "pageViews": 1194,
+          "partial": false,
+          "periodEnd": "2026-08-19",
+          "proceeds": {
+            "EUR": 246.03,
+            "GBP": 101.42,
+            "USD": 85.82
+          },
+          "redownloads": 46,
+          "refundProceeds": {
+            "EUR": 2.33,
+            "USD": 2.79
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 17.8,
+            "EUR": 541.89,
+            "GBP": 195.2,
+            "PLN": 155.98,
+            "USD": 146.16
+          },
+          "transactions": 76,
+          "uninstalls": 58,
+          "unitsSold": 126,
+          "updates": 266
+        },
+        {
+          "complete": true,
+          "date": "2026-08-20",
+          "days": 1,
+          "deviceInstalls": 155,
+          "deviceUninstalls": 58,
+          "deviceUpdates": 435,
+          "downloads": 274,
+          "firstDownloads": 229,
+          "impressions": 6487,
+          "installs": 137,
+          "pageViews": 1167,
+          "partial": false,
+          "periodEnd": "2026-08-20",
+          "proceeds": {
+            "EUR": 272.94,
+            "GBP": 45.73,
+            "USD": 137.54
+          },
+          "redownloads": 45,
+          "refundProceeds": {
+            "USD": 2.79
+          },
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 581.39,
+            "GBP": 99.23,
+            "PLN": 31.98,
+            "USD": 221.58
+          },
+          "transactions": 75,
+          "uninstalls": 56,
+          "unitsSold": 126,
+          "updates": 247
+        },
+        {
+          "complete": true,
+          "date": "2026-08-21",
+          "days": 1,
+          "deviceInstalls": 154,
+          "deviceUninstalls": 59,
+          "deviceUpdates": 436,
+          "downloads": 256,
+          "firstDownloads": 215,
+          "impressions": 5936,
+          "installs": 137,
+          "pageViews": 1066,
+          "partial": false,
+          "periodEnd": "2026-08-21",
+          "proceeds": {
+            "EUR": 206.35,
+            "GBP": 33.8,
+            "USD": 87.2
+          },
+          "redownloads": 41,
+          "refundProceeds": {},
+          "refundUnits": 0,
+          "revenue": {
+            "CHF": 22.3,
+            "EUR": 432.58,
+            "GBP": 71.3,
+            "PLN": 53.97,
+            "USD": 140.66
+          },
+          "transactions": 58,
+          "uninstalls": 49,
+          "unitsSold": 104,
+          "updates": 239
+        },
+        {
+          "complete": true,
+          "date": "2026-08-22",
+          "days": 1,
+          "deviceInstalls": 149,
+          "deviceUninstalls": 55,
+          "deviceUpdates": 426,
+          "downloads": 229,
+          "firstDownloads": 189,
+          "impressions": 5395,
+          "installs": 133,
+          "pageViews": 965,
+          "partial": false,
+          "periodEnd": "2026-08-22",
+          "proceeds": {
+            "EUR": 175.05,
+            "GBP": 29.14,
+            "USD": 70.47
+          },
+          "redownloads": 40,
+          "refundProceeds": {
+            "EUR": 2.35,
+            "USD": 2.79
+          },
+          "refundUnits": 5,
+          "revenue": {
+            "CHF": 9.0,
+            "EUR": 440.08,
+            "GBP": 61.33,
+            "PLN": 31.98,
+            "USD": 116.73
+          },
+          "transactions": 64,
+          "uninstalls": 53,
+          "unitsSold": 95,
+          "updates": 201
+        },
+        {
+          "complete": true,
+          "date": "2026-08-23",
+          "days": 1,
+          "deviceInstalls": 146,
+          "deviceUninstalls": 58,
+          "deviceUpdates": 420,
+          "downloads": 234,
+          "firstDownloads": 196,
+          "impressions": 5507,
+          "installs": 131,
+          "pageViews": 993,
+          "partial": false,
+          "periodEnd": "2026-08-23",
+          "proceeds": {
+            "EUR": 166.51,
+            "GBP": 29.14,
+            "USD": 87.21
+          },
+          "redownloads": 38,
+          "refundProceeds": {
+            "EUR": 2.89,
+            "GBP": 2.04
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 22.3,
+            "EUR": 401.61,
+            "GBP": 71.3,
+            "PLN": 51.97,
+            "USD": 145.66
+          },
+          "transactions": 68,
+          "uninstalls": 56,
+          "unitsSold": 106,
+          "updates": 217
+        },
+        {
+          "complete": true,
+          "date": "2026-08-24",
+          "days": 1,
+          "deviceInstalls": 161,
+          "deviceUninstalls": 63,
+          "deviceUpdates": 461,
+          "downloads": 286,
+          "firstDownloads": 237,
+          "impressions": 6731,
+          "installs": 144,
+          "pageViews": 1215,
+          "partial": false,
+          "periodEnd": "2026-08-24",
+          "proceeds": {
+            "EUR": 258.08,
+            "GBP": 71.69,
+            "USD": 92.09
+          },
+          "redownloads": 49,
+          "refundProceeds": {},
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 92.8,
+            "EUR": 563.33,
+            "GBP": 136.24,
+            "PLN": 51.97,
+            "USD": 154.13
+          },
+          "transactions": 77,
+          "uninstalls": 58,
+          "unitsSold": 132,
+          "updates": 249
+        },
+        {
+          "complete": true,
+          "date": "2026-08-25",
+          "days": 1,
+          "deviceInstalls": 163,
+          "deviceUninstalls": 61,
+          "deviceUpdates": 474,
+          "downloads": 277,
+          "firstDownloads": 229,
+          "impressions": 6714,
+          "installs": 148,
+          "pageViews": 1200,
+          "partial": false,
+          "periodEnd": "2026-08-25",
+          "proceeds": {
+            "EUR": 245.41,
+            "GBP": 70.52,
+            "USD": 138.94
+          },
+          "redownloads": 48,
+          "refundProceeds": {
+            "EUR": 2.33
+          },
+          "refundUnits": 4,
+          "revenue": {
+            "CHF": 14.5,
+            "EUR": 533.41,
+            "GBP": 138.74,
+            "PLN": 31.98,
+            "USD": 227.07
+          },
+          "transactions": 79,
+          "uninstalls": 56,
+          "unitsSold": 124,
+          "updates": 259
+        },
+        {
+          "complete": true,
+          "date": "2026-08-26",
+          "days": 1,
+          "deviceInstalls": 161,
+          "deviceUninstalls": 65,
+          "deviceUpdates": 463,
+          "downloads": 297,
+          "firstDownloads": 249,
+          "impressions": 6826,
+          "installs": 145,
+          "pageViews": 1235,
+          "partial": false,
+          "periodEnd": "2026-08-26",
+          "proceeds": {
+            "EUR": 218.99,
+            "GBP": 44.86,
+            "USD": 133.36
+          },
+          "redownloads": 48,
+          "refundProceeds": {
+            "USD": 4.89
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 45.9,
+            "EUR": 499.38,
+            "GBP": 117.75,
+            "PLN": 46.97,
+            "USD": 219.09
+          },
+          "transactions": 75,
+          "uninstalls": 58,
+          "unitsSold": 131,
+          "updates": 269
+        },
+        {
+          "complete": true,
+          "date": "2026-08-27",
+          "days": 1,
+          "deviceInstalls": 161,
+          "deviceUninstalls": 63,
+          "deviceUpdates": 452,
+          "downloads": 291,
+          "firstDownloads": 242,
+          "impressions": 6597,
+          "installs": 142,
+          "pageViews": 1194,
+          "partial": false,
+          "periodEnd": "2026-08-27",
+          "proceeds": {
+            "EUR": 242.43,
+            "GBP": 46.31,
+            "USD": 129.87
+          },
+          "redownloads": 49,
+          "refundProceeds": {
+            "GBP": 2.04,
+            "USD": 2.79
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 12.9,
+            "EUR": 502.82,
+            "GBP": 103.22,
+            "PLN": 46.97,
+            "USD": 247.08
+          },
+          "transactions": 77,
+          "uninstalls": 57,
+          "unitsSold": 132,
+          "updates": 263
+        },
+        {
+          "complete": true,
+          "date": "2026-08-28",
+          "days": 1,
+          "deviceInstalls": 149,
+          "deviceUninstalls": 58,
+          "deviceUpdates": 423,
+          "downloads": 244,
+          "firstDownloads": 207,
+          "impressions": 5611,
+          "installs": 132,
+          "pageViews": 1026,
+          "partial": false,
+          "periodEnd": "2026-08-28",
+          "proceeds": {
+            "EUR": 226.81,
+            "GBP": 38.16,
+            "USD": 81.62
+          },
+          "redownloads": 37,
+          "refundProceeds": {
+            "EUR": 4.62
+          },
+          "refundUnits": 5,
+          "revenue": {
+            "CHF": 19.0,
+            "EUR": 460.03,
+            "GBP": 110.77,
+            "PLN": 66.96,
+            "USD": 136.17
+          },
+          "transactions": 74,
+          "uninstalls": 50,
+          "unitsSold": 112,
+          "updates": 218
+        },
+        {
+          "complete": true,
+          "date": "2026-08-29",
+          "days": 1,
+          "deviceInstalls": 143,
+          "deviceUninstalls": 54,
+          "deviceUpdates": 410,
+          "downloads": 231,
+          "firstDownloads": 192,
+          "impressions": 5252,
+          "installs": 128,
+          "pageViews": 941,
+          "partial": false,
+          "periodEnd": "2026-08-29",
+          "proceeds": {
+            "EUR": 196.68,
+            "GBP": 34.67,
+            "USD": 113.13
+          },
+          "redownloads": 39,
+          "refundProceeds": {
+            "EUR": 2.35,
+            "GBP": 1.45
+          },
+          "refundUnits": 4,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 439.55,
+            "GBP": 72.8,
+            "PLN": 31.98,
+            "USD": 181.18
+          },
+          "transactions": 70,
+          "uninstalls": 48,
+          "unitsSold": 106,
+          "updates": 204
+        },
+        {
+          "complete": true,
+          "date": "2026-08-30",
+          "days": 1,
+          "deviceInstalls": 149,
+          "deviceUninstalls": 58,
+          "deviceUpdates": 427,
+          "downloads": 246,
+          "firstDownloads": 209,
+          "impressions": 5797,
+          "installs": 134,
+          "pageViews": 1064,
+          "partial": false,
+          "periodEnd": "2026-08-30",
+          "proceeds": {
+            "EUR": 176.46,
+            "GBP": 34.67,
+            "USD": 83.02
+          },
+          "redownloads": 37,
+          "refundProceeds": {
+            "EUR": 2.94,
+            "GBP": 2.04,
+            "USD": 34.99
+          },
+          "refundUnits": 5,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 385.07,
+            "GBP": 77.29,
+            "PLN": 36.98,
+            "USD": 137.67
+          },
+          "transactions": 68,
+          "uninstalls": 55,
+          "unitsSold": 107,
+          "updates": 223
+        },
+        {
+          "complete": true,
+          "date": "2026-08-31",
+          "days": 1,
+          "deviceInstalls": 166,
+          "deviceUninstalls": 63,
+          "deviceUpdates": 473,
+          "downloads": 273,
+          "firstDownloads": 227,
+          "impressions": 6494,
+          "installs": 148,
+          "pageViews": 1135,
+          "partial": false,
+          "periodEnd": "2026-08-31",
+          "proceeds": {
+            "EUR": 246.62,
+            "GBP": 46.31,
+            "USD": 97.68
+          },
+          "redownloads": 46,
+          "refundProceeds": {
+            "EUR": 2.33
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 21.7,
+            "EUR": 544.87,
+            "GBP": 95.24,
+            "PLN": 16.99,
+            "USD": 155.64
+          },
+          "transactions": 75,
+          "uninstalls": 57,
+          "unitsSold": 125,
+          "updates": 241
+        },
+        {
+          "complete": true,
+          "date": "2026-09-01",
+          "days": 1,
+          "deviceInstalls": 164,
+          "deviceUninstalls": 66,
+          "deviceUpdates": 472,
+          "downloads": 305,
+          "firstDownloads": 253,
+          "impressions": 7302,
+          "installs": 147,
+          "pageViews": 1300,
+          "partial": false,
+          "periodEnd": "2026-09-01",
+          "proceeds": {
+            "EUR": 350.11,
+            "GBP": 42.83,
+            "USD": 131.27
+          },
+          "redownloads": 52,
+          "refundProceeds": {
+            "EUR": 4.66,
+            "USD": 2.79
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 22.3,
+            "EUR": 695.79,
+            "GBP": 93.24,
+            "PLN": 33.98,
+            "USD": 212.61
+          },
+          "transactions": 80,
+          "uninstalls": 57,
+          "unitsSold": 137,
+          "updates": 280
+        },
+        {
+          "complete": true,
+          "date": "2026-09-02",
+          "days": 1,
+          "deviceInstalls": 167,
+          "deviceUninstalls": 61,
+          "deviceUpdates": 471,
+          "downloads": 292,
+          "firstDownloads": 243,
+          "impressions": 7056,
+          "installs": 147,
+          "pageViews": 1263,
+          "partial": false,
+          "periodEnd": "2026-09-02",
+          "proceeds": {
+            "EUR": 297.2,
+            "GBP": 45.73,
+            "USD": 97.67
+          },
+          "redownloads": 49,
+          "refundProceeds": {},
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 20.7,
+            "EUR": 616.32,
+            "GBP": 99.73,
+            "PLN": 31.98,
+            "USD": 178.57
+          },
+          "transactions": 77,
+          "uninstalls": 60,
+          "unitsSold": 134,
+          "updates": 269
+        },
+        {
+          "complete": true,
+          "date": "2026-09-03",
+          "days": 1,
+          "deviceInstalls": 161,
+          "deviceUninstalls": 61,
+          "deviceUpdates": 461,
+          "downloads": 257,
+          "firstDownloads": 213,
+          "impressions": 6002,
+          "installs": 144,
+          "pageViews": 1097,
+          "partial": false,
+          "periodEnd": "2026-09-03",
+          "proceeds": {
+            "EUR": 249.44,
+            "GBP": 42.82,
+            "USD": 124.29
+          },
+          "redownloads": 44,
+          "refundProceeds": {
+            "EUR": 2.35,
+            "USD": 2.79
+          },
+          "refundUnits": 4,
+          "revenue": {
+            "CHF": 22.9,
+            "EUR": 514.49,
+            "GBP": 91.76,
+            "PLN": 43.97,
+            "USD": 234.11
+          },
+          "transactions": 78,
+          "uninstalls": 56,
+          "unitsSold": 119,
+          "updates": 241
+        },
+        {
+          "complete": true,
+          "date": "2026-09-04",
+          "days": 1,
+          "deviceInstalls": 151,
+          "deviceUninstalls": 60,
+          "deviceUpdates": 433,
+          "downloads": 257,
+          "firstDownloads": 214,
+          "impressions": 5909,
+          "installs": 135,
+          "pageViews": 1055,
+          "partial": false,
+          "periodEnd": "2026-09-04",
+          "proceeds": {
+            "EUR": 233.18,
+            "GBP": 31.18,
+            "USD": 121.5
+          },
+          "redownloads": 43,
+          "refundProceeds": {
+            "EUR": 2.35,
+            "GBP": 9.02,
+            "USD": 2.79
+          },
+          "refundUnits": 7,
+          "revenue": {
+            "CHF": 22.9,
+            "EUR": 510.95,
+            "GBP": 71.3,
+            "PLN": 16.99,
+            "USD": 185.67
+          },
+          "transactions": 73,
+          "uninstalls": 54,
+          "unitsSold": 108,
+          "updates": 233
+        },
+        {
+          "complete": true,
+          "date": "2026-09-05",
+          "days": 1,
+          "deviceInstalls": 136,
+          "deviceUninstalls": 54,
+          "deviceUpdates": 398,
+          "downloads": 228,
+          "firstDownloads": 191,
+          "impressions": 5454,
+          "installs": 124,
+          "pageViews": 967,
+          "partial": false,
+          "periodEnd": "2026-09-05",
+          "proceeds": {
+            "EUR": 235.45,
+            "GBP": 63.53,
+            "USD": 112.43
+          },
+          "redownloads": 37,
+          "refundProceeds": {
+            "EUR": 5.29
+          },
+          "refundUnits": 5,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 566.54,
+            "GBP": 125.27,
+            "PLN": 16.99,
+            "USD": 184.67
+          },
+          "transactions": 77,
+          "uninstalls": 48,
+          "unitsSold": 111,
+          "updates": 212
+        },
+        {
+          "complete": true,
+          "date": "2026-09-06",
+          "days": 1,
+          "deviceInstalls": 148,
+          "deviceUninstalls": 57,
+          "deviceUpdates": 426,
+          "downloads": 246,
+          "firstDownloads": 207,
+          "impressions": 5818,
+          "installs": 133,
+          "pageViews": 1037,
+          "partial": false,
+          "periodEnd": "2026-09-06",
+          "proceeds": {
+            "EUR": 240.24,
+            "GBP": 38.16,
+            "USD": 162.08
+          },
+          "redownloads": 39,
+          "refundProceeds": {
+            "EUR": 2.35
+          },
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 21.7,
+            "EUR": 531.5,
+            "GBP": 78.79,
+            "PLN": 31.98,
+            "USD": 247.64
+          },
+          "transactions": 69,
+          "uninstalls": 53,
+          "unitsSold": 113,
+          "updates": 220
+        },
+        {
+          "complete": true,
+          "date": "2026-09-07",
+          "days": 1,
+          "deviceInstalls": 169,
+          "deviceUninstalls": 66,
+          "deviceUpdates": 485,
+          "downloads": 287,
+          "firstDownloads": 240,
+          "impressions": 7074,
+          "installs": 152,
+          "pageViews": 1253,
+          "partial": false,
+          "periodEnd": "2026-09-07",
+          "proceeds": {
+            "EUR": 248.53,
+            "GBP": 40.78,
+            "USD": 98.37
+          },
+          "redownloads": 47,
+          "refundProceeds": {
+            "EUR": 2.33,
+            "USD": 2.79
+          },
+          "refundUnits": 4,
+          "revenue": {
+            "CHF": 16.2,
+            "EUR": 605.34,
+            "GBP": 84.78,
+            "PLN": 16.99,
+            "USD": 165.61
+          },
+          "transactions": 75,
+          "uninstalls": 59,
+          "unitsSold": 124,
+          "updates": 266
+        },
+        {
+          "complete": true,
+          "date": "2026-09-08",
+          "days": 1,
+          "deviceInstalls": 171,
+          "deviceUninstalls": 65,
+          "deviceUpdates": 490,
+          "downloads": 293,
+          "firstDownloads": 243,
+          "impressions": 6560,
+          "installs": 153,
+          "pageViews": 1186,
+          "partial": false,
+          "periodEnd": "2026-09-08",
+          "proceeds": {
+            "EUR": 291.04,
+            "GBP": 44.86,
+            "USD": 101.16
+          },
+          "redownloads": 50,
+          "refundProceeds": {
+            "USD": 2.79
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 22.9,
+            "EUR": 624.8,
+            "GBP": 125.22,
+            "PLN": 33.98,
+            "USD": 176.58
+          },
+          "transactions": 83,
+          "uninstalls": 59,
+          "unitsSold": 135,
+          "updates": 266
+        },
+        {
+          "complete": true,
+          "date": "2026-09-09",
+          "days": 1,
+          "deviceInstalls": 161,
+          "deviceUninstalls": 57,
+          "deviceUpdates": 461,
+          "downloads": 298,
+          "firstDownloads": 250,
+          "impressions": 6612,
+          "installs": 144,
+          "pageViews": 1236,
+          "partial": false,
+          "periodEnd": "2026-09-09",
+          "proceeds": {
+            "EUR": 236.53,
+            "GBP": 42.82,
+            "USD": 97.68
+          },
+          "redownloads": 48,
+          "refundProceeds": {
+            "EUR": 4.68,
+            "USD": 2.79
+          },
+          "refundUnits": 4,
+          "revenue": {
+            "CHF": 59.8,
+            "EUR": 552.83,
+            "GBP": 124.73,
+            "PLN": 16.99,
+            "USD": 164.12
+          },
+          "transactions": 80,
+          "uninstalls": 53,
+          "unitsSold": 130,
+          "updates": 256
+        },
+        {
+          "complete": true,
+          "date": "2026-09-10",
+          "days": 1,
+          "deviceInstalls": 163,
+          "deviceUninstalls": 62,
+          "deviceUpdates": 465,
+          "downloads": 281,
+          "firstDownloads": 238,
+          "impressions": 6435,
+          "installs": 145,
+          "pageViews": 1169,
+          "partial": false,
+          "periodEnd": "2026-09-10",
+          "proceeds": {
+            "EUR": 206.61,
+            "GBP": 50.98,
+            "USD": 97.68
+          },
+          "redownloads": 43,
+          "refundProceeds": {
+            "EUR": 4.66,
+            "USD": 2.79
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 14.5,
+            "EUR": 466.96,
+            "GBP": 105.22,
+            "PLN": 152.98,
+            "USD": 160.63
+          },
+          "transactions": 70,
+          "uninstalls": 56,
+          "unitsSold": 118,
+          "updates": 251
+        },
+        {
+          "complete": true,
+          "date": "2026-09-11",
+          "days": 1,
+          "deviceInstalls": 148,
+          "deviceUninstalls": 60,
+          "deviceUpdates": 433,
+          "downloads": 261,
+          "firstDownloads": 218,
+          "impressions": 6122,
+          "installs": 135,
+          "pageViews": 1096,
+          "partial": false,
+          "periodEnd": "2026-09-11",
+          "proceeds": {
+            "EUR": 250.1,
+            "GBP": 40.78,
+            "USD": 164.16
+          },
+          "redownloads": 43,
+          "refundProceeds": {
+            "EUR": 2.31
+          },
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 16.8,
+            "EUR": 516.89,
+            "GBP": 86.77,
+            "PLN": 33.98,
+            "USD": 266.08
+          },
+          "transactions": 76,
+          "uninstalls": 54,
+          "unitsSold": 127,
+          "updates": 244
+        },
+        {
+          "complete": true,
+          "date": "2026-09-12",
+          "days": 1,
+          "deviceInstalls": 153,
+          "deviceUninstalls": 61,
+          "deviceUpdates": 432,
+          "downloads": 232,
+          "firstDownloads": 195,
+          "impressions": 5207,
+          "installs": 135,
+          "pageViews": 958,
+          "partial": false,
+          "periodEnd": "2026-09-12",
+          "proceeds": {
+            "EUR": 207.58,
+            "GBP": 36.12,
+            "USD": 78.14
+          },
+          "redownloads": 37,
+          "refundProceeds": {
+            "EUR": 2.29
+          },
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 431.08,
+            "GBP": 102.29,
+            "PLN": 135.99,
+            "USD": 131.69
+          },
+          "transactions": 64,
+          "uninstalls": 57,
+          "unitsSold": 104,
+          "updates": 203
+        },
+        {
+          "complete": true,
+          "date": "2026-09-13",
+          "days": 1,
+          "deviceInstalls": 152,
+          "deviceUninstalls": 55,
+          "deviceUpdates": 431,
+          "downloads": 244,
+          "firstDownloads": 203,
+          "impressions": 6039,
+          "installs": 134,
+          "pageViews": 1070,
+          "partial": false,
+          "periodEnd": "2026-09-13",
+          "proceeds": {
+            "EUR": 245.45,
+            "GBP": 62.94,
+            "USD": 86.51
+          },
+          "redownloads": 41,
+          "refundProceeds": {},
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 17.8,
+            "EUR": 524.54,
+            "GBP": 121.29,
+            "PLN": 53.97,
+            "USD": 148.65
+          },
+          "transactions": 70,
+          "uninstalls": 49,
+          "unitsSold": 110,
+          "updates": 229
+        },
+        {
+          "complete": true,
+          "date": "2026-09-14",
+          "days": 1,
+          "deviceInstalls": 161,
+          "deviceUninstalls": 64,
+          "deviceUpdates": 467,
+          "downloads": 286,
+          "firstDownloads": 237,
+          "impressions": 6927,
+          "installs": 145,
+          "pageViews": 1255,
+          "partial": false,
+          "periodEnd": "2026-09-14",
+          "proceeds": {
+            "EUR": 346.68,
+            "GBP": 41.37,
+            "USD": 164.86
+          },
+          "redownloads": 49,
+          "refundProceeds": {
+            "EUR": 4.64,
+            "USD": 2.79
+          },
+          "refundUnits": 4,
+          "revenue": {
+            "CHF": 22.9,
+            "EUR": 703.81,
+            "GBP": 95.24,
+            "PLN": 16.99,
+            "USD": 262.09
+          },
+          "transactions": 80,
+          "uninstalls": 60,
+          "unitsSold": 133,
+          "updates": 250
+        },
+        {
+          "complete": true,
+          "date": "2026-09-15",
+          "days": 1,
+          "deviceInstalls": 172,
+          "deviceUninstalls": 63,
+          "deviceUpdates": 491,
+          "downloads": 311,
+          "firstDownloads": 259,
+          "impressions": 7504,
+          "installs": 153,
+          "pageViews": 1318,
+          "partial": false,
+          "periodEnd": "2026-09-15",
+          "proceeds": {
+            "EUR": 286.71,
+            "GBP": 45.45,
+            "USD": 134.06
+          },
+          "redownloads": 52,
+          "refundProceeds": {
+            "EUR": 8.08,
+            "GBP": 2.04
+          },
+          "refundUnits": 5,
+          "revenue": {
+            "CHF": 55.9,
+            "EUR": 648.28,
+            "GBP": 126.22,
+            "PLN": 68.96,
+            "USD": 215.1
+          },
+          "transactions": 85,
+          "uninstalls": 58,
+          "unitsSold": 135,
+          "updates": 285
+        }
+      ],
+      "series": [
+        {
+          "complete": true,
+          "date": "2026-09-16",
+          "days": 1,
+          "deviceInstalls": 164,
+          "deviceUninstalls": 64,
+          "deviceUpdates": 467,
+          "downloads": 274,
+          "firstDownloads": 227,
+          "impressions": 6343,
+          "installs": 146,
+          "pageViews": 1140,
+          "partial": false,
+          "periodEnd": "2026-09-16",
+          "proceeds": {
+            "EUR": 303.19,
+            "GBP": 44.86,
+            "USD": 104.65
+          },
+          "redownloads": 47,
+          "refundProceeds": {
+            "EUR": 2.94
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 26.8,
+            "EUR": 639.86,
+            "GBP": 93.75,
+            "PLN": 16.99,
+            "USD": 173.59
+          },
+          "transactions": 76,
+          "uninstalls": 57,
+          "unitsSold": 129,
+          "updates": 258
+        },
+        {
+          "complete": true,
+          "date": "2026-09-17",
+          "days": 1,
+          "deviceInstalls": 167,
+          "deviceUninstalls": 66,
+          "deviceUpdates": 476,
+          "downloads": 273,
+          "firstDownloads": 230,
+          "impressions": 6526,
+          "installs": 149,
+          "pageViews": 1157,
+          "partial": false,
+          "periodEnd": "2026-09-17",
+          "proceeds": {
+            "EUR": 206.81,
+            "GBP": 44.86,
+            "USD": 127.08
+          },
+          "redownloads": 43,
+          "refundProceeds": {
+            "EUR": 31.74,
+            "USD": 2.79
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 473.45,
+            "GBP": 101.23,
+            "PLN": 31.98,
+            "USD": 205.12
+          },
+          "transactions": 74,
+          "uninstalls": 59,
+          "unitsSold": 119,
+          "updates": 247
+        },
+        {
+          "complete": true,
+          "date": "2026-09-18",
+          "days": 1,
+          "deviceInstalls": 152,
+          "deviceUninstalls": 60,
+          "deviceUpdates": 440,
+          "downloads": 250,
+          "firstDownloads": 210,
+          "impressions": 5757,
+          "installs": 137,
+          "pageViews": 1039,
+          "partial": false,
+          "periodEnd": "2026-09-18",
+          "proceeds": {
+            "EUR": 260.83,
+            "GBP": 70.52,
+            "USD": 123.59
+          },
+          "redownloads": 40,
+          "refundProceeds": {
+            "EUR": 2.35
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 566.95,
+            "GBP": 131.26,
+            "PLN": 16.99,
+            "USD": 208.11
+          },
+          "transactions": 77,
+          "uninstalls": 56,
+          "unitsSold": 120,
+          "updates": 222
+        },
+        {
+          "complete": true,
+          "date": "2026-09-19",
+          "days": 1,
+          "deviceInstalls": 143,
+          "deviceUninstalls": 55,
+          "deviceUpdates": 408,
+          "downloads": 235,
+          "firstDownloads": 196,
+          "impressions": 5263,
+          "installs": 127,
+          "pageViews": 951,
+          "partial": false,
+          "periodEnd": "2026-09-19",
+          "proceeds": {
+            "EUR": 269.06,
+            "GBP": 40.2,
+            "USD": 76.74
+          },
+          "redownloads": 39,
+          "refundProceeds": {
+            "EUR": 2.31
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 22.3,
+            "EUR": 567.03,
+            "GBP": 86.77,
+            "PLN": 36.98,
+            "USD": 125.7
+          },
+          "transactions": 67,
+          "uninstalls": 50,
+          "unitsSold": 108,
+          "updates": 200
+        },
+        {
+          "complete": true,
+          "date": "2026-09-20",
+          "days": 1,
+          "deviceInstalls": 149,
+          "deviceUninstalls": 57,
+          "deviceUpdates": 420,
+          "downloads": 235,
+          "firstDownloads": 197,
+          "impressions": 5466,
+          "installs": 131,
+          "pageViews": 997,
+          "partial": false,
+          "periodEnd": "2026-09-20",
+          "proceeds": {
+            "EUR": 208.1,
+            "GBP": 25.93,
+            "USD": 83.02
+          },
+          "redownloads": 38,
+          "refundProceeds": {
+            "EUR": 2.94,
+            "GBP": 4.66
+          },
+          "refundUnits": 4,
+          "revenue": {
+            "CHF": 17.8,
+            "EUR": 442.05,
+            "GBP": 62.33,
+            "PLN": 16.99,
+            "USD": 137.67
+          },
+          "transactions": 69,
+          "uninstalls": 48,
+          "unitsSold": 103,
+          "updates": 214
+        },
+        {
+          "complete": true,
+          "date": "2026-09-21",
+          "days": 1,
+          "deviceInstalls": 169,
+          "deviceUninstalls": 69,
+          "deviceUpdates": 482,
+          "downloads": 301,
+          "firstDownloads": 252,
+          "impressions": 6942,
+          "installs": 151,
+          "pageViews": 1235,
+          "partial": false,
+          "periodEnd": "2026-09-21",
+          "proceeds": {
+            "EUR": 313.73,
+            "GBP": 46.32,
+            "USD": 133.36
+          },
+          "redownloads": 49,
+          "refundProceeds": {
+            "EUR": 8.18
+          },
+          "refundUnits": 6,
+          "revenue": {
+            "CHF": 21.7,
+            "EUR": 717.81,
+            "GBP": 92.75,
+            "PLN": 16.99,
+            "USD": 219.09
+          },
+          "transactions": 84,
+          "uninstalls": 61,
+          "unitsSold": 131,
+          "updates": 267
+        },
+        {
+          "complete": true,
+          "date": "2026-09-22",
+          "days": 1,
+          "deviceInstalls": 173,
+          "deviceUninstalls": 67,
+          "deviceUpdates": 490,
+          "downloads": 285,
+          "firstDownloads": 239,
+          "impressions": 6729,
+          "installs": 153,
+          "pageViews": 1175,
+          "partial": false,
+          "periodEnd": "2026-09-22",
+          "proceeds": {
+            "EUR": 305.7,
+            "GBP": 39.33,
+            "USD": 108.84
+          },
+          "redownloads": 46,
+          "refundProceeds": {},
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 45.9,
+            "EUR": 677.34,
+            "GBP": 108.27,
+            "PLN": 63.96,
+            "USD": 179.08
+          },
+          "transactions": 77,
+          "uninstalls": 59,
+          "unitsSold": 132,
+          "updates": 256
+        },
+        {
+          "complete": true,
+          "date": "2026-09-23",
+          "days": 1,
+          "deviceInstalls": 166,
+          "deviceUninstalls": 64,
+          "deviceUpdates": 474,
+          "downloads": 284,
+          "firstDownloads": 237,
+          "impressions": 6847,
+          "installs": 149,
+          "pageViews": 1234,
+          "partial": false,
+          "periodEnd": "2026-09-23",
+          "proceeds": {
+            "EUR": 268.14,
+            "GBP": 46.31,
+            "USD": 132.66
+          },
+          "redownloads": 47,
+          "refundProceeds": {
+            "EUR": 2.33,
+            "GBP": 2.04,
+            "USD": 2.79
+          },
+          "refundUnits": 7,
+          "revenue": {
+            "CHF": 14.5,
+            "EUR": 606.89,
+            "GBP": 96.74,
+            "PLN": 36.98,
+            "USD": 216.09
+          },
+          "transactions": 84,
+          "uninstalls": 60,
+          "unitsSold": 125,
+          "updates": 249
+        },
+        {
+          "complete": true,
+          "date": "2026-09-24",
+          "days": 1,
+          "deviceInstalls": 152,
+          "deviceUninstalls": 61,
+          "deviceUpdates": 438,
+          "downloads": 277,
+          "firstDownloads": 228,
+          "impressions": 6418,
+          "installs": 137,
+          "pageViews": 1176,
+          "partial": false,
+          "periodEnd": "2026-09-24",
+          "proceeds": {
+            "EUR": 267.88,
+            "GBP": 42.24,
+            "USD": 103.26
+          },
+          "redownloads": 49,
+          "refundProceeds": {
+            "EUR": 2.27
+          },
+          "refundUnits": 5,
+          "revenue": {
+            "CHF": 16.2,
+            "EUR": 530.46,
+            "GBP": 86.26,
+            "PLN": 31.98,
+            "USD": 179.58
+          },
+          "transactions": 74,
+          "uninstalls": 56,
+          "unitsSold": 119,
+          "updates": 263
+        },
+        {
+          "complete": true,
+          "date": "2026-09-25",
+          "days": 1,
+          "deviceInstalls": 156,
+          "deviceUninstalls": 59,
+          "deviceUpdates": 447,
+          "downloads": 262,
+          "firstDownloads": 216,
+          "impressions": 6440,
+          "installs": 139,
+          "pageViews": 1149,
+          "partial": false,
+          "periodEnd": "2026-09-25",
+          "proceeds": {
+            "EUR": 278.98,
+            "GBP": 69.65,
+            "USD": 80.93
+          },
+          "redownloads": 46,
+          "refundProceeds": {
+            "USD": 2.79
+          },
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 553.01,
+            "GBP": 133.25,
+            "PLN": 33.98,
+            "USD": 131.69
+          },
+          "transactions": 62,
+          "uninstalls": 52,
+          "unitsSold": 108,
+          "updates": 237
+        },
+        {
+          "complete": true,
+          "date": "2026-09-26",
+          "days": 1,
+          "deviceInstalls": 139,
+          "deviceUninstalls": 54,
+          "deviceUpdates": 400,
+          "downloads": 232,
+          "firstDownloads": 193,
+          "impressions": 5361,
+          "installs": 125,
+          "pageViews": 987,
+          "partial": false,
+          "periodEnd": "2026-09-26",
+          "proceeds": {
+            "EUR": 225.01,
+            "GBP": 65.85,
+            "USD": 153.0
+          },
+          "redownloads": 39,
+          "refundProceeds": {},
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 14.5,
+            "EUR": 468.51,
+            "GBP": 152.76,
+            "PLN": 16.99,
+            "USD": 243.14
+          },
+          "transactions": 74,
+          "uninstalls": 51,
+          "unitsSold": 114,
+          "updates": 204
+        },
+        {
+          "complete": true,
+          "date": "2026-09-27",
+          "days": 1,
+          "deviceInstalls": 148,
+          "deviceUninstalls": 55,
+          "deviceUpdates": 415,
+          "downloads": 250,
+          "firstDownloads": 207,
+          "impressions": 5676,
+          "installs": 130,
+          "pageViews": 1028,
+          "partial": false,
+          "periodEnd": "2026-09-27",
+          "proceeds": {
+            "EUR": 257.31,
+            "GBP": 38.74,
+            "USD": 118.71
+          },
+          "redownloads": 43,
+          "refundProceeds": {},
+          "refundUnits": 0,
+          "revenue": {
+            "CHF": 9.0,
+            "EUR": 560.44,
+            "GBP": 79.28,
+            "PLN": 16.99,
+            "USD": 185.67
+          },
+          "transactions": 65,
+          "uninstalls": 49,
+          "unitsSold": 113,
+          "updates": 230
+        },
+        {
+          "complete": true,
+          "date": "2026-09-28",
+          "days": 1,
+          "deviceInstalls": 164,
+          "deviceUninstalls": 58,
+          "deviceUpdates": 477,
+          "downloads": 294,
+          "firstDownloads": 246,
+          "impressions": 7036,
+          "installs": 149,
+          "pageViews": 1276,
+          "partial": false,
+          "periodEnd": "2026-09-28",
+          "proceeds": {
+            "EUR": 228.25,
+            "GBP": 48.94,
+            "USD": 106.04
+          },
+          "redownloads": 48,
+          "refundProceeds": {
+            "EUR": 4.64,
+            "USD": 4.89
+          },
+          "refundUnits": 4,
+          "revenue": {
+            "CHF": 22.3,
+            "EUR": 541.35,
+            "GBP": 97.24,
+            "PLN": 36.98,
+            "USD": 174.58
+          },
+          "transactions": 78,
+          "uninstalls": 58,
+          "unitsSold": 133,
+          "updates": 279
+        },
+        {
+          "complete": true,
+          "date": "2026-09-29",
+          "days": 1,
+          "deviceInstalls": 165,
+          "deviceUninstalls": 67,
+          "deviceUpdates": 480,
+          "downloads": 324,
+          "firstDownloads": 268,
+          "impressions": 7589,
+          "installs": 150,
+          "pageViews": 1355,
+          "partial": false,
+          "periodEnd": "2026-09-29",
+          "proceeds": {
+            "EUR": 306.53,
+            "GBP": 77.22,
+            "USD": 173.23
+          },
+          "redownloads": 56,
+          "refundProceeds": {
+            "EUR": 4.68
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 26.8,
+            "EUR": 646.75,
+            "GBP": 147.22,
+            "PLN": 16.99,
+            "USD": 274.06
+          },
+          "transactions": 80,
+          "uninstalls": 64,
+          "unitsSold": 141,
+          "updates": 289
+        },
+        {
+          "complete": true,
+          "date": "2026-09-30",
+          "days": 1,
+          "deviceInstalls": 169,
+          "deviceUninstalls": 67,
+          "deviceUpdates": 480,
+          "downloads": 335,
+          "firstDownloads": 278,
+          "impressions": 7669,
+          "installs": 150,
+          "pageViews": 1361,
+          "partial": false,
+          "periodEnd": "2026-09-30",
+          "proceeds": {
+            "EUR": 232.88,
+            "GBP": 48.94,
+            "USD": 129.18
+          },
+          "redownloads": 57,
+          "refundProceeds": {
+            "EUR": 29.41
+          },
+          "refundUnits": 4,
+          "revenue": {
+            "CHF": 20.1,
+            "EUR": 513.37,
+            "GBP": 108.21,
+            "PLN": 31.98,
+            "USD": 211.11
+          },
+          "transactions": 83,
+          "uninstalls": 59,
+          "unitsSold": 132,
+          "updates": 307
+        },
+        {
+          "complete": true,
+          "date": "2026-10-01",
+          "days": 1,
+          "deviceInstalls": 153,
+          "deviceUninstalls": 59,
+          "deviceUpdates": 443,
+          "downloads": 328,
+          "firstDownloads": 272,
+          "impressions": 7476,
+          "installs": 138,
+          "pageViews": 1375,
+          "partial": false,
+          "periodEnd": "2026-10-01",
+          "proceeds": {
+            "EUR": 220.61,
+            "GBP": 38.75,
+            "USD": 97.68
+          },
+          "redownloads": 56,
+          "refundProceeds": {
+            "EUR": 2.35,
+            "GBP": 2.62
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 458.44,
+            "GBP": 106.77,
+            "PLN": 16.99,
+            "USD": 162.12
+          },
+          "transactions": 68,
+          "uninstalls": 56,
+          "unitsSold": 118,
+          "updates": 296
+        },
+        {
+          "complete": true,
+          "date": "2026-10-02",
+          "days": 1,
+          "deviceInstalls": 158,
+          "deviceUninstalls": 65,
+          "deviceUpdates": 460,
+          "downloads": 306,
+          "firstDownloads": 254,
+          "impressions": 6545,
+          "installs": 144,
+          "pageViews": 1210,
+          "partial": false,
+          "periodEnd": "2026-10-02",
+          "proceeds": {
+            "EUR": 279.57,
+            "GBP": 41.36,
+            "USD": 164.17
+          },
+          "redownloads": 52,
+          "refundProceeds": {},
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 16.2,
+            "EUR": 597.88,
+            "GBP": 87.76,
+            "PLN": 31.98,
+            "USD": 253.62
+          },
+          "transactions": 75,
+          "uninstalls": 59,
+          "unitsSold": 127,
+          "updates": 285
+        },
+        {
+          "complete": true,
+          "date": "2026-10-03",
+          "days": 1,
+          "deviceInstalls": 147,
+          "deviceUninstalls": 57,
+          "deviceUpdates": 414,
+          "downloads": 289,
+          "firstDownloads": 239,
+          "impressions": 6603,
+          "installs": 129,
+          "pageViews": 1201,
+          "partial": false,
+          "periodEnd": "2026-10-03",
+          "proceeds": {
+            "EUR": 220.88,
+            "GBP": 67.02,
+            "USD": 157.19
+          },
+          "redownloads": 50,
+          "refundProceeds": {
+            "EUR": 2.35
+          },
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 456.53,
+            "GBP": 131.76,
+            "PLN": 53.97,
+            "USD": 249.13
+          },
+          "transactions": 72,
+          "uninstalls": 53,
+          "unitsSold": 116,
+          "updates": 253
+        },
+        {
+          "complete": true,
+          "date": "2026-10-04",
+          "days": 1,
+          "deviceInstalls": 149,
+          "deviceUninstalls": 57,
+          "deviceUpdates": 426,
+          "downloads": 300,
+          "firstDownloads": 247,
+          "impressions": 6596,
+          "installs": 133,
+          "pageViews": 1197,
+          "partial": false,
+          "periodEnd": "2026-10-04",
+          "proceeds": {
+            "EUR": 257.58,
+            "GBP": 67.02,
+            "USD": 118.72
+          },
+          "redownloads": 53,
+          "refundProceeds": {
+            "EUR": 2.89,
+            "USD": 2.79
+          },
+          "refundUnits": 5,
+          "revenue": {
+            "CHF": 22.9,
+            "EUR": 547.01,
+            "GBP": 128.27,
+            "PLN": 16.99,
+            "USD": 185.68
+          },
+          "transactions": 76,
+          "uninstalls": 54,
+          "unitsSold": 113,
+          "updates": 277
+        },
+        {
+          "complete": true,
+          "date": "2026-10-05",
+          "days": 1,
+          "deviceInstalls": 174,
+          "deviceUninstalls": 65,
+          "deviceUpdates": 489,
+          "downloads": 366,
+          "firstDownloads": 304,
+          "impressions": 8632,
+          "installs": 153,
+          "pageViews": 1533,
+          "partial": false,
+          "periodEnd": "2026-10-05",
+          "proceeds": {
+            "EUR": 343.7,
+            "GBP": 46.9,
+            "USD": 136.86
+          },
+          "redownloads": 62,
+          "refundProceeds": {
+            "EUR": 2.29
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 22.3,
+            "EUR": 701.25,
+            "GBP": 96.74,
+            "PLN": 33.98,
+            "USD": 211.12
+          },
+          "transactions": 76,
+          "uninstalls": 58,
+          "unitsSold": 139,
+          "updates": 337
+        },
+        {
+          "complete": true,
+          "date": "2026-10-06",
+          "days": 1,
+          "deviceInstalls": 174,
+          "deviceUninstalls": 71,
+          "deviceUpdates": 494,
+          "downloads": 366,
+          "firstDownloads": 304,
+          "impressions": 8643,
+          "installs": 154,
+          "pageViews": 1551,
+          "partial": false,
+          "periodEnd": "2026-10-06",
+          "proceeds": {
+            "EUR": 313.46,
+            "GBP": 73.72,
+            "USD": 143.14
+          },
+          "redownloads": 62,
+          "refundProceeds": {
+            "USD": 2.79
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 22.3,
+            "EUR": 626.75,
+            "GBP": 147.72,
+            "PLN": 33.98,
+            "USD": 259.57
+          },
+          "transactions": 82,
+          "uninstalls": 63,
+          "unitsSold": 144,
+          "updates": 329
+        },
+        {
+          "complete": true,
+          "date": "2026-10-07",
+          "days": 1,
+          "deviceInstalls": 186,
+          "deviceUninstalls": 71,
+          "deviceUpdates": 532,
+          "downloads": 351,
+          "firstDownloads": 292,
+          "impressions": 8064,
+          "installs": 167,
+          "pageViews": 1442,
+          "partial": false,
+          "periodEnd": "2026-10-07",
+          "proceeds": {
+            "EUR": 327.9,
+            "GBP": 75.18,
+            "USD": 147.32
+          },
+          "redownloads": 59,
+          "refundProceeds": {
+            "EUR": 10.49
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 26.8,
+            "EUR": 697.74,
+            "GBP": 147.22,
+            "PLN": 51.97,
+            "USD": 226.58
+          },
+          "transactions": 83,
+          "uninstalls": 67,
+          "unitsSold": 145,
+          "updates": 321
+        },
+        {
+          "complete": true,
+          "date": "2026-10-08",
+          "days": 1,
+          "deviceInstalls": 185,
+          "deviceUninstalls": 70,
+          "deviceUpdates": 526,
+          "downloads": 324,
+          "firstDownloads": 267,
+          "impressions": 7326,
+          "installs": 165,
+          "pageViews": 1311,
+          "partial": false,
+          "periodEnd": "2026-10-08",
+          "proceeds": {
+            "EUR": 274.62,
+            "GBP": 46.9,
+            "USD": 162.78
+          },
+          "redownloads": 57,
+          "refundProceeds": {
+            "EUR": 6.42
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 19.0,
+            "EUR": 590.89,
+            "GBP": 101.73,
+            "PLN": 16.99,
+            "USD": 264.6
+          },
+          "transactions": 78,
+          "uninstalls": 65,
+          "unitsSold": 130,
+          "updates": 293
+        },
+        {
+          "complete": true,
+          "date": "2026-10-09",
+          "days": 1,
+          "deviceInstalls": 182,
+          "deviceUninstalls": 70,
+          "deviceUpdates": 523,
+          "downloads": 311,
+          "firstDownloads": 258,
+          "impressions": 7141,
+          "installs": 163,
+          "pageViews": 1313,
+          "partial": false,
+          "periodEnd": "2026-10-09",
+          "proceeds": {
+            "EUR": 246.62,
+            "GBP": 42.82,
+            "USD": 131.27
+          },
+          "redownloads": 53,
+          "refundProceeds": {
+            "EUR": 2.35
+          },
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 22.9,
+            "EUR": 512.9,
+            "GBP": 115.26,
+            "PLN": 16.99,
+            "USD": 212.61
+          },
+          "transactions": 71,
+          "uninstalls": 64,
+          "unitsSold": 125,
+          "updates": 280
+        },
+        {
+          "complete": true,
+          "date": "2026-10-10",
+          "days": 1,
+          "deviceInstalls": 179,
+          "deviceUninstalls": 70,
+          "deviceUpdates": 507,
+          "downloads": 295,
+          "firstDownloads": 247,
+          "impressions": 6683,
+          "installs": 159,
+          "pageViews": 1205,
+          "partial": false,
+          "periodEnd": "2026-10-10",
+          "proceeds": {
+            "EUR": 193.36,
+            "GBP": 35.25,
+            "USD": 76.05
+          },
+          "redownloads": 48,
+          "refundProceeds": {
+            "EUR": 31.47,
+            "USD": 2.79
+          },
+          "refundUnits": 4,
+          "revenue": {
+            "CHF": 14.5,
+            "EUR": 476.0,
+            "GBP": 84.77,
+            "PLN": 16.99,
+            "USD": 128.2
+          },
+          "transactions": 70,
+          "uninstalls": 64,
+          "unitsSold": 109,
+          "updates": 270
+        },
+        {
+          "complete": true,
+          "date": "2026-10-11",
+          "days": 1,
+          "deviceInstalls": 184,
+          "deviceUninstalls": 70,
+          "deviceUpdates": 524,
+          "downloads": 289,
+          "firstDownloads": 241,
+          "impressions": 6380,
+          "installs": 164,
+          "pageViews": 1158,
+          "partial": false,
+          "periodEnd": "2026-10-11",
+          "proceeds": {
+            "EUR": 243.74,
+            "GBP": 65.57,
+            "USD": 86.52
+          },
+          "redownloads": 48,
+          "refundProceeds": {
+            "EUR": 8.22
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 26.8,
+            "EUR": 526.02,
+            "GBP": 130.26,
+            "PLN": 31.98,
+            "USD": 143.17
+          },
+          "transactions": 70,
+          "uninstalls": 62,
+          "unitsSold": 115,
+          "updates": 268
+        },
+        {
+          "complete": true,
+          "date": "2026-10-12",
+          "days": 1,
+          "deviceInstalls": 212,
+          "deviceUninstalls": 86,
+          "deviceUpdates": 610,
+          "downloads": 359,
+          "firstDownloads": 297,
+          "impressions": 8315,
+          "installs": 190,
+          "pageViews": 1485,
+          "partial": false,
+          "periodEnd": "2026-10-12",
+          "proceeds": {
+            "EUR": 255.93,
+            "GBP": 95.3,
+            "USD": 176.04
+          },
+          "redownloads": 62,
+          "refundProceeds": {
+            "EUR": 2.35,
+            "USD": 2.79
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 22.9,
+            "EUR": 564.35,
+            "GBP": 176.24,
+            "PLN": 31.98,
+            "USD": 314.05
+          },
+          "transactions": 81,
+          "uninstalls": 78,
+          "unitsSold": 137,
+          "updates": 329
+        },
+        {
+          "complete": true,
+          "date": "2026-10-13",
+          "days": 1,
+          "deviceInstalls": 202,
+          "deviceUninstalls": 81,
+          "deviceUpdates": 574,
+          "downloads": 363,
+          "firstDownloads": 300,
+          "impressions": 8595,
+          "installs": 180,
+          "pageViews": 1547,
+          "partial": false,
+          "periodEnd": "2026-10-13",
+          "proceeds": {
+            "EUR": 308.13,
+            "GBP": 45.44,
+            "USD": 148.02
+          },
+          "redownloads": 63,
+          "refundProceeds": {
+            "GBP": 2.04
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 12.9,
+            "EUR": 657.24,
+            "GBP": 95.75,
+            "PLN": 135.99,
+            "USD": 264.55
+          },
+          "transactions": 80,
+          "uninstalls": 72,
+          "unitsSold": 142,
+          "updates": 335
+        },
+        {
+          "complete": true,
+          "date": "2026-10-14",
+          "days": 1,
+          "deviceInstalls": 209,
+          "deviceUninstalls": 80,
+          "deviceUpdates": 598,
+          "downloads": 357,
+          "firstDownloads": 297,
+          "impressions": 8236,
+          "installs": 187,
+          "pageViews": 1454,
+          "partial": false,
+          "periodEnd": "2026-10-14",
+          "proceeds": {
+            "EUR": 317.07,
+            "GBP": 53.01,
+            "USD": 98.37
+          },
+          "redownloads": 60,
+          "refundProceeds": {
+            "EUR": 2.33,
+            "GBP": 2.04,
+            "USD": 34.99
+          },
+          "refundUnits": 5,
+          "revenue": {
+            "CHF": 12.9,
+            "EUR": 638.83,
+            "GBP": 103.72,
+            "PLN": 48.97,
+            "USD": 163.61
+          },
+          "transactions": 80,
+          "uninstalls": 73,
+          "unitsSold": 132,
+          "updates": 306
+        },
+        {
+          "complete": true,
+          "date": "2026-10-15",
+          "days": 1,
+          "deviceInstalls": 190,
+          "deviceUninstalls": 75,
+          "deviceUpdates": 548,
+          "downloads": 340,
+          "firstDownloads": 284,
+          "impressions": 8000,
+          "installs": 171,
+          "pageViews": 1458,
+          "partial": false,
+          "periodEnd": "2026-10-15",
+          "proceeds": {
+            "EUR": 314.79,
+            "GBP": 40.19,
+            "USD": 144.53
+          },
+          "redownloads": 56,
+          "refundProceeds": {
+            "EUR": 2.33,
+            "GBP": 2.04
+          },
+          "refundUnits": 4,
+          "revenue": {
+            "CHF": 22.3,
+            "EUR": 626.86,
+            "GBP": 88.26,
+            "PLN": 36.98,
+            "USD": 227.58
+          },
+          "transactions": 78,
+          "uninstalls": 66,
+          "unitsSold": 131,
+          "updates": 319
+        },
+        {
+          "complete": true,
+          "date": "2026-10-16",
+          "days": 1,
+          "deviceInstalls": 196,
+          "deviceUninstalls": 78,
+          "deviceUpdates": 556,
+          "downloads": 313,
+          "firstDownloads": 258,
+          "impressions": 6914,
+          "installs": 173,
+          "pageViews": 1286,
+          "partial": false,
+          "periodEnd": "2026-10-16",
+          "proceeds": {
+            "EUR": 269.28,
+            "GBP": 93.26,
+            "USD": 101.86
+          },
+          "redownloads": 55,
+          "refundProceeds": {
+            "EUR": 6.99,
+            "USD": 38.48
+          },
+          "refundUnits": 7,
+          "revenue": {
+            "CHF": 12.9,
+            "EUR": 551.92,
+            "GBP": 176.75,
+            "PLN": 33.98,
+            "USD": 199.09
+          },
+          "transactions": 83,
+          "uninstalls": 74,
+          "unitsSold": 123,
+          "updates": 280
+        },
+        {
+          "complete": true,
+          "date": "2026-10-17",
+          "days": 1,
+          "deviceInstalls": 178,
+          "deviceUninstalls": 70,
+          "deviceUpdates": 515,
+          "downloads": 280,
+          "firstDownloads": 235,
+          "impressions": 6279,
+          "installs": 161,
+          "pageViews": 1130,
+          "partial": false,
+          "periodEnd": "2026-10-17",
+          "proceeds": {
+            "EUR": 237.84,
+            "GBP": 36.7,
+            "USD": 107.56
+          },
+          "redownloads": 45,
+          "refundProceeds": {
+            "USD": 2.79
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 22.3,
+            "EUR": 486.57,
+            "GBP": 77.8,
+            "PLN": 63.96,
+            "USD": 185.68
+          },
+          "transactions": 75,
+          "uninstalls": 64,
+          "unitsSold": 113,
+          "updates": 252
+        },
+        {
+          "complete": true,
+          "date": "2026-10-18",
+          "days": 1,
+          "deviceInstalls": 182,
+          "deviceUninstalls": 72,
+          "deviceUpdates": 520,
+          "downloads": 281,
+          "firstDownloads": 235,
+          "impressions": 6375,
+          "installs": 162,
+          "pageViews": 1154,
+          "partial": false,
+          "periodEnd": "2026-10-18",
+          "proceeds": {
+            "EUR": 229.07,
+            "GBP": 32.62,
+            "USD": 67.68
+          },
+          "redownloads": 46,
+          "refundProceeds": {},
+          "refundUnits": 0,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 537.59,
+            "GBP": 69.32,
+            "PLN": 16.99,
+            "USD": 117.73
+          },
+          "transactions": 67,
+          "uninstalls": 64,
+          "unitsSold": 103,
+          "updates": 265
+        },
+        {
+          "complete": true,
+          "date": "2026-10-19",
+          "days": 1,
+          "deviceInstalls": 211,
+          "deviceUninstalls": 84,
+          "deviceUpdates": 600,
+          "downloads": 338,
+          "firstDownloads": 280,
+          "impressions": 7764,
+          "installs": 187,
+          "pageViews": 1357,
+          "partial": false,
+          "periodEnd": "2026-10-19",
+          "proceeds": {
+            "EUR": 228.47,
+            "GBP": 36.7,
+            "USD": 148.13
+          },
+          "redownloads": 58,
+          "refundProceeds": {
+            "EUR": 4.68
+          },
+          "refundUnits": 4,
+          "revenue": {
+            "CHF": 22.9,
+            "EUR": 584.43,
+            "GBP": 76.8,
+            "PLN": 16.99,
+            "USD": 232.68
+          },
+          "transactions": 82,
+          "uninstalls": 74,
+          "unitsSold": 122,
+          "updates": 302
+        },
+        {
+          "complete": true,
+          "date": "2026-10-20",
+          "days": 1,
+          "deviceInstalls": 210,
+          "deviceUninstalls": 85,
+          "deviceUpdates": 600,
+          "downloads": 357,
+          "firstDownloads": 296,
+          "impressions": 8295,
+          "installs": 188,
+          "pageViews": 1453,
+          "partial": false,
+          "periodEnd": "2026-10-20",
+          "proceeds": {
+            "EUR": 230.13,
+            "GBP": 34.66,
+            "USD": 121.52
+          },
+          "redownloads": 61,
+          "refundProceeds": {
+            "EUR": 58.82
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 30.1,
+            "EUR": 516.47,
+            "GBP": 76.3,
+            "PLN": 31.98,
+            "USD": 204.64
+          },
+          "transactions": 80,
+          "uninstalls": 77,
+          "unitsSold": 124,
+          "updates": 315
+        },
+        {
+          "complete": true,
+          "date": "2026-10-21",
+          "days": 1,
+          "deviceInstalls": 198,
+          "deviceUninstalls": 76,
+          "deviceUpdates": 565,
+          "downloads": 335,
+          "firstDownloads": 280,
+          "impressions": 7659,
+          "installs": 177,
+          "pageViews": 1372,
+          "partial": false,
+          "periodEnd": "2026-10-21",
+          "proceeds": {
+            "EUR": 229.68,
+            "GBP": 38.74,
+            "USD": 116.63
+          },
+          "redownloads": 55,
+          "refundProceeds": {},
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 26.8,
+            "EUR": 521.54,
+            "GBP": 81.29,
+            "PLN": 53.97,
+            "USD": 195.16
+          },
+          "transactions": 76,
+          "uninstalls": 71,
+          "unitsSold": 121,
+          "updates": 314
+        },
+        {
+          "complete": true,
+          "date": "2026-10-22",
+          "days": 1,
+          "deviceInstalls": 191,
+          "deviceUninstalls": 76,
+          "deviceUpdates": 548,
+          "downloads": 326,
+          "firstDownloads": 271,
+          "impressions": 7771,
+          "installs": 171,
+          "pageViews": 1366,
+          "partial": false,
+          "periodEnd": "2026-10-22",
+          "proceeds": {
+            "EUR": 290.67,
+            "GBP": 63.52,
+            "USD": 85.83
+          },
+          "redownloads": 55,
+          "refundProceeds": {},
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 26.8,
+            "EUR": 589.55,
+            "GBP": 125.78,
+            "PLN": 33.98,
+            "USD": 142.68
+          },
+          "transactions": 73,
+          "uninstalls": 70,
+          "unitsSold": 115,
+          "updates": 303
+        },
+        {
+          "complete": true,
+          "date": "2026-10-23",
+          "days": 1,
+          "deviceInstalls": 195,
+          "deviceUninstalls": 74,
+          "deviceUpdates": 555,
+          "downloads": 295,
+          "firstDownloads": 240,
+          "impressions": 6969,
+          "installs": 174,
+          "pageViews": 1236,
+          "partial": false,
+          "periodEnd": "2026-10-23",
+          "proceeds": {
+            "EUR": 252.44,
+            "GBP": 36.7,
+            "USD": 142.55
+          },
+          "redownloads": 55,
+          "refundProceeds": {
+            "EUR": 2.94
+          },
+          "refundUnits": 4,
+          "revenue": {
+            "CHF": 22.3,
+            "EUR": 581.09,
+            "GBP": 87.27,
+            "PLN": 16.99,
+            "USD": 228.19
+          },
+          "transactions": 82,
+          "uninstalls": 69,
+          "unitsSold": 112,
+          "updates": 276
+        },
+        {
+          "complete": true,
+          "date": "2026-10-24",
+          "days": 1,
+          "deviceInstalls": 169,
+          "deviceUninstalls": 64,
+          "deviceUpdates": 478,
+          "downloads": 278,
+          "firstDownloads": 228,
+          "impressions": 6164,
+          "installs": 149,
+          "pageViews": 1120,
+          "partial": false,
+          "periodEnd": "2026-10-24",
+          "proceeds": {
+            "EUR": 204.91,
+            "GBP": 31.17,
+            "USD": 68.38
+          },
+          "redownloads": 50,
+          "refundProceeds": {
+            "EUR": 2.33
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 26.8,
+            "EUR": 464.09,
+            "GBP": 93.81,
+            "PLN": 66.96,
+            "USD": 113.24
+          },
+          "transactions": 71,
+          "uninstalls": 57,
+          "unitsSold": 107,
+          "updates": 253
+        },
+        {
+          "complete": true,
+          "date": "2026-10-25",
+          "days": 1,
+          "deviceInstalls": 188,
+          "deviceUninstalls": 73,
+          "deviceUpdates": 531,
+          "downloads": 286,
+          "firstDownloads": 235,
+          "impressions": 6655,
+          "installs": 166,
+          "pageViews": 1159,
+          "partial": false,
+          "periodEnd": "2026-10-25",
+          "proceeds": {
+            "EUR": 199.25,
+            "GBP": 62.94,
+            "USD": 69.77
+          },
+          "redownloads": 51,
+          "refundProceeds": {},
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 55.3,
+            "EUR": 460.11,
+            "GBP": 125.28,
+            "PLN": 16.99,
+            "USD": 127.2
+          },
+          "transactions": 78,
+          "uninstalls": 67,
+          "unitsSold": 110,
+          "updates": 257
+        },
+        {
+          "complete": true,
+          "date": "2026-10-26",
+          "days": 1,
+          "deviceInstalls": 201,
+          "deviceUninstalls": 79,
+          "deviceUpdates": 575,
+          "downloads": 347,
+          "firstDownloads": 289,
+          "impressions": 8149,
+          "installs": 179,
+          "pageViews": 1466,
+          "partial": false,
+          "periodEnd": "2026-10-26",
+          "proceeds": {
+            "EUR": 235.06,
+            "GBP": 31.17,
+            "USD": 119.42
+          },
+          "redownloads": 58,
+          "refundProceeds": {
+            "EUR": 6.39,
+            "GBP": 2.62,
+            "USD": 2.79
+          },
+          "refundUnits": 6,
+          "revenue": {
+            "CHF": 22.9,
+            "EUR": 527.05,
+            "GBP": 74.8,
+            "PLN": 36.98,
+            "USD": 197.15
+          },
+          "transactions": 82,
+          "uninstalls": 71,
+          "unitsSold": 118,
+          "updates": 325
+        },
+        {
+          "complete": true,
+          "date": "2026-10-27",
+          "days": 1,
+          "deviceInstalls": 205,
+          "deviceUninstalls": 79,
+          "deviceUpdates": 590,
+          "downloads": 363,
+          "firstDownloads": 304,
+          "impressions": 8371,
+          "installs": 185,
+          "pageViews": 1504,
+          "partial": false,
+          "periodEnd": "2026-10-27",
+          "proceeds": {
+            "EUR": 249.7,
+            "GBP": 93.26,
+            "USD": 166.97
+          },
+          "redownloads": 59,
+          "refundProceeds": {
+            "EUR": 2.35,
+            "USD": 2.79
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 530.49,
+            "GBP": 181.24,
+            "PLN": 51.97,
+            "USD": 266.6
+          },
+          "transactions": 83,
+          "uninstalls": 70,
+          "unitsSold": 131,
+          "updates": 335
+        },
+        {
+          "complete": true,
+          "date": "2026-10-28",
+          "days": 1,
+          "deviceInstalls": 200,
+          "deviceUninstalls": 79,
+          "deviceUpdates": 576,
+          "downloads": 345,
+          "firstDownloads": 287,
+          "impressions": 7598,
+          "installs": 180,
+          "pageViews": 1348,
+          "partial": false,
+          "periodEnd": "2026-10-28",
+          "proceeds": {
+            "EUR": 262.52,
+            "GBP": 36.7,
+            "USD": 114.53
+          },
+          "redownloads": 58,
+          "refundProceeds": {
+            "EUR": 2.31,
+            "GBP": 2.62,
+            "USD": 7.68
+          },
+          "refundUnits": 6,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 534.47,
+            "GBP": 87.27,
+            "PLN": 135.99,
+            "USD": 188.17
+          },
+          "transactions": 83,
+          "uninstalls": 68,
+          "unitsSold": 122,
+          "updates": 314
+        },
+        {
+          "complete": true,
+          "date": "2026-10-29",
+          "days": 1,
+          "deviceInstalls": 194,
+          "deviceUninstalls": 74,
+          "deviceUpdates": 554,
+          "downloads": 325,
+          "firstDownloads": 268,
+          "impressions": 7432,
+          "installs": 173,
+          "pageViews": 1352,
+          "partial": false,
+          "periodEnd": "2026-10-29",
+          "proceeds": {
+            "EUR": 241.26,
+            "GBP": 38.15,
+            "USD": 116.62
+          },
+          "redownloads": 57,
+          "refundProceeds": {},
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 17.4,
+            "EUR": 562.53,
+            "GBP": 108.27,
+            "PLN": 51.97,
+            "USD": 194.65
+          },
+          "transactions": 81,
+          "uninstalls": 72,
+          "unitsSold": 120,
+          "updates": 304
+        },
+        {
+          "complete": true,
+          "date": "2026-10-30",
+          "days": 1,
+          "deviceInstalls": 189,
+          "deviceUninstalls": 73,
+          "deviceUpdates": 545,
+          "downloads": 311,
+          "firstDownloads": 256,
+          "impressions": 7368,
+          "installs": 169,
+          "pageViews": 1307,
+          "partial": false,
+          "periodEnd": "2026-10-30",
+          "proceeds": {
+            "EUR": 238.99,
+            "GBP": 34.07,
+            "USD": 113.14
+          },
+          "redownloads": 55,
+          "refundProceeds": {
+            "USD": 2.79
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 22.9,
+            "EUR": 553.07,
+            "GBP": 77.29,
+            "PLN": 31.98,
+            "USD": 182.19
+          },
+          "transactions": 78,
+          "uninstalls": 67,
+          "unitsSold": 112,
+          "updates": 296
+        },
+        {
+          "complete": true,
+          "date": "2026-10-31",
+          "days": 1,
+          "deviceInstalls": 173,
+          "deviceUninstalls": 69,
+          "deviceUpdates": 495,
+          "downloads": 270,
+          "firstDownloads": 223,
+          "impressions": 6154,
+          "installs": 155,
+          "pageViews": 1094,
+          "partial": false,
+          "periodEnd": "2026-10-31",
+          "proceeds": {
+            "EUR": 219.38,
+            "GBP": 29.13,
+            "USD": 109.65
+          },
+          "redownloads": 47,
+          "refundProceeds": {},
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 22.3,
+            "EUR": 462.15,
+            "GBP": 66.32,
+            "PLN": 31.98,
+            "USD": 184.68
+          },
+          "transactions": 73,
+          "uninstalls": 63,
+          "unitsSold": 107,
+          "updates": 256
+        },
+        {
+          "complete": true,
+          "date": "2026-11-01",
+          "days": 1,
+          "deviceInstalls": 180,
+          "deviceUninstalls": 71,
+          "deviceUpdates": 515,
+          "downloads": 283,
+          "firstDownloads": 238,
+          "impressions": 6298,
+          "installs": 160,
+          "pageViews": 1134,
+          "partial": false,
+          "periodEnd": "2026-11-01",
+          "proceeds": {
+            "EUR": 201.47,
+            "GBP": 56.82,
+            "USD": 70.47
+          },
+          "redownloads": 45,
+          "refundProceeds": {
+            "EUR": 5.8
+          },
+          "refundUnits": 5,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 417.65,
+            "GBP": 114.31,
+            "PLN": 0.0,
+            "USD": 116.23
+          },
+          "transactions": 69,
+          "uninstalls": 67,
+          "unitsSold": 101,
+          "updates": 268
+        },
+        {
+          "complete": true,
+          "date": "2026-11-02",
+          "days": 1,
+          "deviceInstalls": 196,
+          "deviceUninstalls": 75,
+          "deviceUpdates": 566,
+          "downloads": 335,
+          "firstDownloads": 277,
+          "impressions": 7573,
+          "installs": 176,
+          "pageViews": 1382,
+          "partial": false,
+          "periodEnd": "2026-11-02",
+          "proceeds": {
+            "EUR": 255.95,
+            "GBP": 62.94,
+            "USD": 89.31
+          },
+          "redownloads": 58,
+          "refundProceeds": {
+            "USD": 2.79
+          },
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 19.0,
+            "EUR": 568.46,
+            "GBP": 129.27,
+            "PLN": 16.99,
+            "USD": 150.65
+          },
+          "transactions": 75,
+          "uninstalls": 69,
+          "unitsSold": 122,
+          "updates": 306
+        },
+        {
+          "complete": true,
+          "date": "2026-11-03",
+          "days": 1,
+          "deviceInstalls": 207,
+          "deviceUninstalls": 85,
+          "deviceUpdates": 597,
+          "downloads": 360,
+          "firstDownloads": 300,
+          "impressions": 8241,
+          "installs": 186,
+          "pageViews": 1458,
+          "partial": false,
+          "periodEnd": "2026-11-03",
+          "proceeds": {
+            "EUR": 291.13,
+            "GBP": 64.98,
+            "USD": 162.09
+          },
+          "redownloads": 60,
+          "refundProceeds": {
+            "EUR": 2.94
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 26.8,
+            "EUR": 631.41,
+            "GBP": 155.26,
+            "PLN": 135.99,
+            "USD": 281.13
+          },
+          "transactions": 86,
+          "uninstalls": 75,
+          "unitsSold": 132,
+          "updates": 344
+        },
+        {
+          "complete": true,
+          "date": "2026-11-04",
+          "days": 1,
+          "deviceInstalls": 209,
+          "deviceUninstalls": 82,
+          "deviceUpdates": 589,
+          "downloads": 336,
+          "firstDownloads": 277,
+          "impressions": 7619,
+          "installs": 184,
+          "pageViews": 1396,
+          "partial": false,
+          "periodEnd": "2026-11-04",
+          "proceeds": {
+            "EUR": 258.6,
+            "GBP": 64.98,
+            "USD": 83.73
+          },
+          "redownloads": 59,
+          "refundProceeds": {
+            "GBP": 2.62
+          },
+          "refundUnits": 4,
+          "revenue": {
+            "CHF": 59.8,
+            "EUR": 604.92,
+            "GBP": 133.75,
+            "PLN": 48.97,
+            "USD": 139.18
+          },
+          "transactions": 87,
+          "uninstalls": 72,
+          "unitsSold": 129,
+          "updates": 311
+        },
+        {
+          "complete": true,
+          "date": "2026-11-05",
+          "days": 1,
+          "deviceInstalls": 199,
+          "deviceUninstalls": 78,
+          "deviceUpdates": 562,
+          "downloads": 333,
+          "firstDownloads": 275,
+          "impressions": 7202,
+          "installs": 176,
+          "pageViews": 1294,
+          "partial": false,
+          "periodEnd": "2026-11-05",
+          "proceeds": {
+            "EUR": 216.8,
+            "GBP": 34.66,
+            "USD": 113.14
+          },
+          "redownloads": 58,
+          "refundProceeds": {
+            "EUR": 4.66
+          },
+          "refundUnits": 5,
+          "revenue": {
+            "CHF": 22.3,
+            "EUR": 503.99,
+            "GBP": 69.82,
+            "PLN": 36.98,
+            "USD": 186.68
+          },
+          "transactions": 84,
+          "uninstalls": 71,
+          "unitsSold": 117,
+          "updates": 300
+        },
+        {
+          "complete": true,
+          "date": "2026-11-06",
+          "days": 1,
+          "deviceInstalls": 190,
+          "deviceUninstalls": 71,
+          "deviceUpdates": 542,
+          "downloads": 330,
+          "firstDownloads": 272,
+          "impressions": 7420,
+          "installs": 170,
+          "pageViews": 1337,
+          "partial": false,
+          "periodEnd": "2026-11-06",
+          "proceeds": {
+            "EUR": 228.99,
+            "GBP": 27.68,
+            "USD": 129.89
+          },
+          "redownloads": 58,
+          "refundProceeds": {
+            "EUR": 6.41
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 22.9,
+            "EUR": 535.09,
+            "GBP": 57.84,
+            "PLN": 36.98,
+            "USD": 201.65
+          },
+          "transactions": 67,
+          "uninstalls": 65,
+          "unitsSold": 107,
+          "updates": 307
+        },
+        {
+          "complete": true,
+          "date": "2026-11-07",
+          "days": 1,
+          "deviceInstalls": 183,
+          "deviceUninstalls": 69,
+          "deviceUpdates": 527,
+          "downloads": 295,
+          "firstDownloads": 244,
+          "impressions": 6666,
+          "installs": 165,
+          "pageViews": 1181,
+          "partial": false,
+          "periodEnd": "2026-11-07",
+          "proceeds": {
+            "EUR": 216.97,
+            "GBP": 58.86,
+            "USD": 146.04
+          },
+          "redownloads": 51,
+          "refundProceeds": {},
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 513.63,
+            "GBP": 118.29,
+            "PLN": 51.97,
+            "USD": 233.68
+          },
+          "transactions": 75,
+          "uninstalls": 65,
+          "unitsSold": 110,
+          "updates": 266
+        },
+        {
+          "complete": true,
+          "date": "2026-11-08",
+          "days": 1,
+          "deviceInstalls": 184,
+          "deviceUninstalls": 72,
+          "deviceUpdates": 525,
+          "downloads": 294,
+          "firstDownloads": 243,
+          "impressions": 6589,
+          "installs": 164,
+          "pageViews": 1196,
+          "partial": false,
+          "periodEnd": "2026-11-08",
+          "proceeds": {
+            "EUR": 193.82,
+            "GBP": 58.86,
+            "USD": 78.84
+          },
+          "redownloads": 51,
+          "refundProceeds": {
+            "EUR": 2.35
+          },
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 45.9,
+            "EUR": 465.08,
+            "GBP": 114.31,
+            "PLN": 36.98,
+            "USD": 131.69
+          },
+          "transactions": 76,
+          "uninstalls": 65,
+          "unitsSold": 110,
+          "updates": 266
+        },
+        {
+          "complete": true,
+          "date": "2026-11-09",
+          "days": 1,
+          "deviceInstalls": 210,
+          "deviceUninstalls": 80,
+          "deviceUpdates": 594,
+          "downloads": 347,
+          "firstDownloads": 285,
+          "impressions": 8088,
+          "installs": 186,
+          "pageViews": 1467,
+          "partial": false,
+          "periodEnd": "2026-11-09",
+          "proceeds": {
+            "EUR": 239.49,
+            "GBP": 64.39,
+            "USD": 122.21
+          },
+          "redownloads": 62,
+          "refundProceeds": {},
+          "refundUnits": 1,
+          "revenue": {
+            "CHF": 26.8,
+            "EUR": 501.95,
+            "GBP": 130.27,
+            "PLN": 75.95,
+            "USD": 195.66
+          },
+          "transactions": 80,
+          "uninstalls": 73,
+          "unitsSold": 128,
+          "updates": 327
+        },
+        {
+          "complete": true,
+          "date": "2026-11-10",
+          "days": 1,
+          "deviceInstalls": 218,
+          "deviceUninstalls": 82,
+          "deviceUpdates": 624,
+          "downloads": 372,
+          "firstDownloads": 305,
+          "impressions": 8192,
+          "installs": 194,
+          "pageViews": 1528,
+          "partial": false,
+          "periodEnd": "2026-11-10",
+          "proceeds": {
+            "EUR": 267.72,
+            "GBP": 64.98,
+            "USD": 127.09
+          },
+          "redownloads": 67,
+          "refundProceeds": {},
+          "refundUnits": 0,
+          "revenue": {
+            "CHF": 17.4,
+            "EUR": 624.9,
+            "GBP": 129.77,
+            "PLN": 16.99,
+            "USD": 247.09
+          },
+          "transactions": 83,
+          "uninstalls": 74,
+          "unitsSold": 134,
+          "updates": 334
+        },
+        {
+          "complete": true,
+          "date": "2026-11-11",
+          "days": 1,
+          "deviceInstalls": 214,
+          "deviceUninstalls": 83,
+          "deviceUpdates": 609,
+          "downloads": 342,
+          "firstDownloads": 288,
+          "impressions": 7705,
+          "installs": 191,
+          "pageViews": 1365,
+          "partial": false,
+          "periodEnd": "2026-11-11",
+          "proceeds": {
+            "EUR": 245.4,
+            "GBP": 59.45,
+            "USD": 125.0
+          },
+          "redownloads": 54,
+          "refundProceeds": {
+            "EUR": 2.94
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 16.8,
+            "EUR": 580.99,
+            "GBP": 126.27,
+            "PLN": 31.98,
+            "USD": 198.15
+          },
+          "transactions": 79,
+          "uninstalls": 77,
+          "unitsSold": 124,
+          "updates": 316
+        },
+        {
+          "complete": true,
+          "date": "2026-11-12",
+          "days": 1,
+          "deviceInstalls": 212,
+          "deviceUninstalls": 82,
+          "deviceUpdates": 599,
+          "downloads": 350,
+          "firstDownloads": 292,
+          "impressions": 7708,
+          "installs": 187,
+          "pageViews": 1414,
+          "partial": false,
+          "periodEnd": "2026-11-12",
+          "proceeds": {
+            "EUR": 244.12,
+            "GBP": 60.9,
+            "USD": 84.43
+          },
+          "redownloads": 58,
+          "refundProceeds": {
+            "EUR": 4.66,
+            "GBP": 2.04
+          },
+          "refundUnits": 4,
+          "revenue": {
+            "CHF": 22.3,
+            "EUR": 539.02,
+            "GBP": 122.29,
+            "PLN": 16.99,
+            "USD": 144.17
+          },
+          "transactions": 75,
+          "uninstalls": 74,
+          "unitsSold": 115,
+          "updates": 320
+        },
+        {
+          "complete": true,
+          "date": "2026-11-13",
+          "days": 1,
+          "deviceInstalls": 200,
+          "deviceUninstalls": 81,
+          "deviceUpdates": 567,
+          "downloads": 312,
+          "firstDownloads": 258,
+          "impressions": 7060,
+          "installs": 177,
+          "pageViews": 1255,
+          "partial": false,
+          "periodEnd": "2026-11-13",
+          "proceeds": {
+            "EUR": 271.93,
+            "GBP": 57.41,
+            "USD": 142.55
+          },
+          "redownloads": 54,
+          "refundProceeds": {
+            "USD": 3.49
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 18.4,
+            "EUR": 581.54,
+            "GBP": 108.82,
+            "PLN": 51.97,
+            "USD": 227.19
+          },
+          "transactions": 77,
+          "uninstalls": 73,
+          "unitsSold": 114,
+          "updates": 296
+        },
+        {
+          "complete": true,
+          "date": "2026-11-14",
+          "days": 1,
+          "deviceInstalls": 181,
+          "deviceUninstalls": 73,
+          "deviceUpdates": 527,
+          "downloads": 281,
+          "firstDownloads": 233,
+          "impressions": 6424,
+          "installs": 164,
+          "pageViews": 1165,
+          "partial": false,
+          "periodEnd": "2026-11-14",
+          "proceeds": {
+            "EUR": 181.25,
+            "GBP": 56.24,
+            "USD": 102.67
+          },
+          "redownloads": 48,
+          "refundProceeds": {
+            "EUR": 2.35
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 26.8,
+            "EUR": 415.2,
+            "GBP": 120.79,
+            "PLN": 16.99,
+            "USD": 163.73
+          },
+          "transactions": 72,
+          "uninstalls": 64,
+          "unitsSold": 99,
+          "updates": 271
+        },
+        {
+          "complete": true,
+          "date": "2026-11-15",
+          "days": 1,
+          "deviceInstalls": 191,
+          "deviceUninstalls": 78,
+          "deviceUpdates": 545,
+          "downloads": 354,
+          "firstDownloads": 293,
+          "impressions": 8073,
+          "installs": 170,
+          "pageViews": 1448,
+          "partial": false,
+          "periodEnd": "2026-11-15",
+          "proceeds": {
+            "EUR": 186.91,
+            "GBP": 36.11,
+            "USD": 74.66
+          },
+          "redownloads": 61,
+          "refundProceeds": {
+            "EUR": 2.91,
+            "USD": 2.79
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 51.4,
+            "EUR": 408.67,
+            "GBP": 74.8,
+            "PLN": 135.99,
+            "USD": 129.2
+          },
+          "transactions": 71,
+          "uninstalls": 73,
+          "unitsSold": 105,
+          "updates": 347
+        },
+        {
+          "complete": true,
+          "date": "2026-11-16",
+          "days": 1,
+          "deviceInstalls": 218,
+          "deviceUninstalls": 86,
+          "deviceUpdates": 623,
+          "downloads": 406,
+          "firstDownloads": 339,
+          "impressions": 8954,
+          "installs": 195,
+          "pageViews": 1602,
+          "partial": false,
+          "periodEnd": "2026-11-16",
+          "proceeds": {
+            "EUR": 207.39,
+            "GBP": 84.52,
+            "USD": 146.03
+          },
+          "redownloads": 67,
+          "refundProceeds": {
+            "EUR": 7.0
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 22.9,
+            "EUR": 493.01,
+            "GBP": 166.28,
+            "PLN": 16.99,
+            "USD": 228.68
+          },
+          "transactions": 80,
+          "uninstalls": 80,
+          "unitsSold": 119,
+          "updates": 373
+        },
+        {
+          "complete": true,
+          "date": "2026-11-17",
+          "days": 1,
+          "deviceInstalls": 216,
+          "deviceUninstalls": 88,
+          "deviceUpdates": 617,
+          "downloads": 420,
+          "firstDownloads": 344,
+          "impressions": 12917,
+          "installs": 193,
+          "pageViews": 2379,
+          "partial": false,
+          "periodEnd": "2026-11-17",
+          "proceeds": {
+            "EUR": 241.53,
+            "GBP": 38.15,
+            "USD": 115.93
+          },
+          "redownloads": 76,
+          "refundProceeds": {
+            "EUR": 6.46,
+            "USD": 2.79
+          },
+          "refundUnits": 4,
+          "revenue": {
+            "CHF": 19.0,
+            "EUR": 506.03,
+            "GBP": 109.28,
+            "PLN": 152.98,
+            "USD": 189.17
+          },
+          "transactions": 76,
+          "uninstalls": 81,
+          "unitsSold": 112,
+          "updates": 401
+        },
+        {
+          "complete": true,
+          "date": "2026-11-18",
+          "days": 1,
+          "deviceInstalls": 208,
+          "deviceUninstalls": 82,
+          "deviceUpdates": 592,
+          "downloads": 417,
+          "firstDownloads": 344,
+          "impressions": 12915,
+          "installs": 185,
+          "pageViews": 2340,
+          "partial": false,
+          "periodEnd": "2026-11-18",
+          "proceeds": {
+            "EUR": 174.55,
+            "GBP": 41.64,
+            "USD": 80.94
+          },
+          "redownloads": 73,
+          "refundProceeds": {
+            "EUR": 4.64,
+            "GBP": 52.48
+          },
+          "refundUnits": 5,
+          "revenue": {
+            "CHF": 50.8,
+            "EUR": 414.58,
+            "GBP": 120.74,
+            "PLN": 36.98,
+            "USD": 144.17
+          },
+          "transactions": 80,
+          "uninstalls": 71,
+          "unitsSold": 115,
+          "updates": 380
+        },
+        {
+          "complete": true,
+          "date": "2026-11-19",
+          "days": 1,
+          "deviceInstalls": 202,
+          "deviceUninstalls": 76,
+          "deviceUpdates": 569,
+          "downloads": 379,
+          "firstDownloads": 314,
+          "impressions": 12541,
+          "installs": 178,
+          "pageViews": 2214,
+          "partial": false,
+          "periodEnd": "2026-11-19",
+          "proceeds": {
+            "EUR": 233.75,
+            "GBP": 62.94,
+            "USD": 107.55
+          },
+          "redownloads": 65,
+          "refundProceeds": {
+            "EUR": 2.94,
+            "USD": 3.49
+          },
+          "refundUnits": 2,
+          "revenue": {
+            "CHF": 22.9,
+            "EUR": 474.62,
+            "GBP": 121.29,
+            "PLN": 33.98,
+            "USD": 173.7
+          },
+          "transactions": 69,
+          "uninstalls": 67,
+          "unitsSold": 107,
+          "updates": 359
+        },
+        {
+          "complete": true,
+          "date": "2026-11-20",
+          "days": 1,
+          "deviceInstalls": 189,
+          "deviceUninstalls": 81,
+          "deviceUpdates": 536,
+          "downloads": 342,
+          "firstDownloads": 282,
+          "impressions": 10685,
+          "installs": 168,
+          "pageViews": 1942,
+          "partial": false,
+          "periodEnd": "2026-11-20",
+          "proceeds": {
+            "EUR": 210.41,
+            "GBP": 89.18,
+            "USD": 59.3
+          },
+          "redownloads": 60,
+          "refundProceeds": {
+            "USD": 9.78
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 46.9,
+            "EUR": 410.76,
+            "GBP": 163.29,
+            "PLN": 36.98,
+            "USD": 104.25
+          },
+          "transactions": 61,
+          "uninstalls": 73,
+          "unitsSold": 89,
+          "updates": 319
+        },
+        {
+          "complete": true,
+          "date": "2026-11-21",
+          "days": 1,
+          "deviceInstalls": 174,
+          "deviceUninstalls": 75,
+          "deviceUpdates": 501,
+          "downloads": 311,
+          "firstDownloads": 258,
+          "impressions": 10100,
+          "installs": 157,
+          "pageViews": 1802,
+          "partial": false,
+          "periodEnd": "2026-11-21",
+          "proceeds": {
+            "EUR": 184.54,
+            "GBP": 52.75,
+            "USD": 64.19
+          },
+          "redownloads": 53,
+          "refundProceeds": {
+            "EUR": 14.6
+          },
+          "refundUnits": 6,
+          "revenue": {
+            "CHF": 16.8,
+            "EUR": 376.32,
+            "GBP": 100.34,
+            "PLN": 16.99,
+            "USD": 137.24
+          },
+          "transactions": 61,
+          "uninstalls": 64,
+          "unitsSold": 81,
+          "updates": 294
+        },
+        {
+          "complete": true,
+          "date": "2026-11-22",
+          "days": 1,
+          "deviceInstalls": 169,
+          "deviceUninstalls": 73,
+          "deviceUpdates": 484,
+          "downloads": 334,
+          "firstDownloads": 278,
+          "impressions": 10186,
+          "installs": 151,
+          "pageViews": 1820,
+          "partial": false,
+          "periodEnd": "2026-11-22",
+          "proceeds": {
+            "EUR": 174.73,
+            "GBP": 26.51,
+            "USD": 93.6
+          },
+          "redownloads": 56,
+          "refundProceeds": {
+            "EUR": 7.62,
+            "USD": 2.79
+          },
+          "refundUnits": 7,
+          "revenue": {
+            "CHF": 21.1,
+            "EUR": 382.76,
+            "GBP": 52.36,
+            "PLN": 0.0,
+            "USD": 145.27
+          },
+          "transactions": 65,
+          "uninstalls": 67,
+          "unitsSold": 80,
+          "updates": 314
+        },
+        {
+          "complete": true,
+          "date": "2026-11-23",
+          "days": 1,
+          "deviceInstalls": 192,
+          "deviceUninstalls": 79,
+          "deviceUpdates": 541,
+          "downloads": 397,
+          "firstDownloads": 323,
+          "impressions": 12475,
+          "installs": 169,
+          "pageViews": 2191,
+          "partial": false,
+          "periodEnd": "2026-11-23",
+          "proceeds": {
+            "EUR": 257.91,
+            "GBP": 64.98,
+            "USD": 118.02
+          },
+          "redownloads": 74,
+          "refundProceeds": {
+            "USD": 2.79
+          },
+          "refundUnits": 3,
+          "revenue": {
+            "CHF": 13.9,
+            "EUR": 504.64,
+            "GBP": 124.78,
+            "PLN": 31.98,
+            "USD": 183.68
+          },
+          "transactions": 65,
+          "uninstalls": 74,
+          "unitsSold": 100,
+          "updates": 384
+        },
+        {
+          "complete": true,
+          "date": "2026-11-24",
+          "days": 1,
+          "deviceInstalls": 199,
+          "deviceUninstalls": 79,
+          "deviceUpdates": 566,
+          "downloads": 398,
+          "firstDownloads": 330,
+          "impressions": 12241,
+          "installs": 177,
+          "pageViews": 2162,
+          "partial": false,
+          "periodEnd": "2026-11-24",
+          "proceeds": {
+            "EUR": 298.71,
+            "GBP": 37.29,
+            "USD": 118.72
+          },
+          "redownloads": 68,
+          "refundProceeds": {
+            "EUR": 9.98
+          },
+          "refundUnits": 5,
+          "revenue": {
+            "CHF": 17.2,
+            "EUR": 598.59,
+            "GBP": 75.3,
+            "PLN": 16.99,
+            "USD": 186.68
+          },
+          "transactions": 67,
+          "uninstalls": 75,
+          "unitsSold": 104,
+          "updates": 371
+        },
+        {
+          "complete": true,
+          "date": "2026-11-25",
+          "days": 1,
+          "deviceInstalls": 206,
+          "deviceUninstalls": 87,
+          "deviceUpdates": 595,
+          "downloads": 407,
+          "firstDownloads": 338,
+          "impressions": 12119,
+          "installs": 185,
+          "pageViews": 2208,
+          "partial": false,
+          "periodEnd": "2026-11-25",
+          "proceeds": {
+            "EUR": 237.5,
+            "GBP": 33.21,
+            "USD": 64.89
+          },
+          "redownloads": 69,
+          "refundProceeds": {
+            "EUR": 7.54,
+            "USD": 2.79
+          },
+          "refundUnits": 5,
+          "revenue": {
+            "CHF": 8.4,
+            "EUR": 464.15,
+            "GBP": 66.82,
+            "PLN": 26.98,
+            "USD": 109.75
+          },
+          "transactions": 61,
+          "uninstalls": 76,
+          "unitsSold": 91,
+          "updates": 364
+        },
+        {
+          "complete": false,
+          "date": "2026-11-26",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": null,
+          "firstDownloads": null,
+          "impressions": null,
+          "installs": null,
+          "pageViews": null,
+          "partial": false,
+          "periodEnd": "2026-11-26",
+          "proceeds": null,
+          "redownloads": null,
+          "refundProceeds": null,
+          "refundUnits": null,
+          "revenue": null,
+          "transactions": null,
+          "uninstalls": null,
+          "unitsSold": null,
+          "updates": null
+        },
+        {
+          "complete": false,
+          "date": "2026-11-27",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": null,
+          "firstDownloads": null,
+          "impressions": null,
+          "installs": null,
+          "pageViews": null,
+          "partial": false,
+          "periodEnd": "2026-11-27",
+          "proceeds": null,
+          "redownloads": null,
+          "refundProceeds": null,
+          "refundUnits": null,
+          "revenue": null,
+          "transactions": null,
+          "uninstalls": null,
+          "unitsSold": null,
+          "updates": null
+        },
+        {
+          "complete": false,
+          "date": "2026-11-28",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": null,
+          "firstDownloads": null,
+          "impressions": null,
+          "installs": null,
+          "pageViews": null,
+          "partial": false,
+          "periodEnd": "2026-11-28",
+          "proceeds": null,
+          "redownloads": null,
+          "refundProceeds": null,
+          "refundUnits": null,
+          "revenue": null,
+          "transactions": null,
+          "uninstalls": null,
+          "unitsSold": null,
+          "updates": null
+        },
+        {
+          "complete": false,
+          "date": "2026-11-29",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": null,
+          "firstDownloads": null,
+          "impressions": null,
+          "installs": null,
+          "pageViews": null,
+          "partial": false,
+          "periodEnd": "2026-11-29",
+          "proceeds": null,
+          "redownloads": null,
+          "refundProceeds": null,
+          "refundUnits": null,
+          "revenue": null,
+          "transactions": null,
+          "uninstalls": null,
+          "unitsSold": null,
+          "updates": null
+        },
+        {
+          "complete": false,
+          "date": "2026-11-30",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": null,
+          "firstDownloads": null,
+          "impressions": null,
+          "installs": null,
+          "pageViews": null,
+          "partial": false,
+          "periodEnd": "2026-11-30",
+          "proceeds": null,
+          "redownloads": null,
+          "refundProceeds": null,
+          "refundUnits": null,
+          "revenue": null,
+          "transactions": null,
+          "uninstalls": null,
+          "unitsSold": null,
+          "updates": null
+        },
+        {
+          "complete": false,
+          "date": "2026-12-01",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": null,
+          "firstDownloads": null,
+          "impressions": null,
+          "installs": null,
+          "pageViews": null,
+          "partial": false,
+          "periodEnd": "2026-12-01",
+          "proceeds": null,
+          "redownloads": null,
+          "refundProceeds": null,
+          "refundUnits": null,
+          "revenue": null,
+          "transactions": null,
+          "uninstalls": null,
+          "unitsSold": null,
+          "updates": null
+        },
+        {
+          "complete": false,
+          "date": "2026-12-02",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": null,
+          "firstDownloads": null,
+          "impressions": null,
+          "installs": null,
+          "pageViews": null,
+          "partial": false,
+          "periodEnd": "2026-12-02",
+          "proceeds": null,
+          "redownloads": null,
+          "refundProceeds": null,
+          "refundUnits": null,
+          "revenue": null,
+          "transactions": null,
+          "uninstalls": null,
+          "unitsSold": null,
+          "updates": null
+        },
+        {
+          "complete": false,
+          "date": "2026-12-03",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": null,
+          "firstDownloads": null,
+          "impressions": null,
+          "installs": null,
+          "pageViews": null,
+          "partial": false,
+          "periodEnd": "2026-12-03",
+          "proceeds": null,
+          "redownloads": null,
+          "refundProceeds": null,
+          "refundUnits": null,
+          "revenue": null,
+          "transactions": null,
+          "uninstalls": null,
+          "unitsSold": null,
+          "updates": null
+        },
+        {
+          "complete": false,
+          "date": "2026-12-04",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": null,
+          "firstDownloads": null,
+          "impressions": null,
+          "installs": null,
+          "pageViews": null,
+          "partial": false,
+          "periodEnd": "2026-12-04",
+          "proceeds": null,
+          "redownloads": null,
+          "refundProceeds": null,
+          "refundUnits": null,
+          "revenue": null,
+          "transactions": null,
+          "uninstalls": null,
+          "unitsSold": null,
+          "updates": null
+        },
+        {
+          "complete": false,
+          "date": "2026-12-05",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": null,
+          "firstDownloads": null,
+          "impressions": null,
+          "installs": null,
+          "pageViews": null,
+          "partial": false,
+          "periodEnd": "2026-12-05",
+          "proceeds": null,
+          "redownloads": null,
+          "refundProceeds": null,
+          "refundUnits": null,
+          "revenue": null,
+          "transactions": null,
+          "uninstalls": null,
+          "unitsSold": null,
+          "updates": null
+        },
+        {
+          "complete": false,
+          "date": "2026-12-06",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": null,
+          "firstDownloads": null,
+          "impressions": null,
+          "installs": null,
+          "pageViews": null,
+          "partial": false,
+          "periodEnd": "2026-12-06",
+          "proceeds": null,
+          "redownloads": null,
+          "refundProceeds": null,
+          "refundUnits": null,
+          "revenue": null,
+          "transactions": null,
+          "uninstalls": null,
+          "unitsSold": null,
+          "updates": null
+        },
+        {
+          "complete": false,
+          "date": "2026-12-07",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": null,
+          "firstDownloads": null,
+          "impressions": null,
+          "installs": null,
+          "pageViews": null,
+          "partial": false,
+          "periodEnd": "2026-12-07",
+          "proceeds": null,
+          "redownloads": null,
+          "refundProceeds": null,
+          "refundUnits": null,
+          "revenue": null,
+          "transactions": null,
+          "uninstalls": null,
+          "unitsSold": null,
+          "updates": null
+        },
+        {
+          "complete": false,
+          "date": "2026-12-08",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": null,
+          "firstDownloads": null,
+          "impressions": null,
+          "installs": null,
+          "pageViews": null,
+          "partial": false,
+          "periodEnd": "2026-12-08",
+          "proceeds": null,
+          "redownloads": null,
+          "refundProceeds": null,
+          "refundUnits": null,
+          "revenue": null,
+          "transactions": null,
+          "uninstalls": null,
+          "unitsSold": null,
+          "updates": null
+        },
+        {
+          "complete": false,
+          "date": "2026-12-09",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": null,
+          "firstDownloads": null,
+          "impressions": null,
+          "installs": null,
+          "pageViews": null,
+          "partial": false,
+          "periodEnd": "2026-12-09",
+          "proceeds": null,
+          "redownloads": null,
+          "refundProceeds": null,
+          "refundUnits": null,
+          "revenue": null,
+          "transactions": null,
+          "uninstalls": null,
+          "unitsSold": null,
+          "updates": null
+        },
+        {
+          "complete": false,
+          "date": "2026-12-10",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": null,
+          "firstDownloads": null,
+          "impressions": null,
+          "installs": null,
+          "pageViews": null,
+          "partial": false,
+          "periodEnd": "2026-12-10",
+          "proceeds": null,
+          "redownloads": null,
+          "refundProceeds": null,
+          "refundUnits": null,
+          "revenue": null,
+          "transactions": null,
+          "uninstalls": null,
+          "unitsSold": null,
+          "updates": null
+        },
+        {
+          "complete": false,
+          "date": "2026-12-11",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": null,
+          "firstDownloads": null,
+          "impressions": null,
+          "installs": null,
+          "pageViews": null,
+          "partial": false,
+          "periodEnd": "2026-12-11",
+          "proceeds": null,
+          "redownloads": null,
+          "refundProceeds": null,
+          "refundUnits": null,
+          "revenue": null,
+          "transactions": null,
+          "uninstalls": null,
+          "unitsSold": null,
+          "updates": null
+        },
+        {
+          "complete": false,
+          "date": "2026-12-12",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": null,
+          "firstDownloads": null,
+          "impressions": null,
+          "installs": null,
+          "pageViews": null,
+          "partial": false,
+          "periodEnd": "2026-12-12",
+          "proceeds": null,
+          "redownloads": null,
+          "refundProceeds": null,
+          "refundUnits": null,
+          "revenue": null,
+          "transactions": null,
+          "uninstalls": null,
+          "unitsSold": null,
+          "updates": null
+        },
+        {
+          "complete": false,
+          "date": "2026-12-13",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": null,
+          "firstDownloads": null,
+          "impressions": null,
+          "installs": null,
+          "pageViews": null,
+          "partial": false,
+          "periodEnd": "2026-12-13",
+          "proceeds": null,
+          "redownloads": null,
+          "refundProceeds": null,
+          "refundUnits": null,
+          "revenue": null,
+          "transactions": null,
+          "uninstalls": null,
+          "unitsSold": null,
+          "updates": null
+        },
+        {
+          "complete": false,
+          "date": "2026-12-14",
+          "days": 1,
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": null,
+          "firstDownloads": null,
+          "impressions": null,
+          "installs": null,
+          "pageViews": null,
+          "partial": false,
+          "periodEnd": "2026-12-14",
+          "proceeds": null,
+          "redownloads": null,
+          "refundProceeds": null,
+          "refundUnits": null,
+          "revenue": null,
+          "transactions": null,
+          "uninstalls": null,
+          "unitsSold": null,
+          "updates": null
+        }
+      ],
+      "stores": [
+        {
+          "availability": {
+            "dataThrough": "2026-11-25",
+            "lastSuccessAt": "2026-11-26T13:12:38.000000Z",
+            "measures": {
+              "analytics": true,
+              "finance": true,
+              "installs": false,
+              "sales": true,
+              "subscriptions": true
+            },
+            "missingDays": [],
+            "note": {
+              "de": "Die Daten reichen nur bis 2026-11-25 (Apple-Berichtstag, PT); neuere Berichte fehlen noch.",
+              "en": "Data is only available through 2026-11-25 (Apple report day, PT); newer reports are missing."
+            },
+            "sourceCount": 1,
+            "status": "stale",
+            "stores": {
+              "apple": {
+                "dataThrough": "2026-11-25",
+                "lastSuccessAt": "2026-11-26T13:12:38.000000Z",
+                "measures": {
+                  "analytics": true,
+                  "finance": true,
+                  "installs": false,
+                  "sales": true,
+                  "subscriptions": true
+                },
+                "missingDays": [],
+                "note": {
+                  "de": "Die Daten reichen nur bis 2026-11-25 (Apple-Berichtstag, PT); neuere Berichte fehlen noch.",
+                  "en": "Data is only available through 2026-11-25 (Apple report day, PT); newer reports are missing."
+                },
+                "sourceCount": 1,
+                "status": "stale"
+              }
+            }
+          },
+          "kpis": {
+            "current": {
+              "deviceInstalls": null,
+              "deviceUninstalls": null,
+              "deviceUpdates": null,
+              "downloads": 22840,
+              "firstDownloads": 18942,
+              "impressions": 551205,
+              "installs": null,
+              "pageViews": 99084,
+              "proceeds": {
+                "EUR": 17590.58,
+                "GBP": 3674.26,
+                "USD": 8134.48
+              },
+              "redownloads": 3898,
+              "refundProceeds": {
+                "EUR": 352.24,
+                "GBP": 77.82,
+                "USD": 150.23
+              },
+              "refundUnits": 120,
+              "revenue": {
+                "EUR": 30044.71,
+                "GBP": 6292.98,
+                "USD": 11629.48
+              },
+              "transactions": 2329,
+              "uninstalls": null,
+              "unitsSold": 5518,
+              "updates": 21005
+            },
+            "delta": {
+              "deviceInstalls": {
+                "abs": null,
+                "pct": null
+              },
+              "deviceUninstalls": {
+                "abs": null,
+                "pct": null
+              },
+              "deviceUpdates": {
+                "abs": null,
+                "pct": null
+              },
+              "downloads": {
+                "abs": 4240,
+                "pct": 0.22795698924731184
+              },
+              "firstDownloads": {
+                "abs": 3446,
+                "pct": 0.22237996902426432
+              },
+              "impressions": {
+                "abs": 116722,
+                "pct": 0.2686457237682487
+              },
+              "installs": {
+                "abs": null,
+                "pct": null
+              },
+              "pageViews": {
+                "abs": 20797,
+                "pct": 0.2656507466118257
+              },
+              "proceeds": {
+                "EUR": {
+                  "abs": 725.04,
+                  "pct": 0.04298943289097182
+                },
+                "GBP": {
+                  "abs": 317.22,
+                  "pct": 0.09449395896384918
+                },
+                "USD": {
+                  "abs": 300.12,
+                  "pct": 0.03830817067380104
+                }
+              },
+              "redownloads": {
+                "abs": 794,
+                "pct": 0.25579896907216493
+              },
+              "refundProceeds": {
+                "EUR": {
+                  "abs": 141.96,
+                  "pct": 0.6750998668442078
+                },
+                "GBP": {
+                  "abs": 61.51,
+                  "pct": 3.771305947271612
+                },
+                "USD": {
+                  "abs": 52.53,
+                  "pct": 0.5376663254861821
+                }
+              },
+              "refundUnits": {
+                "abs": 24,
+                "pct": 0.25
+              },
+              "revenue": {
+                "EUR": {
+                  "abs": 1236.8,
+                  "pct": 0.04293265287207573
+                },
+                "GBP": {
+                  "abs": 544.93,
+                  "pct": 0.0948025852245543
+                },
+                "USD": {
+                  "abs": 428.22,
+                  "pct": 0.03822962773830795
+                }
+              },
+              "transactions": {
+                "abs": 215,
+                "pct": 0.10170293282876064
+              },
+              "uninstalls": {
+                "abs": null,
+                "pct": null
+              },
+              "unitsSold": {
+                "abs": -7,
+                "pct": -0.0012669683257918551
+              },
+              "updates": {
+                "abs": 4128,
+                "pct": 0.24459323339456066
+              }
+            },
+            "previous": {
+              "deviceInstalls": null,
+              "deviceUninstalls": null,
+              "deviceUpdates": null,
+              "downloads": 23672,
+              "firstDownloads": 19735,
+              "impressions": 553658,
+              "installs": null,
+              "pageViews": 99713,
+              "proceeds": {
+                "EUR": 21636.96,
+                "GBP": 4181.2,
+                "USD": 9981.67
+              },
+              "redownloads": 3937,
+              "refundProceeds": {
+                "EUR": 268.51,
+                "GBP": 30.86,
+                "USD": 155.01
+              },
+              "refundUnits": 135,
+              "revenue": {
+                "EUR": 36955.82,
+                "GBP": 7159.03,
+                "USD": 14271.37
+              },
+              "transactions": 2718,
+              "uninstalls": null,
+              "unitsSold": 7043,
+              "updates": 21468
+            }
+          },
+          "store": "apple"
+        },
+        {
+          "availability": {
+            "dataThrough": "2026-11-25",
+            "lastSuccessAt": "2026-11-26T13:12:38.000000Z",
+            "measures": {
+              "analytics": false,
+              "finance": true,
+              "installs": true,
+              "sales": true,
+              "subscriptions": false
+            },
+            "missingDays": [],
+            "note": {
+              "de": "Die Daten reichen nur bis 2026-11-25 (letzter Tag der importierten Monatsdatei); Google aktualisiert die Datei des laufenden Monats einmal täglich.",
+              "en": "Data is only available through 2026-11-25 (last day of the imported monthly file); Google updates the file of the running month once a day."
+            },
+            "sourceCount": 1,
+            "status": "stale",
+            "stores": {
+              "googlePlay": {
+                "dataThrough": "2026-11-25",
+                "lastSuccessAt": "2026-11-26T13:12:38.000000Z",
+                "measures": {
+                  "analytics": false,
+                  "finance": true,
+                  "installs": true,
+                  "sales": true,
+                  "subscriptions": false
+                },
+                "missingDays": [],
+                "note": {
+                  "de": "Die Daten reichen nur bis 2026-11-25 (letzter Tag der importierten Monatsdatei); Google aktualisiert die Datei des laufenden Monats einmal täglich.",
+                  "en": "Data is only available through 2026-11-25 (last day of the imported monthly file); Google updates the file of the running month once a day."
+                },
+                "sourceCount": 1,
+                "status": "stale"
+              }
+            }
+          },
+          "kpis": {
+            "current": {
+              "deviceInstalls": 13087,
+              "deviceUninstalls": 5143,
+              "deviceUpdates": 37377,
+              "downloads": null,
+              "firstDownloads": null,
+              "impressions": null,
+              "installs": 11677,
+              "pageViews": null,
+              "proceeds": null,
+              "redownloads": null,
+              "refundProceeds": null,
+              "refundUnits": 93,
+              "revenue": {
+                "CHF": 1654.8,
+                "EUR": 8120.33,
+                "GBP": 1418.5,
+                "PLN": 2776.71,
+                "USD": 1809.39
+              },
+              "transactions": 3023,
+              "uninstalls": 4676,
+              "unitsSold": 2837,
+              "updates": null
+            },
+            "delta": {
+              "deviceInstalls": {
+                "abs": 8394,
+                "pct": 1.7886213509482207
+              },
+              "deviceUninstalls": {
+                "abs": 3333,
+                "pct": 1.8414364640883978
+              },
+              "deviceUpdates": {
+                "abs": 23970,
+                "pct": 1.7878720071604386
+              },
+              "downloads": {
+                "abs": null,
+                "pct": null
+              },
+              "firstDownloads": {
+                "abs": null,
+                "pct": null
+              },
+              "impressions": {
+                "abs": null,
+                "pct": null
+              },
+              "installs": {
+                "abs": 7485,
+                "pct": 1.785543893129771
+              },
+              "pageViews": {
+                "abs": null,
+                "pct": null
+              },
+              "proceeds": null,
+              "redownloads": {
+                "abs": null,
+                "pct": null
+              },
+              "refundProceeds": null,
+              "refundUnits": {
+                "abs": 17,
+                "pct": 0.2236842105263158
+              },
+              "revenue": {
+                "CHF": {
+                  "abs": -89.0,
+                  "pct": -0.05103796306915931
+                },
+                "EUR": {
+                  "abs": 233.54,
+                  "pct": 0.029611540309809184
+                },
+                "GBP": {
+                  "abs": 20.99,
+                  "pct": 0.015019570521856738
+                },
+                "PLN": {
+                  "abs": -153.82,
+                  "pct": -0.05248879895445539
+                },
+                "USD": {
+                  "abs": -45.53,
+                  "pct": -0.024545532960990216
+                }
+              },
+              "transactions": {
+                "abs": 85,
+                "pct": 0.028931245745405038
+              },
+              "uninstalls": {
+                "abs": 3023,
+                "pct": 1.8287961282516636
+              },
+              "unitsSold": {
+                "abs": 51,
+                "pct": 0.01830581478822685
+              },
+              "updates": {
+                "abs": null,
+                "pct": null
+              }
+            },
+            "previous": {
+              "deviceInstalls": 7677,
+              "deviceUninstalls": 2955,
+              "deviceUpdates": 21956,
+              "downloads": null,
+              "firstDownloads": null,
+              "impressions": null,
+              "installs": 6860,
+              "pageViews": null,
+              "proceeds": null,
+              "redownloads": null,
+              "refundProceeds": null,
+              "refundUnits": 101,
+              "revenue": {
+                "CHF": 2195.4,
+                "EUR": 10078.52,
+                "GBP": 1874.48,
+                "PLN": 3790.16,
+                "USD": 2329.29
+              },
+              "transactions": 3758,
+              "uninstalls": 2696,
+              "unitsSold": 3556,
+              "updates": null
+            }
+          },
+          "store": "google_play"
+        }
+      ],
+      "storesConnected": [
+        "apple",
+        "google_play"
+      ]
+    }
+  }
+}

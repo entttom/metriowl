@@ -1,0 +1,19 @@
+{
+  "operation": "reviews_draft_template_create",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/reviews/f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d/drafts/template",
+    "query": {},
+    "body": {
+      "templateId": "fdd5b1df-e02a-425a-bec3-5e2277f8dcaf"
+    }
+  },
+  "status": 201,
+  "response": {
+    "data": {
+      "draftId": "9ac7cc91-bd24-4fd1-af88-76e2b482805b",
+      "message": "Template “Bekannter Fehler” was applied as response version 1.",
+      "versionNumber": 1
+    }
+  }
+}

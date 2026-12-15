@@ -64,9 +64,29 @@ Ein API-Token an den `devices_self_*`-Operationen → 403 `forbidden`.
 
 ## Versionsabgleich
 
-`GET /api/v1/meta` (ohne Anmeldung, `Cache-Control: public, max-age=300`) nennt Version, `apiLevel` (derzeit 1), die
+`GET /api/v1/meta` (ohne Anmeldung, `Cache-Control: public, max-age=300`) nennt Version, `apiLevel` (derzeit 2), die
 Fähigkeiten des Servers (`device-sign-in`, `device-push`, `refresh-signals`, …) und die Adresse des Push-Relays. Die
-Apps prüfen damit vor der Anmeldung, ob der Server passt. Die Antwort enthält keine Daten eines Arbeitsbereichs.
+Apps prüfen damit vor der Anmeldung, ob der Server passt. Die Antwort enthält keine Daten eines Arbeitsbereichs. Mit
+`support-reply-images` nennt `supportImages` die Grenzen für Bilder in Support-Antworten (`formats`, `maxBytes`,
+`maxImagesPerReply`).
+
+Operationen für die Apps 1.0 (API-Stand 2), jede mit eigener Fähigkeit in `meta`:
+
+| Operation | Endpunkt | Berechtigung | Fähigkeit |
+|---|---|---|---|
+| `reviews_review_note_add` | `POST /v1/reviews/:id/internal-notes` | `notes:write` (Editor) | `review-notes` |
+| `reviews_review_reopen` | `POST /v1/reviews/:id/reopen` | `reviews:write` (Editor) | `review-notes` |
+| `insights_rating_distribution_get` | `GET /v1/insights/apps/:app_id/rating-distribution` | `analytics:read` | `rating-distribution` |
+| `usage_app_overview_get` | `GET /v1/usage/apps/:app_id/overview` | `usage:read` | `usage-read` |
+| `usage_app_versions_get` | `GET /v1/usage/apps/:app_id/versions` | `usage:read` | `usage-read` |
+| `usage_app_errors_list` | `GET /v1/usage/apps/:app_id/errors` | `usage:read` | `usage-read` |
+| `intelligence_anomaly_acknowledge` | `POST /v1/intelligence/anomalies/:id/acknowledge` | `intelligence:write` (Editor) | `anomaly-acknowledge` |
+| `sales_goal_progress_get` | `GET /v1/sales/goals/progress` | `sales:read`, Beträge nur mit Finanzzugriff | `sales-goal-read` |
+| `support_conversation_messages_list` | `GET /v1/support/conversations/:id/messages` | `support:read` | `support-message-paging` |
+| `support_apps_list` | `GET /v1/support/apps` | `support:read` | `support-apps` |
+
+`reviews_review_reopen` macht „keine Antwort nötig“ bzw. „ignoriert“ rückgängig (der Status davor kehrt zurück); die
+Nutzungs-Operationen antworten für eine App ohne Nutzungsanalyse mit `configured: false`.
 
 ```bash
 curl https://<domain>/api/v1/meta
@@ -238,7 +258,7 @@ Jede verändernde Aktion erscheint im Aktivitätsprotokoll mit dem Token als Akt
 
 ## Bereiche und Endpunkte
 
-415 Operationen, jede als REST-Endpunkt und gleichnamiges MCP-Werkzeug; nur die vier Dateidownloads
+425 Operationen, jede als REST-Endpunkt und gleichnamiges MCP-Werkzeug; nur die vier Dateidownloads
 (`reviews_export_download`, `reviews_handoff_attachment_download`, `sales_export_get`, `support_attachment_download`)
 , der Bild-Upload `support_attachment_upload` und die Operationen für Geräte-Sitzungen (`devices_self_*`) gibt es nur
 per REST. Die genauen Eingaben stehen in

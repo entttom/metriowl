@@ -1,0 +1,15 @@
+{
+  "operation": "insights_rating_distribution_get",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/insights/apps/df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5/rating-distribution",
+    "query": {
+      "period": "30"
+    },
+    "body": null
+  },
+  "status": 404,
+  "response": {
+    "error": "not_found"
+  }
+}

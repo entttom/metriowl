@@ -1,0 +1,96 @@
+{
+  "operation": "apps_app_list",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/apps",
+    "query": {
+      "limit": 20
+    },
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": [
+      {
+        "androidOnly": true,
+        "appleId": null,
+        "bundleId": null,
+        "enabled": true,
+        "id": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+        "name": "Haushaltsbuch Plus",
+        "packageName": "test.demo.haushaltsbuch",
+        "platforms": [
+          "android"
+        ],
+        "primaryLocale": "de-DE",
+        "sync": {
+          "appStore": {
+            "lastError": null,
+            "lastPolledAt": null,
+            "linked": false
+          },
+          "googlePlay": {
+            "enabled": true,
+            "lastError": null,
+            "lastPolledAt": "2026-11-26T13:06:38.000000Z",
+            "linked": true
+          }
+        }
+      },
+      {
+        "androidOnly": false,
+        "appleId": "6450000303",
+        "bundleId": "test.demo.kochbuchpro",
+        "enabled": true,
+        "id": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+        "name": "Kochbuch Pro",
+        "packageName": "test.demo.kochbuchpro",
+        "platforms": [
+          "ios",
+          "android"
+        ],
+        "primaryLocale": "de-AT",
+        "sync": {
+          "appStore": {
+            "lastError": null,
+            "lastPolledAt": "2026-11-26T13:08:38.000000Z",
+            "linked": true
+          },
+          "googlePlay": {
+            "enabled": true,
+            "lastError": null,
+            "lastPolledAt": "2026-11-26T13:06:38.000000Z",
+            "linked": true
+          }
+        }
+      },
+      {
+        "androidOnly": false,
+        "appleId": "6450000101",
+        "bundleId": "test.demo.pulsefitness",
+        "enabled": true,
+        "id": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+        "name": "Pulse Fitness",
+        "packageName": null,
+        "platforms": [
+          "ios"
+        ],
+        "primaryLocale": "de-DE",
+        "sync": {
+          "appStore": {
+            "lastError": null,
+            "lastPolledAt": "2026-11-26T13:08:38.000000Z",
+            "linked": true
+          },
+          "googlePlay": {
+            "enabled": false,
+            "lastError": null,
+            "lastPolledAt": null,
+            "linked": false
+          }
+        }
+      }
+    ],
+    "nextCursor": null
+  }
+}

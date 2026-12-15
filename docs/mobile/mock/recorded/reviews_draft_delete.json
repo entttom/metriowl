@@ -1,0 +1,14 @@
+{
+  "operation": "reviews_draft_delete",
+  "request": {
+    "method": "DELETE",
+    "path": "/api/v1/reviews/f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d/drafts/e64fd042-d099-4f12-a127-64705b3d9dab",
+    "query": {},
+    "body": null
+  },
+  "status": 422,
+  "response": {
+    "error": "unprocessable",
+    "detail": "Nur KI-erstellte Entwürfe können hier gelöscht werden."
+  }
+}

@@ -1,0 +1,31 @@
+{
+  "operation": "support_templates_list",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/support/templates",
+    "query": {
+      "app_id": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5"
+    },
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": [
+      {
+        "body": "Vielen Dank für Ihre Nachricht. Bitte trennen Sie die Bankverbindung unter Einstellungen › Konten und verbinden Sie sie erneut. Hilft das nicht, schreiben Sie uns an hilfe@demo.test.",
+        "id": "50891bee-509d-4f85-b86d-20bd3981c2af",
+        "name": "Bank-Sync Hilfe"
+      },
+      {
+        "body": "Danke für deine Rückmeldung! Das Problem ist uns bekannt und ein Fix ist bereits in Arbeit. Bitte halte die App aktuell.",
+        "id": "fdd5b1df-e02a-425a-bec3-5e2277f8dcaf",
+        "name": "Bekannter Fehler"
+      },
+      {
+        "body": "Vielen Dank für die tolle Bewertung! Es freut uns sehr, dass dir Haushaltsbuch Plus gefällt.",
+        "id": "e0c22925-719f-455c-a56c-c536635a42b7",
+        "name": "Danke für 5 Sterne"
+      }
+    ]
+  }
+}

@@ -1,0 +1,18 @@
+{
+  "operation": "devices_self_push_set",
+  "request": {
+    "method": "PUT",
+    "path": "/api/v1/devices/self/push",
+    "query": {},
+    "body": {
+      "endpoint": "https://push.metriowl.com/v1/push/v1.k0.example",
+      "p256dh": "BExample",
+      "auth": "AAAAAAAAAAAAAAAAAAAAAA"
+    }
+  },
+  "status": 422,
+  "response": {
+    "error": "validation_failed",
+    "detail": "Die Schlüssel des Geräts sind ungültig."
+  }
+}

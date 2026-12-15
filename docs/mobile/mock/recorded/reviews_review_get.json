@@ -1,0 +1,96 @@
+{
+  "operation": "reviews_review_get",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/reviews/f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d",
+    "query": {},
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "snoozedUntil": null,
+      "responseRules": {
+        "allowedClaims": "Offline-Training, Apple-Watch-App, Trainingspläne",
+        "forbiddenClaims": "medizinische Diagnosen, Heilversprechen",
+        "knownIssues": "Apple-Watch-Sync nach watchOS-Update instabil (wird untersucht).",
+        "maxChars": 1500,
+        "requiresAdminApproval": false
+      },
+      "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+      "rating": 2,
+      "assignedAt": null,
+      "youCan": {
+        "claim": true,
+        "needsApproval": false,
+        "publishDirectly": true,
+        "respond": true,
+        "work": true
+      },
+      "appName": "Pulse Fitness",
+      "source": "app_store",
+      "assignedUserId": null,
+      "platform": "IOS",
+      "reviewDate": "2026-11-26T08:24:38.000000Z",
+      "history": [
+        {
+          "createdAt": "2026-11-26T17:13:09.696278Z",
+          "event": "review.sla_breached",
+          "userId": null,
+          "userName": null
+        },
+        {
+          "createdAt": "2026-11-26T16:13:16.572344Z",
+          "event": "review.sla_warning",
+          "userId": null,
+          "userName": null
+        },
+        {
+          "createdAt": "2026-11-26T13:28:56.084843Z",
+          "event": "review.labels_auto_classified",
+          "userId": null,
+          "userName": null
+        },
+        {
+          "createdAt": "2026-11-26T13:13:03.761876Z",
+          "event": "review.severity_escalated",
+          "userId": null,
+          "userName": null
+        },
+        {
+          "createdAt": "2026-11-26T13:12:55.174186Z",
+          "event": "review.triaged",
+          "userId": null,
+          "userName": null
+        }
+      ],
+      "status": "new",
+      "importedAt": "2026-11-26T08:45:38.000000Z",
+      "priority": "high",
+      "id": "f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d",
+      "slaBreachedAt": "2026-11-26T17:13:09.683660Z",
+      "territory": "DEU",
+      "publishedResponse": null,
+      "publishedResponseState": null,
+      "assigneeName": null,
+      "labels": [
+        {
+          "id": "default:crash",
+          "name": "Absturz",
+          "slug": "crash"
+        }
+      ],
+      "language": "de",
+      "reviewer": "J. Fischer",
+      "body": "Jedes Mal wenn ich etwas speichern will, schließt sich die App und die Daten sind weg. Sehr ärgerlich.",
+      "drafts": [],
+      "spamState": "clean",
+      "editVersion": 0,
+      "route": "development",
+      "title": "Crash beim Speichern",
+      "notes": [],
+      "appVersion": "4.0.0",
+      "slaDueAt": "2026-11-26T17:13:03.759539Z"
+    }
+  }
+}

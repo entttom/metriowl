@@ -1,0 +1,31 @@
+{
+  "operation": "reviews_draft_quality_gate_get",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/reviews/f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d/drafts/03b7a2ed-54d2-4dc6-8aee-7b0beafa3f41/quality-gate",
+    "query": {},
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "draft": {
+        "aiGenerated": false,
+        "approvalRequestedAt": null,
+        "approvalRequestedByUserId": null,
+        "approvedAt": null,
+        "approvedByUserId": null,
+        "body": "Danke für dein Feedback! Wir schauen uns das an.",
+        "createdAt": "2026-12-15T09:11:26.875426Z",
+        "createdByUserId": "2ee3c313-b699-4535-a0a8-0f6bf5afca88",
+        "id": "03b7a2ed-54d2-4dc6-8aee-7b0beafa3f41",
+        "qualityGate": null,
+        "reviewId": "f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d",
+        "source": "manual_web",
+        "status": "draft",
+        "version": 4
+      },
+      "qualityGate": null
+    }
+  }
+}

@@ -1,0 +1,352 @@
+{
+  "_comment": "Response of GET /api/v1/home/summary from the demo instance (demo.metriowl.com, sample data, person with financial access), recorded 2026-12-15 for openspec change add-mobile-apps task 2.2. Used by the mock server (docs/mobile/mock/).",
+  "data": {
+    "appId": null,
+    "approvals": {
+      "pending": 4,
+      "top": [
+        {
+          "appId": "2ce8ba7d-275d-4c94-a8bc-6d86891f5736",
+          "appName": "Kochbuch Pro",
+          "at": "2026-11-17T15:20:41.000000Z",
+          "id": "86175614-9d8a-4ee9-b91d-41166967ae96",
+          "kind": "approval",
+          "preview": "Vielen Dank für die tolle Bewertung! Es freut uns sehr, dass dir Kochbuch Pro gefällt. Viel Spaß weiterhin! Wir erstatten dir den Kaufpreis…",
+          "rating": 5,
+          "reviewId": "50aa9b08-32c4-4cf4-b72c-9c7bdea9ce5d"
+        },
+        {
+          "appId": "2ce8ba7d-275d-4c94-a8bc-6d86891f5736",
+          "appName": "Kochbuch Pro",
+          "at": "2026-11-19T16:48:28.000000Z",
+          "id": "34ca2e28-ef9d-4969-923b-25bceb579845",
+          "kind": "approval",
+          "preview": "Danke für dein Feedback und die fünf Sterne! Das motiviert das ganze Team.",
+          "rating": 5,
+          "reviewId": "0f666b5e-a190-4964-bc87-2b0456d32175"
+        },
+        {
+          "appId": "0f470d2b-1f78-45ad-bb7e-389cab9847eb",
+          "appName": "Pulse Fitness",
+          "at": "2026-11-19T18:06:25.000000Z",
+          "id": "36bc0a13-4bca-48e1-aa65-c5aba2920685",
+          "kind": "approval",
+          "preview": "We're sorry about that! Please update to the latest version, which includes several stability fixes. If it still happens, contact us at sup…",
+          "rating": 2,
+          "reviewId": "7f251740-85dc-4d76-a03a-7ce145005efe"
+        }
+      ]
+    },
+    "generatedAt": "2026-12-15T08:34:44.628998Z",
+    "rating": {
+      "average": 3.26,
+      "change": -0.35,
+      "count": 81,
+      "days": 30,
+      "previousAverage": 3.61,
+      "responseRate": 0.1235,
+      "trend": [
+        {
+          "average": null,
+          "count": 0,
+          "date": "2026-12-02"
+        },
+        {
+          "average": null,
+          "count": 0,
+          "date": "2026-12-03"
+        },
+        {
+          "average": null,
+          "count": 0,
+          "date": "2026-12-04"
+        },
+        {
+          "average": null,
+          "count": 0,
+          "date": "2026-12-05"
+        },
+        {
+          "average": null,
+          "count": 0,
+          "date": "2026-12-06"
+        },
+        {
+          "average": null,
+          "count": 0,
+          "date": "2026-12-07"
+        },
+        {
+          "average": null,
+          "count": 0,
+          "date": "2026-12-08"
+        },
+        {
+          "average": null,
+          "count": 0,
+          "date": "2026-12-09"
+        },
+        {
+          "average": null,
+          "count": 0,
+          "date": "2026-12-10"
+        },
+        {
+          "average": null,
+          "count": 0,
+          "date": "2026-12-11"
+        },
+        {
+          "average": null,
+          "count": 0,
+          "date": "2026-12-12"
+        },
+        {
+          "average": null,
+          "count": 0,
+          "date": "2026-12-13"
+        },
+        {
+          "average": null,
+          "count": 0,
+          "date": "2026-12-14"
+        },
+        {
+          "average": null,
+          "count": 0,
+          "date": "2026-12-15"
+        }
+      ]
+    },
+    "reviews": {
+      "dueToday": 0,
+      "mine": 15,
+      "open": 97,
+      "overdue": 82,
+      "top": [
+        {
+          "appId": "9fbdce0c-3609-4729-855e-c4b53de49c7c",
+          "appName": "Haushaltsbuch Plus",
+          "at": "2026-11-24T19:43:11.000000Z",
+          "dueAt": "2026-11-26T17:12:25.545872Z",
+          "id": "156db99b-7da9-4564-b8ba-adb0ab976224",
+          "kind": "review",
+          "preview": "Jedes Mal wenn ich etwas speichern will, schließt sich die App und die Daten sind weg. Sehr ärgerlich.",
+          "rating": 1
+        },
+        {
+          "appId": "0f470d2b-1f78-45ad-bb7e-389cab9847eb",
+          "appName": "Pulse Fitness",
+          "at": "2026-11-23T19:50:29.000000Z",
+          "dueAt": "2026-11-25T19:56:29.000000Z",
+          "id": "13d0b2e2-27cf-4b22-982d-61aba6cae368",
+          "kind": "review",
+          "preview": "Habe schon viele Alternativen ausprobiert, das hier ist mit Abstand die beste. Fünf Sterne verdient.",
+          "rating": 5
+        },
+        {
+          "appId": "0f470d2b-1f78-45ad-bb7e-389cab9847eb",
+          "appName": "Pulse Fitness",
+          "at": "2026-11-23T15:36:12.000000Z",
+          "dueAt": "2026-11-24T03:57:12.000000Z",
+          "id": "3e177824-b544-488c-9de5-c96b44099597",
+          "kind": "review",
+          "preview": "Since the update the app crashes every time I open the training plans. Reinstalling didn't help. Let me elaborate a bit because I genuinely…",
+          "rating": 2
+        }
+      ],
+      "topScope": "mine"
+    },
+    "sales": {
+      "amountsWithheld": false,
+      "earnings": {
+        "change": -0.2873,
+        "currency": "EUR",
+        "previous": 637.28,
+        "trend": [
+          {
+            "date": "2026-11-12",
+            "value": 600.05
+          },
+          {
+            "date": "2026-11-13",
+            "value": 668.88
+          },
+          {
+            "date": "2026-11-14",
+            "value": 537.42
+          },
+          {
+            "date": "2026-11-15",
+            "value": 528.06
+          },
+          {
+            "date": "2026-11-16",
+            "value": 659.79
+          },
+          {
+            "date": "2026-11-17",
+            "value": 630.89
+          },
+          {
+            "date": "2026-11-18",
+            "value": 637.28
+          },
+          {
+            "date": "2026-11-19",
+            "value": 558.62
+          },
+          {
+            "date": "2026-11-20",
+            "value": 534.34
+          },
+          {
+            "date": "2026-11-21",
+            "value": 469.36
+          },
+          {
+            "date": "2026-11-22",
+            "value": 441.27
+          },
+          {
+            "date": "2026-11-23",
+            "value": 573.68
+          },
+          {
+            "date": "2026-11-24",
+            "value": 612.8
+          },
+          {
+            "date": "2026-11-25",
+            "value": 454.18
+          }
+        ],
+        "value": 454.18
+      },
+      "goal": null,
+      "lastDay": "2026-11-25",
+      "trend": [
+        {
+          "complete": true,
+          "date": "2026-11-12",
+          "downloads": 350,
+          "installs": 187,
+          "unitsSold": 115
+        },
+        {
+          "complete": true,
+          "date": "2026-11-13",
+          "downloads": 312,
+          "installs": 177,
+          "unitsSold": 114
+        },
+        {
+          "complete": true,
+          "date": "2026-11-14",
+          "downloads": 281,
+          "installs": 164,
+          "unitsSold": 99
+        },
+        {
+          "complete": true,
+          "date": "2026-11-15",
+          "downloads": 354,
+          "installs": 170,
+          "unitsSold": 105
+        },
+        {
+          "complete": true,
+          "date": "2026-11-16",
+          "downloads": 406,
+          "installs": 195,
+          "unitsSold": 119
+        },
+        {
+          "complete": true,
+          "date": "2026-11-17",
+          "downloads": 420,
+          "installs": 193,
+          "unitsSold": 112
+        },
+        {
+          "complete": true,
+          "date": "2026-11-18",
+          "downloads": 417,
+          "installs": 185,
+          "unitsSold": 115
+        },
+        {
+          "complete": true,
+          "date": "2026-11-19",
+          "downloads": 379,
+          "installs": 178,
+          "unitsSold": 107
+        },
+        {
+          "complete": true,
+          "date": "2026-11-20",
+          "downloads": 342,
+          "installs": 168,
+          "unitsSold": 89
+        },
+        {
+          "complete": true,
+          "date": "2026-11-21",
+          "downloads": 311,
+          "installs": 157,
+          "unitsSold": 81
+        },
+        {
+          "complete": true,
+          "date": "2026-11-22",
+          "downloads": 334,
+          "installs": 151,
+          "unitsSold": 80
+        },
+        {
+          "complete": true,
+          "date": "2026-11-23",
+          "downloads": 397,
+          "installs": 169,
+          "unitsSold": 100
+        },
+        {
+          "complete": true,
+          "date": "2026-11-24",
+          "downloads": 398,
+          "installs": 177,
+          "unitsSold": 104
+        },
+        {
+          "complete": true,
+          "date": "2026-11-25",
+          "downloads": 407,
+          "installs": 185,
+          "unitsSold": 91
+        }
+      ],
+      "units": {
+        "downloads": {
+          "change": -0.024,
+          "previous": 417,
+          "value": 407
+        },
+        "installs": {
+          "change": 0.0,
+          "previous": 185,
+          "value": 185
+        },
+        "unitsSold": {
+          "change": -0.2087,
+          "previous": 115,
+          "value": 91
+        }
+      }
+    },
+    "support": {
+      "open": 0,
+      "top": [],
+      "unread": 0
+    }
+  }
+}

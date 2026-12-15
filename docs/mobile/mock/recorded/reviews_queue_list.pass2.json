@@ -1,0 +1,207 @@
+{
+  "operation": "reviews_queue_list",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/reviews/queue",
+    "query": {
+      "limit": 5
+    },
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": [
+      {
+        "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+        "appName": "Pulse Fitness",
+        "appVersion": "4.0.0",
+        "assignedAt": null,
+        "assignedUserId": null,
+        "assigneeName": null,
+        "body": "Jedes Mal wenn ich etwas speichern will, schließt sich die App und die Daten sind weg. Sehr ärgerlich.",
+        "editVersion": 8,
+        "id": "f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d",
+        "importedAt": "2026-11-26T08:45:38.000000Z",
+        "labels": [
+          {
+            "id": "default:crash",
+            "name": "Absturz",
+            "slug": "crash"
+          }
+        ],
+        "language": "de",
+        "platform": "IOS",
+        "priority": "high",
+        "publishedResponse": null,
+        "publishedResponseState": null,
+        "rating": 2,
+        "reviewDate": "2026-11-26T08:24:38.000000Z",
+        "reviewer": "J. Fischer",
+        "route": "development",
+        "slaBreachedAt": "2026-11-26T17:13:09.683660Z",
+        "slaDueAt": "2026-11-26T17:13:03.759539Z",
+        "snoozedUntil": null,
+        "source": "app_store",
+        "spamState": "clean",
+        "status": "draft_ready",
+        "territory": "DEU",
+        "title": "Crash beim Speichern"
+      },
+      {
+        "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+        "appName": "Pulse Fitness",
+        "appVersion": "4.0.0",
+        "assignedAt": "2026-11-26T13:12:38.000000Z",
+        "assignedUserId": "2bbcb191-4e80-48cf-9bec-44384500ec09",
+        "assigneeName": "Eva Steiner",
+        "body": "Been using this daily for months. the Apple Watch app is fantastic and everything just works.",
+        "editVersion": 2,
+        "id": "8171c6b5-2b1f-40fa-af2c-b1de63feba6d",
+        "importedAt": "2026-11-26T06:41:01.000000Z",
+        "labels": [
+          {
+            "id": "default:praise",
+            "name": "Lob",
+            "slug": "praise"
+          }
+        ],
+        "language": "en",
+        "platform": "IOS",
+        "priority": null,
+        "publishedResponse": null,
+        "publishedResponseState": null,
+        "rating": 5,
+        "reviewDate": "2026-11-26T06:29:01.000000Z",
+        "reviewer": "nightowl",
+        "route": null,
+        "slaBreachedAt": "2026-11-28T06:41:15.704306Z",
+        "slaDueAt": "2026-11-28T06:41:01.000000Z",
+        "snoozedUntil": null,
+        "source": "app_store",
+        "spamState": "clean",
+        "status": "draft_ready",
+        "territory": "USA",
+        "title": "Love it"
+      },
+      {
+        "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+        "appName": "Haushaltsbuch Plus",
+        "appVersion": "2.15.3",
+        "assignedAt": "2026-11-26T13:12:38.000000Z",
+        "assignedUserId": "2ee3c313-b699-4535-a0a8-0f6bf5afca88",
+        "assigneeName": "Alex Berger",
+        "body": "Nach dem Probezeitraum wurde sofort das Jahresabo abgebucht, ohne Erinnerung. Gibt es eine Rückerstattung?",
+        "editVersion": 2,
+        "id": "44b1b1cb-aecb-42fa-8e69-c1cc79b3b289",
+        "importedAt": "2026-11-26T06:10:00.000000Z",
+        "labels": [
+          {
+            "id": "default:pricing",
+            "name": "Preis / Abo",
+            "slug": "pricing"
+          }
+        ],
+        "language": "de",
+        "platform": "ANDROID",
+        "priority": "normal",
+        "publishedResponse": null,
+        "publishedResponseState": null,
+        "rating": 3,
+        "reviewDate": "2026-11-26T05:53:00.000000Z",
+        "reviewer": "Felix Lang",
+        "route": "support",
+        "slaBreachedAt": null,
+        "slaDueAt": null,
+        "snoozedUntil": null,
+        "source": "google_play",
+        "spamState": "clean",
+        "status": "draft_ready",
+        "territory": null,
+        "title": null
+      },
+      {
+        "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+        "appName": "Kochbuch Pro",
+        "appVersion": "5.2.1",
+        "assignedAt": null,
+        "assignedUserId": null,
+        "assigneeName": null,
+        "body": "Sign in with Apple endet immer in einer Fehlermeldung. Komme nicht mehr an meine Daten.",
+        "editVersion": 0,
+        "id": "685d6cff-3174-4f17-87e0-3c7750186640",
+        "importedAt": "2026-11-26T01:40:38.000000Z",
+        "labels": [
+          {
+            "id": "default:bug",
+            "name": "Bug",
+            "slug": "bug"
+          },
+          {
+            "id": "default:login",
+            "name": "Login",
+            "slug": "login"
+          }
+        ],
+        "language": "de",
+        "platform": "ANDROID",
+        "priority": "urgent",
+        "publishedResponse": null,
+        "publishedResponseState": null,
+        "rating": 1,
+        "reviewDate": "2026-11-26T01:12:38.000000Z",
+        "reviewer": "Sophie Wagner",
+        "route": "support",
+        "slaBreachedAt": "2026-11-26T17:13:09.647430Z",
+        "slaDueAt": "2026-11-26T17:12:55.163909Z",
+        "snoozedUntil": null,
+        "source": "google_play",
+        "spamState": "clean",
+        "status": "new",
+        "territory": null,
+        "title": null
+      },
+      {
+        "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+        "appName": "Pulse Fitness",
+        "appVersion": "4.0.0",
+        "assignedAt": null,
+        "assignedUserId": null,
+        "assigneeName": null,
+        "body": "Bitte eine Möglichkeit, das Intervalltraining mit meiner Partnerin zu teilen. Familienfreigabe wäre ideal.",
+        "editVersion": 0,
+        "id": "5477d1f3-ea9b-4fd3-be77-9f05a1100d70",
+        "importedAt": "2026-11-25T21:45:16.000000Z",
+        "labels": [
+          {
+            "id": "default:feature-request",
+            "name": "Feature-Wunsch",
+            "slug": "feature-request"
+          },
+          {
+            "id": "default:praise",
+            "name": "Lob",
+            "slug": "praise"
+          }
+        ],
+        "language": "de",
+        "platform": "IOS",
+        "priority": "low",
+        "publishedResponse": null,
+        "publishedResponseState": null,
+        "rating": 4,
+        "reviewDate": "2026-11-25T21:36:16.000000Z",
+        "reviewer": "runner_tom",
+        "route": "general",
+        "slaBreachedAt": "2026-11-27T21:45:20.313098Z",
+        "slaDueAt": "2026-11-27T21:45:16.000000Z",
+        "snoozedUntil": "2026-11-27T11:12:38.000000Z",
+        "source": "app_store",
+        "spamState": "clean",
+        "status": "snoozed",
+        "territory": "CHE",
+        "title": "Familienfreigabe"
+      }
+    ],
+    "nextCursor": "eyJuIjoicmV2aWV3c19xdWV1ZV9saXN0IiwibyI6NX0"
+  }
+}

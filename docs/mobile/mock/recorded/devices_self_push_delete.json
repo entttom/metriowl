@@ -1,0 +1,15 @@
+{
+  "operation": "devices_self_push_delete",
+  "request": {
+    "method": "DELETE",
+    "path": "/api/v1/devices/self/push",
+    "query": {},
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "removed": true
+    }
+  }
+}

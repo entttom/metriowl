@@ -164,7 +164,9 @@ defmodule MetriOwl.Reviews.InboxZero do
   defp do_apply(tenant_id, actor, review, action, opts) when action in ["no_reply", "ignore"] do
     status = if action == "ignore", do: "ignored", else: "no_reply"
     {:ok, _} = Records.bump_version(tenant_id, review.id, %{status: status, snoozed_until: nil})
-    record(tenant_id, actor, review, action, opts)
+    # The status before marking, so `reopen/4` can restore it.
+    detail = Map.put(Map.new(opts[:detail] || %{}), :previousStatus, review.status)
+    record(tenant_id, actor, review, action, Keyword.put(opts, :detail, detail))
   end
 
   defp do_apply(tenant_id, actor, review, "snooze", opts) do
@@ -210,6 +212,80 @@ defmodule MetriOwl.Reviews.InboxZero do
     )
 
     :ok
+  end
+
+  @doc """
+  Reopens a review that was marked done without a response (`no_reply` or `ignored`): it gets back the status it had
+  before it was marked (from the audit entry of that decision; without one `draft_ready` with open drafts, `notified`
+  after a delivery, else `new`) and is open in the work queue again. Same rules as a decision: editors and admins,
+  app access, an editor only for unassigned reviews and their own. Audit `review.reopened`. Returns `:ok` or
+  `{:error, %UserError{} | :not_found}`.
+  """
+  def reopen(tenant_id, %Actor{} = actor, review_id, opts \\ []) do
+    with :ok <- can_edit(actor),
+         {:ok, review} <- Records.review_for(actor, review_id),
+         :ok <- reopenable(review),
+         :ok <- check_permission(actor, review, "reopen") do
+      status = previous_status(tenant_id, review)
+      {:ok, _} = Records.bump_version(tenant_id, review.id, %{status: status, snoozed_until: nil})
+
+      MetriOwl.Audit.log(tenant_id, "review.reopened",
+        entity_type: "review",
+        entity_id: review.id,
+        user_id: actor.user_id,
+        actor: opts[:actor_label] || Records.actor_label(actor),
+        detail: %{from: review.status, to: status}
+      )
+
+      :ok
+    end
+  end
+
+  defp reopenable(%{status: status}) when status in ["no_reply", "ignored"], do: :ok
+
+  defp reopenable(_review),
+    do:
+      {:error,
+       UserError.new(
+         "Dieser Review ist nicht als erledigt ohne Antwort markiert.",
+         "This review is not marked done without a response."
+       )}
+
+  defp previous_status(tenant_id, review) do
+    review_id = review.id
+    closed = Display.closed_statuses()
+
+    AuditLog
+    |> Ash.Query.filter(event == "review.inbox_zero_action" and entity_id == ^review_id)
+    |> Ash.Query.sort(created_at: :desc)
+    |> Ash.Query.limit(20)
+    |> Ash.read!(Tenancy.system_opts(tenant_id))
+    |> Enum.find_value(fn entry ->
+      case Jason.decode(entry.detail || "") do
+        {:ok, %{"action" => action, "previousStatus" => status}}
+        when action in @resolution_actions and is_binary(status) ->
+          if status in closed or status == "awaiting_approval", do: nil, else: status
+
+        _ ->
+          nil
+      end
+    end) || derived_status(tenant_id, review_id)
+  end
+
+  # Like the end of a deleted draft (`Workspace`): open drafts → draft_ready, a delivery → notified, else new.
+  defp derived_status(tenant_id, review_id) do
+    sys = Tenancy.system_opts(tenant_id)
+
+    drafts? =
+      MetriOwl.Reviews.ReviewDraft
+      |> Ash.Query.filter(review_id == ^review_id and status in ["draft", "approved"])
+      |> Ash.exists?(sys)
+
+    cond do
+      drafts? -> "draft_ready"
+      MetriOwl.Reviews.ReviewDelivery |> Ash.Query.filter(review_id == ^review_id) |> Ash.exists?(sys) -> "notified"
+      true -> "new"
+    end
   end
 
   @doc "Distinct reviews the user resolved since `since` (no reply / ignored or a published response). Snoozes do not count."

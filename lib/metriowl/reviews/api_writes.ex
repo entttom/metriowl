@@ -148,6 +148,29 @@ defmodule MetriOwl.Reviews.APIWrites do
   def unsnooze(%Actor{} = actor, %{"id" => id}), do: decide(actor, id, "unsnooze", [])
 
   @doc false
+  def reopen(%Actor{} = actor, %{"id" => id}) do
+    with {:ok, review, _app} <- APISupport.writable(actor, id),
+         :ok <- decision_permitted(actor, review, "reopen") do
+      case InboxZero.reopen(actor.tenant_id, actor, review.id) do
+        :ok -> current_review(actor, review.id)
+        {:error, %UserError{} = error} -> {:error, error}
+        {:error, :not_found} -> {:error, :not_found}
+      end
+    end
+  end
+
+  # ------------------------------------------------------------------------------------------------ notes
+
+  @doc false
+  def add_note(%Actor{} = actor, %{"id" => id, "body" => body}) do
+    with {:ok, review, _app} <- APISupport.writable(actor, id) do
+      actor
+      |> Workspace.add_note(review.id, body)
+      |> APISupport.feedback(created: true, extra: %{review_id: review.id})
+    end
+  end
+
+  @doc false
   def inbox_decide(%Actor{} = actor, %{"reviewId" => id, "action" => action} = input) do
     decide(actor, id, action, snooze_hours: input["snoozeHours"])
   end

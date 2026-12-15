@@ -1,0 +1,428 @@
+{
+  "operation": "sales_insights_list",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/sales/insights",
+    "query": {
+      "limit": 5
+    },
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": [
+      {
+        "aiModel": null,
+        "aiSummary": null,
+        "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+        "appName": "Kochbuch Pro",
+        "baselineValue": 172,
+        "caveats": [
+          {
+            "code": "correlation",
+            "de": "Zeitliche Übereinstimmung, kein Beleg für eine Ursache.",
+            "en": "A coincidence in time, not evidence of a cause."
+          },
+          {
+            "code": "overlapping_release",
+            "de": "Ein weiteres Release liegt in oder kurz vor dem Zeitraum; Effekte lassen sich nicht trennen.",
+            "en": "Another release falls in or directly before the period; effects cannot be separated."
+          }
+        ],
+        "changePct": -0.3256,
+        "confidence": "medium",
+        "currency": null,
+        "detectedAt": "2026-11-26T13:12:55.010721Z",
+        "evidence": {
+          "method": "weekday_median_residual",
+          "params": {
+            "baseline": 172.0,
+            "baselineDays": 28,
+            "change": -0.32558139534883723,
+            "currency": null,
+            "level": 24.571428571428573,
+            "metric": "units_sold",
+            "observed": 116.0,
+            "store": "google_play",
+            "windowDays": 7,
+            "z": -4.26995996931293
+          },
+          "series": [
+            {
+              "baseline": 26.0,
+              "date": "2026-11-19",
+              "value": 25.0
+            },
+            {
+              "baseline": 22.0,
+              "date": "2026-11-20",
+              "value": 15.0
+            },
+            {
+              "baseline": 22.0,
+              "date": "2026-11-21",
+              "value": 16.0
+            },
+            {
+              "baseline": 23.5,
+              "date": "2026-11-22",
+              "value": 13.0
+            },
+            {
+              "baseline": 26.0,
+              "date": "2026-11-23",
+              "value": 17.0
+            },
+            {
+              "baseline": 26.5,
+              "date": "2026-11-24",
+              "value": 16.0
+            },
+            {
+              "baseline": 26.0,
+              "date": "2026-11-25",
+              "value": 14.0
+            }
+          ]
+        },
+        "financial": false,
+        "id": "02128f48-aa2c-4847-80e7-2e2aab407c67",
+        "insightKey": "sales_drop|ae70b8e9-9740-47da-b205-36d2d95768c9|units_sold||2026-11-23|google_play",
+        "kind": "sales_drop",
+        "metric": "units_sold",
+        "notifiedAt": null,
+        "observedValue": 116,
+        "periodEnd": "2026-11-25",
+        "periodStart": "2026-11-19",
+        "releaseVersion": "5.2.1",
+        "resolvedAt": null,
+        "sampleSize": 116,
+        "severity": "warning",
+        "state": "open",
+        "store": "google_play"
+      },
+      {
+        "aiModel": null,
+        "aiSummary": null,
+        "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+        "appName": "Haushaltsbuch Plus",
+        "baselineValue": 166.94,
+        "caveats": [
+          {
+            "code": "correlation",
+            "de": "Zeitliche Übereinstimmung, kein Beleg für eine Ursache.",
+            "en": "A coincidence in time, not evidence of a cause."
+          }
+        ],
+        "changePct": -0.7007,
+        "confidence": "medium",
+        "currency": "PLN",
+        "detectedAt": "2026-11-26T13:12:54.999085Z",
+        "evidence": {
+          "method": "weekday_median_residual",
+          "params": {
+            "baseline": 166.94,
+            "baselineDays": 28,
+            "change": -0.700670899724452,
+            "currency": "PLN",
+            "level": 23.84857142857143,
+            "metric": "customer_billing",
+            "observed": 49.97,
+            "store": "google_play",
+            "windowDays": 7,
+            "z": -2.9834902674458563
+          },
+          "series": [
+            {
+              "baseline": 9.995,
+              "date": "2026-11-19",
+              "value": 0.0
+            },
+            {
+              "baseline": 17.49,
+              "date": "2026-11-20",
+              "value": 19.99
+            },
+            {
+              "baseline": 24.985,
+              "date": "2026-11-21",
+              "value": 0.0
+            },
+            {
+              "baseline": 9.995,
+              "date": "2026-11-22",
+              "value": 0.0
+            },
+            {
+              "baseline": 9.995,
+              "date": "2026-11-23",
+              "value": 14.99
+            },
+            {
+              "baseline": 76.99,
+              "date": "2026-11-24",
+              "value": 0.0
+            },
+            {
+              "baseline": 17.49,
+              "date": "2026-11-25",
+              "value": 14.99
+            }
+          ]
+        },
+        "financial": true,
+        "id": "320de4ae-216c-4d94-9064-5f454bc09e6a",
+        "insightKey": "sales_drop|df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5|customer_billing|PLN|2026-11-23|google_play",
+        "kind": "sales_drop",
+        "metric": "customer_billing",
+        "notifiedAt": null,
+        "observedValue": 49.97,
+        "periodEnd": "2026-11-25",
+        "periodStart": "2026-11-19",
+        "releaseVersion": null,
+        "resolvedAt": null,
+        "sampleSize": 28,
+        "severity": "warning",
+        "state": "open",
+        "store": "google_play"
+      },
+      {
+        "aiModel": null,
+        "aiSummary": null,
+        "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+        "appName": "Kochbuch Pro",
+        "baselineValue": 229.5,
+        "caveats": [
+          {
+            "code": "correlation",
+            "de": "Zeitliche Übereinstimmung, kein Beleg für eine Ursache.",
+            "en": "A coincidence in time, not evidence of a cause."
+          },
+          {
+            "code": "overlapping_release",
+            "de": "Ein weiteres Release liegt in oder kurz vor dem Zeitraum; Effekte lassen sich nicht trennen.",
+            "en": "Another release falls in or directly before the period; effects cannot be separated."
+          },
+          {
+            "code": "low_volume",
+            "de": "Kleine Mengen: Einzelne Käufe oder Bewertungen verschieben die Prozentwerte stark.",
+            "en": "Small volumes: single purchases or reviews move the percentages strongly."
+          }
+        ],
+        "changePct": -0.2985,
+        "confidence": "medium",
+        "currency": null,
+        "detectedAt": "2026-11-26T13:12:55.006515Z",
+        "evidence": {
+          "method": "weekday_median_residual",
+          "params": {
+            "baseline": 229.5,
+            "baselineDays": 28,
+            "change": -0.2984749455337691,
+            "currency": null,
+            "level": 32.785714285714285,
+            "metric": "installs",
+            "observed": 161.0,
+            "store": "google_play",
+            "windowDays": 7,
+            "z": -4.521673779593479
+          },
+          "series": [
+            {
+              "baseline": 33.0,
+              "date": "2026-11-19",
+              "value": 33.0
+            },
+            {
+              "baseline": 32.0,
+              "date": "2026-11-20",
+              "value": 20.0
+            },
+            {
+              "baseline": 30.0,
+              "date": "2026-11-21",
+              "value": 20.0
+            },
+            {
+              "baseline": 30.0,
+              "date": "2026-11-22",
+              "value": 19.0
+            },
+            {
+              "baseline": 35.0,
+              "date": "2026-11-23",
+              "value": 22.0
+            },
+            {
+              "baseline": 35.0,
+              "date": "2026-11-24",
+              "value": 23.0
+            },
+            {
+              "baseline": 34.5,
+              "date": "2026-11-25",
+              "value": 24.0
+            }
+          ]
+        },
+        "financial": false,
+        "id": "512d01be-02b7-416d-8c0c-e75f952b7260",
+        "insightKey": "downloads_drop|ae70b8e9-9740-47da-b205-36d2d95768c9|installs||2026-11-23|google_play",
+        "kind": "downloads_drop",
+        "metric": "installs",
+        "notifiedAt": null,
+        "observedValue": 161,
+        "periodEnd": "2026-11-25",
+        "periodStart": "2026-11-19",
+        "releaseVersion": "5.2.1",
+        "resolvedAt": null,
+        "sampleSize": 161,
+        "severity": "warning",
+        "state": "open",
+        "store": "google_play"
+      },
+      {
+        "aiModel": null,
+        "aiSummary": null,
+        "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+        "appName": "Pulse Fitness",
+        "baselineValue": 0.1157,
+        "caveats": [
+          {
+            "code": "correlation",
+            "de": "Zeitliche Übereinstimmung, kein Beleg für eine Ursache.",
+            "en": "A coincidence in time, not evidence of a cause."
+          },
+          {
+            "code": "analytics_counts",
+            "de": "Analytics-Zählungen (nicht eindeutige Geräte); nicht identisch mit Apples Konversionsrate.",
+            "en": "Analytics counts (not unique devices); not identical to Apple's conversion rate."
+          }
+        ],
+        "changePct": -0.278,
+        "confidence": "high",
+        "currency": null,
+        "detectedAt": "2026-11-26T13:12:55.033596Z",
+        "evidence": {
+          "params": {
+            "downloadsChange": 0.16279069767441862,
+            "downloadsGrowing": true,
+            "metric": "download_rate",
+            "pageViewsBase": 32623,
+            "pageViewsObs": 12708,
+            "rateBase": 0.11574655917604144,
+            "rateObs": 0.08356940509915015,
+            "store": "apple",
+            "z": -9.966046801062548
+          }
+        },
+        "financial": false,
+        "id": "55c70ffa-d279-4462-a285-6603b0f53e20",
+        "insightKey": "conversion_decline|f89837dd-ea46-41d7-bfe4-d906b6b177cc|download_rate||2026-11-23",
+        "kind": "conversion_decline",
+        "metric": "download_rate",
+        "notifiedAt": null,
+        "observedValue": 0.0836,
+        "periodEnd": "2026-11-25",
+        "periodStart": "2026-11-19",
+        "releaseVersion": null,
+        "resolvedAt": null,
+        "sampleSize": 12708,
+        "severity": "warning",
+        "state": "open",
+        "store": "apple"
+      },
+      {
+        "aiModel": null,
+        "aiSummary": null,
+        "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+        "appName": "Haushaltsbuch Plus",
+        "baselineValue": 127,
+        "caveats": [
+          {
+            "code": "correlation",
+            "de": "Zeitliche Übereinstimmung, kein Beleg für eine Ursache.",
+            "en": "A coincidence in time, not evidence of a cause."
+          },
+          {
+            "code": "low_volume",
+            "de": "Kleine Mengen: Einzelne Käufe oder Bewertungen verschieben die Prozentwerte stark.",
+            "en": "Small volumes: single purchases or reviews move the percentages strongly."
+          }
+        ],
+        "changePct": -0.3465,
+        "confidence": "medium",
+        "currency": null,
+        "detectedAt": "2026-11-26T13:12:54.986694Z",
+        "evidence": {
+          "params": {
+            "baseline": 127.0,
+            "change": -0.3464566929133858,
+            "metric": "units_sold",
+            "negativeBase": 2.25,
+            "negativeObs": 6,
+            "negativeZ": 2.5,
+            "observed": 83.0,
+            "salesMetric": "units_sold",
+            "store": "google_play",
+            "windowDays": 7,
+            "z": -3.9043686414309007
+          },
+          "series": [
+            {
+              "baseline": 17.5,
+              "date": "2026-11-19",
+              "value": 10.0
+            },
+            {
+              "baseline": 18.0,
+              "date": "2026-11-20",
+              "value": 12.0
+            },
+            {
+              "baseline": 17.5,
+              "date": "2026-11-21",
+              "value": 13.0
+            },
+            {
+              "baseline": 16.5,
+              "date": "2026-11-22",
+              "value": 12.0
+            },
+            {
+              "baseline": 19.0,
+              "date": "2026-11-23",
+              "value": 12.0
+            },
+            {
+              "baseline": 19.5,
+              "date": "2026-11-24",
+              "value": 12.0
+            },
+            {
+              "baseline": 19.0,
+              "date": "2026-11-25",
+              "value": 12.0
+            }
+          ]
+        },
+        "financial": false,
+        "id": "96e1b362-92dd-49cd-8504-2ea517528803",
+        "insightKey": "negative_reviews_sales_down|df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5|units_sold|units_sold|2026-11-23|google_play",
+        "kind": "negative_reviews_sales_down",
+        "metric": "units_sold",
+        "notifiedAt": null,
+        "observedValue": 83,
+        "periodEnd": "2026-11-25",
+        "periodStart": "2026-11-19",
+        "releaseVersion": null,
+        "resolvedAt": null,
+        "sampleSize": 6,
+        "severity": "warning",
+        "state": "open",
+        "store": "google_play"
+      }
+    ],
+    "nextCursor": "eyJuIjoic2FsZXNfaW5zaWdodHNfbGlzdCIsIm8iOjV9"
+  }
+}

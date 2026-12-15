@@ -1,0 +1,19 @@
+{
+  "operation": "reviews_review_status_set",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/reviews/f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d/status",
+    "query": {},
+    "body": {
+      "status": "bogus"
+    }
+  },
+  "status": 422,
+  "response": {
+    "error": "validation_failed",
+    "fields": {
+      "status": "must be one of no_reply, ignored"
+    },
+    "detail": "Die Eingabe ist ungültig."
+  }
+}

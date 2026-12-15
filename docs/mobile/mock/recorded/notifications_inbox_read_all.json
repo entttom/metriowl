@@ -1,0 +1,15 @@
+{
+  "operation": "notifications_inbox_read_all",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/notifications/read-all",
+    "query": {},
+    "body": {}
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "unread": 0
+    }
+  }
+}

@@ -27,6 +27,14 @@ defmodule MetriOwl.Intelligence.AbuseSignal do
 
   actions do
     defaults [:read, :destroy, create: :*, update: :*]
+
+    # Editors take note of an open anomaly (API `intelligence_anomaly_acknowledge`); other states stay admin work.
+    update :acknowledge do
+      accept []
+      require_atomic? false
+      validate attribute_equals(:state, "open"), message: "is not open"
+      change set_attribute(:state, "acknowledged")
+    end
   end
 
   policies do
@@ -39,8 +47,13 @@ defmodule MetriOwl.Intelligence.AbuseSignal do
       authorize_if MetriOwl.Intelligence.Checks.AppAccess
     end
 
-    policy action_type([:create, :update, :destroy]) do
+    policy action([:create, :update, :destroy]) do
       authorize_if MetriOwl.Policies.Checks.TenantAdmin
+    end
+
+    policy action(:acknowledge) do
+      forbid_unless MetriOwl.Policies.Checks.TenantEditor
+      authorize_if MetriOwl.Intelligence.Checks.AppAccess
     end
   end
 

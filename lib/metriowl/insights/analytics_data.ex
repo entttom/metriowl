@@ -59,6 +59,24 @@ defmodule MetriOwl.Insights.AnalyticsData do
     end)
   end
 
+  @doc """
+  Reviews of one app per star rating (1 to 5) whose store date lies in the last `days` days:
+  `%{1 => n, …, 5 => n}`, every rating present (0 when there is none).
+  """
+  def rating_distribution(tenant_id, app_id, days) when is_binary(app_id) and is_integer(days) and days > 0 do
+    counts =
+      SQL.run(tenant_id, fn ->
+        Repo.query!(
+          "SELECT rating,COUNT(*) n FROM reviews WHERE app_id=$1 AND rating BETWEEN 1 AND 5 AND COALESCE(apple_created_at,created_at)>$2 GROUP BY rating",
+          [app_id, SQL.days_ago(days)]
+        )
+        |> rows()
+        |> Map.new(&{num(&1["rating"]), num(&1["n"])})
+      end)
+
+    Map.new(1..5, &{&1, Map.get(counts, &1, 0)})
+  end
+
   @doc "Known issues marked fixed for the given apps (fix verification table)."
   def fixed_known_issues(tenant_id, app_ids) do
     SQL.run(tenant_id, fn ->

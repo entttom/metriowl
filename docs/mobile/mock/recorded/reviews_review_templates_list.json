@@ -1,0 +1,38 @@
+{
+  "operation": "reviews_review_templates_list",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/reviews/f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d/templates",
+    "query": {},
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": [
+      {
+        "appId": null,
+        "body": "Danke für deine Rückmeldung! Das Problem ist uns bekannt und ein Fix ist bereits in Arbeit. Bitte halte die App aktuell.",
+        "enabled": true,
+        "id": "fdd5b1df-e02a-425a-bec3-5e2277f8dcaf",
+        "kind": "text",
+        "name": "Bekannter Fehler"
+      },
+      {
+        "appId": null,
+        "body": "Vielen Dank für die tolle Bewertung! Es freut uns sehr, dass dir {{app}} gefällt.",
+        "enabled": true,
+        "id": "e0c22925-719f-455c-a56c-c536635a42b7",
+        "kind": "text",
+        "name": "Danke für 5 Sterne"
+      },
+      {
+        "appId": null,
+        "body": "Zeige Verständnis für die Preis-Kritik, erkläre kurz den Mehrwert von Premium, verspreche keine Rückerstattung und verweise auf reportaproblem.apple.com.",
+        "enabled": true,
+        "id": "9bce452a-7a9a-4222-b84e-defda81813b7",
+        "kind": "ai_instruction",
+        "name": "Empathisch bei Preis-Kritik"
+      }
+    ]
+  }
+}

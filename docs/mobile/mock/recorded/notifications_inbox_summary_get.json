@@ -1,0 +1,21 @@
+{
+  "operation": "notifications_inbox_summary_get",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/notifications/summary",
+    "query": {},
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "inboxEnabled": true,
+      "unread": 87,
+      "unreadByClass": {
+        "action": 35,
+        "info": 31,
+        "report": 21
+      }
+    }
+  }
+}

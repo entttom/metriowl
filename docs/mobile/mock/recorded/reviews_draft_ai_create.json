@@ -1,0 +1,18 @@
+{
+  "operation": "reviews_draft_ai_create",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/reviews/f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d/drafts/ai",
+    "query": {},
+    "body": {}
+  },
+  "status": 201,
+  "response": {
+    "data": {
+      "draftId": "ac1a9061-7ad5-4312-85b7-f96a64877568",
+      "editVersion": 8,
+      "message": "AI draft version 3 was created.",
+      "versionNumber": 3
+    }
+  }
+}

@@ -1,0 +1,111 @@
+{
+  "operation": "permissions_me_get",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/permissions/me",
+    "query": {},
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "confirmed": false,
+      "effective": [
+        "analytics:read",
+        "apps:read",
+        "reviews:read",
+        "reviews:write",
+        "notes:write",
+        "responses:write",
+        "reviews:publish",
+        "incidents:read",
+        "intelligence:write",
+        "sales:read",
+        "sales:financial",
+        "sales:write",
+        "aso:read",
+        "aso:write",
+        "usage:read",
+        "support:read",
+        "support:write",
+        "dashboards:write",
+        "notifications:read",
+        "notifications:write",
+        "audit:read"
+      ],
+      "missing": [
+        {
+          "detail": "Manage is not available in the mobile apps. Please use the web interface.",
+          "permission": "ai:manage",
+          "reason": "device_session"
+        },
+        {
+          "detail": "Manage is not available in the mobile apps. Please use the web interface.",
+          "permission": "analytics:manage",
+          "reason": "device_session"
+        },
+        {
+          "detail": "Manage is not available in the mobile apps. Please use the web interface.",
+          "permission": "apps:manage",
+          "reason": "device_session"
+        },
+        {
+          "detail": "Manage is not available in the mobile apps. Please use the web interface.",
+          "permission": "dashboards:manage",
+          "reason": "device_session"
+        },
+        {
+          "detail": "Manage is not available in the mobile apps. Please use the web interface.",
+          "permission": "integrations:manage",
+          "reason": "device_session"
+        },
+        {
+          "detail": "Manage is not available in the mobile apps. Please use the web interface.",
+          "permission": "intelligence:manage",
+          "reason": "device_session"
+        },
+        {
+          "detail": "Manage is not available in the mobile apps. Please use the web interface.",
+          "permission": "notifications:manage",
+          "reason": "device_session"
+        },
+        {
+          "detail": "Manage is not available in the mobile apps. Please use the web interface.",
+          "permission": "reviews:manage",
+          "reason": "device_session"
+        },
+        {
+          "detail": "Manage is not available in the mobile apps. Please use the web interface.",
+          "permission": "sales:manage",
+          "reason": "device_session"
+        },
+        {
+          "detail": "Manage is not available in the mobile apps. Please use the web interface.",
+          "permission": "security:manage",
+          "reason": "device_session"
+        },
+        {
+          "detail": "Manage is not available in the mobile apps. Please use the web interface.",
+          "permission": "settings:manage",
+          "reason": "device_session"
+        },
+        {
+          "detail": "Manage is not available in the mobile apps. Please use the web interface.",
+          "permission": "support:manage",
+          "reason": "device_session"
+        },
+        {
+          "detail": "Manage is not available in the mobile apps. Please use the web interface.",
+          "permission": "usage:manage",
+          "reason": "device_session"
+        },
+        {
+          "detail": "Manage is not available in the mobile apps. Please use the web interface.",
+          "permission": "users:manage",
+          "reason": "device_session"
+        }
+      ],
+      "role": "admin"
+    }
+  }
+}

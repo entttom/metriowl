@@ -1,0 +1,15 @@
+{
+  "operation": "devices_self_sign_out",
+  "request": {
+    "method": "DELETE",
+    "path": "/api/v1/devices/self",
+    "query": {},
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "signedOut": true
+    }
+  }
+}

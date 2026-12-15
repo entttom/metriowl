@@ -236,7 +236,16 @@ defmodule MetriOwl.Public.OpenAPI do
                           apiLevel: %{type: "integer", minimum: 1},
                           capabilities: %{type: "array", items: %{type: "string"}},
                           demo: %{type: "boolean"},
-                          push: %{type: "object", properties: %{relay: %{type: ["string", "null"]}}}
+                          push: %{type: "object", properties: %{relay: %{type: ["string", "null"]}}},
+                          supportImages: %{
+                            type: "object",
+                            description: "Only with the capability support-reply-images",
+                            properties: %{
+                              formats: %{type: "array", items: %{type: "string"}},
+                              maxBytes: %{type: "integer", minimum: 1},
+                              maxImagesPerReply: %{type: "integer", minimum: 1}
+                            }
+                          }
                         }
                       }
                     }

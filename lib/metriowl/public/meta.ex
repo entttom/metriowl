@@ -7,16 +7,23 @@ defmodule MetriOwl.Public.Meta do
     keeps its behaviour (an incompatible change gets a new name).
   * `capabilities/0` lists only what works on this instance: `METRIOWL_MOBILE_APPS=off` removes `device-sign-in`,
     `device-push` and `refresh-signals`; demo mode and a missing relay remove `device-push` and `refresh-signals`.
+  * Level 2 (apps 1.0) added `review-notes`, `rating-distribution`, `usage-read`, `anomaly-acknowledge`,
+    `sales-goal-read`, `support-message-paging` and `support-apps` (spec `mobile/server-compatibility`).
+  * With `support-reply-images` the answer carries `supportImages`: formats, the largest file in bytes and the most
+    images per reply, the limits of `MetriOwl.Support.Uploads` and `MetriOwl.Support.RateLimit`.
   * The answer never depends on a tenant, user or a workspace setting (the per-workspace switch is not visible).
   """
 
-  @api_level 1
+  @api_level 2
 
   # Fixed order; the names are a promise to the apps (design.md section 8).
   @device_sign_in "device-sign-in"
   @device_push "device-push"
   @refresh_signals "refresh-signals"
-  @always ~w(support-reply-aids support-reply-images support-read-state support-search home-summary)
+  @support_images "support-reply-images"
+  @always ~w(support-reply-aids support-reply-images support-read-state support-search home-summary) ++
+            ~w(review-notes rating-distribution usage-read anomaly-acknowledge sales-goal-read support-message-paging
+               support-apps)
 
   @doc "API level of this server (integer, starts with 1)."
   def api_level, do: @api_level
@@ -57,15 +64,30 @@ defmodule MetriOwl.Public.Meta do
   @doc "Server version (release version of the application)."
   def version, do: :metriowl |> Application.spec(:vsn) |> to_string()
 
-  @doc "The body of `GET /api/v1/meta`."
-  def describe do
+  @doc "Limits of images in support replies (`supportImages`)."
+  def support_images do
     %{
+      formats: Enum.sort(MetriOwl.Support.Uploads.content_types()),
+      maxBytes: MetriOwl.Support.RateLimit.max_image_bytes(),
+      maxImagesPerReply: MetriOwl.Support.RateLimit.max_images()
+    }
+  end
+
+  @doc "The body of `GET /api/v1/meta`."
+  def describe, do: describe(capabilities())
+
+  @doc false
+  # The body for a given list of capabilities (`supportImages` only with `support-reply-images`).
+  def describe(capabilities) when is_list(capabilities) do
+    body = %{
       service: "metriowl",
       version: version(),
       apiLevel: api_level(),
-      capabilities: capabilities(),
+      capabilities: capabilities,
       demo: MetriOwl.DemoMode.enabled?(),
       push: %{relay: push_relay_url()}
     }
+
+    if @support_images in capabilities, do: Map.put(body, :supportImages, support_images()), else: body
   end
 end

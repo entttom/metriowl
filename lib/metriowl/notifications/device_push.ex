@@ -359,27 +359,29 @@ defmodule MetriOwl.Notifications.DevicePush do
   @doc "Sends a summary text (hourly budget) to a device target."
   def deliver_summary(tenant_id, subscription, title, body, sender) do
     if OAuth.device_active?(tenant_id, subscription.device_id) do
-      payload =
-        fit(%{
-          v: 1,
-          id: nil,
-          type: "summary",
-          class: "info",
-          title: title,
-          body: body,
-          url: "/notifications",
-          tag: "metriowl-summary",
-          appId: nil,
-          reviewId: nil,
-          draftId: nil,
-          conversationId: nil,
-          sentAt: DateTime.utc_now() |> DateTime.to_iso8601()
-        })
-
-      send_encrypted(subscription, payload, sender, "normal", @ttl, "metriowl-summary")
+      send_encrypted(subscription, summary_payload(title, body), sender, "normal", @ttl, "metriowl-summary")
     else
       {:gone, "Gerätesitzung beendet"}
     end
+  end
+
+  @doc "Plaintext of a summary message (several notifications at once); same fields as `payload/3`."
+  def summary_payload(title, body) do
+    fit(%{
+      v: 1,
+      id: nil,
+      type: "summary",
+      class: "info",
+      title: title,
+      body: body,
+      url: "/notifications",
+      tag: "metriowl-summary",
+      appId: nil,
+      reviewId: nil,
+      draftId: nil,
+      conversationId: nil,
+      sentAt: DateTime.utc_now() |> DateTime.to_iso8601()
+    })
   end
 
   @doc """

@@ -1,0 +1,26 @@
+{
+  "operation": "reviews_draft_publish",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/reviews/f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d/drafts/03b7a2ed-54d2-4dc6-8aee-7b0beafa3f41/publish",
+    "query": {},
+    "body": {}
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "approval": {
+        "policyId": null,
+        "policyName": null,
+        "requireAdmin": false,
+        "source": "app_default"
+      },
+      "draftId": "03b7a2ed-54d2-4dc6-8aee-7b0beafa3f41",
+      "message": "Response version 4 was published. Quality gate: pass · Apple status: PUBLISHED · Demo: simulated, nothing was sent to Apple",
+      "responseId": "demo-4707b8f4c59d2509",
+      "reviewId": "f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d",
+      "state": "published",
+      "storeState": "PUBLISHED"
+    }
+  }
+}

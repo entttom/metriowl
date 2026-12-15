@@ -1,0 +1,15 @@
+{
+  "operation": "reviews_review_note_add",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/reviews/f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d/internal-notes",
+    "query": {},
+    "body": {
+      "body": "Bitte mit dem Team klären."
+    }
+  },
+  "status": 404,
+  "response": {
+    "error": "not_found"
+  }
+}

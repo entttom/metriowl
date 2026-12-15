@@ -93,6 +93,16 @@ defmodule MetriOwl.Insights.APIOperations do
         run: &__MODULE__.snapshot/2
       ),
       read(
+        name: "insights_rating_distribution_get",
+        path: "/v1/insights/apps/:app_id/rating-distribution",
+        summary: "Number of reviews per star rating (1 to 5) of an app in the last 7, 30, 90 or 365 days",
+        description:
+          "Reviews counted by their store date. `total` is the sum of the five counts. Apps the caller cannot " <>
+            "access are 404.",
+        input: obj(%{app_id: str(200), period: %{type: "integer", enum: [7, 30, 90, 365]}}, ["app_id"]),
+        run: &__MODULE__.rating_distribution/2
+      ),
+      read(
         name: "analyst_review_search",
         path: "/v1/analyst/reviews",
         summary: "Search reviews in natural language (the analyst's search mode): plan and matching reviews",
@@ -378,6 +388,24 @@ defmodule MetriOwl.Insights.APIOperations do
       end)
       |> localized(lang(input))
       |> then(&{:ok, &1})
+    else
+      {:error, :not_found}
+    end
+  end
+
+  @doc false
+  def rating_distribution(actor, %{"app_id" => app_id} = input) do
+    if app_id in app_ids(actor) do
+      days = input["period"] || 30
+      counts = AnalyticsData.rating_distribution(actor.tenant_id, app_id, days)
+
+      {:ok,
+       %{
+         app_id: app_id,
+         period: days,
+         total: counts |> Map.values() |> Enum.sum(),
+         ratings: Enum.map(5..1//-1, &%{rating: &1, count: Map.fetch!(counts, &1)})
+       }}
     else
       {:error, :not_found}
     end

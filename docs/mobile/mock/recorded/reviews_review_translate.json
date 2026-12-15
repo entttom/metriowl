@@ -1,0 +1,17 @@
+{
+  "operation": "reviews_review_translate",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/reviews/f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d/translate",
+    "query": {},
+    "body": {
+      "targetLanguage": "en"
+    }
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "message": "Review translation created."
+    }
+  }
+}

@@ -30,15 +30,26 @@ defmodule MetriOwlWeb.Public.MetaControllerTest do
              "data" => %{
                "service" => "metriowl",
                "version" => version,
-               "apiLevel" => 1,
+               "apiLevel" => 2,
                "capabilities" => caps,
                "demo" => false,
-               "push" => %{"relay" => "https://push.metriowl.com"}
+               "push" => %{"relay" => "https://push.metriowl.com"},
+               "supportImages" => %{
+                 "formats" => ["image/jpeg", "image/png"],
+                 "maxBytes" => 8_000_000,
+                 "maxImagesPerReply" => 5
+               }
              }
            } = body
 
     assert is_binary(version)
     assert "device-sign-in" in caps
+
+    for cap <-
+          ~w(review-notes rating-distribution usage-read anomaly-acknowledge sales-goal-read support-message-paging
+             support-apps support-reply-images),
+        do: assert(cap in caps, cap)
+
     assert get_resp_header(conn, "cache-control") == ["public, max-age=300"]
   end
 
@@ -77,6 +88,11 @@ defmodule MetriOwlWeb.Public.MetaControllerTest do
 
   test "is described in OpenAPI as an operation without credential", %{conn: conn} do
     doc = conn |> get("/api/v1/openapi.json") |> json_response(200)
-    assert %{"security" => [], "operationId" => "meta_get"} = doc["paths"]["/v1/meta"]["get"]
+    assert %{"security" => [], "operationId" => "meta_get"} = meta = doc["paths"]["/v1/meta"]["get"]
+
+    data = get_in(meta, ["responses", "200", "content", "application/json", "schema", "properties", "data"])
+
+    assert %{"formats" => _, "maxBytes" => _, "maxImagesPerReply" => _} =
+             get_in(data, ["properties", "supportImages", "properties"])
   end
 end

@@ -1,0 +1,37 @@
+{
+  "operation": "reviews_review_context_get",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/reviews/f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d/context",
+    "query": {},
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "detailRequests": [],
+      "draftExplanations": [],
+      "escalations": [],
+      "githubAvailable": false,
+      "handoffs": [],
+      "issueIntegrations": [],
+      "issueLinks": [],
+      "releaseNotes": [
+        {
+          "locale": "de-DE",
+          "notes": "Komplett neues Design, Apple-Watch-App mit Live-Workouts, Intervalltraining.",
+          "platform": "IOS",
+          "releasedAt": "2026-11-15T13:12:38.000000Z",
+          "source": "app_store",
+          "version": "4.0.0"
+        }
+      ],
+      "reviewId": "f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d",
+      "serviceEvents": [],
+      "supportIntegrations": [],
+      "telemetry": [],
+      "tickets": [],
+      "translations": []
+    }
+  }
+}

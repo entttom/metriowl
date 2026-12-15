@@ -1,0 +1,17 @@
+{
+  "operation": "support_conversations_list",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/support/conversations",
+    "query": {
+      "limit": 5,
+      "unread": "true"
+    },
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": [],
+    "nextCursor": null
+  }
+}

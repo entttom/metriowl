@@ -1,0 +1,332 @@
+{
+  "operation": "home_summary_get",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/home/summary",
+    "query": {
+      "app_id": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5"
+    },
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+      "approvals": {
+        "pending": 0,
+        "top": []
+      },
+      "generatedAt": "2026-12-15T09:10:46.389867Z",
+      "rating": {
+        "average": 3.5,
+        "change": 0.56,
+        "count": 20,
+        "days": 30,
+        "previousAverage": 2.94,
+        "responseRate": 0.15,
+        "trend": [
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-02"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-03"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-04"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-05"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-06"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-07"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-08"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-09"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-10"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-11"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-12"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-13"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-14"
+          },
+          {
+            "average": null,
+            "count": 0,
+            "date": "2026-12-15"
+          }
+        ]
+      },
+      "reviews": {
+        "dueToday": 0,
+        "mine": 6,
+        "open": 26,
+        "overdue": 12,
+        "top": [
+          {
+            "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+            "appName": "Haushaltsbuch Plus",
+            "at": "2026-11-26T05:53:00.000000Z",
+            "dueAt": null,
+            "id": "44b1b1cb-aecb-42fa-8e69-c1cc79b3b289",
+            "kind": "review",
+            "preview": "Nach dem Probezeitraum wurde sofort das Jahresabo abgebucht, ohne Erinnerung. Gibt es eine Rückerstattung?",
+            "rating": 3
+          },
+          {
+            "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+            "appName": "Haushaltsbuch Plus",
+            "at": "2026-11-25T13:12:38.000000Z",
+            "dueAt": "2026-11-26T17:13:01.299280Z",
+            "id": "ac885e0e-a69b-4aa0-8cfa-78f2687faa73",
+            "kind": "review",
+            "preview": "Daten zwischen iPhone und iPad werden nicht mehr abgeglichen. die Budgetübersicht zeigt auf beiden Geräten etwas anderes.",
+            "rating": 2
+          },
+          {
+            "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+            "appName": "Haushaltsbuch Plus",
+            "at": "2026-11-19T22:43:13.000000Z",
+            "dueAt": "2026-11-26T17:12:55.005492Z",
+            "id": "600ef269-47a0-44f6-a7b8-0033bfe2a03a",
+            "kind": "review",
+            "preview": "I was charged twice for the yearly plan. Support hasn't answered yet.",
+            "rating": 1
+          }
+        ],
+        "topScope": "mine"
+      },
+      "sales": {
+        "amountsWithheld": false,
+        "earnings": {
+          "change": -0.7023,
+          "currency": "EUR",
+          "previous": 157.68,
+          "trend": [
+            {
+              "date": "2026-11-12",
+              "value": 100.84
+            },
+            {
+              "date": "2026-11-13",
+              "value": 95.99
+            },
+            {
+              "date": "2026-11-14",
+              "value": 100.65
+            },
+            {
+              "date": "2026-11-15",
+              "value": 128.08
+            },
+            {
+              "date": "2026-11-16",
+              "value": 103.51
+            },
+            {
+              "date": "2026-11-17",
+              "value": 116.15
+            },
+            {
+              "date": "2026-11-18",
+              "value": 157.68
+            },
+            {
+              "date": "2026-11-19",
+              "value": 41.01
+            },
+            {
+              "date": "2026-11-20",
+              "value": 87.94
+            },
+            {
+              "date": "2026-11-21",
+              "value": 79.1
+            },
+            {
+              "date": "2026-11-22",
+              "value": 75.49
+            },
+            {
+              "date": "2026-11-23",
+              "value": 49.59
+            },
+            {
+              "date": "2026-11-24",
+              "value": 76.96
+            },
+            {
+              "date": "2026-11-25",
+              "value": 46.94
+            }
+          ],
+          "value": 46.94
+        },
+        "goal": null,
+        "lastDay": "2026-11-25",
+        "trend": [
+          {
+            "complete": true,
+            "date": "2026-11-12",
+            "downloads": null,
+            "installs": 154,
+            "unitsSold": 18
+          },
+          {
+            "complete": true,
+            "date": "2026-11-13",
+            "downloads": null,
+            "installs": 146,
+            "unitsSold": 17
+          },
+          {
+            "complete": true,
+            "date": "2026-11-14",
+            "downloads": null,
+            "installs": 134,
+            "unitsSold": 17
+          },
+          {
+            "complete": true,
+            "date": "2026-11-15",
+            "downloads": null,
+            "installs": 140,
+            "unitsSold": 15
+          },
+          {
+            "complete": true,
+            "date": "2026-11-16",
+            "downloads": null,
+            "installs": 159,
+            "unitsSold": 19
+          },
+          {
+            "complete": true,
+            "date": "2026-11-17",
+            "downloads": null,
+            "installs": 158,
+            "unitsSold": 16
+          },
+          {
+            "complete": true,
+            "date": "2026-11-18",
+            "downloads": null,
+            "installs": 149,
+            "unitsSold": 18
+          },
+          {
+            "complete": true,
+            "date": "2026-11-19",
+            "downloads": null,
+            "installs": 145,
+            "unitsSold": 10
+          },
+          {
+            "complete": true,
+            "date": "2026-11-20",
+            "downloads": null,
+            "installs": 148,
+            "unitsSold": 12
+          },
+          {
+            "complete": true,
+            "date": "2026-11-21",
+            "downloads": null,
+            "installs": 137,
+            "unitsSold": 13
+          },
+          {
+            "complete": true,
+            "date": "2026-11-22",
+            "downloads": null,
+            "installs": 132,
+            "unitsSold": 12
+          },
+          {
+            "complete": true,
+            "date": "2026-11-23",
+            "downloads": null,
+            "installs": 147,
+            "unitsSold": 12
+          },
+          {
+            "complete": true,
+            "date": "2026-11-24",
+            "downloads": null,
+            "installs": 154,
+            "unitsSold": 12
+          },
+          {
+            "complete": true,
+            "date": "2026-11-25",
+            "downloads": null,
+            "installs": 161,
+            "unitsSold": 12
+          }
+        ],
+        "units": {
+          "downloads": {
+            "change": null,
+            "previous": null,
+            "value": null
+          },
+          "installs": {
+            "change": 0.0805,
+            "previous": 149,
+            "value": 161
+          },
+          "unitsSold": {
+            "change": -0.3333,
+            "previous": 18,
+            "value": 12
+          }
+        }
+      },
+      "support": {
+        "open": 0,
+        "top": [],
+        "unread": 0
+      }
+    }
+  }
+}

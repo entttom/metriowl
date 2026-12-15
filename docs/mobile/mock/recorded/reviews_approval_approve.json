@@ -1,0 +1,29 @@
+{
+  "operation": "reviews_approval_approve",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/approvals/1a5ce972-1af3-4acc-9034-7689b99b1b86/approve",
+    "query": {},
+    "body": {}
+  },
+  "status": 422,
+  "response": {
+    "error": "quality_gate_block",
+    "detail": "Das Quality Gate blockiert diesen Entwurf. Text überarbeiten, oder ein Admin übersteuert mit overrideReason (mindestens 8 Zeichen).",
+    "draftId": "1a5ce972-1af3-4acc-9034-7689b99b1b86",
+    "qualityGate": {
+      "checkedAt": "2026-12-15T09:10:51.022988Z",
+      "id": "deadb38e-c77f-4aef-905e-5591da858a0e",
+      "issues": [
+        {
+          "code": "public_personal_email",
+          "message": "Die Antwort enthält eine E-Mail-Adresse (support@demo.test), die nicht als öffentlicher Supportkontakt dieser App konfiguriert ist.",
+          "severity": "block"
+        }
+      ],
+      "overriddenAt": null,
+      "overrideReason": null,
+      "status": "block"
+    }
+  }
+}

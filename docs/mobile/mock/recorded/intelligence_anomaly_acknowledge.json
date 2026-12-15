@@ -1,0 +1,13 @@
+{
+  "operation": "intelligence_anomaly_acknowledge",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/intelligence/anomalies/53454f8c-0da6-4b1d-9b79-14e51c1dadfd/acknowledge",
+    "query": {},
+    "body": {}
+  },
+  "status": 404,
+  "response": {
+    "error": "not_found"
+  }
+}

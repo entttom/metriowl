@@ -1,0 +1,14 @@
+{
+  "operation": "devices_self_get",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/devices/self",
+    "query": {},
+    "body": null
+  },
+  "status": 401,
+  "response": {
+    "error": "unauthorized",
+    "detail": "A valid bearer token with scope  and X-MetriOwl-Tenant header is required."
+  }
+}

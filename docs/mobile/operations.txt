@@ -1,0 +1,93 @@
+# API operations of the MetriOwl apps (openspec change add-mobile-apps, task 2.1).
+# One operationId of /api/v1/openapi.json per line; text after '#' is a comment. Both apps generate their API client
+# from exactly these operations. test/metriowl_web/public/mobile_contract_test.exs fails when one is missing from the
+# OpenAPI description or needs a manage permission (device sessions never get one).
+
+# Connection, meta, permissions
+meta_get                         # app-connection: version, apiLevel, capabilities; read on connect and daily
+permissions_me_get               # app-experience: effective permissions, to show or hide actions
+devices_self_get                 # app-connection: this device, workspace and person; sender key for push
+devices_self_update              # app-connection: device name, app and OS version, language
+devices_self_sign_out            # app-connection: sign out (ends the session, removes the push target)
+devices_self_push_set            # app-notifications, app-widgets: push target, keys and signal topics
+devices_self_push_delete         # app-notifications, app-widgets: remove the push target
+
+# Home and widgets
+home_summary_get                 # app-home, app-widgets: one call for "Heute" and every widget (ETag)
+apps_app_list                    # app-home, app-widgets, app-experience: app picker and app search
+
+# Reviews
+reviews_queue_list               # app-reviews: queue with paging and filters; app-experience: review search
+reviews_queue_summary            # app-reviews: counts per tab, badge
+reviews_views_list               # app-reviews: saved views from the web
+reviews_labels_list              # app-reviews: labels to pick
+reviews_review_get               # app-reviews: detail with drafts, notes, history, assignee
+reviews_review_context_get       # app-reviews: translations, status, escalations
+reviews_review_journey_get       # app-reviews: earlier reviews and revisions of the author
+reviews_review_similar_list      # app-reviews: similar reviews with their responses
+reviews_review_translate         # app-reviews: translation into the team language
+reviews_review_claim             # app-reviews, app-notifications, app-widgets: claim
+reviews_review_release           # app-reviews: undo a claim
+reviews_review_snooze            # app-reviews: quick action "until tomorrow"
+reviews_review_unsnooze          # app-reviews: undo snooze
+reviews_review_status_set        # app-reviews: quick action "done"
+reviews_review_reopen            # app-reviews: undo "done" (back to the status before)
+reviews_review_priority_set      # app-reviews: priority
+reviews_review_label_set         # app-reviews: labels
+reviews_review_note_add          # app-reviews: internal note
+reviews_review_templates_list    # app-reviews: templates for the review's app
+reviews_draft_template_create    # app-reviews: draft from a template
+reviews_draft_create             # app-reviews: save the written reply as a draft
+reviews_draft_ai_create          # app-reviews: AI draft
+reviews_draft_backtranslate      # app-reviews: back-translation into the team language
+reviews_draft_quality_gate_get   # app-reviews: quality gate before publishing
+reviews_draft_publish            # app-reviews: publish or submit for approval
+reviews_draft_delete             # app-reviews: discard a draft
+reviews_approvals_list           # app-reviews, app-home: waiting approvals
+reviews_approval_approve         # app-reviews, app-notifications: approve
+
+# Support
+support_conversations_list       # app-support: inbox with filters; app-experience: conversation search
+support_counts_get               # app-support: counts per status and unread
+support_conversation_get         # app-support: chat with notes, images, diagnostics
+support_conversation_messages_list # app-support: messages page by page, newest first
+support_conversation_read        # app-support, app-notifications: mark read
+support_attachment_download      # app-support: images
+support_attachment_upload        # app-support: images in replies
+support_reply_send               # app-support, app-notifications: reply (also from the notification)
+support_note_add                 # app-support: internal note
+support_conversation_status_set  # app-support: status
+support_conversation_assign      # app-support, app-notifications: claim or release
+support_templates_list           # app-support: reply templates
+support_draft_create             # app-support: AI draft
+support_translate                # app-support: translation in both directions
+support_settings_get             # app-support: whether support is set up for an app
+support_apps_list                # app-support: apps with support set up (empty: explain set-up in the web)
+
+# Metrics
+insights_overview_get            # app-metrics: ratings and response figures per period
+insights_rating_distribution_get # app-metrics: reviews per star rating of an app
+intelligence_releases_get        # app-metrics: ratings per app version
+intelligence_anomaly_list        # app-metrics: open review anomalies
+intelligence_anomaly_acknowledge # app-metrics: acknowledge a review anomaly (editors)
+sales_overview_get               # app-metrics: revenue figures, series and data status
+sales_apps_list                  # app-metrics: revenue per app
+sales_countries_list             # app-metrics: revenue per country
+sales_products_list              # app-metrics: revenue per product
+sales_subscriptions_get          # app-metrics: subscriptions
+sales_insights_list              # app-metrics: sales anomalies
+sales_insight_get                # app-metrics: one sales anomaly
+sales_insight_acknowledge        # app-metrics: acknowledge a sales anomaly
+sales_goal_progress_get          # app-metrics: progress towards the earnings goal (amounts with financial access)
+usage_app_overview_get           # app-metrics: active installations and sessions of an app
+usage_app_versions_get           # app-metrics: usage by app version
+usage_app_errors_list            # app-metrics: most frequent errors of an app
+dashboards_currency_get          # app-metrics: the person's display currency
+
+# Notifications
+notifications_inbox_list         # app-notifications: inbox in the app
+notifications_inbox_summary_get  # app-notifications, app-home: unread counts, app icon badge
+notifications_inbox_read         # app-notifications: mark one read
+notifications_inbox_read_all     # app-notifications: mark all read
+notifications_settings_get       # app-notifications: personal settings
+notifications_settings_update    # app-notifications: change personal settings

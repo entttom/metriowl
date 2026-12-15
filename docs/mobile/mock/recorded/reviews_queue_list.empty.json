@@ -1,0 +1,17 @@
+{
+  "operation": "reviews_queue_list",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/reviews/queue",
+    "query": {
+      "limit": 5,
+      "q": "zzzzzzzz-nothing"
+    },
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": [],
+    "nextCursor": null
+  }
+}

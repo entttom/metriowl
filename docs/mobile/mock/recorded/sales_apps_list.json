@@ -1,0 +1,957 @@
+{
+  "operation": "sales_apps_list",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/sales/apps",
+    "query": {
+      "period": "30",
+      "limit": 5
+    },
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": [
+      {
+        "app": {
+          "appleId": null,
+          "bundleId": null,
+          "googlePackageName": "test.demo.haushaltsbuch",
+          "id": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+          "name": "Haushaltsbuch Plus"
+        },
+        "availability": {
+          "dataThrough": "2026-11-25",
+          "lastSuccessAt": "2026-11-26T13:12:38.000000Z",
+          "measures": {
+            "analytics": false,
+            "finance": true,
+            "installs": true,
+            "sales": true,
+            "subscriptions": true
+          },
+          "missingDays": [],
+          "note": {
+            "de": "App Store: Die Daten reichen nur bis 2026-11-25 (Apple-Berichtstag, PT); neuere Berichte fehlen noch. Google Play: Die Daten reichen nur bis 2026-11-25 (letzter Tag der importierten Monatsdatei); Google aktualisiert die Datei des laufenden Monats einmal täglich.",
+            "en": "App Store: Data is only available through 2026-11-25 (Apple report day, PT); newer reports are missing. Google Play: Data is only available through 2026-11-25 (last day of the imported monthly file); Google updates the file of the running month once a day."
+          },
+          "sourceCount": 2,
+          "status": "stale",
+          "stores": {
+            "apple": {
+              "dataThrough": "2026-11-25",
+              "lastSuccessAt": "2026-11-26T13:12:38.000000Z",
+              "measures": {
+                "analytics": false,
+                "finance": true,
+                "installs": false,
+                "sales": false,
+                "subscriptions": true
+              },
+              "missingDays": [],
+              "note": {
+                "de": "Die Daten reichen nur bis 2026-11-25 (Apple-Berichtstag, PT); neuere Berichte fehlen noch.",
+                "en": "Data is only available through 2026-11-25 (Apple report day, PT); newer reports are missing."
+              },
+              "sourceCount": 1,
+              "status": "stale"
+            },
+            "googlePlay": {
+              "dataThrough": "2026-11-25",
+              "lastSuccessAt": "2026-11-26T13:12:38.000000Z",
+              "measures": {
+                "analytics": false,
+                "finance": true,
+                "installs": true,
+                "sales": true,
+                "subscriptions": false
+              },
+              "missingDays": [],
+              "note": {
+                "de": "Die Daten reichen nur bis 2026-11-25 (letzter Tag der importierten Monatsdatei); Google aktualisiert die Datei des laufenden Monats einmal täglich.",
+                "en": "Data is only available through 2026-11-25 (last day of the imported monthly file); Google updates the file of the running month once a day."
+              },
+              "sourceCount": 1,
+              "status": "stale"
+            }
+          }
+        },
+        "byStore": {
+          "googlePlay": {
+            "deviceInstalls": 1827,
+            "deviceUninstalls": 767,
+            "deviceUpdates": 5215,
+            "downloads": null,
+            "firstDownloads": null,
+            "impressions": null,
+            "installs": 1630,
+            "pageViews": null,
+            "proceeds": null,
+            "redownloads": null,
+            "refundProceeds": null,
+            "refundUnits": 0,
+            "revenue": {
+              "CHF": 191.4,
+              "EUR": 504.5,
+              "GBP": 86.88,
+              "PLN": 307.96,
+              "USD": 65.9
+            },
+            "transactions": 151,
+            "uninstalls": 695,
+            "unitsSold": 151,
+            "updates": null
+          }
+        },
+        "delta": {
+          "deviceInstalls": {
+            "abs": 107,
+            "pct": 0.062209302325581396
+          },
+          "deviceUninstalls": {
+            "abs": 55,
+            "pct": 0.07724719101123595
+          },
+          "deviceUpdates": {
+            "abs": 309,
+            "pct": 0.06298410110069302
+          },
+          "downloads": {
+            "abs": null,
+            "pct": null
+          },
+          "firstDownloads": {
+            "abs": null,
+            "pct": null
+          },
+          "impressions": {
+            "abs": null,
+            "pct": null
+          },
+          "installs": {
+            "abs": 96,
+            "pct": 0.06258148631029987
+          },
+          "pageViews": {
+            "abs": null,
+            "pct": null
+          },
+          "proceeds": null,
+          "redownloads": {
+            "abs": null,
+            "pct": null
+          },
+          "refundProceeds": null,
+          "refundUnits": {
+            "abs": -2,
+            "pct": -1.0
+          },
+          "revenue": {
+            "CHF": {
+              "abs": 33.2,
+              "pct": 0.20986093552465246
+            },
+            "EUR": {
+              "abs": -349.18,
+              "pct": -0.40902914441008337
+            },
+            "GBP": {
+              "abs": 13.52,
+              "pct": 0.18429661941112319
+            },
+            "PLN": {
+              "abs": 173.04,
+              "pct": 1.2825378001778833
+            },
+            "USD": {
+              "abs": -28.93,
+              "pct": -0.3050722345249393
+            }
+          },
+          "transactions": {
+            "abs": -53,
+            "pct": -0.25980392156862747
+          },
+          "uninstalls": {
+            "abs": 51,
+            "pct": 0.07919254658385093
+          },
+          "unitsSold": {
+            "abs": -49,
+            "pct": -0.245
+          },
+          "updates": {
+            "abs": null,
+            "pct": null
+          }
+        },
+        "kpis": {
+          "deviceInstalls": 1827,
+          "deviceUninstalls": 767,
+          "deviceUpdates": 5215,
+          "downloads": null,
+          "firstDownloads": null,
+          "impressions": null,
+          "installs": 1630,
+          "pageViews": null,
+          "proceeds": null,
+          "redownloads": null,
+          "refundProceeds": null,
+          "refundUnits": 0,
+          "revenue": {
+            "CHF": 191.4,
+            "EUR": 504.5,
+            "GBP": 86.88,
+            "PLN": 307.96,
+            "USD": 65.9
+          },
+          "transactions": 151,
+          "uninstalls": 695,
+          "unitsSold": 151,
+          "updates": null
+        },
+        "platforms": [
+          "android"
+        ],
+        "sparkline": [
+          140,
+          159,
+          158,
+          149,
+          145,
+          148,
+          137,
+          132,
+          147,
+          154,
+          161,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "sparklineMetric": "installs",
+        "sparklines": {
+          "googlePlay": [
+            140,
+            159,
+            158,
+            149,
+            145,
+            148,
+            137,
+            132,
+            147,
+            154,
+            161,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "stores": [
+          "google_play"
+        ]
+      },
+      {
+        "app": {
+          "appleId": "6450000303",
+          "bundleId": "test.demo.kochbuchpro",
+          "googlePackageName": "test.demo.kochbuchpro",
+          "id": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "name": "Kochbuch Pro"
+        },
+        "availability": {
+          "dataThrough": "2026-11-25",
+          "lastSuccessAt": "2026-11-26T13:12:38.000000Z",
+          "measures": {
+            "analytics": true,
+            "finance": true,
+            "installs": true,
+            "sales": true,
+            "subscriptions": true
+          },
+          "missingDays": [],
+          "note": {
+            "de": "App Store: Die Daten reichen nur bis 2026-11-25 (Apple-Berichtstag, PT); neuere Berichte fehlen noch. Google Play: Die Daten reichen nur bis 2026-11-25 (letzter Tag der importierten Monatsdatei); Google aktualisiert die Datei des laufenden Monats einmal täglich.",
+            "en": "App Store: Data is only available through 2026-11-25 (Apple report day, PT); newer reports are missing. Google Play: Data is only available through 2026-11-25 (last day of the imported monthly file); Google updates the file of the running month once a day."
+          },
+          "sourceCount": 2,
+          "status": "stale",
+          "stores": {
+            "apple": {
+              "dataThrough": "2026-11-25",
+              "lastSuccessAt": "2026-11-26T13:12:38.000000Z",
+              "measures": {
+                "analytics": true,
+                "finance": true,
+                "installs": false,
+                "sales": true,
+                "subscriptions": true
+              },
+              "missingDays": [],
+              "note": {
+                "de": "Die Daten reichen nur bis 2026-11-25 (Apple-Berichtstag, PT); neuere Berichte fehlen noch.",
+                "en": "Data is only available through 2026-11-25 (Apple report day, PT); newer reports are missing."
+              },
+              "sourceCount": 1,
+              "status": "stale"
+            },
+            "googlePlay": {
+              "dataThrough": "2026-11-25",
+              "lastSuccessAt": "2026-11-26T13:12:38.000000Z",
+              "measures": {
+                "analytics": false,
+                "finance": true,
+                "installs": true,
+                "sales": true,
+                "subscriptions": false
+              },
+              "missingDays": [],
+              "note": {
+                "de": "Die Daten reichen nur bis 2026-11-25 (letzter Tag der importierten Monatsdatei); Google aktualisiert die Datei des laufenden Monats einmal täglich.",
+                "en": "Data is only available through 2026-11-25 (last day of the imported monthly file); Google updates the file of the running month once a day."
+              },
+              "sourceCount": 1,
+              "status": "stale"
+            }
+          }
+        },
+        "byStore": {
+          "apple": {
+            "deviceInstalls": null,
+            "deviceUninstalls": null,
+            "deviceUpdates": null,
+            "downloads": 513,
+            "firstDownloads": 450,
+            "impressions": 14523,
+            "installs": null,
+            "pageViews": 2602,
+            "proceeds": {
+              "EUR": 1287.58,
+              "GBP": 264.02,
+              "USD": 570.55
+            },
+            "redownloads": 63,
+            "refundProceeds": {
+              "EUR": 22.69,
+              "USD": 13.95
+            },
+            "refundUnits": 15,
+            "revenue": {
+              "EUR": 2199.47,
+              "GBP": 451.7,
+              "USD": 815.95
+            },
+            "transactions": 136,
+            "uninstalls": null,
+            "unitsSold": 447,
+            "updates": 378
+          },
+          "googlePlay": {
+            "deviceInstalls": 337,
+            "deviceUninstalls": 117,
+            "deviceUpdates": 954,
+            "downloads": null,
+            "firstDownloads": null,
+            "impressions": null,
+            "installs": 298,
+            "pageViews": null,
+            "proceeds": null,
+            "redownloads": null,
+            "refundProceeds": null,
+            "refundUnits": 12,
+            "revenue": {
+              "CHF": 99.9,
+              "EUR": 417.94,
+              "GBP": 116.66,
+              "PLN": 198.88,
+              "USD": 173.56
+            },
+            "transactions": 243,
+            "uninstalls": 106,
+            "unitsSold": 219,
+            "updates": null
+          }
+        },
+        "delta": {
+          "deviceInstalls": {
+            "abs": -62,
+            "pct": -0.15538847117794485
+          },
+          "deviceUninstalls": {
+            "abs": -2,
+            "pct": -0.01680672268907563
+          },
+          "deviceUpdates": {
+            "abs": -183,
+            "pct": -0.16094986807387862
+          },
+          "downloads": {
+            "abs": -18,
+            "pct": -0.03389830508474576
+          },
+          "firstDownloads": {
+            "abs": -18,
+            "pct": -0.038461538461538464
+          },
+          "impressions": {
+            "abs": -418,
+            "pct": -0.027976708386319524
+          },
+          "installs": {
+            "abs": -55,
+            "pct": -0.1558073654390935
+          },
+          "pageViews": {
+            "abs": -83,
+            "pct": -0.030912476722532587
+          },
+          "proceeds": {
+            "EUR": {
+              "abs": -81.77,
+              "pct": -0.059714463066418366
+            },
+            "GBP": {
+              "abs": 0.86,
+              "pct": 0.003267973856208986
+            },
+            "USD": {
+              "abs": -13.25,
+              "pct": -0.022696128811236727
+            }
+          },
+          "redownloads": {
+            "abs": 0,
+            "pct": 0.0
+          },
+          "refundProceeds": {
+            "EUR": {
+              "abs": 6.38,
+              "pct": 0.3911710606989579
+            },
+            "USD": {
+              "abs": 8.37,
+              "pct": 1.4999999999999998
+            }
+          },
+          "refundUnits": {
+            "abs": 3,
+            "pct": 0.125
+          },
+          "revenue": {
+            "CHF": {
+              "abs": -29.4,
+              "pct": -0.22737819025522044
+            },
+            "EUR": {
+              "abs": -235.41,
+              "pct": -0.08251835026394946
+            },
+            "GBP": {
+              "abs": -20.45,
+              "pct": -0.034731067746811256
+            },
+            "PLN": {
+              "abs": -55.97,
+              "pct": -0.21961938395134392
+            },
+            "USD": {
+              "abs": -50.87,
+              "pct": -0.048895595839981654
+            }
+          },
+          "transactions": {
+            "abs": -46,
+            "pct": -0.10823529411764705
+          },
+          "uninstalls": {
+            "abs": -8,
+            "pct": -0.07017543859649122
+          },
+          "unitsSold": {
+            "abs": -69,
+            "pct": -0.09387755102040816
+          },
+          "updates": {
+            "abs": -17,
+            "pct": -0.043037974683544304
+          }
+        },
+        "kpis": {
+          "deviceInstalls": 337,
+          "deviceUninstalls": 117,
+          "deviceUpdates": 954,
+          "downloads": 513,
+          "firstDownloads": 450,
+          "impressions": 14523,
+          "installs": 298,
+          "pageViews": 2602,
+          "proceeds": {
+            "EUR": 1287.58,
+            "GBP": 264.02,
+            "USD": 570.55
+          },
+          "redownloads": 63,
+          "refundProceeds": {
+            "EUR": 22.69,
+            "USD": 13.95
+          },
+          "refundUnits": 27,
+          "revenue": {
+            "CHF": 99.9,
+            "EUR": 2617.41,
+            "GBP": 568.36,
+            "PLN": 198.88,
+            "USD": 989.51
+          },
+          "transactions": 379,
+          "uninstalls": 106,
+          "unitsSold": 666,
+          "updates": 378
+        },
+        "platforms": [
+          "ios",
+          "android"
+        ],
+        "sparkline": [
+          42,
+          49,
+          52,
+          52,
+          47,
+          42,
+          39,
+          40,
+          51,
+          53,
+          46,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "sparklineMetric": "downloads",
+        "sparklines": {
+          "apple": [
+            42,
+            49,
+            52,
+            52,
+            47,
+            42,
+            39,
+            40,
+            51,
+            53,
+            46,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ],
+          "googlePlay": [
+            30,
+            36,
+            35,
+            36,
+            33,
+            20,
+            20,
+            19,
+            22,
+            23,
+            24,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "stores": [
+          "apple",
+          "google_play"
+        ]
+      },
+      {
+        "app": {
+          "appleId": "6450000101",
+          "bundleId": "test.demo.pulsefitness",
+          "googlePackageName": null,
+          "id": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "name": "Pulse Fitness"
+        },
+        "availability": {
+          "dataThrough": "2026-11-25",
+          "lastSuccessAt": "2026-11-26T13:12:38.000000Z",
+          "measures": {
+            "analytics": true,
+            "finance": true,
+            "installs": false,
+            "sales": true,
+            "subscriptions": true
+          },
+          "missingDays": [],
+          "note": {
+            "de": "App Store: Die Daten reichen nur bis 2026-11-25 (Apple-Berichtstag, PT); neuere Berichte fehlen noch. Google Play: Die Daten reichen nur bis 2026-11-25 (letzter Tag der importierten Monatsdatei); Google aktualisiert die Datei des laufenden Monats einmal täglich.",
+            "en": "App Store: Data is only available through 2026-11-25 (Apple report day, PT); newer reports are missing. Google Play: Data is only available through 2026-11-25 (last day of the imported monthly file); Google updates the file of the running month once a day."
+          },
+          "sourceCount": 2,
+          "status": "stale",
+          "stores": {
+            "apple": {
+              "dataThrough": "2026-11-25",
+              "lastSuccessAt": "2026-11-26T13:12:38.000000Z",
+              "measures": {
+                "analytics": true,
+                "finance": true,
+                "installs": false,
+                "sales": true,
+                "subscriptions": true
+              },
+              "missingDays": [],
+              "note": {
+                "de": "Die Daten reichen nur bis 2026-11-25 (Apple-Berichtstag, PT); neuere Berichte fehlen noch.",
+                "en": "Data is only available through 2026-11-25 (Apple report day, PT); newer reports are missing."
+              },
+              "sourceCount": 1,
+              "status": "stale"
+            },
+            "googlePlay": {
+              "dataThrough": "2026-11-25",
+              "lastSuccessAt": "2026-11-26T13:12:38.000000Z",
+              "measures": {
+                "analytics": false,
+                "finance": true,
+                "installs": false,
+                "sales": false,
+                "subscriptions": false
+              },
+              "missingDays": [],
+              "note": {
+                "de": "Die Daten reichen nur bis 2026-11-25 (letzter Tag der importierten Monatsdatei); Google aktualisiert die Datei des laufenden Monats einmal täglich.",
+                "en": "Data is only available through 2026-11-25 (last day of the imported monthly file); Google updates the file of the running month once a day."
+              },
+              "sourceCount": 1,
+              "status": "stale"
+            }
+          }
+        },
+        "byStore": {
+          "apple": {
+            "deviceInstalls": null,
+            "deviceUninstalls": null,
+            "deviceUpdates": null,
+            "downloads": 3652,
+            "firstDownloads": 2993,
+            "impressions": 108683,
+            "installs": null,
+            "pageViews": 19506,
+            "proceeds": {
+              "EUR": 1120.35,
+              "GBP": 303.26,
+              "USD": 473.28
+            },
+            "redownloads": 659,
+            "refundProceeds": {
+              "EUR": 41.0,
+              "GBP": 52.48,
+              "USD": 13.27
+            },
+            "refundUnits": 17,
+            "revenue": {
+              "EUR": 1912.22,
+              "GBP": 520.04,
+              "USD": 676.38
+            },
+            "transactions": 226,
+            "uninstalls": null,
+            "unitsSold": 286,
+            "updates": 3528
+          }
+        },
+        "delta": {
+          "deviceInstalls": {
+            "abs": null,
+            "pct": null
+          },
+          "deviceUninstalls": {
+            "abs": null,
+            "pct": null
+          },
+          "deviceUpdates": {
+            "abs": null,
+            "pct": null
+          },
+          "downloads": {
+            "abs": 747,
+            "pct": 0.2571428571428571
+          },
+          "firstDownloads": {
+            "abs": 614,
+            "pct": 0.25809163514081546
+          },
+          "impressions": {
+            "abs": 44630,
+            "pct": 0.6967667400434016
+          },
+          "installs": {
+            "abs": null,
+            "pct": null
+          },
+          "pageViews": {
+            "abs": 8092,
+            "pct": 0.7089539162432101
+          },
+          "proceeds": {
+            "EUR": {
+              "abs": -117.1,
+              "pct": -0.0946300860640835
+            },
+            "GBP": {
+              "abs": 68.24,
+              "pct": 0.29035826738149934
+            },
+            "USD": {
+              "abs": -92.25,
+              "pct": -0.16312131982388203
+            }
+          },
+          "redownloads": {
+            "abs": 133,
+            "pct": 0.25285171102661597
+          },
+          "refundProceeds": {
+            "EUR": {
+              "abs": -24.84,
+              "pct": -0.3772782503037667
+            },
+            "GBP": {
+              "abs": 49.86,
+              "pct": 19.030534351145036
+            },
+            "USD": {
+              "abs": -25.21,
+              "pct": -0.6551455301455301
+            }
+          },
+          "refundUnits": {
+            "abs": 10,
+            "pct": 1.4285714285714286
+          },
+          "revenue": {
+            "EUR": {
+              "abs": -201.69,
+              "pct": -0.09541087368904061
+            },
+            "GBP": {
+              "abs": 117.01,
+              "pct": 0.29032578219983624
+            },
+            "USD": {
+              "abs": -131.85,
+              "pct": -0.16313425633792364
+            }
+          },
+          "transactions": {
+            "abs": 6,
+            "pct": 0.02727272727272727
+          },
+          "uninstalls": {
+            "abs": null,
+            "pct": null
+          },
+          "unitsSold": {
+            "abs": -47,
+            "pct": -0.14114114114114115
+          },
+          "updates": {
+            "abs": 781,
+            "pct": 0.28431015653440117
+          }
+        },
+        "kpis": {
+          "deviceInstalls": null,
+          "deviceUninstalls": null,
+          "deviceUpdates": null,
+          "downloads": 3652,
+          "firstDownloads": 2993,
+          "impressions": 108683,
+          "installs": null,
+          "pageViews": 19506,
+          "proceeds": {
+            "EUR": 1120.35,
+            "GBP": 303.26,
+            "USD": 473.28
+          },
+          "redownloads": 659,
+          "refundProceeds": {
+            "EUR": 41.0,
+            "GBP": 52.48,
+            "USD": 13.27
+          },
+          "refundUnits": 17,
+          "revenue": {
+            "EUR": 1912.22,
+            "GBP": 520.04,
+            "USD": 676.38
+          },
+          "transactions": 226,
+          "uninstalls": null,
+          "unitsSold": 286,
+          "updates": 3528
+        },
+        "platforms": [
+          "ios"
+        ],
+        "sparkline": [
+          312,
+          357,
+          368,
+          365,
+          332,
+          300,
+          272,
+          294,
+          346,
+          345,
+          361,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null,
+          null
+        ],
+        "sparklineMetric": "downloads",
+        "sparklines": {
+          "apple": [
+            312,
+            357,
+            368,
+            365,
+            332,
+            300,
+            272,
+            294,
+            346,
+            345,
+            361,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null,
+            null
+          ]
+        },
+        "stores": [
+          "apple"
+        ]
+      }
+    ],
+    "nextCursor": null
+  }
+}

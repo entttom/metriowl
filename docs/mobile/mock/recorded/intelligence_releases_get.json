@@ -1,0 +1,836 @@
+{
+  "operation": "intelligence_releases_get",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/intelligence/releases",
+    "query": {},
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "alerts": [
+        {
+          "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "averageDelta": -2.6904761904761907,
+          "averageRating": 1.1666666666666667,
+          "count": 6,
+          "firstSeenAt": "2026-11-21T09:21:21.000000Z",
+          "lastSeenAt": "2026-11-26T01:12:38.000000Z",
+          "lowRatingShare": 1.0,
+          "lowRatingShareDelta": 0.7857142857142857,
+          "platform": "ANDROID",
+          "previousVersion": "5.2.0",
+          "signal": "critical",
+          "version": "5.2.1"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "averageDelta": -0.5885714285714285,
+          "averageRating": 2.84,
+          "count": 25,
+          "firstSeenAt": "2026-11-16T06:57:32.000000Z",
+          "lastSeenAt": "2026-11-26T12:00:38.000000Z",
+          "lowRatingShare": 0.52,
+          "lowRatingShareDelta": 0.23428571428571432,
+          "platform": "IOS",
+          "previousVersion": "3.9.1",
+          "signal": "warning",
+          "version": "4.0.0"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "averageDelta": -0.4509803921568625,
+          "averageRating": 3.6666666666666665,
+          "count": 9,
+          "firstSeenAt": "2026-10-04T13:44:17.000000Z",
+          "lastSeenAt": "2026-10-24T20:04:21.000000Z",
+          "lowRatingShare": 0.2222222222222222,
+          "lowRatingShareDelta": 0.04575163398692808,
+          "platform": "IOS",
+          "previousVersion": "3.8.2",
+          "signal": "warning",
+          "version": "3.9.0"
+        }
+      ],
+      "appSignals": [
+        {
+          "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+          "appName": "Haushaltsbuch Plus",
+          "rows": [
+            {
+              "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+              "averageDelta": null,
+              "averageRating": 3.0714285714285716,
+              "count": 14,
+              "firstSeenAt": "2026-08-28T16:27:25.000000Z",
+              "lastSeenAt": "2026-10-07T11:56:42.000000Z",
+              "lowRatingShare": 0.42857142857142855,
+              "lowRatingShareDelta": null,
+              "platform": "ANDROID",
+              "previousVersion": null,
+              "signal": "stable",
+              "version": "2.14.0"
+            },
+            {
+              "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+              "averageDelta": 0.11038961038961004,
+              "averageRating": 3.1818181818181817,
+              "count": 11,
+              "firstSeenAt": "2026-10-07T22:31:24.000000Z",
+              "lastSeenAt": "2026-11-03T10:19:46.000000Z",
+              "lowRatingShare": 0.36363636363636365,
+              "lowRatingShareDelta": -0.0649350649350649,
+              "platform": "ANDROID",
+              "previousVersion": "2.14.0",
+              "signal": "stable",
+              "version": "2.15.0"
+            },
+            {
+              "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+              "averageDelta": 0.23197492163009414,
+              "averageRating": 3.413793103448276,
+              "count": 29,
+              "firstSeenAt": "2026-11-08T00:09:14.000000Z",
+              "lastSeenAt": "2026-11-26T05:53:00.000000Z",
+              "lowRatingShare": 0.3793103448275862,
+              "lowRatingShareDelta": 0.01567398119122254,
+              "platform": "ANDROID",
+              "previousVersion": "2.15.0",
+              "signal": "stable",
+              "version": "2.15.3"
+            }
+          ]
+        },
+        {
+          "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "appName": "Kochbuch Pro",
+          "rows": [
+            {
+              "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+              "averageDelta": null,
+              "averageRating": 3.5294117647058822,
+              "count": 17,
+              "firstSeenAt": "2026-08-31T23:23:28.000000Z",
+              "lastSeenAt": "2026-10-15T04:52:10.000000Z",
+              "lowRatingShare": 0.35294117647058826,
+              "lowRatingShareDelta": null,
+              "platform": "IOS",
+              "previousVersion": null,
+              "signal": "stable",
+              "version": "5.1.0"
+            },
+            {
+              "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+              "averageDelta": null,
+              "averageRating": 3.764705882352941,
+              "count": 17,
+              "firstSeenAt": "2026-09-01T03:47:43.000000Z",
+              "lastSeenAt": "2026-10-22T05:46:21.000000Z",
+              "lowRatingShare": 0.23529411764705882,
+              "lowRatingShareDelta": null,
+              "platform": "ANDROID",
+              "previousVersion": null,
+              "signal": "stable",
+              "version": "5.1.0"
+            },
+            {
+              "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+              "averageDelta": 0.41795665634674917,
+              "averageRating": 3.9473684210526314,
+              "count": 19,
+              "firstSeenAt": "2026-10-18T04:35:02.000000Z",
+              "lastSeenAt": "2026-11-25T22:05:01.000000Z",
+              "lowRatingShare": 0.15789473684210525,
+              "lowRatingShareDelta": -0.195046439628483,
+              "platform": "IOS",
+              "previousVersion": "5.1.0",
+              "signal": "stable",
+              "version": "5.2.0"
+            },
+            {
+              "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+              "averageDelta": 0.09243697478991608,
+              "averageRating": 3.857142857142857,
+              "count": 14,
+              "firstSeenAt": "2026-10-26T21:18:05.000000Z",
+              "lastSeenAt": "2026-11-20T12:55:46.000000Z",
+              "lowRatingShare": 0.21428571428571427,
+              "lowRatingShareDelta": -0.021008403361344546,
+              "platform": "ANDROID",
+              "previousVersion": "5.1.0",
+              "signal": "stable",
+              "version": "5.2.0"
+            },
+            {
+              "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+              "averageDelta": -2.6904761904761907,
+              "averageRating": 1.1666666666666667,
+              "count": 6,
+              "firstSeenAt": "2026-11-21T09:21:21.000000Z",
+              "lastSeenAt": "2026-11-26T01:12:38.000000Z",
+              "lowRatingShare": 1.0,
+              "lowRatingShareDelta": 0.7857142857142857,
+              "platform": "ANDROID",
+              "previousVersion": "5.2.0",
+              "signal": "critical",
+              "version": "5.2.1"
+            }
+          ]
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "appName": "Pulse Fitness",
+          "rows": [
+            {
+              "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+              "averageDelta": null,
+              "averageRating": 4.117647058823529,
+              "count": 17,
+              "firstSeenAt": "2026-08-28T15:41:28.000000Z",
+              "lastSeenAt": "2026-09-25T03:02:46.000000Z",
+              "lowRatingShare": 0.17647058823529413,
+              "lowRatingShareDelta": null,
+              "platform": "IOS",
+              "previousVersion": null,
+              "signal": "stable",
+              "version": "3.8.2"
+            },
+            {
+              "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+              "averageDelta": -0.4509803921568625,
+              "averageRating": 3.6666666666666665,
+              "count": 9,
+              "firstSeenAt": "2026-10-04T13:44:17.000000Z",
+              "lastSeenAt": "2026-10-24T20:04:21.000000Z",
+              "lowRatingShare": 0.2222222222222222,
+              "lowRatingShareDelta": 0.04575163398692808,
+              "platform": "IOS",
+              "previousVersion": "3.8.2",
+              "signal": "warning",
+              "version": "3.9.0"
+            },
+            {
+              "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+              "averageDelta": -0.23809523809523814,
+              "averageRating": 3.4285714285714284,
+              "count": 14,
+              "firstSeenAt": "2026-10-28T02:04:24.000000Z",
+              "lastSeenAt": "2026-11-15T00:00:46.000000Z",
+              "lowRatingShare": 0.2857142857142857,
+              "lowRatingShareDelta": 0.06349206349206349,
+              "platform": "IOS",
+              "previousVersion": "3.9.0",
+              "signal": "stable",
+              "version": "3.9.1"
+            },
+            {
+              "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+              "averageDelta": -0.5885714285714285,
+              "averageRating": 2.84,
+              "count": 25,
+              "firstSeenAt": "2026-11-16T06:57:32.000000Z",
+              "lastSeenAt": "2026-11-26T12:00:38.000000Z",
+              "lowRatingShare": 0.52,
+              "lowRatingShareDelta": 0.23428571428571432,
+              "platform": "IOS",
+              "previousVersion": "3.9.1",
+              "signal": "warning",
+              "version": "4.0.0"
+            }
+          ]
+        }
+      ],
+      "canaries": [
+        {
+          "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "appName": "Kochbuch Pro",
+          "averageRating": 1.1666666666666667,
+          "canaryScore": 100,
+          "count": 6,
+          "lowRatingShare": 1.0,
+          "stage": 10,
+          "version": "5.2.1"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "appName": "Pulse Fitness",
+          "averageRating": 2.84,
+          "canaryScore": 55,
+          "count": 25,
+          "lowRatingShare": 0.52,
+          "stage": 25,
+          "version": "4.0.0"
+        },
+        {
+          "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+          "appName": "Haushaltsbuch Plus",
+          "averageRating": 3.0714285714285716,
+          "canaryScore": 47,
+          "count": 14,
+          "lowRatingShare": 0.42857142857142855,
+          "stage": 25,
+          "version": "2.14.0"
+        },
+        {
+          "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+          "appName": "Haushaltsbuch Plus",
+          "averageRating": 3.1818181818181817,
+          "canaryScore": 42,
+          "count": 11,
+          "lowRatingShare": 0.36363636363636365,
+          "stage": 25,
+          "version": "2.15.0"
+        },
+        {
+          "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+          "appName": "Haushaltsbuch Plus",
+          "averageRating": 3.413793103448276,
+          "canaryScore": 41,
+          "count": 29,
+          "lowRatingShare": 0.3793103448275862,
+          "stage": 50,
+          "version": "2.15.3"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "appName": "Pulse Fitness",
+          "averageRating": 3.6666666666666665,
+          "canaryScore": 38,
+          "count": 9,
+          "lowRatingShare": 0.2222222222222222,
+          "stage": 10,
+          "version": "3.9.0"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "appName": "Pulse Fitness",
+          "averageRating": 3.4285714285714284,
+          "canaryScore": 34,
+          "count": 14,
+          "lowRatingShare": 0.2857142857142857,
+          "stage": 25,
+          "version": "3.9.1"
+        },
+        {
+          "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "appName": "Kochbuch Pro",
+          "averageRating": 3.6470588235294117,
+          "canaryScore": 33,
+          "count": 34,
+          "lowRatingShare": 0.29411764705882354,
+          "stage": 50,
+          "version": "5.1.0"
+        },
+        {
+          "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "appName": "Kochbuch Pro",
+          "averageRating": 3.909090909090909,
+          "canaryScore": 23,
+          "count": 33,
+          "lowRatingShare": 0.18181818181818182,
+          "stage": 50,
+          "version": "5.2.0"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "appName": "Pulse Fitness",
+          "averageRating": 4.117647058823529,
+          "canaryScore": 20,
+          "count": 17,
+          "lowRatingShare": 0.17647058823529413,
+          "stage": 25,
+          "version": "3.8.2"
+        }
+      ],
+      "earlyWarnings": [
+        {
+          "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "appName": "Kochbuch Pro",
+          "averageRating": 1.1666666666666667,
+          "canaryScore": 100,
+          "count": 6,
+          "lowRatingShare": 1.0,
+          "stage": 10,
+          "version": "5.2.1"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "appName": "Pulse Fitness",
+          "averageRating": 2.84,
+          "canaryScore": 55,
+          "count": 25,
+          "lowRatingShare": 0.52,
+          "stage": 25,
+          "version": "4.0.0"
+        }
+      ],
+      "evidence": [
+        {
+          "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+          "appName": "Haushaltsbuch Plus",
+          "evidenceJson": "{\"version\":\"2.15.0\",\"app\":\"Haushaltsbuch Plus\",\"platform\":\"ANDROID\",\"note\":\"Internal evidence only; correlation does not prove causality.\",\"incidents\":[],\"reviewCount\":11,\"featureRequests\":[{\"demand_score\":59.01955000865387,\"id\":\"da8f9df6-3da2-43ad-8d66-c5809d97e0cb\",\"review_count\":2,\"title\":\"Tolle App, aber bitte bringt endlich einen Dark Mode. Abends ist das helle Design sehr anstrengend.\"}],\"knownIssues\":[{\"fixed_version\":null,\"id\":\"2d301ae8-5f48-4ed1-842a-5305759aea61\",\"status\":\"in_progress\",\"title\":\"Bank-Synchronisierung mit einzelnen Sparkassen schlägt fehl\"}]}",
+          "id": "673034c6241fd7267e4a151dfe0c6d7d13fc13e388c0245cf11eb3abd745f2a2",
+          "platform": "ANDROID",
+          "version": "2.15.0"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "appName": "Pulse Fitness",
+          "evidenceJson": "{\"version\":\"3.9.1\",\"app\":\"Pulse Fitness\",\"platform\":\"IOS\",\"note\":\"Internal evidence only; correlation does not prove causality.\",\"incidents\":[],\"reviewCount\":14,\"featureRequests\":[{\"demand_score\":20.5,\"id\":\"124c3d27-90e1-4e2c-8b49-9665e548f2c0\",\"review_count\":1,\"title\":\"Apple Health integration\"},{\"demand_score\":20.5,\"id\":\"c3dcc31d-e9d3-4a09-89ed-543f4cc11d0e\",\"review_count\":1,\"title\":\"iPad-Version\"}],\"knownIssues\":[]}",
+          "id": "65138a190ca2b393bb28892bbb38c4e4473515f183397ca86d7519c1c3237d76",
+          "platform": "IOS",
+          "version": "3.9.1"
+        },
+        {
+          "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "appName": "Kochbuch Pro",
+          "evidenceJson": "{\"version\":\"5.2.0\",\"app\":\"Kochbuch Pro\",\"platform\":\"ANDROID\",\"note\":\"Internal evidence only; correlation does not prove causality.\",\"incidents\":[],\"reviewCount\":33,\"featureRequests\":[{\"demand_score\":33.0,\"id\":\"dc525362-1fe4-4583-8669-38781128d6c0\",\"review_count\":3,\"title\":\"Dunkelmodus fehlt\"},{\"demand_score\":23.519550008653873,\"id\":\"1a680341-040a-4f64-99c3-d853ee14fffb\",\"review_count\":2,\"title\":\"Apple Health integration\"},{\"demand_score\":16.5,\"id\":\"3d7fc7ba-4164-4b49-9f67-6b899419e54f\",\"review_count\":1,\"title\":\"iPad-Version\"},{\"demand_score\":16.5,\"id\":\"20472794-659b-40af-8b47-64bb22d54165\",\"review_count\":1,\"title\":\"Mode sombre SVP\"}],\"knownIssues\":[{\"fixed_version\":null,\"id\":\"82afa819-8aa8-4654-8cf4-10bfc4bc7d9f\",\"status\":\"investigating\",\"title\":\"Anmeldung über Google-Konto schlägt sporadisch fehl\"},{\"fixed_version\":\"5.2.0\",\"id\":\"b8b88631-a05f-47e9-acc5-467ff08e74f2\",\"status\":\"fixed\",\"title\":\"Einkaufsliste wird nicht zwischen Geräten synchronisiert\"}]}",
+          "id": "0d5f26b2fbc3a3e07aff0eac15a53d73feed8638d8713652851294b9fe8311b4",
+          "platform": "ANDROID",
+          "version": "5.2.0"
+        },
+        {
+          "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+          "appName": "Haushaltsbuch Plus",
+          "evidenceJson": "{\"version\":\"2.14.0\",\"app\":\"Haushaltsbuch Plus\",\"platform\":\"ANDROID\",\"note\":\"Internal evidence only; correlation does not prove causality.\",\"incidents\":[],\"reviewCount\":14,\"featureRequests\":[{\"demand_score\":18.5,\"id\":\"cd8a9416-c886-449f-a231-ac145a32da74\",\"review_count\":1,\"title\":\"A home screen widget would make this app perfect.\"}],\"knownIssues\":[]}",
+          "id": "712771abbf1f62797dc8535c1460a5fa7e8fe257e4c953a22034de55557f0649",
+          "platform": "ANDROID",
+          "version": "2.14.0"
+        },
+        {
+          "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "appName": "Kochbuch Pro",
+          "evidenceJson": "{\"version\":\"5.1.0\",\"app\":\"Kochbuch Pro\",\"platform\":\"IOS\",\"note\":\"Internal evidence only; correlation does not prove causality.\",\"incidents\":[],\"reviewCount\":34,\"featureRequests\":[{\"demand_score\":33.0,\"id\":\"dc525362-1fe4-4583-8669-38781128d6c0\",\"review_count\":3,\"title\":\"Dunkelmodus fehlt\"},{\"demand_score\":20.5,\"id\":\"12bb766f-6b87-4f41-93a6-ff3ce37687f7\",\"review_count\":1,\"title\":\"Widget?\"},{\"demand_score\":20.5,\"id\":\"f938619d-ebf8-45eb-8220-06d55422044a\",\"review_count\":1,\"title\":\"Dark mode please\"},{\"demand_score\":18.5,\"id\":\"e89c5332-1e83-4239-a675-3c272bc144e4\",\"review_count\":1,\"title\":\"Bitte eine Möglichkeit, der Wochenplaner mit meiner Partnerin zu teilen. Familienfreigabe wäre ideal.\"},{\"demand_score\":18.5,\"id\":\"75109c3d-36f8-4edd-aece-437bf254017a\",\"review_count\":1,\"title\":\"Ein Widget für den Sperrbildschirm wäre genial. Dann müsste ich die App nicht jedes Mal öffnen.\"}],\"knownIssues\":[{\"fixed_version\":\"5.2.0\",\"id\":\"b8b88631-a05f-47e9-acc5-467ff08e74f2\",\"status\":\"fixed\",\"title\":\"Einkaufsliste wird nicht zwischen Geräten synchronisiert\"},{\"fixed_version\":null,\"id\":\"82afa819-8aa8-4654-8cf4-10bfc4bc7d9f\",\"status\":\"investigating\",\"title\":\"Anmeldung über Google-Konto schlägt sporadisch fehl\"}]}",
+          "id": "fab8f80c20534cf1228856b342b9bab936843b1a98dfab07b060764ab65df22b",
+          "platform": "IOS",
+          "version": "5.1.0"
+        },
+        {
+          "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+          "appName": "Haushaltsbuch Plus",
+          "evidenceJson": "{\"version\":\"2.15.3\",\"app\":\"Haushaltsbuch Plus\",\"platform\":\"ANDROID\",\"note\":\"Internal evidence only; correlation does not prove causality.\",\"incidents\":[{\"id\":\"a07c563c-9b9d-418e-9e6e-4e6aa34f2563\",\"review_count\":3,\"severity\":\"warning\",\"status\":\"monitoring\",\"title\":\"Bug · Version 2.15.3\"}],\"reviewCount\":29,\"featureRequests\":[{\"demand_score\":59.01955000865387,\"id\":\"da8f9df6-3da2-43ad-8d66-c5809d97e0cb\",\"review_count\":2,\"title\":\"Tolle App, aber bitte bringt endlich einen Dark Mode. Abends ist das helle Design sehr anstrengend.\"},{\"demand_score\":18.5,\"id\":\"8b9b95e5-983c-49c5-b0e2-f9cbf88d8875\",\"review_count\":1,\"title\":\"Me encanta, pero por favor añadan un modo oscuro.\"},{\"demand_score\":18.5,\"id\":\"7b5a0d1c-9f27-4914-b8cc-87cb8a0bc940\",\"review_count\":1,\"title\":\"Would love to export my data as CSV or PDF. Otherwise perfect. Let me elaborate a bit because I genuinely care about this app. I've been a p\"},{\"demand_score\":18.5,\"id\":\"bb2e46c8-968c-404c-9530-ae5f90fd5d9a\",\"review_count\":1,\"title\":\"Would love to export my data as CSV or PDF. Otherwise perfect.\"},{\"demand_score\":14.5,\"id\":\"e9d8b39a-3c4b-48be-a07e-aa06892840d5\",\"review_count\":1,\"title\":\"Gute App, aber auf dem iPad nur hochskaliert. Eine echte iPad-Version wäre toll.\"}],\"knownIssues\":[{\"fixed_version\":null,\"id\":\"2d301ae8-5f48-4ed1-842a-5305759aea61\",\"status\":\"in_progress\",\"title\":\"Bank-Synchronisierung mit einzelnen Sparkassen schlägt fehl\"}]}",
+          "id": "0a4a43cf60604842fb0ecea3d9b1dac3d6792a4e0089cf8e79813e0881581cbf",
+          "platform": "ANDROID",
+          "version": "2.15.3"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "appName": "Pulse Fitness",
+          "evidenceJson": "{\"version\":\"4.0.0\",\"app\":\"Pulse Fitness\",\"platform\":\"IOS\",\"note\":\"Internal evidence only; correlation does not prove causality.\",\"incidents\":[{\"id\":\"5b36ea29-7572-4a0e-b21b-939661c3446c\",\"review_count\":3,\"severity\":\"critical\",\"status\":\"monitoring\",\"title\":\"Absturz · Version 4.0.0\"}],\"reviewCount\":25,\"featureRequests\":[{\"demand_score\":28.019550008653873,\"id\":\"2ad312db-be91-492f-ba35-6e47afcad4a3\",\"review_count\":2,\"title\":\"Bitte Dark Mode\"},{\"demand_score\":26.019550008653873,\"id\":\"3307919a-58b8-4a88-8067-d514c8698405\",\"review_count\":2,\"title\":\"Dunkelmodus fehlt\"},{\"demand_score\":16.5,\"id\":\"6c85de53-3190-4d78-ade9-69c32e8ecb2f\",\"review_count\":1,\"title\":\"Familienfreigabe\"},{\"demand_score\":16.5,\"id\":\"971bbc80-b144-443e-9cdc-35546109c6e0\",\"review_count\":1,\"title\":\"Dark mode please\"}],\"knownIssues\":[{\"fixed_version\":null,\"id\":\"7066fa46-fe86-4ce1-93af-1c98151acfb4\",\"status\":\"investigating\",\"title\":\"Absturz · Version 4.0.0\"}]}",
+          "id": "979d3c2943ffb45757c2d632d88a56033163881bd3db036a894747ef959bbe7f",
+          "platform": "IOS",
+          "version": "4.0.0"
+        },
+        {
+          "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "appName": "Kochbuch Pro",
+          "evidenceJson": "{\"version\":\"5.2.1\",\"app\":\"Kochbuch Pro\",\"platform\":\"ANDROID\",\"note\":\"Internal evidence only; correlation does not prove causality.\",\"incidents\":[{\"id\":\"5f3fa9b0-6ab3-4a2e-bc99-b80fe6be3a21\",\"review_count\":3,\"severity\":\"critical\",\"status\":\"monitoring\",\"title\":\"Login · Version 5.2.1\"}],\"reviewCount\":6,\"featureRequests\":[],\"knownIssues\":[{\"fixed_version\":null,\"id\":\"82afa819-8aa8-4654-8cf4-10bfc4bc7d9f\",\"status\":\"investigating\",\"title\":\"Anmeldung über Google-Konto schlägt sporadisch fehl\"}]}",
+          "id": "71e4df9f200597b85b4a28f3e790aeeafa8a02eda5b3935cb6c9c7d86e106907",
+          "platform": "ANDROID",
+          "version": "5.2.1"
+        },
+        {
+          "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "appName": "Kochbuch Pro",
+          "evidenceJson": "{\"version\":\"5.2.0\",\"app\":\"Kochbuch Pro\",\"platform\":\"IOS\",\"note\":\"Internal evidence only; correlation does not prove causality.\",\"incidents\":[],\"reviewCount\":33,\"featureRequests\":[{\"demand_score\":33.0,\"id\":\"dc525362-1fe4-4583-8669-38781128d6c0\",\"review_count\":3,\"title\":\"Dunkelmodus fehlt\"},{\"demand_score\":23.519550008653873,\"id\":\"1a680341-040a-4f64-99c3-d853ee14fffb\",\"review_count\":2,\"title\":\"Apple Health integration\"},{\"demand_score\":16.5,\"id\":\"3d7fc7ba-4164-4b49-9f67-6b899419e54f\",\"review_count\":1,\"title\":\"iPad-Version\"},{\"demand_score\":16.5,\"id\":\"20472794-659b-40af-8b47-64bb22d54165\",\"review_count\":1,\"title\":\"Mode sombre SVP\"}],\"knownIssues\":[{\"fixed_version\":null,\"id\":\"82afa819-8aa8-4654-8cf4-10bfc4bc7d9f\",\"status\":\"investigating\",\"title\":\"Anmeldung über Google-Konto schlägt sporadisch fehl\"},{\"fixed_version\":\"5.2.0\",\"id\":\"b8b88631-a05f-47e9-acc5-467ff08e74f2\",\"status\":\"fixed\",\"title\":\"Einkaufsliste wird nicht zwischen Geräten synchronisiert\"}]}",
+          "id": "9c3bf8d5fc6df72e7711537be66800aee22e0c9af83ef54bafc793585b0ddd86",
+          "platform": "IOS",
+          "version": "5.2.0"
+        },
+        {
+          "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "appName": "Kochbuch Pro",
+          "evidenceJson": "{\"version\":\"5.1.0\",\"app\":\"Kochbuch Pro\",\"platform\":\"ANDROID\",\"note\":\"Internal evidence only; correlation does not prove causality.\",\"incidents\":[],\"reviewCount\":34,\"featureRequests\":[{\"demand_score\":33.0,\"id\":\"dc525362-1fe4-4583-8669-38781128d6c0\",\"review_count\":3,\"title\":\"Dunkelmodus fehlt\"},{\"demand_score\":20.5,\"id\":\"12bb766f-6b87-4f41-93a6-ff3ce37687f7\",\"review_count\":1,\"title\":\"Widget?\"},{\"demand_score\":20.5,\"id\":\"f938619d-ebf8-45eb-8220-06d55422044a\",\"review_count\":1,\"title\":\"Dark mode please\"},{\"demand_score\":18.5,\"id\":\"e89c5332-1e83-4239-a675-3c272bc144e4\",\"review_count\":1,\"title\":\"Bitte eine Möglichkeit, der Wochenplaner mit meiner Partnerin zu teilen. Familienfreigabe wäre ideal.\"},{\"demand_score\":18.5,\"id\":\"75109c3d-36f8-4edd-aece-437bf254017a\",\"review_count\":1,\"title\":\"Ein Widget für den Sperrbildschirm wäre genial. Dann müsste ich die App nicht jedes Mal öffnen.\"}],\"knownIssues\":[{\"fixed_version\":\"5.2.0\",\"id\":\"b8b88631-a05f-47e9-acc5-467ff08e74f2\",\"status\":\"fixed\",\"title\":\"Einkaufsliste wird nicht zwischen Geräten synchronisiert\"},{\"fixed_version\":null,\"id\":\"82afa819-8aa8-4654-8cf4-10bfc4bc7d9f\",\"status\":\"investigating\",\"title\":\"Anmeldung über Google-Konto schlägt sporadisch fehl\"}]}",
+          "id": "3b1a020770ab71d0bdd169ba82dfb48afabcd068a594be2264c3a1ce4dc63126",
+          "platform": "ANDROID",
+          "version": "5.1.0"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "appName": "Pulse Fitness",
+          "evidenceJson": "{\"version\":\"3.9.0\",\"app\":\"Pulse Fitness\",\"platform\":\"IOS\",\"note\":\"Internal evidence only; correlation does not prove causality.\",\"incidents\":[{\"id\":\"c3c46903-5d88-4db3-b1c3-577ab0dd718e\",\"review_count\":4,\"severity\":\"warning\",\"status\":\"resolved\",\"title\":\"Performance · Version 3.9.0\"}],\"reviewCount\":9,\"featureRequests\":[{\"demand_score\":28.019550008653873,\"id\":\"2ad312db-be91-492f-ba35-6e47afcad4a3\",\"review_count\":2,\"title\":\"Bitte Dark Mode\"}],\"knownIssues\":[]}",
+          "id": "8cd39da46613dd58da06bc2f1032712b0f4f3260063e5cc75a345113cd32e9ba",
+          "platform": "IOS",
+          "version": "3.9.0"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "appName": "Pulse Fitness",
+          "evidenceJson": "{\"version\":\"3.8.2\",\"app\":\"Pulse Fitness\",\"platform\":\"IOS\",\"note\":\"Internal evidence only; correlation does not prove causality.\",\"incidents\":[],\"reviewCount\":17,\"featureRequests\":[{\"demand_score\":26.019550008653873,\"id\":\"3307919a-58b8-4a88-8067-d514c8698405\",\"review_count\":2,\"title\":\"Dunkelmodus fehlt\"},{\"demand_score\":20.5,\"id\":\"c97cccc4-19bc-4a32-bf1a-06343c35d2dd\",\"review_count\":1,\"title\":\"Widget?\"},{\"demand_score\":20.5,\"id\":\"9b405811-d3a2-4d76-8890-1310e2200bd7\",\"review_count\":1,\"title\":\"Modo oscuro\"},{\"demand_score\":20.5,\"id\":\"5e079633-5d55-48dd-9c31-b6bb05b9b772\",\"review_count\":1,\"title\":\"Export als CSV\"}],\"knownIssues\":[]}",
+          "id": "e1c60a62ca214a53eb4d2c979f35750d91004474137253ddb9b1a7edec8f8435",
+          "platform": "IOS",
+          "version": "3.8.2"
+        }
+      ],
+      "gatesOpen": [
+        {
+          "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "appName": "Kochbuch Pro",
+          "appVersion": "5.2.1",
+          "id": "33117e51-31b0-4b0a-9585-7f3c15109d79",
+          "reason": "100% 1-star reviews · average rating 1.00 · release risk 92",
+          "score": 98.0,
+          "state": "hold"
+        }
+      ],
+      "health": [
+        {
+          "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "averageDelta": -2.6904761904761907,
+          "averageRating": 1.1666666666666667,
+          "count": 6,
+          "firstSeenAt": "2026-11-21T09:21:21.000000Z",
+          "lastSeenAt": "2026-11-26T01:12:38.000000Z",
+          "lowRatingShare": 1.0,
+          "lowRatingShareDelta": 0.7857142857142857,
+          "platform": "ANDROID",
+          "previousVersion": "5.2.0",
+          "signal": "critical",
+          "version": "5.2.1"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "averageDelta": -0.5885714285714285,
+          "averageRating": 2.84,
+          "count": 25,
+          "firstSeenAt": "2026-11-16T06:57:32.000000Z",
+          "lastSeenAt": "2026-11-26T12:00:38.000000Z",
+          "lowRatingShare": 0.52,
+          "lowRatingShareDelta": 0.23428571428571432,
+          "platform": "IOS",
+          "previousVersion": "3.9.1",
+          "signal": "warning",
+          "version": "4.0.0"
+        },
+        {
+          "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+          "averageDelta": 0.23197492163009414,
+          "averageRating": 3.413793103448276,
+          "count": 29,
+          "firstSeenAt": "2026-11-08T00:09:14.000000Z",
+          "lastSeenAt": "2026-11-26T05:53:00.000000Z",
+          "lowRatingShare": 0.3793103448275862,
+          "lowRatingShareDelta": 0.01567398119122254,
+          "platform": "ANDROID",
+          "previousVersion": "2.15.0",
+          "signal": "stable",
+          "version": "2.15.3"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "averageDelta": -0.23809523809523814,
+          "averageRating": 3.4285714285714284,
+          "count": 14,
+          "firstSeenAt": "2026-10-28T02:04:24.000000Z",
+          "lastSeenAt": "2026-11-15T00:00:46.000000Z",
+          "lowRatingShare": 0.2857142857142857,
+          "lowRatingShareDelta": 0.06349206349206349,
+          "platform": "IOS",
+          "previousVersion": "3.9.0",
+          "signal": "stable",
+          "version": "3.9.1"
+        },
+        {
+          "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "averageDelta": 0.09243697478991608,
+          "averageRating": 3.857142857142857,
+          "count": 14,
+          "firstSeenAt": "2026-10-26T21:18:05.000000Z",
+          "lastSeenAt": "2026-11-20T12:55:46.000000Z",
+          "lowRatingShare": 0.21428571428571427,
+          "lowRatingShareDelta": -0.021008403361344546,
+          "platform": "ANDROID",
+          "previousVersion": "5.1.0",
+          "signal": "stable",
+          "version": "5.2.0"
+        },
+        {
+          "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "averageDelta": 0.41795665634674917,
+          "averageRating": 3.9473684210526314,
+          "count": 19,
+          "firstSeenAt": "2026-10-18T04:35:02.000000Z",
+          "lastSeenAt": "2026-11-25T22:05:01.000000Z",
+          "lowRatingShare": 0.15789473684210525,
+          "lowRatingShareDelta": -0.195046439628483,
+          "platform": "IOS",
+          "previousVersion": "5.1.0",
+          "signal": "stable",
+          "version": "5.2.0"
+        },
+        {
+          "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+          "averageDelta": 0.11038961038961004,
+          "averageRating": 3.1818181818181817,
+          "count": 11,
+          "firstSeenAt": "2026-10-07T22:31:24.000000Z",
+          "lastSeenAt": "2026-11-03T10:19:46.000000Z",
+          "lowRatingShare": 0.36363636363636365,
+          "lowRatingShareDelta": -0.0649350649350649,
+          "platform": "ANDROID",
+          "previousVersion": "2.14.0",
+          "signal": "stable",
+          "version": "2.15.0"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "averageDelta": -0.4509803921568625,
+          "averageRating": 3.6666666666666665,
+          "count": 9,
+          "firstSeenAt": "2026-10-04T13:44:17.000000Z",
+          "lastSeenAt": "2026-10-24T20:04:21.000000Z",
+          "lowRatingShare": 0.2222222222222222,
+          "lowRatingShareDelta": 0.04575163398692808,
+          "platform": "IOS",
+          "previousVersion": "3.8.2",
+          "signal": "warning",
+          "version": "3.9.0"
+        },
+        {
+          "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "averageDelta": null,
+          "averageRating": 3.764705882352941,
+          "count": 17,
+          "firstSeenAt": "2026-09-01T03:47:43.000000Z",
+          "lastSeenAt": "2026-10-22T05:46:21.000000Z",
+          "lowRatingShare": 0.23529411764705882,
+          "lowRatingShareDelta": null,
+          "platform": "ANDROID",
+          "previousVersion": null,
+          "signal": "stable",
+          "version": "5.1.0"
+        },
+        {
+          "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "averageDelta": null,
+          "averageRating": 3.5294117647058822,
+          "count": 17,
+          "firstSeenAt": "2026-08-31T23:23:28.000000Z",
+          "lastSeenAt": "2026-10-15T04:52:10.000000Z",
+          "lowRatingShare": 0.35294117647058826,
+          "lowRatingShareDelta": null,
+          "platform": "IOS",
+          "previousVersion": null,
+          "signal": "stable",
+          "version": "5.1.0"
+        },
+        {
+          "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+          "averageDelta": null,
+          "averageRating": 3.0714285714285716,
+          "count": 14,
+          "firstSeenAt": "2026-08-28T16:27:25.000000Z",
+          "lastSeenAt": "2026-10-07T11:56:42.000000Z",
+          "lowRatingShare": 0.42857142857142855,
+          "lowRatingShareDelta": null,
+          "platform": "ANDROID",
+          "previousVersion": null,
+          "signal": "stable",
+          "version": "2.14.0"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "averageDelta": null,
+          "averageRating": 4.117647058823529,
+          "count": 17,
+          "firstSeenAt": "2026-08-28T15:41:28.000000Z",
+          "lastSeenAt": "2026-09-25T03:02:46.000000Z",
+          "lowRatingShare": 0.17647058823529413,
+          "lowRatingShareDelta": null,
+          "platform": "IOS",
+          "previousVersion": null,
+          "signal": "stable",
+          "version": "3.8.2"
+        }
+      ],
+      "improved": 4,
+      "revisions": [
+        {
+          "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "appName": "Kochbuch Pro",
+          "changedFields": "[\"rating\",\"body\"]",
+          "detectedAt": "2026-10-04T08:58:03.000000Z",
+          "id": "4386c6e5-8312-4c08-904d-30e5d0dde76d",
+          "newBody": "Clean design, no clutter, fast. Worth every cent.",
+          "newRating": 5,
+          "newTitle": "Exactly what I needed",
+          "previousBody": "Keeps crashing after the update.",
+          "previousRating": 2,
+          "previousTitle": "Exactly what I needed",
+          "reviewId": "b98c7cef-265b-4a3f-95ad-de6245f0d272"
+        },
+        {
+          "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+          "appName": "Haushaltsbuch Plus",
+          "changedFields": "[\"rating\",\"body\"]",
+          "detectedAt": "2026-09-26T15:59:23.000000Z",
+          "id": "84450240-f5a3-48c0-bd5b-d3a9b852d9c8",
+          "newBody": "Mit dem letzten Update ist die App nochmal deutlich besser geworden. Danke an das Team!",
+          "newRating": 5,
+          "newTitle": null,
+          "previousBody": "Stürzt nach dem Update ständig ab.",
+          "previousRating": 2,
+          "previousTitle": null,
+          "reviewId": "b414efcc-97f3-41de-b889-631d7877deaf"
+        },
+        {
+          "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "appName": "Kochbuch Pro",
+          "changedFields": "[\"rating\",\"body\"]",
+          "detectedAt": "2026-09-15T16:47:24.000000Z",
+          "id": "7bf3917a-5dd5-455a-b99a-2ebec850e220",
+          "newBody": "Ich nutze die App jetzt seit über einem Jahr täglich. die Einkaufsliste ist einfach durchdacht und alles funktioniert zuverlässig. Weiter so!",
+          "newRating": 5,
+          "newTitle": null,
+          "previousBody": "Stürzt nach dem Update ständig ab.",
+          "previousRating": 2,
+          "previousTitle": null,
+          "reviewId": "b4dfd30a-5e50-42a8-88d9-b801596eccab"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "appName": "Pulse Fitness",
+          "changedFields": "[\"rating\",\"body\"]",
+          "detectedAt": "2026-09-15T07:54:14.000000Z",
+          "id": "43bea7ff-cb01-4008-926c-7d903d34ba8d",
+          "newBody": "Ein dunkles Design wäre super, besonders für die Nutzung am Abend. Sonst alles top.",
+          "newRating": 4,
+          "newTitle": "Dunkelmodus fehlt",
+          "previousBody": "Stürzt nach dem Update ständig ab.",
+          "previousRating": 1,
+          "previousTitle": "Dunkelmodus fehlt",
+          "reviewId": "3bacc3c4-dec5-4084-95d0-11733231105f"
+        }
+      ],
+      "stable": [
+        {
+          "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+          "averageDelta": 0.23197492163009414,
+          "averageRating": 3.413793103448276,
+          "count": 29,
+          "firstSeenAt": "2026-11-08T00:09:14.000000Z",
+          "lastSeenAt": "2026-11-26T05:53:00.000000Z",
+          "lowRatingShare": 0.3793103448275862,
+          "lowRatingShareDelta": 0.01567398119122254,
+          "platform": "ANDROID",
+          "previousVersion": "2.15.0",
+          "signal": "stable",
+          "version": "2.15.3"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "averageDelta": -0.23809523809523814,
+          "averageRating": 3.4285714285714284,
+          "count": 14,
+          "firstSeenAt": "2026-10-28T02:04:24.000000Z",
+          "lastSeenAt": "2026-11-15T00:00:46.000000Z",
+          "lowRatingShare": 0.2857142857142857,
+          "lowRatingShareDelta": 0.06349206349206349,
+          "platform": "IOS",
+          "previousVersion": "3.9.0",
+          "signal": "stable",
+          "version": "3.9.1"
+        },
+        {
+          "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "averageDelta": 0.09243697478991608,
+          "averageRating": 3.857142857142857,
+          "count": 14,
+          "firstSeenAt": "2026-10-26T21:18:05.000000Z",
+          "lastSeenAt": "2026-11-20T12:55:46.000000Z",
+          "lowRatingShare": 0.21428571428571427,
+          "lowRatingShareDelta": -0.021008403361344546,
+          "platform": "ANDROID",
+          "previousVersion": "5.1.0",
+          "signal": "stable",
+          "version": "5.2.0"
+        },
+        {
+          "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "averageDelta": 0.41795665634674917,
+          "averageRating": 3.9473684210526314,
+          "count": 19,
+          "firstSeenAt": "2026-10-18T04:35:02.000000Z",
+          "lastSeenAt": "2026-11-25T22:05:01.000000Z",
+          "lowRatingShare": 0.15789473684210525,
+          "lowRatingShareDelta": -0.195046439628483,
+          "platform": "IOS",
+          "previousVersion": "5.1.0",
+          "signal": "stable",
+          "version": "5.2.0"
+        },
+        {
+          "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+          "averageDelta": 0.11038961038961004,
+          "averageRating": 3.1818181818181817,
+          "count": 11,
+          "firstSeenAt": "2026-10-07T22:31:24.000000Z",
+          "lastSeenAt": "2026-11-03T10:19:46.000000Z",
+          "lowRatingShare": 0.36363636363636365,
+          "lowRatingShareDelta": -0.0649350649350649,
+          "platform": "ANDROID",
+          "previousVersion": "2.14.0",
+          "signal": "stable",
+          "version": "2.15.0"
+        },
+        {
+          "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "averageDelta": null,
+          "averageRating": 3.764705882352941,
+          "count": 17,
+          "firstSeenAt": "2026-09-01T03:47:43.000000Z",
+          "lastSeenAt": "2026-10-22T05:46:21.000000Z",
+          "lowRatingShare": 0.23529411764705882,
+          "lowRatingShareDelta": null,
+          "platform": "ANDROID",
+          "previousVersion": null,
+          "signal": "stable",
+          "version": "5.1.0"
+        },
+        {
+          "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "averageDelta": null,
+          "averageRating": 3.5294117647058822,
+          "count": 17,
+          "firstSeenAt": "2026-08-31T23:23:28.000000Z",
+          "lastSeenAt": "2026-10-15T04:52:10.000000Z",
+          "lowRatingShare": 0.35294117647058826,
+          "lowRatingShareDelta": null,
+          "platform": "IOS",
+          "previousVersion": null,
+          "signal": "stable",
+          "version": "5.1.0"
+        },
+        {
+          "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+          "averageDelta": null,
+          "averageRating": 3.0714285714285716,
+          "count": 14,
+          "firstSeenAt": "2026-08-28T16:27:25.000000Z",
+          "lastSeenAt": "2026-10-07T11:56:42.000000Z",
+          "lowRatingShare": 0.42857142857142855,
+          "lowRatingShareDelta": null,
+          "platform": "ANDROID",
+          "previousVersion": null,
+          "signal": "stable",
+          "version": "2.14.0"
+        },
+        {
+          "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "averageDelta": null,
+          "averageRating": 4.117647058823529,
+          "count": 17,
+          "firstSeenAt": "2026-08-28T15:41:28.000000Z",
+          "lastSeenAt": "2026-09-25T03:02:46.000000Z",
+          "lowRatingShare": 0.17647058823529413,
+          "lowRatingShareDelta": null,
+          "platform": "IOS",
+          "previousVersion": null,
+          "signal": "stable",
+          "version": "3.8.2"
+        }
+      ]
+    }
+  }
+}

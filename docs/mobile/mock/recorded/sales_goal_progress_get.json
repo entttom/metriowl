@@ -1,0 +1,13 @@
+{
+  "operation": "sales_goal_progress_get",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/sales/goals/progress",
+    "query": {},
+    "body": null
+  },
+  "status": 404,
+  "response": {
+    "error": "not_found"
+  }
+}

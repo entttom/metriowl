@@ -1,0 +1,53 @@
+{
+  "operation": "intelligence_anomaly_list",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/intelligence/anomalies",
+    "query": {
+      "limit": 5
+    },
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": [
+      {
+        "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+        "appName": "Pulse Fitness",
+        "createdAt": "2026-11-25T13:12:38.000000Z",
+        "evidence": {
+          "baseline": 1.2,
+          "reviewCount": 6
+        },
+        "id": "53454f8c-0da6-4b1d-9b79-14e51c1dadfd",
+        "score": 0.82,
+        "severity": "warning",
+        "signalType": "rating_spike",
+        "state": "open",
+        "summary": "Ungewöhnlich viele 1★-Bewertungen innerhalb von 48 Stunden nach Release 4.0.0.",
+        "updatedAt": "2026-11-25T13:12:38.000000Z",
+        "windowEnd": "2026-11-25T13:12:38Z",
+        "windowStart": "2026-11-23T13:12:38Z"
+      },
+      {
+        "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+        "appName": "Haushaltsbuch Plus",
+        "createdAt": "2026-11-14T13:12:38.000000Z",
+        "evidence": {
+          "baseline": 1.2,
+          "reviewCount": 6
+        },
+        "id": "0cd34230-9635-4c5d-94dc-dad73cc3a1ab",
+        "score": 0.64,
+        "severity": "info",
+        "signalType": "duplicate_text_cluster",
+        "state": "dismissed",
+        "summary": "Drei nahezu identische Texte aus derselben Region – vermutlich kein Missbrauch.",
+        "updatedAt": "2026-11-14T13:12:38.000000Z",
+        "windowEnd": "2026-11-14T13:12:38Z",
+        "windowStart": "2026-11-12T13:12:38Z"
+      }
+    ],
+    "nextCursor": null
+  }
+}

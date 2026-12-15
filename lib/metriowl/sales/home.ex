@@ -258,7 +258,8 @@ defmodule MetriOwl.Sales.Home do
   The goal of the month of the last complete day with progress and forecast:
   `%{month, last_day, currency, total: progress | nil, apps: [progress]}`, a progress being
   `%{app_id, name, goal, achieved, forecast, share}` (amounts as floats in the goal currency). `nil` for
-  non-financial actors; `total: nil, apps: []` when no goal is set.
+  non-financial actors; `total: nil, apps: []` when no goal is set. `opts[:currency]` converts goal and earnings into
+  that currency (default: the currency of the goal).
   """
   @spec goal_progress(Actor.t(), keyword()) :: map() | nil
   def goal_progress(actor, opts \\ []) do
@@ -276,7 +277,10 @@ defmodule MetriOwl.Sales.Home do
   end
 
   defp compute_progress(actor, goals, month, last, opts) do
-    currency = (goals.total && goals.total.currency) || goals.apps |> Map.values() |> hd() |> Map.get(:currency)
+    currency =
+      opts[:currency] || (goals.total && goals.total.currency) ||
+        goals.apps |> Map.values() |> hd() |> Map.get(:currency)
+
     window_from = Date.add(last, -(Goals.window_days() - 1))
     month_from = Date.beginning_of_month(last)
     from = Enum.min([window_from, month_from], Date)

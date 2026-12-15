@@ -1,0 +1,226 @@
+{
+  "operation": "sales_products_list",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/sales/products",
+    "query": {
+      "period": "30",
+      "limit": 5
+    },
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": [
+      {
+        "app": {
+          "appleId": "6450000101",
+          "bundleId": "test.demo.pulsefitness",
+          "googlePackageName": null,
+          "id": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "name": "Pulse Fitness"
+        },
+        "appleIdentifier": "6450000101",
+        "deviceInstalls": null,
+        "deviceUninstalls": null,
+        "deviceUpdates": null,
+        "downloads": 3652,
+        "firstDownloads": 2993,
+        "impressions": 108683,
+        "installs": null,
+        "kind": "app",
+        "pageViews": 19506,
+        "parentSku": null,
+        "proceeds": {},
+        "redownloads": 659,
+        "refundProceeds": {},
+        "refundUnits": 0,
+        "revenue": {},
+        "shareOfDownloads": 0.8768307322929172,
+        "sku": "PULSE-APP",
+        "store": "apple",
+        "title": "Pulse Fitness",
+        "transactions": 0,
+        "uninstalls": null,
+        "unitsSold": 0,
+        "updates": 3528
+      },
+      {
+        "app": {
+          "appleId": "6450000303",
+          "bundleId": "test.demo.kochbuchpro",
+          "googlePackageName": "test.demo.kochbuchpro",
+          "id": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+          "name": "Kochbuch Pro"
+        },
+        "appleIdentifier": "6450000303",
+        "deviceInstalls": null,
+        "deviceUninstalls": null,
+        "deviceUpdates": null,
+        "downloads": 513,
+        "firstDownloads": 450,
+        "impressions": 14523,
+        "installs": null,
+        "kind": "app",
+        "pageViews": 2602,
+        "parentSku": null,
+        "proceeds": {
+          "EUR": 1275.34,
+          "GBP": 261.12,
+          "USD": 566.37
+        },
+        "redownloads": 63,
+        "refundProceeds": {
+          "EUR": 20.93,
+          "USD": 13.95
+        },
+        "refundUnits": 14,
+        "revenue": {
+          "EUR": 2178.54,
+          "GBP": 446.72,
+          "USD": 809.97
+        },
+        "shareOfDownloads": 0.12316926770708284,
+        "sku": "COOK-APP",
+        "store": "apple",
+        "title": "Kochbuch Pro",
+        "transactions": 123,
+        "uninstalls": null,
+        "unitsSold": 436,
+        "updates": 378
+      },
+      {
+        "app": {
+          "appleId": "6450000101",
+          "bundleId": "test.demo.pulsefitness",
+          "googlePackageName": null,
+          "id": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "name": "Pulse Fitness"
+        },
+        "appleIdentifier": "1598024357",
+        "deviceInstalls": null,
+        "deviceUninstalls": null,
+        "deviceUpdates": null,
+        "downloads": 0,
+        "firstDownloads": 0,
+        "impressions": null,
+        "installs": null,
+        "kind": "iap",
+        "pageViews": null,
+        "parentSku": "PULSE-APP",
+        "proceeds": {
+          "EUR": 279.49,
+          "GBP": 49.78,
+          "USD": 101.21
+        },
+        "redownloads": 0,
+        "refundProceeds": {
+          "EUR": 20.45,
+          "USD": 3.49
+        },
+        "refundUnits": 8,
+        "revenue": {
+          "EUR": 479.04,
+          "GBP": 85.31,
+          "USD": 144.71
+        },
+        "shareOfDownloads": 0.0,
+        "sku": "PULSE-PLAN",
+        "store": "apple",
+        "title": "Trainingsplan-Paket",
+        "transactions": 99,
+        "uninstalls": null,
+        "unitsSold": 144,
+        "updates": 0
+      },
+      {
+        "app": {
+          "appleId": "6450000101",
+          "bundleId": "test.demo.pulsefitness",
+          "googlePackageName": null,
+          "id": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "name": "Pulse Fitness"
+        },
+        "appleIdentifier": "1502644839",
+        "deviceInstalls": null,
+        "deviceUninstalls": null,
+        "deviceUpdates": null,
+        "downloads": 0,
+        "firstDownloads": 0,
+        "impressions": null,
+        "installs": null,
+        "kind": "subscription",
+        "pageViews": null,
+        "parentSku": "PULSE-APP",
+        "proceeds": {
+          "EUR": 254.16,
+          "GBP": 69.8,
+          "USD": 127.14
+        },
+        "redownloads": 0,
+        "refundProceeds": {
+          "EUR": 20.55,
+          "USD": 9.78
+        },
+        "refundUnits": 7,
+        "revenue": {
+          "EUR": 433.38,
+          "GBP": 119.8,
+          "USD": 181.74
+        },
+        "shareOfDownloads": 0.0,
+        "sku": "PULSE-SUB-M",
+        "store": "apple",
+        "title": "Pulse Premium Monatlich",
+        "transactions": 89,
+        "uninstalls": null,
+        "unitsSold": 108,
+        "updates": 0
+      },
+      {
+        "app": {
+          "appleId": "6450000101",
+          "bundleId": "test.demo.pulsefitness",
+          "googlePackageName": null,
+          "id": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+          "name": "Pulse Fitness"
+        },
+        "appleIdentifier": "1410824354",
+        "deviceInstalls": null,
+        "deviceUninstalls": null,
+        "deviceUpdates": null,
+        "downloads": 0,
+        "firstDownloads": 0,
+        "impressions": null,
+        "installs": null,
+        "kind": "subscription",
+        "pageViews": null,
+        "parentSku": "PULSE-APP",
+        "proceeds": {
+          "EUR": 586.7,
+          "GBP": 183.68,
+          "USD": 244.93
+        },
+        "redownloads": 0,
+        "refundProceeds": {
+          "GBP": 52.48
+        },
+        "refundUnits": 2,
+        "revenue": {
+          "EUR": 999.8,
+          "GBP": 314.93,
+          "USD": 349.93
+        },
+        "shareOfDownloads": 0.0,
+        "sku": "PULSE-SUB-Y",
+        "store": "apple",
+        "title": "Pulse Premium Jährlich",
+        "transactions": 38,
+        "uninstalls": null,
+        "unitsSold": 34,
+        "updates": 0
+      }
+    ],
+    "nextCursor": "eyJuIjoic2FsZXNfcHJvZHVjdHNfbGlzdCIsIm8iOjV9"
+  }
+}

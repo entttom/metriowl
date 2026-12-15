@@ -1,0 +1,20 @@
+{
+  "operation": "reviews_draft_create",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/reviews/f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d/drafts",
+    "query": {},
+    "body": {
+      "body": "Zweiter Entwurf."
+    }
+  },
+  "status": 201,
+  "response": {
+    "data": {
+      "draftId": "e64fd042-d099-4f12-a127-64705b3d9dab",
+      "editVersion": 12,
+      "message": "Manual draft version 5 was saved.",
+      "versionNumber": 5
+    }
+  }
+}

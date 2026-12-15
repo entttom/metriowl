@@ -1,0 +1,47 @@
+{
+  "operation": "reviews_review_journey_get",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/reviews/f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d/journey",
+    "query": {},
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "reviewId": "f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d",
+      "reviewerKey": "4b3b7c513cfa36417e17946aa52f1cff73a42a2aff5035f2ea1976904f43111a",
+      "reviews": [
+        {
+          "appVersion": "3.8.2",
+          "appleCreatedAt": "2026-09-01T16:17:35.000000Z",
+          "body": "A home screen widget would make this app perfect.",
+          "createdAt": "2026-09-01T16:38:35.000000Z",
+          "id": "63debbc3-616d-4827-a609-14da05907935",
+          "publishedResponseBody": null,
+          "rating": 5,
+          "resolutionScore": 0,
+          "sentimentScore": 0.0,
+          "source": "app_store",
+          "status": "imported",
+          "title": "Widget?"
+        },
+        {
+          "appVersion": "4.0.0",
+          "appleCreatedAt": "2026-11-26T08:24:38.000000Z",
+          "body": "Jedes Mal wenn ich etwas speichern will, schließt sich die App und die Daten sind weg. Sehr ärgerlich.",
+          "createdAt": "2026-11-26T08:45:38.000000Z",
+          "id": "f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d",
+          "publishedResponseBody": null,
+          "rating": 2,
+          "resolutionScore": 0,
+          "sentimentScore": -0.3779644730092272,
+          "source": "app_store",
+          "status": "new",
+          "title": "Crash beim Speichern"
+        }
+      ],
+      "revisions": []
+    }
+  }
+}

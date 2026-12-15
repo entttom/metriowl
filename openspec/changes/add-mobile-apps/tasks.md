@@ -19,19 +19,24 @@ ausgeführt.
 
 ## 1. Voraussetzungen und Konten
 
-- [ ] 1.1 Prüfen, dass `add-mobile-app-foundation` ausgeliefert ist: `GET /api/v1/meta` der eigenen Instanz nennt `apiLevel` 1 und die Fähigkeiten `device-sign-in`, `device-push`, `refresh-signals`, `support-reply-aids`, `support-reply-images`, `support-read-state`, `support-search`, `home-summary`; `https://push.metriowl.com/health` antwortet mit 200
-- [ ] 1.2 Öffentliche Repositories `metriowl-ios` und `metriowl-android` anlegen (Elastic License 2.0, README de/en mit Verweis auf die Specs in diesem Repository, Regel „keine Geheimnisse im Repository“, Commits nur mit noreply-Adresse); prüfen, dass beide öffentlich erreichbar sind und der erste Commit die noreply-Adresse trägt
+- [x] 1.1 Prüfen, dass `add-mobile-app-foundation` ausgeliefert ist: `GET /api/v1/meta` der eigenen Instanz nennt `apiLevel` 1 und die Fähigkeiten `device-sign-in`, `device-push`, `refresh-signals`, `support-reply-aids`, `support-reply-images`, `support-read-state`, `support-search`, `home-summary`; `https://push.metriowl.com/health` antwortet mit 200
+- [x] 1.2 Öffentliche Repositories `metriowl-ios` und `metriowl-android` anlegen (Elastic License 2.0, README de/en mit Verweis auf die Specs in diesem Repository, Regel „keine Geheimnisse im Repository“, Commits nur mit noreply-Adresse); prüfen, dass beide öffentlich erreichbar sind und der erste Commit die noreply-Adresse trägt
 - [ ] 1.3 Apple: App-Kennung `com.metriowl.app` mit Erweiterungen für Widgets und Mitteilungen, App-Gruppe, Schlüsselbund-Gruppe, Push, zeitkritische Mitteilungen und zugeordnete Domain `metriowl.com` anlegen, APNs-Schlüssel erzeugen; Nachweis ist ein signierter leerer Build auf einem echten Gerät
 - [ ] 1.4 Google: App `com.metriowl.app` in der Play Console und ein Firebase-Projekt nur für Cloud Messaging anlegen; Nachweis ist ein signierter leerer Build im internen Test
-- [ ] 1.5 Relay: APNs-Schlüssel und FCM-Service-Account als Geheimnisse des Dienstes `metriowl-push` hinterlegen, `com.metriowl.app` auf die Erlaubnisliste setzen; prüfen, dass `/health` beide Plattformen als eingerichtet meldet und kein Geheimnis in Logs oder Antworten steht
+- [x] 1.5 Relay: APNs-Schlüssel und FCM-Service-Account als Geheimnisse des Dienstes `metriowl-push` hinterlegen, `com.metriowl.app` auf die Erlaubnisliste setzen; prüfen, dass `/health` beide Plattformen als eingerichtet meldet und kein Geheimnis in Logs oder Antworten steht
 
 ## 2. Gemeinsamer Vertrag
 
-- [ ] 2.1 Liste der API-Operationen, die die Apps verwenden, als Datei in diesem Repository (`docs/mobile/operations.txt`) mit einem Servertest, der scheitert, wenn eine gelistete Operation in der OpenAPI-Beschreibung fehlt; beide App-Repositories erzeugen ihren Client aus dieser Liste
-- [ ] 2.2 Kompakte Übersicht als einzige Datenquelle für „Heute“ und Widgets belegen: ein Aufruf gegen die Demo-Instanz liefert Zahlen, Antwortquote, Verläufe von 14 Tagen und die dringendsten Einträge; die Antwort als Beispiel in `docs/mobile/` ablegen und im Schein-Server aus 2.5 verwenden
-- [ ] 2.3 Testvektoren für die Push-Entschlüsselung aus den Servertests exportieren (`docs/mobile/push-vectors.json`: Schlüssel, Geheimnis, Paket, erwarteter Klartext für jede Art von Mitteilung, dazu ein unlesbares Paket); ein Servertest hält die Datei aktuell
-- [ ] 2.4 Gestaltungsvorgaben als Dateien in diesem Repository (`docs/mobile/design/`): Farbwerte für Hell und Dunkel aus `assets/css/tokens.css`, Statusfarben, Eule als Vektor, Maße und Ablauf der Startanimation, Aufbau der Ringe; Nachweis ist eine Übersichtsseite, die beide App-Repositories verlinken
+- [x] 2.1 Liste der API-Operationen, die die Apps verwenden, als Datei in diesem Repository (`docs/mobile/operations.txt`) mit einem Servertest, der scheitert, wenn eine gelistete Operation in der OpenAPI-Beschreibung fehlt; beide App-Repositories erzeugen ihren Client aus dieser Liste
+- [x] 2.2 Kompakte Übersicht als einzige Datenquelle für „Heute“ und Widgets belegen: ein Aufruf gegen die Demo-Instanz liefert Zahlen, Antwortquote, Verläufe von 14 Tagen und die dringendsten Einträge; die Antwort als Beispiel in `docs/mobile/` ablegen und im Schein-Server aus 2.5 verwenden
+- [x] 2.3 Testvektoren für die Push-Entschlüsselung aus den Servertests exportieren (`docs/mobile/push-vectors.json`: Schlüssel, Geheimnis, Paket, erwarteter Klartext für jede Art von Mitteilung, dazu ein unlesbares Paket); ein Servertest hält die Datei aktuell
+- [x] 2.4 Gestaltungsvorgaben als Dateien in diesem Repository (`docs/mobile/design/`): Farbwerte für Hell und Dunkel aus `assets/css/tokens.css`, Statusfarben, Eule als Vektor, Maße und Ablauf der Startanimation, Aufbau der Ringe; Nachweis ist eine Übersichtsseite, die beide App-Repositories verlinken
 - [ ] 2.5 Schein-Server für Oberflächentests aus den Beispielen der OpenAPI-Beschreibung (statische Antworten für die Operationen aus 2.1, einschließlich leerer Listen, fehlendem Finanzzugriff, 401 und 429); prüfen, dass beide Apps ihn in Tests ansprechen können
+- [x] 2.6 Lücken der API für die Apps schließen, Reviews: `reviews_review_note_add` und `reviews_review_reopen` nach `api/rest-v1` („Interne Notizen und Wiedereröffnen von Reviews“); Tests mit zwei Mandanten und für Viewer
+- [x] 2.7 Bewertungen und Nutzung: `insights_rating_distribution_get`, `usage_app_overview_get`, `usage_app_versions_get`, `usage_app_errors_list` nach „Sternverteilung“ und „Nutzungszahlen einer App“; Tests mit zwei Mandanten, fremder App und App ohne Nutzungsanalyse
+- [x] 2.8 Auffälligkeiten und Ziel: `intelligence_anomaly_acknowledge` (Editor) und `sales_goal_progress_get` (Finanzzugriff, ohne Verwaltungsrecht); Tests für Editor, Viewer, ohne Finanzzugriff und ohne Ziel
+- [x] 2.9 Support: `support_conversation_messages_list` (seitenweise, neueste zuerst) und `support_apps_list`; Tests mit 120 Nachrichten, zwei Mandanten und ohne eingerichteten Support
+- [x] 2.10 `GET /api/v1/meta` um die Fähigkeiten aus `mobile/server-compatibility` („Fähigkeiten für die Apps 1.0“, „Grenzen für Bilder im Support“) erweitern, neue Operationen in `docs/mobile/operations.txt` aufnehmen; Tests für Meta und den Vertragstest aus 2.1
 
 ## 3. Server und Website
 

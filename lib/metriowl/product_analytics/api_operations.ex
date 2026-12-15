@@ -3,7 +3,11 @@ defmodule MetriOwl.ProductAnalytics.APIOperations do
   API operations for managing product analytics (REST `/api/v1/usage/…` and MCP), see `MetriOwl.Public.Operations`:
   app keys, feature definitions, feature flags, settings and deletion on request – what `/settings/usage` offers.
 
-  Every operation needs `usage:manage` and the admin role; the domain modules (`Keys`, `Features`, `Flags`, `Config`,
+  The three reads of one app (`usage_app_overview_get`, `usage_app_versions_get`, `usage_app_errors_list`, `usage:read`,
+  every role) serve the MetriOwl apps: an app without product analytics answers `configured: false`, an app the
+  caller cannot access 404.
+
+  Every other operation needs `usage:manage` and the admin role; the domain modules (`Keys`, `Features`, `Flags`, `Config`,
   `Privacy`) check the role again (`Config.require_admin/1`) and write the audit log. The reading endpoints and MCP
   tools of the usage data (`GET /api/v1/usage/overview` …, `usage_*`) stay in `MetriOwlWeb.API.V1.UsageController`
   and `MetriOwl.ProductAnalytics.Tools`.
@@ -13,22 +17,71 @@ defmodule MetriOwl.ProductAnalytics.APIOperations do
   * Deleting usage data needs `confirm` with the app id in the body; without it nothing is deleted (422).
   """
 
-  alias MetriOwl.ProductAnalytics.{AppKey, Config, Feature, FeatureFlag, Features, Flags, Geo, Keys, Privacy}
-  alias MetriOwl.ProductAnalytics.Rejections
+  require Ash.Query
+
+  alias MetriOwl.ProductAnalytics.{AppKey, Config, Errors, Feature, FeatureFlag, Features, Filters, Flags, Geo, Keys}
+  alias MetriOwl.ProductAnalytics.{Metrics, Privacy, Query, Rejections}
   alias MetriOwl.Public.Operation
-  alias MetriOwl.UserError
+  alias MetriOwl.{Tenancy, UserError}
 
   @manage ["usage:manage"]
+  @ranges ~w(today 7d 14d 30d 90d 180d 365d)
 
   defp id, do: %{type: "string"}
   defp app_id, do: %{type: "string", description: "App id"}
 
-  def operations, do: keys() ++ features() ++ flags() ++ settings() ++ erase()
+  def operations, do: reads() ++ keys() ++ features() ++ flags() ++ settings() ++ erase()
 
   # ------------------------------------------------------------------------------------------------ directory
 
   defp op(opts) do
     Operation.new(Keyword.merge([permissions: @manage, min_role: "admin", read_only?: false], opts))
+  end
+
+  # Usage figures of one app for the MetriOwl apps (`usage:read`, every role). The other reading endpoints stay
+  # `GET /v1/usage/*` and the `usage_*` MCP tools.
+  defp reads do
+    range = %{type: "string", enum: @ranges, description: "Period ending today (UTC), default 30d"}
+    read = fn opts -> Operation.new(Keyword.merge([method: :get, permissions: ["usage:read"]], opts)) end
+
+    [
+      read.(
+        name: "usage_app_overview_get",
+        path: "/v1/usage/apps/:app_id/overview",
+        summary: "Usage overview of one app: active installations (1/7/30/90 days), sessions, events and change",
+        description:
+          "`configured: false` (and no figures) when product analytics is not set up for the app: no app key and " <>
+            "no data. Active installations are distinct installations per window; never sum daily values.",
+        input: %{type: "object", properties: %{app_id: app_id(), range: range}, required: ["app_id"]},
+        run: &__MODULE__.app_overview/2
+      ),
+      read.(
+        name: "usage_app_versions_get",
+        path: "/v1/usage/apps/:app_id/versions",
+        summary: "Usage of one app by app version: active installations, sessions, events and share",
+        description: "`configured: false` (and no versions) when product analytics is not set up for the app.",
+        input: %{type: "object", properties: %{app_id: app_id(), range: range}, required: ["app_id"]},
+        run: &__MODULE__.app_versions/2
+      ),
+      read.(
+        name: "usage_app_errors_list",
+        path: "/v1/usage/apps/:app_id/errors",
+        summary: "Most frequent errors of one app (grouped), with count, affected sessions and users, versions",
+        description:
+          "Error groups of the period, most frequent first (`size`, default 20). `configured: false` (and no " <>
+            "errors) when product analytics is not set up for the app.",
+        input: %{
+          type: "object",
+          properties: %{
+            app_id: app_id(),
+            range: range,
+            size: %{type: "integer", minimum: 1, maximum: 100, description: "Number of error groups (default 20)"}
+          },
+          required: ["app_id"]
+        },
+        run: &__MODULE__.app_errors/2
+      )
+    ]
   end
 
   defp keys do
@@ -288,6 +341,82 @@ defmodule MetriOwl.ProductAnalytics.APIOperations do
         run: &__MODULE__.erase_app/2
       )
     ]
+  end
+
+  # ------------------------------------------------------------------------------------------------ reads
+
+  @doc false
+  def app_overview(actor, input) do
+    with_app(actor, input, fn app, filters ->
+      case Metrics.overview(actor, filters) do
+        nil ->
+          {:error, :not_found}
+
+        overview ->
+          %{
+            app_name: app.name,
+            active_installations: overview.windows,
+            current: overview.current,
+            previous: overview.previous,
+            change: overview.change,
+            partial: overview.partial,
+            has_installations: overview.has_installations
+          }
+      end
+    end)
+  end
+
+  @doc false
+  def app_versions(actor, input) do
+    with_app(actor, input, fn _app, filters ->
+      versions =
+        actor
+        |> Metrics.breakdown(filters, :app_version)
+        |> List.wrap()
+        |> Enum.map(&(&1 |> Map.delete(:value) |> Map.put(:version, &1.value)))
+
+      %{versions: versions}
+    end)
+  end
+
+  @doc false
+  def app_errors(actor, input) do
+    with_app(actor, input, fn _app, filters ->
+      case Errors.groups(actor, filters, limit: input["size"] || 20, offset: 0) do
+        nil -> {:error, :not_found}
+        %{groups: groups, total: total} -> %{total: total, errors: groups}
+      end
+    end)
+  end
+
+  # An accessible app (else 404); without product analytics only `configured: false`.
+  defp with_app(actor, %{"app_id" => app_id} = input, fun) do
+    case Query.accessible_app(actor, app_id) do
+      nil ->
+        {:error, :not_found}
+
+      app ->
+        filters = Filters.parse(%{"app" => app.id, "range" => input["range"] || "30d"})
+        base = %{app_id: app.id, configured: configured?(actor, app.id), range: filters.range}
+        base = Map.merge(base, %{from: filters.from, to: filters.to})
+
+        if base.configured do
+          case fun.(app, filters) do
+            {:error, _} = error -> error
+            data -> {:ok, Map.merge(base, data)}
+          end
+        else
+          {:ok, base}
+        end
+    end
+  end
+
+  # Set up: the app has an app key that is not revoked, or analytics data arrived for it.
+  defp configured?(actor, app_id) do
+    AppKey
+    |> Ash.Query.filter(app_id == ^app_id and status != "revoked")
+    |> Ash.exists?(Tenancy.system_opts(actor.tenant_id)) or
+      Enum.any?(Metrics.apps(actor), &(&1.app.id == app_id and &1.has_data))
   end
 
   # ------------------------------------------------------------------------------------------------ keys

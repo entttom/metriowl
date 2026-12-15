@@ -399,6 +399,26 @@ defmodule MetriOwl.Sales.APIOperations do
         &__MODULE__.save_alert_rule/2
       ),
       Operation.new(
+        name: "sales_goal_progress_get",
+        method: :get,
+        path: "/v1/sales/goals/progress",
+        permissions: @read,
+        summary: "Progress towards the monthly earnings goal (team or one app) in the caller's display currency",
+        description:
+          "Goal, earnings achieved so far, forecast and share of the month (default: the month of the last report " <>
+            "day). `progress` is null when no goal is set. Without financial access the answer holds no amount " <>
+            "(`amountsWithheld: true`). Changing goals stays sales_goal_set.",
+        input: %{
+          type: "object",
+          properties: %{
+            month: %{type: "string", maxLength: 7, description: "YYYY-MM (default: month of the last report day)"},
+            app_id: %{type: "string", maxLength: 200, description: "The goal of this app (default: the team goal)"}
+          },
+          additionalProperties: false
+        },
+        run: &__MODULE__.goal_progress/2
+      ),
+      Operation.new(
         name: "sales_goals_get",
         method: :get,
         path: "/v1/sales/goals",
@@ -969,6 +989,62 @@ defmodule MetriOwl.Sales.APIOperations do
        }}
     else
       {:error, {:validation, %{"month" => "must be YYYY-MM"}}}
+    end
+  end
+
+  @doc false
+  def goal_progress(actor, input) do
+    app_id = if input["app_id"] in [nil, ""], do: nil, else: input["app_id"]
+
+    with :ok <- goal_app(actor, app_id),
+         {:ok, last} <- goal_last_day(actor, input["month"]) do
+      month = last |> Date.to_iso8601() |> binary_part(0, 7)
+      base = %{month: month, last_day: last, app_id: app_id, amounts_withheld: not APISupport.financial?(actor)}
+
+      if base.amounts_withheld do
+        {:ok, base}
+      else
+        currency = Preferences.target_currency(actor)
+
+        progress =
+          case Home.goal_progress(actor, last_day: last, currency: currency) do
+            %{total: _, apps: _} = found -> found
+            _ -> %{total: nil, apps: []}
+          end
+
+        entry =
+          if app_id,
+            do: Enum.find(progress.apps, &(&1.app_id == app_id)),
+            else: progress.total
+
+        result =
+          Map.merge(base, %{
+            currency: currency,
+            progress: entry && Map.take(entry, [:goal, :achieved, :forecast, :share]),
+            apps: if(app_id, do: [], else: progress.apps)
+          })
+
+        {:ok, APISupport.scrub(result, actor)}
+      end
+    end
+  end
+
+  defp goal_app(_actor, nil), do: :ok
+
+  defp goal_app(actor, app_id) do
+    if APISupport.fetch_app(actor, app_id), do: :ok, else: {:error, :not_found}
+  end
+
+  # The last report day counts for the current month, the last day of the month for an earlier one.
+  defp goal_last_day(actor, month) do
+    last = Home.last_day(actor)
+    current = last |> Date.to_iso8601() |> binary_part(0, 7)
+
+    cond do
+      month in [nil, "", current] -> {:ok, last}
+      not valid_month?(month) -> {:error, {:validation, %{"month" => "must be YYYY-MM"}}}
+      month > current -> {:error, {:validation, %{"month" => "must not be after the month of the last report day"}}}
+      true -> {:ok, Date.from_iso8601!(month <> "-01") |> Date.end_of_month()}
     end
   end
 

@@ -1,0 +1,85 @@
+{
+  "operation": "reviews_labels_list",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/labels",
+    "query": {},
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": [
+      {
+        "description": "Crash, Freeze oder unerwartetes Beenden",
+        "enabled": true,
+        "id": "default:crash",
+        "name": "Absturz",
+        "slug": "crash"
+      },
+      {
+        "description": "Fehler oder fehlerhaftes Verhalten",
+        "enabled": true,
+        "id": "default:bug",
+        "name": "Bug",
+        "slug": "bug"
+      },
+      {
+        "description": "Wunsch nach neuer oder geänderter Funktion",
+        "enabled": true,
+        "id": "default:feature-request",
+        "name": "Feature-Wunsch",
+        "slug": "feature-request"
+      },
+      {
+        "description": "Positives Feedback oder Dank",
+        "enabled": true,
+        "id": "default:praise",
+        "name": "Lob",
+        "slug": "praise"
+      },
+      {
+        "description": "Anmeldung, Konto oder Authentifizierung",
+        "enabled": true,
+        "id": "default:login",
+        "name": "Login",
+        "slug": "login"
+      },
+      {
+        "description": "Geschwindigkeit, Ladezeit oder Ressourcenverbrauch",
+        "enabled": true,
+        "id": "default:performance",
+        "name": "Performance",
+        "slug": "performance"
+      },
+      {
+        "description": "Preis, Kauf, Abo oder Bezahlinhalt",
+        "enabled": true,
+        "id": "default:pricing",
+        "name": "Preis / Abo",
+        "slug": "pricing"
+      },
+      {
+        "description": "Keiner anderen Kategorie eindeutig zuordenbar",
+        "enabled": true,
+        "id": "default:other",
+        "name": "Sonstiges",
+        "slug": "other"
+      },
+      {
+        "description": "Supportkontakt oder Hilfeanfrage",
+        "enabled": true,
+        "id": "default:support",
+        "name": "Support",
+        "slug": "support"
+      },
+      {
+        "description": "Darstellung, Bedienung oder Benutzerführung",
+        "enabled": true,
+        "id": "default:ui",
+        "name": "UI / Bedienung",
+        "slug": "ui"
+      }
+    ],
+    "nextCursor": null
+  }
+}

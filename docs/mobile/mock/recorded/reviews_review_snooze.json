@@ -1,0 +1,50 @@
+{
+  "operation": "reviews_review_snooze",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/reviews/f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d/snooze",
+    "query": {},
+    "body": {
+      "hours": 4
+    }
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+      "appName": "Pulse Fitness",
+      "appVersion": "4.0.0",
+      "assignedAt": null,
+      "assignedUserId": null,
+      "assigneeName": null,
+      "body": "Jedes Mal wenn ich etwas speichern will, schließt sich die App und die Daten sind weg. Sehr ärgerlich.",
+      "editVersion": 3,
+      "id": "f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d",
+      "importedAt": "2026-11-26T08:45:38.000000Z",
+      "labels": [
+        {
+          "id": "default:crash",
+          "name": "Absturz",
+          "slug": "crash"
+        }
+      ],
+      "language": "de",
+      "platform": "IOS",
+      "priority": "high",
+      "publishedResponse": null,
+      "publishedResponseState": null,
+      "rating": 2,
+      "reviewDate": "2026-11-26T08:24:38.000000Z",
+      "reviewer": "J. Fischer",
+      "route": "development",
+      "slaBreachedAt": "2026-11-26T17:13:09.683660Z",
+      "slaDueAt": "2026-11-26T17:13:03.759539Z",
+      "snoozedUntil": "2026-12-15T13:10:47.983911Z",
+      "source": "app_store",
+      "spamState": "clean",
+      "status": "new",
+      "territory": "DEU",
+      "title": "Crash beim Speichern"
+    }
+  }
+}

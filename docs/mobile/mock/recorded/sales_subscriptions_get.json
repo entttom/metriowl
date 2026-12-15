@@ -1,0 +1,568 @@
+{
+  "operation": "sales_subscriptions_get",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/sales/subscriptions",
+    "query": {
+      "period": "30"
+    },
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "availability": {
+        "dataThrough": null,
+        "lastSuccessAt": "2026-11-26T13:12:38.000000Z",
+        "measures": {
+          "analytics": false,
+          "finance": false,
+          "installs": false,
+          "sales": false,
+          "subscriptions": true
+        },
+        "missingDays": [],
+        "note": null,
+        "sourceCount": 1,
+        "status": "ok"
+      },
+      "events": {
+        "bySubscription": [
+          {
+            "counts": {
+              "Cancel": 36,
+              "Renew": 78,
+              "Subscribe": 37
+            },
+            "name": "Pulse Premium Monatlich",
+            "subscriptionAppleId": "1502644839"
+          },
+          {
+            "counts": {
+              "Cancel": 16,
+              "Reactivate": 1,
+              "Renew": 16,
+              "Subscribe": 20
+            },
+            "name": "Pulse Premium Jährlich",
+            "subscriptionAppleId": "1410824354"
+          }
+        ],
+        "series": [
+          {
+            "counts": {
+              "Cancel": 5,
+              "Renew": 9,
+              "Subscribe": 5
+            },
+            "date": "2026-11-15",
+            "periodEnd": "2026-11-15"
+          },
+          {
+            "counts": {
+              "Cancel": 5,
+              "Renew": 9,
+              "Subscribe": 6
+            },
+            "date": "2026-11-16",
+            "periodEnd": "2026-11-16"
+          },
+          {
+            "counts": {
+              "Cancel": 4,
+              "Renew": 11,
+              "Subscribe": 4
+            },
+            "date": "2026-11-17",
+            "periodEnd": "2026-11-17"
+          },
+          {
+            "counts": {
+              "Cancel": 3,
+              "Renew": 8,
+              "Subscribe": 4
+            },
+            "date": "2026-11-18",
+            "periodEnd": "2026-11-18"
+          },
+          {
+            "counts": {
+              "Cancel": 6,
+              "Renew": 9,
+              "Subscribe": 7
+            },
+            "date": "2026-11-19",
+            "periodEnd": "2026-11-19"
+          },
+          {
+            "counts": {
+              "Cancel": 6,
+              "Renew": 8,
+              "Subscribe": 6
+            },
+            "date": "2026-11-20",
+            "periodEnd": "2026-11-20"
+          },
+          {
+            "counts": {
+              "Cancel": 3,
+              "Reactivate": 1,
+              "Renew": 8,
+              "Subscribe": 3
+            },
+            "date": "2026-11-21",
+            "periodEnd": "2026-11-21"
+          },
+          {
+            "counts": {
+              "Cancel": 5,
+              "Renew": 4,
+              "Subscribe": 5
+            },
+            "date": "2026-11-22",
+            "periodEnd": "2026-11-22"
+          },
+          {
+            "counts": {
+              "Cancel": 5,
+              "Renew": 9,
+              "Subscribe": 6
+            },
+            "date": "2026-11-23",
+            "periodEnd": "2026-11-23"
+          },
+          {
+            "counts": {
+              "Cancel": 6,
+              "Renew": 10,
+              "Subscribe": 7
+            },
+            "date": "2026-11-24",
+            "periodEnd": "2026-11-24"
+          },
+          {
+            "counts": {
+              "Cancel": 4,
+              "Renew": 9,
+              "Subscribe": 4
+            },
+            "date": "2026-11-25",
+            "periodEnd": "2026-11-25"
+          },
+          {
+            "counts": {},
+            "date": "2026-11-26",
+            "periodEnd": "2026-11-26"
+          },
+          {
+            "counts": {},
+            "date": "2026-11-27",
+            "periodEnd": "2026-11-27"
+          },
+          {
+            "counts": {},
+            "date": "2026-11-28",
+            "periodEnd": "2026-11-28"
+          },
+          {
+            "counts": {},
+            "date": "2026-11-29",
+            "periodEnd": "2026-11-29"
+          },
+          {
+            "counts": {},
+            "date": "2026-11-30",
+            "periodEnd": "2026-11-30"
+          },
+          {
+            "counts": {},
+            "date": "2026-12-01",
+            "periodEnd": "2026-12-01"
+          },
+          {
+            "counts": {},
+            "date": "2026-12-02",
+            "periodEnd": "2026-12-02"
+          },
+          {
+            "counts": {},
+            "date": "2026-12-03",
+            "periodEnd": "2026-12-03"
+          },
+          {
+            "counts": {},
+            "date": "2026-12-04",
+            "periodEnd": "2026-12-04"
+          },
+          {
+            "counts": {},
+            "date": "2026-12-05",
+            "periodEnd": "2026-12-05"
+          },
+          {
+            "counts": {},
+            "date": "2026-12-06",
+            "periodEnd": "2026-12-06"
+          },
+          {
+            "counts": {},
+            "date": "2026-12-07",
+            "periodEnd": "2026-12-07"
+          },
+          {
+            "counts": {},
+            "date": "2026-12-08",
+            "periodEnd": "2026-12-08"
+          },
+          {
+            "counts": {},
+            "date": "2026-12-09",
+            "periodEnd": "2026-12-09"
+          },
+          {
+            "counts": {},
+            "date": "2026-12-10",
+            "periodEnd": "2026-12-10"
+          },
+          {
+            "counts": {},
+            "date": "2026-12-11",
+            "periodEnd": "2026-12-11"
+          },
+          {
+            "counts": {},
+            "date": "2026-12-12",
+            "periodEnd": "2026-12-12"
+          },
+          {
+            "counts": {},
+            "date": "2026-12-13",
+            "periodEnd": "2026-12-13"
+          },
+          {
+            "counts": {},
+            "date": "2026-12-14",
+            "periodEnd": "2026-12-14"
+          }
+        ],
+        "totals": {
+          "Cancel": 52,
+          "Reactivate": 1,
+          "Renew": 94,
+          "Subscribe": 57
+        }
+      },
+      "states": {
+        "activeIntro": 154,
+        "activePromo": 17,
+        "activeStandard": 1470,
+        "asOf": "2026-11-25",
+        "billingRetry": 52,
+        "gracePeriod": 17,
+        "series": [
+          {
+            "activeIntro": 153,
+            "activePromo": 17,
+            "activeStandard": 1465,
+            "billingRetry": 51,
+            "date": "2026-11-15",
+            "gracePeriod": 17,
+            "periodEnd": "2026-11-15",
+            "subscribers": 1703
+          },
+          {
+            "activeIntro": 153,
+            "activePromo": 17,
+            "activeStandard": 1466,
+            "billingRetry": 51,
+            "date": "2026-11-16",
+            "gracePeriod": 17,
+            "periodEnd": "2026-11-16",
+            "subscribers": 1704
+          },
+          {
+            "activeIntro": 153,
+            "activePromo": 17,
+            "activeStandard": 1466,
+            "billingRetry": 51,
+            "date": "2026-11-17",
+            "gracePeriod": 17,
+            "periodEnd": "2026-11-17",
+            "subscribers": 1704
+          },
+          {
+            "activeIntro": 153,
+            "activePromo": 17,
+            "activeStandard": 1467,
+            "billingRetry": 51,
+            "date": "2026-11-18",
+            "gracePeriod": 17,
+            "periodEnd": "2026-11-18",
+            "subscribers": 1705
+          },
+          {
+            "activeIntro": 154,
+            "activePromo": 17,
+            "activeStandard": 1468,
+            "billingRetry": 52,
+            "date": "2026-11-19",
+            "gracePeriod": 17,
+            "periodEnd": "2026-11-19",
+            "subscribers": 1706
+          },
+          {
+            "activeIntro": 154,
+            "activePromo": 17,
+            "activeStandard": 1468,
+            "billingRetry": 52,
+            "date": "2026-11-20",
+            "gracePeriod": 17,
+            "periodEnd": "2026-11-20",
+            "subscribers": 1706
+          },
+          {
+            "activeIntro": 154,
+            "activePromo": 17,
+            "activeStandard": 1468,
+            "billingRetry": 52,
+            "date": "2026-11-21",
+            "gracePeriod": 17,
+            "periodEnd": "2026-11-21",
+            "subscribers": 1707
+          },
+          {
+            "activeIntro": 154,
+            "activePromo": 17,
+            "activeStandard": 1468,
+            "billingRetry": 52,
+            "date": "2026-11-22",
+            "gracePeriod": 17,
+            "periodEnd": "2026-11-22",
+            "subscribers": 1707
+          },
+          {
+            "activeIntro": 154,
+            "activePromo": 17,
+            "activeStandard": 1469,
+            "billingRetry": 52,
+            "date": "2026-11-23",
+            "gracePeriod": 17,
+            "periodEnd": "2026-11-23",
+            "subscribers": 1708
+          },
+          {
+            "activeIntro": 154,
+            "activePromo": 17,
+            "activeStandard": 1470,
+            "billingRetry": 52,
+            "date": "2026-11-24",
+            "gracePeriod": 17,
+            "periodEnd": "2026-11-24",
+            "subscribers": 1709
+          },
+          {
+            "activeIntro": 154,
+            "activePromo": 17,
+            "activeStandard": 1470,
+            "billingRetry": 52,
+            "date": "2026-11-25",
+            "gracePeriod": 17,
+            "periodEnd": "2026-11-25",
+            "subscribers": 1709
+          },
+          {
+            "activeIntro": null,
+            "activePromo": null,
+            "activeStandard": null,
+            "billingRetry": null,
+            "date": "2026-11-26",
+            "gracePeriod": null,
+            "periodEnd": "2026-11-26",
+            "subscribers": null
+          },
+          {
+            "activeIntro": null,
+            "activePromo": null,
+            "activeStandard": null,
+            "billingRetry": null,
+            "date": "2026-11-27",
+            "gracePeriod": null,
+            "periodEnd": "2026-11-27",
+            "subscribers": null
+          },
+          {
+            "activeIntro": null,
+            "activePromo": null,
+            "activeStandard": null,
+            "billingRetry": null,
+            "date": "2026-11-28",
+            "gracePeriod": null,
+            "periodEnd": "2026-11-28",
+            "subscribers": null
+          },
+          {
+            "activeIntro": null,
+            "activePromo": null,
+            "activeStandard": null,
+            "billingRetry": null,
+            "date": "2026-11-29",
+            "gracePeriod": null,
+            "periodEnd": "2026-11-29",
+            "subscribers": null
+          },
+          {
+            "activeIntro": null,
+            "activePromo": null,
+            "activeStandard": null,
+            "billingRetry": null,
+            "date": "2026-11-30",
+            "gracePeriod": null,
+            "periodEnd": "2026-11-30",
+            "subscribers": null
+          },
+          {
+            "activeIntro": null,
+            "activePromo": null,
+            "activeStandard": null,
+            "billingRetry": null,
+            "date": "2026-12-01",
+            "gracePeriod": null,
+            "periodEnd": "2026-12-01",
+            "subscribers": null
+          },
+          {
+            "activeIntro": null,
+            "activePromo": null,
+            "activeStandard": null,
+            "billingRetry": null,
+            "date": "2026-12-02",
+            "gracePeriod": null,
+            "periodEnd": "2026-12-02",
+            "subscribers": null
+          },
+          {
+            "activeIntro": null,
+            "activePromo": null,
+            "activeStandard": null,
+            "billingRetry": null,
+            "date": "2026-12-03",
+            "gracePeriod": null,
+            "periodEnd": "2026-12-03",
+            "subscribers": null
+          },
+          {
+            "activeIntro": null,
+            "activePromo": null,
+            "activeStandard": null,
+            "billingRetry": null,
+            "date": "2026-12-04",
+            "gracePeriod": null,
+            "periodEnd": "2026-12-04",
+            "subscribers": null
+          },
+          {
+            "activeIntro": null,
+            "activePromo": null,
+            "activeStandard": null,
+            "billingRetry": null,
+            "date": "2026-12-05",
+            "gracePeriod": null,
+            "periodEnd": "2026-12-05",
+            "subscribers": null
+          },
+          {
+            "activeIntro": null,
+            "activePromo": null,
+            "activeStandard": null,
+            "billingRetry": null,
+            "date": "2026-12-06",
+            "gracePeriod": null,
+            "periodEnd": "2026-12-06",
+            "subscribers": null
+          },
+          {
+            "activeIntro": null,
+            "activePromo": null,
+            "activeStandard": null,
+            "billingRetry": null,
+            "date": "2026-12-07",
+            "gracePeriod": null,
+            "periodEnd": "2026-12-07",
+            "subscribers": null
+          },
+          {
+            "activeIntro": null,
+            "activePromo": null,
+            "activeStandard": null,
+            "billingRetry": null,
+            "date": "2026-12-08",
+            "gracePeriod": null,
+            "periodEnd": "2026-12-08",
+            "subscribers": null
+          },
+          {
+            "activeIntro": null,
+            "activePromo": null,
+            "activeStandard": null,
+            "billingRetry": null,
+            "date": "2026-12-09",
+            "gracePeriod": null,
+            "periodEnd": "2026-12-09",
+            "subscribers": null
+          },
+          {
+            "activeIntro": null,
+            "activePromo": null,
+            "activeStandard": null,
+            "billingRetry": null,
+            "date": "2026-12-10",
+            "gracePeriod": null,
+            "periodEnd": "2026-12-10",
+            "subscribers": null
+          },
+          {
+            "activeIntro": null,
+            "activePromo": null,
+            "activeStandard": null,
+            "billingRetry": null,
+            "date": "2026-12-11",
+            "gracePeriod": null,
+            "periodEnd": "2026-12-11",
+            "subscribers": null
+          },
+          {
+            "activeIntro": null,
+            "activePromo": null,
+            "activeStandard": null,
+            "billingRetry": null,
+            "date": "2026-12-12",
+            "gracePeriod": null,
+            "periodEnd": "2026-12-12",
+            "subscribers": null
+          },
+          {
+            "activeIntro": null,
+            "activePromo": null,
+            "activeStandard": null,
+            "billingRetry": null,
+            "date": "2026-12-13",
+            "gracePeriod": null,
+            "periodEnd": "2026-12-13",
+            "subscribers": null
+          },
+          {
+            "activeIntro": null,
+            "activePromo": null,
+            "activeStandard": null,
+            "billingRetry": null,
+            "date": "2026-12-14",
+            "gracePeriod": null,
+            "periodEnd": "2026-12-14",
+            "subscribers": null
+          }
+        ],
+        "subscribers": 1709
+      }
+    }
+  }
+}

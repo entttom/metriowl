@@ -1,0 +1,203 @@
+{
+  "operation": "reviews_queue_list",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/reviews/queue",
+    "query": {
+      "limit": 5,
+      "q": "Absturz"
+    },
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": [
+      {
+        "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+        "appName": "Pulse Fitness",
+        "appVersion": "4.0.0",
+        "assignedAt": null,
+        "assignedUserId": null,
+        "assigneeName": null,
+        "body": "Jedes Mal wenn ich etwas speichern will, schließt sich die App und die Daten sind weg. Sehr ärgerlich.",
+        "editVersion": 0,
+        "id": "f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d",
+        "importedAt": "2026-11-26T08:45:38.000000Z",
+        "labels": [
+          {
+            "id": "default:crash",
+            "name": "Absturz",
+            "slug": "crash"
+          }
+        ],
+        "language": "de",
+        "platform": "IOS",
+        "priority": "high",
+        "publishedResponse": null,
+        "publishedResponseState": null,
+        "rating": 2,
+        "reviewDate": "2026-11-26T08:24:38.000000Z",
+        "reviewer": "J. Fischer",
+        "route": "development",
+        "slaBreachedAt": "2026-11-26T17:13:09.683660Z",
+        "slaDueAt": "2026-11-26T17:13:03.759539Z",
+        "snoozedUntil": null,
+        "source": "app_store",
+        "spamState": "clean",
+        "status": "new",
+        "territory": "DEU",
+        "title": "Crash beim Speichern"
+      },
+      {
+        "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+        "appName": "Pulse Fitness",
+        "appVersion": "4.0.0",
+        "assignedAt": null,
+        "assignedUserId": null,
+        "assigneeName": null,
+        "body": "Since the update the app crashes every time I open the running stats. Reinstalling didn't help.",
+        "editVersion": 0,
+        "id": "97118be4-2925-4139-bf8a-418a3315b491",
+        "importedAt": "2026-11-25T11:15:38.000000Z",
+        "labels": [
+          {
+            "id": "default:crash",
+            "name": "Absturz",
+            "slug": "crash"
+          }
+        ],
+        "language": "en",
+        "platform": "IOS",
+        "priority": "urgent",
+        "publishedResponse": null,
+        "publishedResponseState": null,
+        "rating": 1,
+        "reviewDate": "2026-11-25T10:48:38.000000Z",
+        "reviewer": "mobilemike",
+        "route": "support",
+        "slaBreachedAt": "2026-11-26T14:13:17.368242Z",
+        "slaDueAt": "2026-11-26T14:13:03.786848Z",
+        "snoozedUntil": null,
+        "source": "app_store",
+        "spamState": "clean",
+        "status": "new",
+        "territory": "USA",
+        "title": "Crashes constantly"
+      },
+      {
+        "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+        "appName": "Pulse Fitness",
+        "appVersion": "4.0.0",
+        "assignedAt": "2026-11-25T03:18:38.000000Z",
+        "assignedUserId": "2bbcb191-4e80-48cf-9bec-44384500ec09",
+        "assigneeName": "Eva Steiner",
+        "body": "Jedes Mal wenn ich etwas speichern will, schließt sich die App und die Daten sind weg. Sehr ärgerlich.",
+        "editVersion": 2,
+        "id": "81f07f9b-8345-4946-8cd0-e04b38269c92",
+        "importedAt": "2026-11-24T13:18:38.000000Z",
+        "labels": [
+          {
+            "id": "default:crash",
+            "name": "Absturz",
+            "slug": "crash"
+          }
+        ],
+        "language": "de",
+        "platform": "IOS",
+        "priority": "urgent",
+        "publishedResponse": null,
+        "publishedResponseState": null,
+        "rating": 1,
+        "reviewDate": "2026-11-24T13:12:38.000000Z",
+        "reviewer": "jlee_92",
+        "route": "support",
+        "slaBreachedAt": "2026-11-26T14:13:17.335857Z",
+        "slaDueAt": "2026-11-26T14:13:03.784100Z",
+        "snoozedUntil": null,
+        "source": "app_store",
+        "spamState": "clean",
+        "status": "draft_ready",
+        "territory": "DEU",
+        "title": "Crash beim Speichern"
+      },
+      {
+        "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+        "appName": "Pulse Fitness",
+        "appVersion": "4.0.0",
+        "assignedAt": "2026-11-24T07:03:38.000000Z",
+        "assignedUserId": "2ee3c313-b699-4535-a0a8-0f6bf5afca88",
+        "assigneeName": "Alex Berger",
+        "body": "Freezes and then closes. Lost my data twice now. Please fix asap.",
+        "editVersion": 2,
+        "id": "d71dd38c-1363-4e70-ae48-1fc0adf96d79",
+        "importedAt": "2026-11-23T16:03:38.000000Z",
+        "labels": [
+          {
+            "id": "default:crash",
+            "name": "Absturz",
+            "slug": "crash"
+          }
+        ],
+        "language": "en",
+        "platform": "IOS",
+        "priority": "urgent",
+        "publishedResponse": null,
+        "publishedResponseState": null,
+        "rating": 2,
+        "reviewDate": "2026-11-23T15:36:38.000000Z",
+        "reviewer": "coffee&code",
+        "route": "support",
+        "slaBreachedAt": "2026-11-26T13:12:54.963304Z",
+        "slaDueAt": "2026-11-24T04:03:38.000000Z",
+        "snoozedUntil": null,
+        "source": "app_store",
+        "spamState": "clean",
+        "status": "draft_ready",
+        "territory": "GBR",
+        "title": "Crash after update"
+      },
+      {
+        "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+        "appName": "Pulse Fitness",
+        "appVersion": "4.0.0",
+        "assignedAt": "2026-11-23T07:38:11.000000Z",
+        "assignedUserId": "2bbcb191-4e80-48cf-9bec-44384500ec09",
+        "assigneeName": "Eva Steiner",
+        "body": "Nach dem Update friert alles ein und schließt sich. So kann ich die App nicht nutzen.",
+        "editVersion": 2,
+        "id": "780b5dc2-dd8a-46bb-afc8-fa05539369d4",
+        "importedAt": "2026-11-22T22:38:11.000000Z",
+        "labels": [
+          {
+            "id": "default:crash",
+            "name": "Absturz",
+            "slug": "crash"
+          },
+          {
+            "id": "default:other",
+            "name": "Sonstiges",
+            "slug": "other"
+          }
+        ],
+        "language": "de",
+        "platform": "IOS",
+        "priority": "urgent",
+        "publishedResponse": null,
+        "publishedResponseState": null,
+        "rating": 1,
+        "reviewDate": "2026-11-22T22:25:11.000000Z",
+        "reviewer": "kathi.r",
+        "route": "support",
+        "slaBreachedAt": "2026-11-26T14:13:17.308036Z",
+        "slaDueAt": "2026-11-26T14:13:03.781385Z",
+        "snoozedUntil": null,
+        "source": "app_store",
+        "spamState": "clean",
+        "status": "draft_ready",
+        "territory": "DEU",
+        "title": "Unbrauchbar nach Update"
+      }
+    ],
+    "nextCursor": "eyJuIjoicmV2aWV3c19xdWV1ZV9saXN0IiwibyI6NX0"
+  }
+}

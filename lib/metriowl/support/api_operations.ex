@@ -9,7 +9,7 @@ defmodule MetriOwl.Support.APIOperations do
 
   | Permission | Operations |
   |---|---|
-  | `support:read` | list (search `q`, `assigned=me`, `unread=true`), count and read conversations (messages, internal notes, diagnostic context, images), mark a conversation as read, ratings, reply templates, download an image (REST only) |
+  | `support:read` | list (search `q`, `assigned=me`, `unread=true`), count and read conversations (messages, internal notes, diagnostic context, images; messages also page by page, newest first), the apps with support set up, mark a conversation as read, ratings, reply templates, download an image (REST only) |
   | `support:write` (editor) | reply (with uploaded images), internal note, status, assignee, link/unlink a known issue, AI draft, translation, upload an image (REST only) |
   | `support:manage` (admin) | blocked installations, block/unblock, delete a conversation, erase the support data of an installation |
 
@@ -22,7 +22,7 @@ defmodule MetriOwl.Support.APIOperations do
   """
 
   alias MetriOwl.{Actor, UserError}
-  alias MetriOwl.Public.Operation
+  alias MetriOwl.Public.{Executor, Operation}
   alias MetriOwl.Support.{APIShapes, Inbox, KnownIssues, ReplyHelpers, Team, Uploads}
 
   @read ["support:read"]
@@ -90,6 +90,29 @@ defmodule MetriOwl.Support.APIOperations do
             "their id; download them with `GET /v1/support/attachments/:id` (REST only).",
         input: %{type: "object", properties: %{id: id()}, required: ["id"]},
         run: &__MODULE__.conversation_get/2
+      ),
+      read(
+        name: "support_conversation_messages_list",
+        method: :get,
+        path: "/v1/support/conversations/:id/messages",
+        summary: "Messages of a conversation page by page, newest first",
+        description:
+          "The same messages as in support_conversation_get (internal notes included, `internal` marks them), " <>
+            "newest first with `limit` (default 50) and `nextCursor` for the older ones.",
+        paginated?: true,
+        input: %{type: "object", properties: %{id: id()}, required: ["id"]},
+        run: &__MODULE__.conversation_messages/2
+      ),
+      read(
+        name: "support_apps_list",
+        method: :get,
+        path: "/v1/support/apps",
+        summary: "Apps of the caller in which in-app support is set up",
+        description:
+          "Accessible apps with an SDK installation registered for support, a conversation or their own support " <>
+            "settings. Empty when support is set up nowhere.",
+        input: %{type: "object", properties: %{}},
+        run: &__MODULE__.apps_list/2
       ),
       Operation.new(
         name: "support_conversation_read",
@@ -431,6 +454,24 @@ defmodule MetriOwl.Support.APIOperations do
   def conversation_get(%Actor{} = actor, %{"id" => id}) do
     with {:ok, detail} <- Inbox.get(actor, id), do: {:ok, APIShapes.detail(detail)}
   end
+
+  @doc false
+  def conversation_messages(%Actor{} = actor, %{"id" => id, "limit" => limit} = input) do
+    offset =
+      case Executor.decode_cursor(input["cursor"], "support_conversation_messages_list") do
+        {:ok, offset} -> offset
+        {:error, :cursor} -> 0
+      end
+
+    with {:ok, page, more?} <- Inbox.messages_page(actor, id, offset, limit) do
+      next = if more?, do: Executor.encode_cursor(offset + length(page), "support_conversation_messages_list")
+      {:page, Enum.map(page, &APIShapes.message(&1.message, &1.attachments)), next}
+    end
+  end
+
+  @doc false
+  def apps_list(%Actor{} = actor, _input),
+    do: {:ok, Enum.map(Inbox.support_apps(actor), &%{app_id: &1.id, name: &1.name})}
 
   @doc false
   def ratings_get(%Actor{} = actor, _input) do

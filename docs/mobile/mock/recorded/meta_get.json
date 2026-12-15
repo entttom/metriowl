@@ -1,0 +1,29 @@
+{
+  "operation": "meta_get",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/meta",
+    "query": {},
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "version": "1.0.0",
+      "service": "metriowl",
+      "push": {
+        "relay": "https://push.metriowl.com"
+      },
+      "demo": true,
+      "capabilities": [
+        "device-sign-in",
+        "support-reply-aids",
+        "support-reply-images",
+        "support-read-state",
+        "support-search",
+        "home-summary"
+      ],
+      "apiLevel": 1
+    }
+  }
+}

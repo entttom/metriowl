@@ -6,7 +6,7 @@ das Push-Relay. Die Apps selbst sind noch nicht erschienen.
 
 ## Versionsabgleich
 
-`GET /api/v1/meta` (ohne Anmeldung) nennt `version`, `apiLevel` (derzeit 1), `capabilities`, `demo` und `push.relay`. Die App
+`GET /api/v1/meta` (ohne Anmeldung) nennt `version`, `apiLevel` (derzeit 2), `capabilities`, `demo` und `push.relay`. Die App
 prüft damit vor der Anmeldung, ob sie mit dem Server arbeiten kann; ein zu niedriges `apiLevel` meldet sie als
 „Server zu alt“. Fähigkeiten:
 
@@ -17,6 +17,17 @@ prüft damit vor der Anmeldung, ob sie mit dem Server arbeiten kann; ein zu nied
 | `refresh-signals` | Aktualisierungssignale | wie `device-push` |
 | `support-reply-aids`, `support-reply-images`, `support-read-state`, `support-search` | Support über die API | – |
 | `home-summary` | `GET /v1/home/summary` | – |
+| `review-notes` | interne Notizen und Wiedereröffnen von Reviews (`reviews_review_note_add`, `reviews_review_reopen`) | – |
+| `rating-distribution` | Sternverteilung einer App (`insights_rating_distribution_get`) | – |
+| `usage-read` | Nutzungszahlen einer App (`usage_app_overview_get`, `usage_app_versions_get`, `usage_app_errors_list`) | – |
+| `anomaly-acknowledge` | Auffälligkeit zur Kenntnis nehmen (`intelligence_anomaly_acknowledge`) | – |
+| `sales-goal-read` | Zielfortschritt ohne Verwaltungsrecht (`sales_goal_progress_get`) | – |
+| `support-message-paging` | Nachrichten seitenweise, neueste zuerst (`support_conversation_messages_list`) | – |
+| `support-apps` | Apps mit eingerichtetem Support (`support_apps_list`) | – |
+
+Mit `support-reply-images` enthält die Antwort `supportImages`: `formats` (`image/jpeg`, `image/png`), `maxBytes`
+(8 000 000) und `maxImagesPerReply` (5). Die Operationen, aus denen die Apps ihren Client erzeugen, stehen in
+`docs/mobile/operations.txt`.
 
 ## Anmeldung der Geräte
 

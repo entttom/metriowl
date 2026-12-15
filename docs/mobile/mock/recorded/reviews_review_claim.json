@@ -1,0 +1,19 @@
+{
+  "operation": "reviews_review_claim",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/reviews/f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d/claim",
+    "query": {},
+    "body": {}
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "assignedAt": "2026-12-15T09:10:47.845422Z",
+      "assignedUserId": "2ee3c313-b699-4535-a0a8-0f6bf5afca88",
+      "changed": true,
+      "editVersion": 1,
+      "reviewId": "f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d"
+    }
+  }
+}

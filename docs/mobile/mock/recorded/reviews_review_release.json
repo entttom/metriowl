@@ -1,0 +1,19 @@
+{
+  "operation": "reviews_review_release",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/reviews/f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d/release",
+    "query": {},
+    "body": {}
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "assignedAt": null,
+      "assignedUserId": null,
+      "changed": true,
+      "editVersion": 2,
+      "reviewId": "f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d"
+    }
+  }
+}

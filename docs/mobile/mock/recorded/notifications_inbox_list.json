@@ -1,0 +1,167 @@
+{
+  "operation": "notifications_inbox_list",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/notifications",
+    "query": {
+      "limit": 5
+    },
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": [
+      {
+        "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+        "body": "2★ Review · Entwurf Version 3 ist bereit zur Prüfung.",
+        "class": "info",
+        "createdAt": "2026-12-15T09:10:48.849735Z",
+        "delivery": {
+          "email": {
+            "error": null,
+            "sentAt": null,
+            "status": "skipped"
+          },
+          "push": {
+            "error": null,
+            "sentAt": null,
+            "status": "skipped"
+          },
+          "telegram": {
+            "error": null,
+            "sentAt": null,
+            "status": "skipped"
+          }
+        },
+        "id": "d7c14d23-4182-4bfd-9b7c-4c5f1c15d82a",
+        "read": false,
+        "readAt": null,
+        "reviewId": "f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d",
+        "textWithheld": false,
+        "title": "KI-Entwurf fertig: Pulse Fitness",
+        "type": "draft_ready"
+      },
+      {
+        "appId": null,
+        "body": "Haushaltsbuch Plus: Product Health 66/100 · Hoher Issue Cost: Bug · Version 2.15.3 (68/100) · 4 priorisierte unbeantwortete Fragen\nKochbuch Pro: Product Health 47/100 · Hoher Issue Cost: Login · Version 5.2.1 (63/100) · Mindestens ein Release mit erhöhtem Risiko · 1 priorisierte unbeantwortete Frage\nPulse Fitness: Product Health 43/100 · Hoher Issue Cost: Absturz · Version 4.0.0 (71/100) · Mindestens ein Release mit erhöhtem Risiko · 5 priorisierte unbeantwortete Fragen",
+        "class": "report",
+        "createdAt": "2026-12-15T00:49:32.366875Z",
+        "delivery": {
+          "email": {
+            "error": null,
+            "sentAt": null,
+            "status": "skipped"
+          },
+          "push": {
+            "error": null,
+            "sentAt": null,
+            "status": "skipped"
+          },
+          "telegram": {
+            "error": null,
+            "sentAt": null,
+            "status": "skipped"
+          }
+        },
+        "id": "dea07556-f305-435d-9dcd-53bbd8a7a99c",
+        "read": false,
+        "readAt": null,
+        "reviewId": null,
+        "textWithheld": false,
+        "title": "Daily Executive Brief",
+        "type": "report"
+      },
+      {
+        "appId": null,
+        "body": "Haushaltsbuch Plus: Product Health 62/100 · Hoher Issue Cost: Bug · Version 2.15.3 (68/100) · 4 priorisierte unbeantwortete Fragen\nKochbuch Pro: Product Health 47/100 · Hoher Issue Cost: Login · Version 5.2.1 (64/100) · Mindestens ein Release mit erhöhtem Risiko · 1 priorisierte unbeantwortete Fragen\nPulse Fitness: Product Health 42/100 · Hoher Issue Cost: Absturz · Version 4.0.0 (71/100) · Mindestens ein Release mit erhöhtem Risiko · 5 priorisierte unbeantwortete Fragen",
+        "class": "report",
+        "createdAt": "2026-12-14T00:10:53.879398Z",
+        "delivery": {
+          "email": {
+            "error": null,
+            "sentAt": null,
+            "status": "skipped"
+          },
+          "push": {
+            "error": null,
+            "sentAt": null,
+            "status": "skipped"
+          },
+          "telegram": {
+            "error": null,
+            "sentAt": null,
+            "status": "skipped"
+          }
+        },
+        "id": "502680c4-a524-46f2-933b-a374ac4a1da4",
+        "read": false,
+        "readAt": null,
+        "reviewId": null,
+        "textWithheld": false,
+        "title": "Daily Executive Brief",
+        "type": "report"
+      },
+      {
+        "appId": null,
+        "body": "Haushaltsbuch Plus: Product Health 63/100 · Hoher Issue Cost: Bug · Version 2.15.3 (68/100) · 4 priorisierte unbeantwortete Fragen\nKochbuch Pro: Product Health 48/100 · Hoher Issue Cost: Login · Version 5.2.1 (64/100) · Mindestens ein Release mit erhöhtem Risiko · 1 priorisierte unbeantwortete Fragen\nPulse Fitness: Product Health 43/100 · Hoher Issue Cost: Absturz · Version 4.0.0 (72/100) · Mindestens ein Release mit erhöhtem Risiko · 5 priorisierte unbeantwortete Fragen",
+        "class": "report",
+        "createdAt": "2026-12-13T00:07:30.839144Z",
+        "delivery": {
+          "email": {
+            "error": null,
+            "sentAt": null,
+            "status": "skipped"
+          },
+          "push": {
+            "error": null,
+            "sentAt": null,
+            "status": "skipped"
+          },
+          "telegram": {
+            "error": null,
+            "sentAt": null,
+            "status": "skipped"
+          }
+        },
+        "id": "20e9028b-f16d-4cf6-8cd4-4824ed22c041",
+        "read": false,
+        "readAt": null,
+        "reviewId": null,
+        "textWithheld": false,
+        "title": "Daily Executive Brief",
+        "type": "report"
+      },
+      {
+        "appId": null,
+        "body": "Haushaltsbuch Plus: Product Health 61/100 · Hoher Issue Cost: Bug · Version 2.15.3 (69/100) · 4 priorisierte unbeantwortete Fragen\nKochbuch Pro: Product Health 48/100 · Hoher Issue Cost: Login · Version 5.2.1 (64/100) · Mindestens ein Release mit erhöhtem Risiko · 1 priorisierte unbeantwortete Fragen\nPulse Fitness: Product Health 44/100 · Hoher Issue Cost: Absturz · Version 4.0.0 (72/100) · Mindestens ein Release mit erhöhtem Risiko · 5 priorisierte unbeantwortete Fragen",
+        "class": "report",
+        "createdAt": "2026-12-12T00:04:02.109519Z",
+        "delivery": {
+          "email": {
+            "error": null,
+            "sentAt": null,
+            "status": "skipped"
+          },
+          "push": {
+            "error": null,
+            "sentAt": null,
+            "status": "skipped"
+          },
+          "telegram": {
+            "error": null,
+            "sentAt": null,
+            "status": "skipped"
+          }
+        },
+        "id": "c94222e9-a245-4e2e-b33c-6cd68f08481a",
+        "read": false,
+        "readAt": null,
+        "reviewId": null,
+        "textWithheld": false,
+        "title": "Daily Executive Brief",
+        "type": "report"
+      }
+    ],
+    "nextCursor": "eyJuIjoibm90aWZpY2F0aW9uc19pbmJveF9saXN0IiwibyI6NX0"
+  }
+}

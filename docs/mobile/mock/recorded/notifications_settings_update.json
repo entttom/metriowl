@@ -1,0 +1,375 @@
+{
+  "operation": "notifications_settings_update",
+  "request": {
+    "method": "PATCH",
+    "path": "/api/v1/notifications/settings",
+    "query": {},
+    "body": {
+      "pushEnabled": true
+    }
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "criticalBypassQuietHours": false,
+      "digestHour": 8,
+      "email": "admin@e8d18f6c2755.sandbox.demo.test",
+      "emailDeliveryAvailable": false,
+      "emailDigestEnabled": true,
+      "emailEnabled": false,
+      "matrix": [
+        {
+          "channel": "web",
+          "class": "info",
+          "enabled": true,
+          "type": "new_review"
+        },
+        {
+          "channel": "email",
+          "class": "info",
+          "enabled": true,
+          "type": "new_review"
+        },
+        {
+          "channel": "push",
+          "class": "info",
+          "enabled": true,
+          "type": "new_review"
+        },
+        {
+          "channel": "telegram",
+          "class": "info",
+          "enabled": false,
+          "type": "new_review"
+        },
+        {
+          "channel": "web",
+          "class": "action",
+          "enabled": true,
+          "type": "assigned"
+        },
+        {
+          "channel": "email",
+          "class": "action",
+          "enabled": true,
+          "type": "assigned"
+        },
+        {
+          "channel": "push",
+          "class": "action",
+          "enabled": true,
+          "type": "assigned"
+        },
+        {
+          "channel": "telegram",
+          "class": "action",
+          "enabled": true,
+          "type": "assigned"
+        },
+        {
+          "channel": "web",
+          "class": "action",
+          "enabled": true,
+          "type": "mention"
+        },
+        {
+          "channel": "email",
+          "class": "action",
+          "enabled": true,
+          "type": "mention"
+        },
+        {
+          "channel": "push",
+          "class": "action",
+          "enabled": true,
+          "type": "mention"
+        },
+        {
+          "channel": "telegram",
+          "class": "action",
+          "enabled": true,
+          "type": "mention"
+        },
+        {
+          "channel": "web",
+          "class": "info",
+          "enabled": true,
+          "type": "draft_ready"
+        },
+        {
+          "channel": "email",
+          "class": "info",
+          "enabled": true,
+          "type": "draft_ready"
+        },
+        {
+          "channel": "push",
+          "class": "info",
+          "enabled": false,
+          "type": "draft_ready"
+        },
+        {
+          "channel": "telegram",
+          "class": "info",
+          "enabled": false,
+          "type": "draft_ready"
+        },
+        {
+          "channel": "web",
+          "class": "action",
+          "enabled": true,
+          "type": "publish_error"
+        },
+        {
+          "channel": "email",
+          "class": "action",
+          "enabled": true,
+          "type": "publish_error"
+        },
+        {
+          "channel": "push",
+          "class": "action",
+          "enabled": true,
+          "type": "publish_error"
+        },
+        {
+          "channel": "telegram",
+          "class": "action",
+          "enabled": true,
+          "type": "publish_error"
+        },
+        {
+          "channel": "web",
+          "class": "action",
+          "enabled": true,
+          "type": "approval_required"
+        },
+        {
+          "channel": "email",
+          "class": "action",
+          "enabled": true,
+          "type": "approval_required"
+        },
+        {
+          "channel": "push",
+          "class": "action",
+          "enabled": true,
+          "type": "approval_required"
+        },
+        {
+          "channel": "telegram",
+          "class": "action",
+          "enabled": true,
+          "type": "approval_required"
+        },
+        {
+          "channel": "web",
+          "class": "info",
+          "enabled": true,
+          "type": "sla_warning"
+        },
+        {
+          "channel": "email",
+          "class": "info",
+          "enabled": true,
+          "type": "sla_warning"
+        },
+        {
+          "channel": "push",
+          "class": "info",
+          "enabled": false,
+          "type": "sla_warning"
+        },
+        {
+          "channel": "telegram",
+          "class": "info",
+          "enabled": false,
+          "type": "sla_warning"
+        },
+        {
+          "channel": "web",
+          "class": "action",
+          "enabled": true,
+          "type": "sla_breach"
+        },
+        {
+          "channel": "email",
+          "class": "action",
+          "enabled": true,
+          "type": "sla_breach"
+        },
+        {
+          "channel": "push",
+          "class": "action",
+          "enabled": true,
+          "type": "sla_breach"
+        },
+        {
+          "channel": "telegram",
+          "class": "action",
+          "enabled": true,
+          "type": "sla_breach"
+        },
+        {
+          "channel": "web",
+          "class": "info",
+          "enabled": true,
+          "type": "trend_alert"
+        },
+        {
+          "channel": "email",
+          "class": "info",
+          "enabled": true,
+          "type": "trend_alert"
+        },
+        {
+          "channel": "push",
+          "class": "info",
+          "enabled": false,
+          "type": "trend_alert"
+        },
+        {
+          "channel": "telegram",
+          "class": "info",
+          "enabled": false,
+          "type": "trend_alert"
+        },
+        {
+          "channel": "web",
+          "class": "action",
+          "enabled": true,
+          "type": "escalation"
+        },
+        {
+          "channel": "email",
+          "class": "action",
+          "enabled": true,
+          "type": "escalation"
+        },
+        {
+          "channel": "push",
+          "class": "action",
+          "enabled": true,
+          "type": "escalation"
+        },
+        {
+          "channel": "telegram",
+          "class": "action",
+          "enabled": true,
+          "type": "escalation"
+        },
+        {
+          "channel": "web",
+          "class": "info",
+          "enabled": true,
+          "type": "sales_alert"
+        },
+        {
+          "channel": "email",
+          "class": "info",
+          "enabled": true,
+          "type": "sales_alert"
+        },
+        {
+          "channel": "push",
+          "class": "info",
+          "enabled": false,
+          "type": "sales_alert"
+        },
+        {
+          "channel": "telegram",
+          "class": "info",
+          "enabled": false,
+          "type": "sales_alert"
+        },
+        {
+          "channel": "web",
+          "class": "report",
+          "enabled": true,
+          "type": "report"
+        },
+        {
+          "channel": "email",
+          "class": "report",
+          "enabled": true,
+          "type": "report"
+        },
+        {
+          "channel": "push",
+          "class": "report",
+          "enabled": false,
+          "type": "report"
+        },
+        {
+          "channel": "telegram",
+          "class": "report",
+          "enabled": false,
+          "type": "report"
+        },
+        {
+          "channel": "web",
+          "class": "action",
+          "enabled": true,
+          "type": "source_error"
+        },
+        {
+          "channel": "email",
+          "class": "action",
+          "enabled": true,
+          "type": "source_error"
+        },
+        {
+          "channel": "push",
+          "class": "action",
+          "enabled": true,
+          "type": "source_error"
+        },
+        {
+          "channel": "telegram",
+          "class": "action",
+          "enabled": true,
+          "type": "source_error"
+        },
+        {
+          "channel": "web",
+          "class": "info",
+          "enabled": true,
+          "type": "support_message"
+        },
+        {
+          "channel": "email",
+          "class": "info",
+          "enabled": true,
+          "type": "support_message"
+        },
+        {
+          "channel": "push",
+          "class": "info",
+          "enabled": false,
+          "type": "support_message"
+        },
+        {
+          "channel": "telegram",
+          "class": "info",
+          "enabled": false,
+          "type": "support_message"
+        }
+      ],
+      "mutedAppIds": [],
+      "newReviewMaxRating": 3,
+      "newReviewPushMaxRating": 2,
+      "preset": "balanced",
+      "pushEnabled": true,
+      "quietEnd": "07:00",
+      "quietHoursEnabled": false,
+      "quietStart": "22:00",
+      "reportBriefEnabled": true,
+      "reportSalesEnabled": true,
+      "reportWeeklyEnabled": true,
+      "telegramEnabled": false,
+      "telegramLinked": false,
+      "timezone": "Europe/Vienna",
+      "webEnabled": true
+    }
+  }
+}

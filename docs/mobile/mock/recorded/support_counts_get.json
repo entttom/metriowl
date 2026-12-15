@@ -1,0 +1,18 @@
+{
+  "operation": "support_counts_get",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/support/counts",
+    "query": {},
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "open": 0,
+      "resolved": 0,
+      "unread": 0,
+      "waitingForUser": 0
+    }
+  }
+}

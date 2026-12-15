@@ -1,0 +1,172 @@
+{
+  "operation": "sales_countries_list",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/sales/countries",
+    "query": {
+      "period": "30",
+      "limit": 5
+    },
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": [
+      {
+        "country": "DE",
+        "deviceInstalls": 1137,
+        "deviceUninstalls": 468,
+        "deviceUpdates": 3241,
+        "downloads": 1226,
+        "firstDownloads": 1010,
+        "impressions": 59631,
+        "installs": 1013,
+        "pageViews": 10643,
+        "proceeds": {
+          "EUR": 1442.79
+        },
+        "redownloads": 216,
+        "refundProceeds": {
+          "EUR": 43.47
+        },
+        "refundUnits": 18,
+        "revenue": {
+          "EUR": 3235.65
+        },
+        "shareOfDownloads": 0.2943577430972389,
+        "stores": [
+          "apple",
+          "google_play"
+        ],
+        "transactions": 256,
+        "uninstalls": 428,
+        "unitsSold": 402,
+        "updates": 1514
+      },
+      {
+        "country": "US",
+        "deviceInstalls": 189,
+        "deviceUninstalls": 77,
+        "deviceUpdates": 543,
+        "downloads": 829,
+        "firstDownloads": 687,
+        "impressions": 39605,
+        "installs": 169,
+        "pageViews": 7154,
+        "proceeds": {
+          "USD": 1043.83
+        },
+        "redownloads": 142,
+        "refundProceeds": {
+          "USD": 27.22
+        },
+        "refundUnits": 9,
+        "revenue": {
+          "USD": 1731.79
+        },
+        "shareOfDownloads": 0.19903961584633853,
+        "stores": [
+          "apple",
+          "google_play"
+        ],
+        "transactions": 115,
+        "uninstalls": 66,
+        "unitsSold": 201,
+        "updates": 1017
+      },
+      {
+        "country": "GB",
+        "deviceInstalls": 197,
+        "deviceUninstalls": 77,
+        "deviceUpdates": 562,
+        "downloads": 510,
+        "firstDownloads": 424,
+        "impressions": 23970,
+        "installs": 176,
+        "pageViews": 4311,
+        "proceeds": {
+          "GBP": 567.28
+        },
+        "redownloads": 86,
+        "refundProceeds": {
+          "GBP": 52.48
+        },
+        "refundUnits": 2,
+        "revenue": {
+          "GBP": 1175.28
+        },
+        "shareOfDownloads": 0.12244897959183673,
+        "stores": [
+          "apple",
+          "google_play"
+        ],
+        "transactions": 99,
+        "uninstalls": 71,
+        "unitsSold": 150,
+        "updates": 624
+      },
+      {
+        "country": "AT",
+        "deviceInstalls": 259,
+        "deviceUninstalls": 107,
+        "deviceUpdates": 741,
+        "downloads": 331,
+        "firstDownloads": 275,
+        "impressions": null,
+        "installs": 231,
+        "pageViews": null,
+        "proceeds": {
+          "EUR": 356.01
+        },
+        "redownloads": 56,
+        "refundProceeds": {
+          "EUR": 2.91
+        },
+        "refundUnits": 2,
+        "revenue": {
+          "EUR": 747.57
+        },
+        "shareOfDownloads": 0.0794717887154862,
+        "stores": [
+          "apple",
+          "google_play"
+        ],
+        "transactions": 73,
+        "uninstalls": 98,
+        "unitsSold": 95,
+        "updates": 394
+      },
+      {
+        "country": "FR",
+        "deviceInstalls": null,
+        "deviceUninstalls": null,
+        "deviceUpdates": null,
+        "downloads": 329,
+        "firstDownloads": 274,
+        "impressions": null,
+        "installs": null,
+        "pageViews": null,
+        "proceeds": {
+          "EUR": 251.74
+        },
+        "redownloads": 55,
+        "refundProceeds": {
+          "EUR": 4.66
+        },
+        "refundUnits": 2,
+        "revenue": {
+          "EUR": 431.38
+        },
+        "shareOfDownloads": 0.07899159663865546,
+        "stores": [
+          "apple"
+        ],
+        "transactions": 39,
+        "uninstalls": null,
+        "unitsSold": 59,
+        "updates": 357
+      }
+    ],
+    "nextCursor": "eyJuIjoic2FsZXNfY291bnRyaWVzX2xpc3QiLCJvIjo1fQ"
+  }
+}

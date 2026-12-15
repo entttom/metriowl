@@ -333,6 +333,26 @@ defmodule MetriOwl.Intelligence.Commands do
     with :ok <- admin(actor), do: AbuseDetection.set_state(tid(actor), id, state || "acknowledged", actor)
   end
 
+  @doc """
+  Marks an open anomaly as acknowledged (editors and admins, apps they can access). Audit
+  `intelligence.anomaly_acknowledged` when the state changed. `{:ok, signal}` or an error.
+  """
+  def acknowledge_anomaly(actor, id) do
+    with :ok <- editor(actor),
+         {:ok, signal, changed?} <- AbuseDetection.acknowledge(tid(actor), id, actor) do
+      if changed? do
+        Util.audit(tid(actor), "intelligence.anomaly_acknowledged",
+          entity_type: "abuse_signal",
+          entity_id: signal.id,
+          actor: actor,
+          detail: %{appId: signal.app_id}
+        )
+      end
+
+      {:ok, signal}
+    end
+  end
+
   @doc "Acknowledges a release gate in state warning/hold (`MetriOwl.Settings.ReleaseGates`)."
   def acknowledge_gate(actor, id) do
     with :ok <- admin(actor),

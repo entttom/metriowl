@@ -20,18 +20,49 @@ defmodule MetriOwl.Public.MetaTest do
     :ok
   end
 
-  test "normal instance: every capability, API level 1, relay without trailing slash" do
-    assert Meta.api_level() == 1
+  test "normal instance: every capability, API level 2, relay without trailing slash" do
+    assert Meta.api_level() == 2
     assert Meta.capabilities() == Meta.all_capabilities()
 
     assert Meta.capabilities() ==
              ~w(device-sign-in device-push refresh-signals support-reply-aids support-reply-images
-                support-read-state support-search home-summary)
+                support-read-state support-search home-summary review-notes rating-distribution usage-read
+                anomaly-acknowledge sales-goal-read support-message-paging support-apps)
 
-    assert %{service: "metriowl", apiLevel: 1, demo: false, push: %{relay: "https://push.metriowl.com"}} =
+    assert %{service: "metriowl", apiLevel: 2, demo: false, push: %{relay: "https://push.metriowl.com"}} =
              Meta.describe()
 
     assert is_binary(Meta.describe().version)
+  end
+
+  test "a new instance names all seven capabilities of the apps 1.0, also without device sign-in" do
+    apps_1_0 =
+      ~w(review-notes rating-distribution usage-read anomaly-acknowledge sales-goal-read support-message-paging
+         support-apps)
+
+    assert apps_1_0 -- Meta.capabilities() == []
+    Application.put_env(:metriowl, :mobile_apps, false)
+    assert apps_1_0 -- Meta.capabilities() == []
+  end
+
+  test "supportImages names the limits of the support upload code with support-reply-images" do
+    assert "support-reply-images" in Meta.capabilities()
+
+    assert Meta.describe().supportImages == %{
+             formats: ["image/jpeg", "image/png"],
+             maxBytes: 8_000_000,
+             maxImagesPerReply: 5
+           }
+
+    assert Meta.support_images().maxBytes == MetriOwl.Support.RateLimit.max_image_bytes()
+    assert Meta.support_images().maxImagesPerReply == MetriOwl.Support.RateLimit.max_images()
+    assert Meta.support_images().formats == Enum.sort(MetriOwl.Support.Uploads.content_types())
+  end
+
+  test "without support-reply-images there is no supportImages" do
+    body = Meta.describe(Meta.capabilities() -- ["support-reply-images"])
+    refute Map.has_key?(body, :supportImages)
+    assert Map.has_key?(Meta.describe(Meta.capabilities()), :supportImages)
   end
 
   test "demo mode: no device push and no refresh signals, but device sign-in" do
@@ -67,5 +98,12 @@ defmodule MetriOwl.Public.MetaTest do
          support-search home-summary)
 
     assert level_1 -- Meta.all_capabilities() == []
+
+    level_2 =
+      ~w(review-notes rating-distribution usage-read anomaly-acknowledge sales-goal-read support-message-paging
+         support-apps)
+
+    assert level_2 -- Meta.all_capabilities() == []
+    assert Meta.api_level() >= 2
   end
 end

@@ -1,0 +1,42 @@
+{
+  "operation": "notifications_inbox_read",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/notifications/d7c14d23-4182-4bfd-9b7c-4c5f1c15d82a/read",
+    "query": {},
+    "body": {}
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+      "body": "2★ Review · Entwurf Version 3 ist bereit zur Prüfung.",
+      "class": "info",
+      "createdAt": "2026-12-15T09:10:48.849735Z",
+      "delivery": {
+        "email": {
+          "error": null,
+          "sentAt": null,
+          "status": "skipped"
+        },
+        "push": {
+          "error": null,
+          "sentAt": null,
+          "status": "skipped"
+        },
+        "telegram": {
+          "error": null,
+          "sentAt": null,
+          "status": "skipped"
+        }
+      },
+      "id": "d7c14d23-4182-4bfd-9b7c-4c5f1c15d82a",
+      "read": true,
+      "readAt": "2026-12-15T09:10:50.289685Z",
+      "reviewId": "f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d",
+      "textWithheld": false,
+      "title": "KI-Entwurf fertig: Pulse Fitness",
+      "type": "draft_ready"
+    }
+  }
+}

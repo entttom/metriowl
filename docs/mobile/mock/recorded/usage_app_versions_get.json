@@ -1,0 +1,15 @@
+{
+  "operation": "usage_app_versions_get",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/usage/apps/df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5/versions",
+    "query": {
+      "range": "30d"
+    },
+    "body": null
+  },
+  "status": 404,
+  "response": {
+    "error": "not_found"
+  }
+}

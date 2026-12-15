@@ -1,0 +1,27 @@
+{
+  "operation": "reviews_views_list",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/views",
+    "query": {},
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": [
+      {
+        "createdAt": "2026-10-27T13:12:38.000000Z",
+        "id": "dfa0676a-1c89-4c4d-b17a-639434ca06a2",
+        "name": "Kritisch & unzugewiesen",
+        "query": "scope=unassigned&rating=1"
+      },
+      {
+        "createdAt": "2026-11-16T13:12:38.000000Z",
+        "id": "fd819f6b-597e-4011-95ba-0d5c20cfba41",
+        "name": "Pulse Fitness · Abstürze",
+        "query": "app=f89837dd-ea46-41d7-bfe4-d906b6b177cc&label=default:crash"
+      }
+    ],
+    "nextCursor": null
+  }
+}

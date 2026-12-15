@@ -1,0 +1,19 @@
+{
+  "operation": "reviews_review_priority_set",
+  "request": {
+    "method": "POST",
+    "path": "/api/v1/reviews/f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d/priority",
+    "query": {},
+    "body": {
+      "priority": "high"
+    }
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "changed": true,
+      "priority": "high",
+      "reviewId": "f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d"
+    }
+  }
+}

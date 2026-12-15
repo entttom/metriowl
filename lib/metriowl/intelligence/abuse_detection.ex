@@ -182,6 +182,34 @@ defmodule MetriOwl.Intelligence.AbuseDetection do
     |> Enum.map(&Map.put(&1, :app_name, &1.app && &1.app.name))
   end
 
+  @doc """
+  Marks an open signal of an app the actor can see as acknowledged (Ash action `:acknowledge`: editors and admins).
+  An already acknowledged signal stays as it is. `{:ok, signal, changed?}`, `{:error, :not_found}` (unknown, foreign
+  app) or `{:error, %UserError{}}` (dismissed).
+  """
+  def acknowledge(tenant_id, id, actor) do
+    opts = Util.ash_opts(tenant_id, actor)
+
+    case is_binary(id) && Ash.get(AbuseSignal, id, opts ++ [not_found_error?: false]) do
+      {:ok, %AbuseSignal{state: "acknowledged"} = signal} ->
+        {:ok, signal, false}
+
+      {:ok, %AbuseSignal{state: "open"} = signal} ->
+        with {:ok, updated} <- signal |> Ash.Changeset.for_update(:acknowledge, %{}, opts) |> Ash.update(opts),
+             do: {:ok, updated, true}
+
+      {:ok, %AbuseSignal{}} ->
+        {:error,
+         MetriOwl.UserError.new(
+           "Nur offene Anomalien können zur Kenntnis genommen werden.",
+           "Only open anomalies can be acknowledged."
+         )}
+
+      _ ->
+        {:error, :not_found}
+    end
+  end
+
   @doc "Sets the state of a signal (open, acknowledged, dismissed)."
   def set_state(tenant_id, id, state, actor \\ nil)
 

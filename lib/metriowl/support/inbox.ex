@@ -15,6 +15,8 @@ defmodule MetriOwl.Support.Inbox do
   * `counts/2` – open, waiting, resolved and unread counts for the same filters (without the status and unread
     filter).
   * `get/2` – one conversation with installation, messages (internal notes included for the team) and attachments.
+  * `messages_page/4` – the messages of a conversation page by page, newest first (mobile apps).
+  * `support_apps/1` – the accessible apps in which support is set up.
   * `mark_read/2` – marks a conversation as read for the acting member (web: opening and replying; API:
     `PUT /v1/support/conversations/:id/read`).
   * `home_summary/2` – open and unread counts and the three newest unread conversations (compact overview of the
@@ -28,6 +30,7 @@ defmodule MetriOwl.Support.Inbox do
 
   alias MetriOwl.{Actor, Tenancy}
   alias MetriOwl.Support.{Attachment, Conversation, ConversationRead, Message, Storage, SupportInstallation}
+  alias MetriOwl.Support.SupportSetting
 
   @statuses ~w(open waiting_for_user resolved)
   @categories ~w(problem bug idea question)
@@ -204,6 +207,50 @@ defmodule MetriOwl.Support.Inbox do
 
   def get(_actor, _id), do: {:error, :not_found}
 
+  @doc """
+  Messages of a conversation the actor can see (same visibility as `get/2`), newest first, `limit` from `offset`:
+  `{:ok, [%{message, attachments}], more?}` or `{:error, :not_found}`.
+  """
+  @spec messages_page(Actor.t(), String.t(), non_neg_integer(), pos_integer()) ::
+          {:ok, [map()], boolean()} | {:error, :not_found}
+  def messages_page(%Actor{} = actor, id, offset, limit) when is_binary(id) do
+    opts = Tenancy.opts(actor)
+
+    case Ash.get(Conversation, id, Keyword.put(opts, :not_found_error?, false)) do
+      {:ok, %Conversation{} = conversation} ->
+        messages =
+          Message
+          |> Ash.Query.filter(conversation_id == ^conversation.id)
+          |> Ash.Query.sort(created_at: :desc, id: :desc)
+          |> Ash.Query.offset(offset)
+          |> Ash.Query.limit(limit + 1)
+          |> Ash.read!(opts)
+
+        {page, rest} = Enum.split(messages, limit)
+        {:ok, with_attachments(page, opts), rest != []}
+
+      _ ->
+        {:error, :not_found}
+    end
+  end
+
+  def messages_page(_actor, _id, _offset, _limit), do: {:error, :not_found}
+
+  @doc """
+  The accessible apps `[%{id, name}]` in which support is set up: an SDK installation registered for support, a
+  conversation exists or the app has its own support settings.
+  """
+  @spec support_apps(Actor.t()) :: [%{id: String.t(), name: String.t()}]
+  def support_apps(%Actor{} = actor) do
+    opts = Tenancy.opts(actor)
+
+    Enum.filter(apps(actor), fn %{id: app_id} ->
+      Enum.any?([SupportInstallation, Conversation, SupportSetting], fn resource ->
+        resource |> Ash.Query.filter(app_id == ^app_id) |> Ash.exists?(opts)
+      end)
+    end)
+  end
+
   # ------------------------------------------------------------------------------------------------ read state
 
   @doc """
@@ -295,28 +342,28 @@ defmodule MetriOwl.Support.Inbox do
       |> Ash.Query.sort(created_at: :asc, id: :asc)
       |> Ash.read!(opts)
 
-    ids = Enum.map(messages, & &1.id)
-
-    attachments =
-      case ids do
-        [] ->
-          %{}
-
-        _ ->
-          Attachment
-          |> Ash.Query.filter(message_id in ^ids)
-          |> Ash.Query.sort(created_at: :asc, id: :asc)
-          |> Ash.read!(opts)
-          |> Enum.group_by(& &1.message_id)
-      end
-
     %{
       conversation: conversation,
       installation: Map.get(installations(opts, [conversation.installation_ref]), conversation.installation_ref),
       app_name: actor |> apps() |> Enum.find_value("", &(&1.id == conversation.app_id && &1.name)),
-      messages: Enum.map(messages, &%{message: &1, attachments: Map.get(attachments, &1.id, [])}),
+      messages: with_attachments(messages, opts),
       assignee: assignee_name(actor.tenant_id, conversation.assignee_id)
     }
+  end
+
+  defp with_attachments([], _opts), do: []
+
+  defp with_attachments(messages, opts) do
+    ids = Enum.map(messages, & &1.id)
+
+    attachments =
+      Attachment
+      |> Ash.Query.filter(message_id in ^ids)
+      |> Ash.Query.sort(created_at: :asc, id: :asc)
+      |> Ash.read!(opts)
+      |> Enum.group_by(& &1.message_id)
+
+    Enum.map(messages, &%{message: &1, attachments: Map.get(attachments, &1.id, [])})
   end
 
   defp assignee_name(_tenant_id, nil), do: nil

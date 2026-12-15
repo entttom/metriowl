@@ -1,0 +1,26 @@
+{
+  "operation": "devices_self_update",
+  "request": {
+    "method": "PATCH",
+    "path": "/api/v1/devices/self",
+    "query": {},
+    "body": {
+      "appVersion": "0.0.1",
+      "locale": "de"
+    }
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "appVersion": "0.0.1",
+      "createdAt": "2026-12-15T09:10:38.870310Z",
+      "id": "e301bef7-58a4-4ba0-a0e9-72059bd3e261",
+      "lastUsedAt": "2026-12-15T09:10:45.857498Z",
+      "locale": "de",
+      "model": "iPhone 17",
+      "name": "Mock recorder",
+      "osVersion": "iOS 26.1",
+      "platform": "ios"
+    }
+  }
+}

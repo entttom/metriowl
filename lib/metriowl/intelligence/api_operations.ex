@@ -240,6 +240,18 @@ defmodule MetriOwl.Intelligence.APIOperations do
   defp feedback_operations do
     [
       write(
+        name: "intelligence_anomaly_acknowledge",
+        method: :post,
+        path: "/v1/intelligence/anomalies/:id/acknowledge",
+        summary: "Acknowledge an open review anomaly",
+        description:
+          "Sets an open anomaly of an accessible app to acknowledged (the same state as in the web). An " <>
+            "acknowledged one stays as it is; dismissing or reopening needs intelligence_anomaly_state_set.",
+        idempotent?: true,
+        input: id_obj(%{locale: locale()}),
+        run: &__MODULE__.anomaly_acknowledge/2
+      ),
+      write(
         name: "feedback_item_create",
         method: :post,
         path: "/v1/feedback/items",
@@ -1451,6 +1463,13 @@ defmodule MetriOwl.Intelligence.APIOperations do
 
   @doc false
   def anomalies_detect(actor, _input), do: Commands.detect_anomalies(actor)
+
+  @doc false
+  def anomaly_acknowledge(actor, %{"id" => id} = input) do
+    with {:ok, signal} <- Commands.acknowledge_anomaly(actor, id) do
+      {:ok, signal |> anomaly() |> localized(lang(input))}
+    end
+  end
 
   @doc false
   def anomaly_state(actor, %{"id" => id} = input), do: Commands.set_anomaly_state(actor, id, input["state"])

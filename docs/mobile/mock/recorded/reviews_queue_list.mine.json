@@ -1,0 +1,203 @@
+{
+  "operation": "reviews_queue_list",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/reviews/queue",
+    "query": {
+      "limit": 5,
+      "scope": "mine"
+    },
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": [
+      {
+        "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+        "appName": "Haushaltsbuch Plus",
+        "appVersion": "2.15.3",
+        "assignedAt": "2026-11-26T13:12:38.000000Z",
+        "assignedUserId": "2ee3c313-b699-4535-a0a8-0f6bf5afca88",
+        "assigneeName": "Alex Berger",
+        "body": "Nach dem Probezeitraum wurde sofort das Jahresabo abgebucht, ohne Erinnerung. Gibt es eine Rückerstattung?",
+        "editVersion": 2,
+        "id": "44b1b1cb-aecb-42fa-8e69-c1cc79b3b289",
+        "importedAt": "2026-11-26T06:10:00.000000Z",
+        "labels": [
+          {
+            "id": "default:pricing",
+            "name": "Preis / Abo",
+            "slug": "pricing"
+          }
+        ],
+        "language": "de",
+        "platform": "ANDROID",
+        "priority": "normal",
+        "publishedResponse": null,
+        "publishedResponseState": null,
+        "rating": 3,
+        "reviewDate": "2026-11-26T05:53:00.000000Z",
+        "reviewer": "Felix Lang",
+        "route": "support",
+        "slaBreachedAt": null,
+        "slaDueAt": null,
+        "snoozedUntil": null,
+        "source": "google_play",
+        "spamState": "clean",
+        "status": "draft_ready",
+        "territory": null,
+        "title": null
+      },
+      {
+        "appId": "df4d3dfb-7732-4ec5-9d65-82d5b4e9aef5",
+        "appName": "Haushaltsbuch Plus",
+        "appVersion": "2.15.3",
+        "assignedAt": "2026-11-26T03:41:38.000000Z",
+        "assignedUserId": "2ee3c313-b699-4535-a0a8-0f6bf5afca88",
+        "assigneeName": "Alex Berger",
+        "body": "Daten zwischen iPhone und iPad werden nicht mehr abgeglichen. die Budgetübersicht zeigt auf beiden Geräten etwas anderes.",
+        "editVersion": 1,
+        "id": "ac885e0e-a69b-4aa0-8cfa-78f2687faa73",
+        "importedAt": "2026-11-25T13:41:38.000000Z",
+        "labels": [
+          {
+            "id": "default:bug",
+            "name": "Bug",
+            "slug": "bug"
+          },
+          {
+            "id": "default:other",
+            "name": "Sonstiges",
+            "slug": "other"
+          }
+        ],
+        "language": "de",
+        "platform": "ANDROID",
+        "priority": "high",
+        "publishedResponse": null,
+        "publishedResponseState": null,
+        "rating": 2,
+        "reviewDate": "2026-11-25T13:12:38.000000Z",
+        "reviewer": "Lukas Hofmann",
+        "route": "general",
+        "slaBreachedAt": null,
+        "slaDueAt": "2026-11-26T17:13:01.299280Z",
+        "snoozedUntil": null,
+        "source": "google_play",
+        "spamState": "clean",
+        "status": "new",
+        "territory": null,
+        "title": null
+      },
+      {
+        "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+        "appName": "Kochbuch Pro",
+        "appVersion": "5.2.0",
+        "assignedAt": "2026-11-24T18:40:26.000000Z",
+        "assignedUserId": "2ee3c313-b699-4535-a0a8-0f6bf5afca88",
+        "assigneeName": "Alex Berger",
+        "body": "Daten zwischen iPhone und iPad werden nicht mehr abgeglichen. die Einkaufsliste zeigt auf beiden Geräten etwas anderes.",
+        "editVersion": 1,
+        "id": "47515793-5c08-46b5-b9e0-3aef9b630b61",
+        "importedAt": "2026-11-24T05:40:26.000000Z",
+        "labels": [
+          {
+            "id": "default:bug",
+            "name": "Bug",
+            "slug": "bug"
+          }
+        ],
+        "language": "de",
+        "platform": "IOS",
+        "priority": null,
+        "publishedResponse": null,
+        "publishedResponseState": null,
+        "rating": 3,
+        "reviewDate": "2026-11-24T05:18:26.000000Z",
+        "reviewer": "Lena_K",
+        "route": null,
+        "slaBreachedAt": "2026-11-27T05:40:39.588286Z",
+        "slaDueAt": "2026-11-27T05:40:26.000000Z",
+        "snoozedUntil": null,
+        "source": "app_store",
+        "spamState": "clean",
+        "status": "new",
+        "territory": "DEU",
+        "title": "Synchronisierung funktioniert nicht"
+      },
+      {
+        "appId": "ae70b8e9-9740-47da-b205-36d2d95768c9",
+        "appName": "Kochbuch Pro",
+        "appVersion": "5.2.0",
+        "assignedAt": "2026-11-24T08:59:04.000000Z",
+        "assignedUserId": "2ee3c313-b699-4535-a0a8-0f6bf5afca88",
+        "assigneeName": "Alex Berger",
+        "body": "Takes forever to load. the meal planner sometimes doesn't load at all.",
+        "editVersion": 1,
+        "id": "6fd716b7-73cc-4978-9ec2-535fd3b99f4c",
+        "importedAt": "2026-11-24T02:59:04.000000Z",
+        "labels": [
+          {
+            "id": "default:performance",
+            "name": "Performance",
+            "slug": "performance"
+          }
+        ],
+        "language": "en",
+        "platform": "IOS",
+        "priority": null,
+        "publishedResponse": null,
+        "publishedResponseState": null,
+        "rating": 3,
+        "reviewDate": "2026-11-24T02:40:04.000000Z",
+        "reviewer": "Marco P.",
+        "route": null,
+        "slaBreachedAt": "2026-11-27T02:59:04.160718Z",
+        "slaDueAt": "2026-11-27T02:59:04.000000Z",
+        "snoozedUntil": null,
+        "source": "app_store",
+        "spamState": "clean",
+        "status": "awaiting_approval",
+        "territory": "AUS",
+        "title": "So slow"
+      },
+      {
+        "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+        "appName": "Pulse Fitness",
+        "appVersion": "4.0.0",
+        "assignedAt": "2026-11-24T07:03:38.000000Z",
+        "assignedUserId": "2ee3c313-b699-4535-a0a8-0f6bf5afca88",
+        "assigneeName": "Alex Berger",
+        "body": "Freezes and then closes. Lost my data twice now. Please fix asap.",
+        "editVersion": 2,
+        "id": "d71dd38c-1363-4e70-ae48-1fc0adf96d79",
+        "importedAt": "2026-11-23T16:03:38.000000Z",
+        "labels": [
+          {
+            "id": "default:crash",
+            "name": "Absturz",
+            "slug": "crash"
+          }
+        ],
+        "language": "en",
+        "platform": "IOS",
+        "priority": "urgent",
+        "publishedResponse": null,
+        "publishedResponseState": null,
+        "rating": 2,
+        "reviewDate": "2026-11-23T15:36:38.000000Z",
+        "reviewer": "coffee&code",
+        "route": "support",
+        "slaBreachedAt": "2026-11-26T13:12:54.963304Z",
+        "slaDueAt": "2026-11-24T04:03:38.000000Z",
+        "snoozedUntil": null,
+        "source": "app_store",
+        "spamState": "clean",
+        "status": "draft_ready",
+        "territory": "GBR",
+        "title": "Crash after update"
+      }
+    ],
+    "nextCursor": "eyJuIjoicmV2aWV3c19xdWV1ZV9saXN0IiwibyI6NX0"
+  }
+}

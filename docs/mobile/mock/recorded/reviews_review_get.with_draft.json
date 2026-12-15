@@ -1,0 +1,221 @@
+{
+  "operation": "reviews_review_get",
+  "request": {
+    "method": "GET",
+    "path": "/api/v1/reviews/f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d",
+    "query": {},
+    "body": null
+  },
+  "status": 200,
+  "response": {
+    "data": {
+      "snoozedUntil": null,
+      "responseRules": {
+        "allowedClaims": "Offline-Training, Apple-Watch-App, Trainingspläne",
+        "forbiddenClaims": "medizinische Diagnosen, Heilversprechen",
+        "knownIssues": "Apple-Watch-Sync nach watchOS-Update instabil (wird untersucht).",
+        "maxChars": 1500,
+        "requiresAdminApproval": false
+      },
+      "appId": "f89837dd-ea46-41d7-bfe4-d906b6b177cc",
+      "rating": 2,
+      "assignedAt": null,
+      "youCan": {
+        "claim": true,
+        "needsApproval": false,
+        "publishDirectly": true,
+        "respond": true,
+        "work": true
+      },
+      "appName": "Pulse Fitness",
+      "source": "app_store",
+      "assignedUserId": null,
+      "platform": "IOS",
+      "reviewDate": "2026-11-26T08:24:38.000000Z",
+      "history": [
+        {
+          "createdAt": "2026-12-15T09:11:26.879141Z",
+          "event": "review.web_manual_draft_created",
+          "userId": "2ee3c313-b699-4535-a0a8-0f6bf5afca88",
+          "userName": "Alex Berger"
+        },
+        {
+          "createdAt": "2026-12-15T09:10:48.855302Z",
+          "event": "review.web_ai_draft_created",
+          "userId": "2ee3c313-b699-4535-a0a8-0f6bf5afca88",
+          "userName": "Alex Berger"
+        },
+        {
+          "createdAt": "2026-12-15T09:10:48.697732Z",
+          "event": "review.web_manual_draft_created",
+          "userId": "2ee3c313-b699-4535-a0a8-0f6bf5afca88",
+          "userName": "Alex Berger"
+        },
+        {
+          "createdAt": "2026-12-15T09:10:48.529383Z",
+          "event": "review.template_draft_created",
+          "userId": "2ee3c313-b699-4535-a0a8-0f6bf5afca88",
+          "userName": "Alex Berger"
+        },
+        {
+          "createdAt": "2026-12-15T09:10:48.300787Z",
+          "event": "review.inbox_zero_action",
+          "userId": "2ee3c313-b699-4535-a0a8-0f6bf5afca88",
+          "userName": "Alex Berger"
+        },
+        {
+          "createdAt": "2026-12-15T09:10:48.133737Z",
+          "event": "review.priority_set",
+          "userId": "2ee3c313-b699-4535-a0a8-0f6bf5afca88",
+          "userName": "Alex Berger"
+        },
+        {
+          "createdAt": "2026-12-15T09:10:48.065529Z",
+          "event": "review.inbox_zero_action",
+          "userId": "2ee3c313-b699-4535-a0a8-0f6bf5afca88",
+          "userName": "Alex Berger"
+        },
+        {
+          "createdAt": "2026-12-15T09:10:47.992728Z",
+          "event": "review.inbox_zero_action",
+          "userId": "2ee3c313-b699-4535-a0a8-0f6bf5afca88",
+          "userName": "Alex Berger"
+        },
+        {
+          "createdAt": "2026-12-15T09:10:47.922449Z",
+          "event": "review.unassigned",
+          "userId": "2ee3c313-b699-4535-a0a8-0f6bf5afca88",
+          "userName": "Alex Berger"
+        },
+        {
+          "createdAt": "2026-12-15T09:10:47.853564Z",
+          "event": "review.assigned",
+          "userId": "2ee3c313-b699-4535-a0a8-0f6bf5afca88",
+          "userName": "Alex Berger"
+        },
+        {
+          "createdAt": "2026-11-26T17:13:09.696278Z",
+          "event": "review.sla_breached",
+          "userId": null,
+          "userName": null
+        },
+        {
+          "createdAt": "2026-11-26T16:13:16.572344Z",
+          "event": "review.sla_warning",
+          "userId": null,
+          "userName": null
+        },
+        {
+          "createdAt": "2026-11-26T13:28:56.084843Z",
+          "event": "review.labels_auto_classified",
+          "userId": null,
+          "userName": null
+        },
+        {
+          "createdAt": "2026-11-26T13:13:03.761876Z",
+          "event": "review.severity_escalated",
+          "userId": null,
+          "userName": null
+        },
+        {
+          "createdAt": "2026-11-26T13:12:55.174186Z",
+          "event": "review.triaged",
+          "userId": null,
+          "userName": null
+        }
+      ],
+      "status": "draft_ready",
+      "importedAt": "2026-11-26T08:45:38.000000Z",
+      "priority": "high",
+      "id": "f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d",
+      "slaBreachedAt": "2026-11-26T17:13:09.683660Z",
+      "territory": "DEU",
+      "publishedResponse": null,
+      "publishedResponseState": null,
+      "assigneeName": null,
+      "labels": [
+        {
+          "id": "default:crash",
+          "name": "Absturz",
+          "slug": "crash"
+        }
+      ],
+      "language": "de",
+      "reviewer": "J. Fischer",
+      "body": "Jedes Mal wenn ich etwas speichern will, schließt sich die App und die Daten sind weg. Sehr ärgerlich.",
+      "drafts": [
+        {
+          "aiGenerated": false,
+          "approvalRequestedAt": null,
+          "approvalRequestedByUserId": null,
+          "approvedAt": null,
+          "approvedByUserId": null,
+          "body": "Danke für dein Feedback! Wir schauen uns das an.",
+          "createdAt": "2026-12-15T09:11:26.875426Z",
+          "createdByUserId": "2ee3c313-b699-4535-a0a8-0f6bf5afca88",
+          "id": "03b7a2ed-54d2-4dc6-8aee-7b0beafa3f41",
+          "qualityGate": null,
+          "reviewId": "f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d",
+          "source": "manual_web",
+          "status": "draft",
+          "version": 4
+        },
+        {
+          "aiGenerated": true,
+          "approvalRequestedAt": null,
+          "approvalRequestedByUserId": null,
+          "approvedAt": null,
+          "approvedByUserId": null,
+          "body": "Danke für deine Rückmeldung und entschuldige die Unannehmlichkeiten. Wir sehen uns das genau an. Schreib uns gerne über den Support in der App, damit wir dir direkt helfen können.",
+          "createdAt": "2026-12-15T09:10:48.819396Z",
+          "createdByUserId": "2ee3c313-b699-4535-a0a8-0f6bf5afca88",
+          "id": "ac1a9061-7ad5-4312-85b7-f96a64877568",
+          "qualityGate": null,
+          "reviewId": "f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d",
+          "source": "ai_web",
+          "status": "draft",
+          "version": 3
+        },
+        {
+          "aiGenerated": false,
+          "approvalRequestedAt": null,
+          "approvalRequestedByUserId": null,
+          "approvedAt": null,
+          "approvedByUserId": null,
+          "body": "Danke für dein Feedback! Wir schauen uns das an.",
+          "createdAt": "2026-12-15T09:10:48.694545Z",
+          "createdByUserId": "2ee3c313-b699-4535-a0a8-0f6bf5afca88",
+          "id": "da2d27dc-58b3-43b1-bab6-f476a83c94e3",
+          "qualityGate": null,
+          "reviewId": "f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d",
+          "source": "manual_web",
+          "status": "draft",
+          "version": 2
+        },
+        {
+          "aiGenerated": true,
+          "approvalRequestedAt": null,
+          "approvalRequestedByUserId": null,
+          "approvedAt": null,
+          "approvedByUserId": null,
+          "body": "Danke für deine Rückmeldung! Das Problem ist uns bekannt und ein Fix ist bereits in Arbeit. Bitte halte die App aktuell.",
+          "createdAt": "2026-12-15T09:10:48.523925Z",
+          "createdByUserId": "2ee3c313-b699-4535-a0a8-0f6bf5afca88",
+          "id": "9ac7cc91-bd24-4fd1-af88-76e2b482805b",
+          "qualityGate": null,
+          "reviewId": "f1ee4ecb-3dbe-4454-93ec-a05b02da0c5d",
+          "source": "template_web",
+          "status": "draft",
+          "version": 1
+        }
+      ],
+      "spamState": "clean",
+      "editVersion": 9,
+      "route": "development",
+      "title": "Crash beim Speichern",
+      "notes": [],
+      "appVersion": "4.0.0",
+      "slaDueAt": "2026-11-26T17:13:03.759539Z"
+    }
+  }
+}
