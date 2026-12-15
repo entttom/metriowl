@@ -110,7 +110,7 @@ ausgeführt.
 ## 11. iOS: Widgets, Systemfunktionen, große Bildschirme
 
 - [ ] 11.1 Vier Widgets in ihren Größen samt Fassungen für den Sperrbildschirm, Einstellung „alle Apps oder eine“, Stand im Widget; Bildvergleiche in Hell, Dunkel und eingefärbt und Tests für „Angebotene Widgets“, „Inhalte“ und „Eine App oder alle“
-  (Vier Widgets mit Sperrbildschirm-Fassungen, Einstellung „alle Apps oder eine“ und Stand erledigt, Tests rendern jede Art in Hell und Dunkel; offen sind Bildvergleiche mit Referenzbildern, auch eingefärbt.)
+  (Vier Widgets mit Sperrbildschirm-Fassungen, Einstellung „alle Apps oder eine“ und Stand erledigt; Bildvergleiche mit Referenzbildern in Hell und Dunkel für jede Art und Größe, iOS-Commit 13bd924. Offen ist „eingefärbt“: `widgetAccentable` wirkt nur in WidgetKit, das braucht eine Sichtprüfung auf einem Gerät oder im Simulator mit eingefärbtem Home-Bildschirm.)
 - [x] 11.2 Beträge in Widgets nach Finanzzugriff und verborgen bei gesperrtem Gerät mit Schalter; Tests für „Beträge“
 - [ ] 11.3 Aktualisierung über Signale und Zeitplan, Abonnieren nur der nötigen Themen, Neuladen nach Aktionen in der App; Tests für „Aktualisierung“ und „Nur nötige Signale“ und eine Prüfung über 24 Stunden auf einem echten Gerät, wie viele Signale ankommen
   (Signale über den Push-Handler der Widgets, Themen nur für platzierte Widgets und Neuladen nach Aktionen mit Tests erledigt; offen ist die Prüfung über 24 Stunden auf einem echten Gerät.)
