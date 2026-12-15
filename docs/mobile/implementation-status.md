@@ -3,7 +3,7 @@
 This review spans three repositories. The server and website changes are in this pull request.
 The exact app revisions are in [companions.json](companions.json). Review the two app diffs separately:
 
-- [iOS changes](https://github.com/entttom/metriowl-ios/compare/1276082ad0bc1584a00dd20a5e996f2a81cc9581...c2ab092d0a57ecac6eb84dd47ee0536fc84b7075).
+- [iOS changes](https://github.com/entttom/metriowl-ios/compare/1276082ad0bc1584a00dd20a5e996f2a81cc9581...ea773522fc8b8c189f591df9da7b9975af765352).
 - [Android changes](https://github.com/entttom/metriowl-android/compare/2c3aae5666187e0f65efe08b2255f6cd5bc6fae7...9addf8988d8905964215a3166d04f31680ea90e6).
 
 This is not a release or final acceptance. The central PR does not merge code in the two app repositories.
