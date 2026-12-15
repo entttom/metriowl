@@ -219,6 +219,46 @@ an.
 
 Die Schlüsselkennung (1–16 Zeichen `A-Z a-z 0-9 _ -`) darf nicht wiederverwendet werden.
 
+### Betrieb von push.metriowl.com
+
+Das Relay der offiziellen Apps läuft als eigener Coolify-Dienst `metriowl-push` neben `metriowl-app` und
+`metriowl-demo`: dasselbe Repository und Dockerfile (`main`), Port 3100, Health-Check `/health`, kein Volume, keine
+Datenbank. `push.metriowl.com` ist ein A-Eintrag ohne Cloudflare-Proxy; das Zertifikat holt der Reverse Proxy von
+Coolify (Let's Encrypt). Gesetzt sind `METRIOWL_ROLE`, `METRIOWL_RELAY_ADDRESS_KEYS` und `METRIOWL_RELAY_PUBLIC_URL`,
+alle nur zur Laufzeit (in Coolify nicht als Build-Variable, sonst landen Schlüssel in Build-Logs). Zugangsdaten für
+Apple und Google sind noch nicht hinterlegt: `/health` meldet beide Plattformen mit `false`, Adressen beider
+Plattformen bekommen `503 not_configured`. Zum Einrichten die Variablen aus der Tabelle unten (ebenfalls nur zur
+Laufzeit) setzen, den Dienst neu starten und prüfen, dass `/health` die Plattform mit `true` meldet. Ausgerollt wird
+wie bei den Instanzen von Hand; das Relay muss nicht im Gleichschritt mit den Instanzen aktualisiert werden.
+
+**Überwachung.** Der Workflow `.github/workflows/push-relay-health.yml` ruft alle 10 Minuten
+`https://push.metriowl.com/health` ab (drei Versuche) und schlägt fehl, wenn die Antwort nicht `status: ok` enthält;
+GitHub meldet fehlgeschlagene geplante Läufe per E-Mail. Testalarm: den Workflow von Hand mit `simulate_failure`
+starten (`gh workflow run push-relay-health.yml -f simulate_failure=true`), der Lauf schlägt dann absichtlich fehl.
+GitHub setzt geplante Läufe in öffentlichen Repositories nach 60 Tagen ohne Aktivität aus; dann den Workflow in
+„Actions“ wieder aktivieren.
+
+**Ausfall.** Ohne Relay bleiben Meldungen im Posteingang und im Web vollständig; nur der Push an Geräte fällt aus. Die
+Instanzen wiederholen 429 und 5xx begrenzt und geben die Meldung danach auf, Abos werden dabei nicht gelöscht (das
+geschieht nur bei 404/410). Vorgehen: Status und Logs von `metriowl-push` in Coolify ansehen (eine Zeile je Anfrage,
+ohne Inhalte und Tokens), Dienst neu starten, bei einem kaputten Build die letzte funktionierende Version neu
+ausrollen. Meldet `/health` eine Plattform plötzlich mit `false`, fehlen deren Variablen; antwortet das Relay mit
+`502 provider_error`, haben Apple oder Google die Zugangsdaten abgelehnt (abgelaufen, widerrufen).
+
+**Umzug.** Auf einen neuen Host ziehen der Dienst und **dieselben** Werte von `METRIOWL_RELAY_ADDRESS_KEYS` und
+`METRIOWL_RELAY_PUBLIC_URL` mit; dann bleiben alle ausgestellten Adressen gültig. Erst den neuen Dienst starten und
+mit `curl --resolve push.metriowl.com:443:<neue IP> https://push.metriowl.com/health` prüfen, dann den DNS-Eintrag
+umstellen und den alten Dienst stoppen, wenn keine Anfragen mehr ankommen. Gehen die Adress-Schlüssel verloren,
+antworten alle alten Adressen mit `404`; die Instanzen löschen die Abos und die Apps holen beim nächsten Start neue
+Adressen. Das ist verlustfrei, aber bis dahin bekommen die Geräte keinen Push. Ein anderer Hostname
+(`METRIOWL_RELAY_PUBLIC_URL`) macht ebenfalls alle Adressen ungültig und braucht zusätzlich neue App-Builds sowie
+`METRIOWL_PUSH_RELAY_URL` in den Instanzen.
+
+**Schlüsselwechsel.** Wie oben beschrieben; die Schlüssel stehen nur in Coolify und werden nie in Repository, Tickets
+oder Logs kopiert. Ein neuer Schlüssel entsteht mit `printf 'k2:%s\n' "$(openssl rand -base64 32)"`. Der APNs-Schlüssel
+und das Service-Konto von Firebase werden bei Apple bzw. Google erneuert und dann in den Variablen ersetzt; ein
+Neustart genügt.
+
 ### Variablen
 
 | Variable | Pflicht | Bedeutung |

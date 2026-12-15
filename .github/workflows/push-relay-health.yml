@@ -1,0 +1,52 @@
+# Watches the public push relay (https://push.metriowl.com, Coolify service metriowl-push).
+# A failed run is the alarm: GitHub mails the repository owner about failed scheduled runs.
+# Test alarm: Actions -> "Push relay health" -> Run workflow with "simulate_failure" ticked
+# (or `gh workflow run push-relay-health.yml -f simulate_failure=true`). See docs/MOBILE.md, "Betrieb von push.metriowl.com".
+name: Push relay health
+
+on:
+  schedule:
+    - cron: "*/10 * * * *"
+  workflow_dispatch:
+    inputs:
+      simulate_failure:
+        description: "Fail on purpose (test alarm)"
+        type: boolean
+        default: false
+
+permissions: {}
+
+concurrency:
+  group: push-relay-health
+  cancel-in-progress: false
+
+jobs:
+  health:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: GET /health
+        env:
+          RELAY: https://push.metriowl.com
+          SIMULATE: ${{ inputs.simulate_failure || false }}
+        run: |
+          set -u
+          if [ "$SIMULATE" = "true" ]; then
+            echo "::error title=Push relay::Test alarm (simulate_failure)"
+            exit 1
+          fi
+          ok=""
+          for attempt in 1 2 3; do
+            body="$(curl -fsS --max-time 10 "$RELAY/health" || true)"
+            if printf '%s' "$body" | jq -e '.status == "ok"' > /dev/null 2>&1; then ok=1; break; fi
+            sleep 20
+          done
+          if [ -z "$ok" ]; then
+            echo "::error title=Push relay::$RELAY/health did not answer with status ok after 3 attempts"
+            exit 1
+          fi
+          echo "health: $body"
+          echo "### Push relay ok" >> "$GITHUB_STEP_SUMMARY"
+          echo '```json' >> "$GITHUB_STEP_SUMMARY"
+          printf '%s\n' "$body" >> "$GITHUB_STEP_SUMMARY"
+          echo '```' >> "$GITHUB_STEP_SUMMARY"

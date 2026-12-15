@@ -101,10 +101,10 @@ Audit-Detail oder Fehlertext; das prüft jeweils ein Test der Gruppe.
 Diese Aufgaben ändern Dinge außerhalb des Repositories und werden einzeln erst nach Rückfrage beim Betreiber
 ausgeführt. Zugriff auf Coolify nur über die REST-API mit `curl`; das Projekt „HitzeApp“ bleibt unangetastet.
 
-- [ ] 11.1 Probelauf: Image in der Betriebsart Relay als vorübergehenden Dienst auf Coolify starten, `/health` und eine Anfrage mit Testadresse gegen gestubbte Zugangsdaten prüfen, Dienst danach stoppen; Nachweis ist die Antwort von `/health` und der gestoppte Dienst
-- [ ] 11.2 Dienst `metriowl-push` auf Coolify anlegen (gleiches Image, `METRIOWL_ROLE=push_relay`, Adress-Schlüssel als Geheimnis, noch ohne Zugangsdaten für Apple und Google) und DNS-Eintrag `push.metriowl.com` setzen; prüfen, dass `https://push.metriowl.com/health` 200 liefert und für beide Plattformen „nicht eingerichtet“ meldet
-- [ ] 11.3 Überwachung von `/health` einrichten und in `docs/MOBILE.md` das Vorgehen bei Ausfall, Umzug und Schlüsselwechsel festhalten; prüfen durch einen ausgelösten Testalarm
-- [ ] 11.4 `METRIOWL_PUSH_RELAY_URL` in `metriowl-app` und `metriowl-demo` prüfen (Standard reicht) und nach dem Deployment `GET /api/v1/meta` beider Instanzen abrufen; erwartet: Version, `apiLevel` 1, Relay-Adresse, in der Demo ohne `device-push`
+- [x] 11.1 Probelauf: Image in der Betriebsart Relay als vorübergehenden Dienst auf Coolify starten, `/health` und eine Anfrage mit Testadresse gegen gestubbte Zugangsdaten prüfen, Dienst danach stoppen; Nachweis ist die Antwort von `/health` und der gestoppte Dienst (am 15.12.2026 auf Wunsch des Betreibers direkt am endgültigen Dienst `metriowl-push` unter `push.metriowl.com` statt an einem vorübergehenden: mit Test-Zugangsdaten für Apple `/health` 200, Adresse 201, unsignierte Anfrage 403, signierte Anfrage 502 `provider_error` von Apple, unbekannte Adresse 404, Pfade der Instanz 404; danach Test-Zugangsdaten entfernt)
+- [x] 11.2 Dienst `metriowl-push` auf Coolify anlegen (gleiches Image, `METRIOWL_ROLE=push_relay`, Adress-Schlüssel als Geheimnis, noch ohne Zugangsdaten für Apple und Google) und DNS-Eintrag `push.metriowl.com` setzen; prüfen, dass `https://push.metriowl.com/health` 200 liefert und für beide Plattformen „nicht eingerichtet“ meldet
+- [x] 11.3 Überwachung von `/health` einrichten und in `docs/MOBILE.md` das Vorgehen bei Ausfall, Umzug und Schlüsselwechsel festhalten; prüfen durch einen ausgelösten Testalarm
+- [x] 11.4 `METRIOWL_PUSH_RELAY_URL` in `metriowl-app` und `metriowl-demo` prüfen (Standard reicht) und nach dem Deployment `GET /api/v1/meta` beider Instanzen abrufen; erwartet: Version, `apiLevel` 1, Relay-Adresse, in der Demo ohne `device-push`
 
 ## 12. Abschluss
 
