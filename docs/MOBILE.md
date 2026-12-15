@@ -24,6 +24,7 @@ prüft damit vor der Anmeldung, ob sie mit dem Server arbeiten kann; ein zu nied
 | `sales-goal-read` | Zielfortschritt ohne Verwaltungsrecht (`sales_goal_progress_get`) | – |
 | `support-message-paging` | Nachrichten seitenweise, neueste zuerst (`support_conversation_messages_list`) | – |
 | `support-apps` | Apps mit eingerichtetem Support (`support_apps_list`) | – |
+| `insights-app-filter` | Bewertungsübersicht für eine App (`insights_overview_get` mit `app_id`) | – |
 
 Mit `support-reply-images` enthält die Antwort `supportImages`: `formats` (`image/jpeg`, `image/png`), `maxBytes`
 (8 000 000) und `maxImagesPerReply` (5). Die Operationen, aus denen die Apps ihren Client erzeugen, stehen in

@@ -65,7 +65,7 @@ support_settings_get             # app-support: whether support is set up for an
 support_apps_list                # app-support: apps with support set up (empty: explain set-up in the web)
 
 # Metrics
-insights_overview_get            # app-metrics: ratings and response figures per period
+insights_overview_get            # app-metrics: ratings and response figures per period (app_id: insights-app-filter)
 insights_rating_distribution_get # app-metrics: reviews per star rating of an app
 intelligence_releases_get        # app-metrics: ratings per app version
 intelligence_anomaly_list        # app-metrics: open review anomalies

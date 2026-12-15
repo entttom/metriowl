@@ -9,6 +9,7 @@ defmodule MetriOwl.Public.Meta do
     `device-push` and `refresh-signals`; demo mode and a missing relay remove `device-push` and `refresh-signals`.
   * Level 2 (apps 1.0) added `review-notes`, `rating-distribution`, `usage-read`, `anomaly-acknowledge`,
     `sales-goal-read`, `support-message-paging` and `support-apps` (spec `mobile/server-compatibility`).
+    `insights-app-filter` (the ratings overview for one app) came later within level 2; the apps ask for the name.
   * With `support-reply-images` the answer carries `supportImages`: formats, the largest file in bytes and the most
     images per reply, the limits of `MetriOwl.Support.Uploads` and `MetriOwl.Support.RateLimit`.
   * The answer never depends on a tenant, user or a workspace setting (the per-workspace switch is not visible).
@@ -23,7 +24,7 @@ defmodule MetriOwl.Public.Meta do
   @support_images "support-reply-images"
   @always ~w(support-reply-aids support-reply-images support-read-state support-search home-summary) ++
             ~w(review-notes rating-distribution usage-read anomaly-acknowledge sales-goal-read support-message-paging
-               support-apps)
+               support-apps insights-app-filter)
 
   @doc "API level of this server (integer, starts with 1)."
   def api_level, do: @api_level

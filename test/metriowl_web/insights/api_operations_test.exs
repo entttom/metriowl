@@ -94,6 +94,30 @@ defmodule MetriOwlWeb.Insights.APIOperationsTest do
     refute conn.resp_body =~ ctx.other.id
   end
 
+  test "overview of one app: every figure only for that app, other apps and tenant B are 404", ctx do
+    review_fixture(ctx.a, ctx.app, %{rating: 5})
+    review_fixture(ctx.a, ctx.app, %{rating: 4})
+    review_fixture(ctx.a, ctx.other, %{rating: 1})
+    incident_fixture(ctx.a, ctx.other)
+
+    all = api(:get, "/v1/insights/overview", ctx.a, ctx.viewer_token) |> data(200)
+    assert all["metrics"]["cur"]["total"] == 3
+
+    one = api(:get, "/v1/insights/overview?app_id=#{ctx.app.id}", ctx.a, ctx.viewer_token) |> data(200)
+    assert one["metrics"]["cur"]["total"] == 2
+    assert one["metrics"]["cur"]["averageRating"] == 4.5
+    assert Map.keys(one["metrics"]["perApp"]) == [ctx.app.id]
+    assert one["openIncidents"] == []
+    assert Enum.all?(one["weeklyRatings"], &(&1["appId"] == ctx.app.id))
+
+    assert api(:get, "/v1/insights/overview?app_id=#{ctx.other.id}", ctx.a, ctx.editor_token) |> json_response(404)
+    assert api(:get, "/v1/insights/overview?app_id=missing", ctx.a, ctx.viewer_token) |> json_response(404)
+
+    conn = api(:get, "/v1/insights/overview?app_id=#{ctx.app.id}", ctx.b, ctx.b_token)
+    assert json_response(conn, 404)
+    refute conn.resp_body =~ "Alpha App"
+  end
+
   test "reports: filtered by app access and type, team quality only for admins", ctx do
     report(ctx.a, ctx.app, "weekly_voc", "Alpha weekly")
     report(ctx.a, ctx.other, "weekly_voc", "Beta weekly")

@@ -47,7 +47,7 @@ defmodule MetriOwlWeb.Public.MetaControllerTest do
 
     for cap <-
           ~w(review-notes rating-distribution usage-read anomaly-acknowledge sales-goal-read support-message-paging
-             support-apps support-reply-images),
+             support-apps insights-app-filter support-reply-images),
         do: assert(cap in caps, cap)
 
     assert get_resp_header(conn, "cache-control") == ["public, max-age=300"]

@@ -31,7 +31,10 @@ defmodule MetriOwl.Insights.APIOperations do
         name: "insights_overview_get",
         path: "/v1/insights/overview",
         summary: "Analytics overview: trends, review and response metrics per period, weekly ratings, open incidents",
-        input: obj(%{period: %{type: "integer", enum: [7, 30, 90]}, locale: locale()}),
+        description:
+          "With `app_id` every figure covers only that app (capability `insights-app-filter`); apps the caller " <>
+            "cannot access are 404.",
+        input: obj(%{period: %{type: "integer", enum: [7, 30, 90]}, app_id: str(200), locale: locale()}),
         run: &__MODULE__.overview/2
       ),
       read(
@@ -271,8 +274,18 @@ defmodule MetriOwl.Insights.APIOperations do
 
   @doc false
   def overview(actor, input) do
+    case overview_app_ids(actor, input["app_id"]) do
+      nil -> {:error, :not_found}
+      ids -> overview(actor, input, ids)
+    end
+  end
+
+  # All accessible apps, or only the one asked for (nil when it is not accessible).
+  defp overview_app_ids(actor, app_id) when app_id in [nil, ""], do: app_ids(actor)
+  defp overview_app_ids(actor, app_id), do: if(app_id in app_ids(actor), do: [app_id])
+
+  defp overview(actor, input, ids) do
     period = input["period"] || 30
-    ids = app_ids(actor)
     visible = MapSet.new(ids)
 
     trends =

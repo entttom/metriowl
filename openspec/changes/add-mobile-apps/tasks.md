@@ -89,10 +89,12 @@ ausgeführt.
 
 ## 9. iOS: Zahlen und Suche
 
-- [ ] 9.1 Überblick mit Zeitraum und Auswahl der App, Abschnitte Umsatz, Bewertungen, Nutzung; Tests für „Überblick“, „Umsatz nur mit Finanzzugriff“ und „Stand der Verkaufsdaten“
-- [ ] 9.2 Diagramme mit Auswahl eines Punktes und Werten für den Bildschirmleser; Tests für „Diagramme zum Anfassen“ mit eingeschaltetem Bildschirmleser
-- [ ] 9.3 Auffälligkeiten lesen und zur Kenntnis nehmen, Sprung von der Sternverteilung zu gefilterten Reviews, Verweise ins Web; Tests für „Bewertungen“, „Nutzung“, „Auffälligkeiten“ und „Einrichtung nur im Web“
-- [ ] 9.4 Suche über Reviews, Konversationen und Apps im Such-Tab, Treffer nach Art gruppiert; Tests für „Suche“ aus `mobile/app-experience` einschließlich Instanz ohne Support-Suche
+- [x] 9.1 Überblick mit Zeitraum und Auswahl der App, Abschnitte Umsatz, Bewertungen, Nutzung; Tests für „Überblick“, „Umsatz nur mit Finanzzugriff“ und „Stand der Verkaufsdaten“
+- [x] 9.2 Diagramme mit Auswahl eines Punktes und Werten für den Bildschirmleser; Tests für „Diagramme zum Anfassen“ mit eingeschaltetem Bildschirmleser
+  (UI-Tests prüfen den Bedienungsbaum, den der Bildschirmleser vorliest: Zusammenfassung als Wert des Diagramms und ein
+  Element je Punkt mit Datum und Wert; mit tatsächlich eingeschaltetem VoiceOver laufen XCUITests nicht.)
+- [x] 9.3 Auffälligkeiten lesen und zur Kenntnis nehmen, Sprung von der Sternverteilung zu gefilterten Reviews, Verweise ins Web; Tests für „Bewertungen“, „Nutzung“, „Auffälligkeiten“ und „Einrichtung nur im Web“
+- [x] 9.4 Suche über Reviews, Konversationen und Apps im Such-Tab, Treffer nach Art gruppiert; Tests für „Suche“ aus `mobile/app-experience` einschließlich Instanz ohne Support-Suche
 
 ## 10. iOS: Mitteilungen
 
