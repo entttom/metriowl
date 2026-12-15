@@ -985,3 +985,135 @@ ol {
     display: none;
   }
 }
+
+/* ---------- Connect page (/connect, QR code target for the mobile apps) ---------- */
+
+.connect {
+  padding: 56px 0 96px;
+}
+
+.connect h1 {
+  font-size: clamp(30px, 4vw, 42px);
+}
+
+.connect [hidden] {
+  display: none;
+}
+
+.connect-box {
+  margin-top: 36px;
+  padding: 24px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+
+.connect-box h2,
+.connect-h2 {
+  font-size: 19px;
+}
+
+.connect-h2 {
+  margin-top: 40px;
+}
+
+.connect-address {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  align-items: center;
+  margin-top: 14px;
+}
+
+.connect-url {
+  flex: 1 1 260px;
+  min-width: 0;
+  padding: 10px 14px;
+  border: 1px solid var(--accent-line);
+  border-radius: 10px;
+  background: var(--accent-soft);
+  color: var(--text);
+  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  font-size: 15px;
+  overflow-wrap: anywhere;
+  user-select: all;
+}
+
+.connect-status:empty {
+  display: none;
+}
+
+.connect-status,
+.connect-invalid {
+  margin-top: 12px;
+  color: var(--text-2);
+  font-size: 15px;
+}
+
+.connect-privacy {
+  display: flex;
+  gap: 10px;
+  align-items: flex-start;
+  margin-top: 18px;
+  padding-top: 16px;
+  border-top: 1px solid var(--border);
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.connect-privacy-icon {
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+}
+
+.stores {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-top: 14px;
+}
+
+.store {
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+  height: 52px;
+  padding: 0 20px;
+  border: 1px solid var(--text);
+  border-radius: 12px;
+  background: var(--text);
+  color: var(--bg);
+  font-size: 15px;
+  font-weight: 600;
+}
+
+.store:hover {
+  text-decoration: none;
+  opacity: 0.9;
+}
+
+.store-soon {
+  border-style: dashed;
+  border-color: var(--border);
+  background: transparent;
+  color: var(--muted);
+  cursor: default;
+}
+
+.store-icon {
+  flex: none;
+}
+
+.connect-steps {
+  margin-top: 48px;
+}
+
+@media (max-width: 560px) {
+  .store {
+    flex: 1 1 100%;
+    justify-content: center;
+  }
+}

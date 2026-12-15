@@ -15,6 +15,20 @@ export const site = {
   githubUrl: "https://github.com/entttom/metriowl",
   dockerHubUrl: "https://hub.docker.com/r/entttom/metriowl",
   year: 2026,
+  // Store pages of the mobile apps (com.metriowl.app). Keep null until the listing is live: /connect then shows
+  // "coming soon" instead of a link.
+  appStoreUrl: null,
+  playStoreUrl: null,
+  // Universal Links (iOS) and App Links (Android) for https://metriowl.com/connect#<instance address>.
+  // build.mjs writes /.well-known/apple-app-site-association only when appleTeamId is set (10 characters from the
+  // Apple Developer account) and /.well-known/assetlinks.json only when androidSha256 lists at least one signing
+  // certificate fingerprint (SHA-256, "AB:CD:…" from Play Console > App integrity). Both are public values.
+  mobile: {
+    bundleId: "com.metriowl.app",
+    androidPackage: "com.metriowl.app",
+    appleTeamId: "RG7FE682S2",
+    androidSha256: [],
+  },
 };
 
 // Inline 24px stroke icons (Lucide style).
@@ -44,6 +58,8 @@ export const icons = {
     '<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="4"/><path d="m4.93 4.93 4.24 4.24M14.83 9.17l4.24-4.24M14.83 14.83l4.24 4.24M9.17 14.83l-4.24 4.24"/>',
   plug: '<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>',
   globe: '<circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/>',
+  phone: '<rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/>',
+  copy: '<rect x="9" y="9" width="12" height="12" rx="2"/><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"/>',
 };
 
 export const copy = {
@@ -588,5 +604,75 @@ export const legalCopy = {
       ],
     },
     labels: { responsible: "Responsible", email: "Email", updated: "Last updated" },
+  },
+};
+
+// Page /connect: target of the QR code on "Connect mobile app" in an instance
+// (https://metriowl.com/connect#<instance address>). With the app installed, Universal Links / App Links open the
+// app instead; this page is only seen without the app.
+export const connectCopy = {
+  de: {
+    slug: "verbinden",
+    title: "MetriOwl-App verbinden",
+    eyebrow: "Mobile App",
+    lead:
+      "Dieser Link verbindet die MetriOwl-App mit Ihrer MetriOwl-Instanz. Ist die App installiert, öffnet sie sich direkt. Sie sehen diese Seite, weil die App auf diesem Gerät noch fehlt.",
+    steps: [
+      { title: "App installieren", text: "Laden Sie MetriOwl aus dem App Store oder von Google Play." },
+      {
+        title: "Instanz verbinden",
+        text: "Scannen Sie den QR-Code danach noch einmal, oder öffnen Sie die App und tippen Sie die Adresse von oben ein.",
+      },
+      { title: "Anmelden", text: "Die App öffnet die Anmeldung Ihrer Instanz im Browser. Dort bestätigen Sie das Gerät." },
+    ],
+    storesTitle: "App laden",
+    appStore: "Im App Store laden",
+    playStore: "Bei Google Play laden",
+    appStoreSoon: "Bald im App Store",
+    playStoreSoon: "Bald bei Google Play",
+    addressTitle: "Adresse Ihrer Instanz",
+    copy: "Kopieren",
+    copied: "Kopiert",
+    copyFailed: "Kopieren nicht möglich. Bitte markieren Sie die Adresse und kopieren Sie sie selbst.",
+    invalid:
+      "Dieser Link enthält keine gültige Adresse einer Instanz. Öffnen Sie die App und tippen Sie die Adresse Ihrer MetriOwl-Instanz ein, zum Beispiel https://app.example.com.",
+    noscript:
+      "Ohne JavaScript kann diese Seite die Adresse nicht anzeigen. Sie finden sie in MetriOwl unter „Mobile App verbinden“.",
+    privacy:
+      "Die Adresse steht im Link hinter dem Zeichen #. Ihr Browser sendet diesen Teil nie an metriowl.com, diese Seite liest ihn nur auf Ihrem Gerät.",
+    back: "Zur Startseite",
+    choose: "Sprache wählen",
+  },
+  en: {
+    slug: "connect",
+    title: "Connect the MetriOwl app",
+    eyebrow: "Mobile app",
+    lead:
+      "This link connects the MetriOwl app to your MetriOwl instance. If the app is installed, it opens right away. You are seeing this page because the app is not on this device yet.",
+    steps: [
+      { title: "Install the app", text: "Get MetriOwl from the App Store or Google Play." },
+      {
+        title: "Connect your instance",
+        text: "Then scan the QR code again, or open the app and type in the address shown above.",
+      },
+      { title: "Sign in", text: "The app opens your instance's sign-in page in the browser, where you confirm the device." },
+    ],
+    storesTitle: "Get the app",
+    appStore: "Download on the App Store",
+    playStore: "Get it on Google Play",
+    appStoreSoon: "Coming soon to the App Store",
+    playStoreSoon: "Coming soon to Google Play",
+    addressTitle: "Your instance address",
+    copy: "Copy",
+    copied: "Copied",
+    copyFailed: "Could not copy. Please select the address and copy it yourself.",
+    invalid:
+      "This link does not contain a valid instance address. Open the app and type in the address of your MetriOwl instance, for example https://app.example.com.",
+    noscript:
+      "Without JavaScript this page cannot show the address. You can find it in MetriOwl under “Connect mobile app”.",
+    privacy:
+      "The address is the part of the link after the # sign. Your browser never sends that part to metriowl.com; this page only reads it on your device.",
+    back: "Back to home",
+    choose: "Choose language",
   },
 };

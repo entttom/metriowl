@@ -4,7 +4,7 @@ import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
-import { copy, icons, legal, legalCopy, site } from "./src/content.mjs";
+import { connectCopy, copy, icons, legal, legalCopy, site } from "./src/content.mjs";
 
 const root = path.dirname(fileURLToPath(import.meta.url));
 const out = path.join(root, "public");
@@ -110,6 +110,170 @@ function legalPage(lang, kind) {
 </body>
 </html>
 `;
+}
+
+// ---------- /connect (QR code target for the mobile apps) ----------
+
+// Shown in the source of every /connect page. The instance address lives only in the URL fragment.
+const hashNote = `<!--
+  Privacy: the instance address is the part of the URL after "#". Browsers never send the fragment to the server
+  (not in the request, not in redirects, not in the Referer header), so metriowl.com never sees it. /connect.js reads
+  it from location.hash on this device only and shows it as text. There is no query string, no fetch, no analytics
+  and no logging on this page.
+-->`;
+
+const connectPath = (lang) => `/${lang}/${connectCopy[lang].slug}/`;
+
+function storeLink(url, label, soonLabel) {
+  if (url) return `<a class="store" href="${esc(url)}" rel="noopener noreferrer">${icon("phone", "icon store-icon")}<span>${esc(label)}</span></a>`;
+  return `<span class="store store-soon">${icon("phone", "icon store-icon")}<span>${esc(soonLabel)}</span></span>`;
+}
+
+function connectPage(lang) {
+  const t = copy[lang];
+  const c = connectCopy[lang];
+  const other = lang === "de" ? "en" : "de";
+  const lc = legalCopy[lang];
+  const steps = c.steps
+    .map((s, i) => `<li class="step"><span class="step-n">${i + 1}</span><h3>${esc(s.title)}</h3><p>${esc(s.text)}</p></li>`)
+    .join("");
+
+  return `<!doctype html>
+${hashNote}
+<html lang="${lang}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(c.title)} – ${site.name}</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<link rel="canonical" href="${site.origin}${connectPath(lang)}">
+<link rel="alternate" hreflang="${other}" href="${site.origin}${connectPath(other)}">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/theme-init.js"></script>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header class="header">
+  <div class="container header-in">
+    <a class="brand" href="${t.path}" aria-label="${site.name}">${logo}<span>${site.name}</span></a>
+    <div class="tools">
+      <a class="lang" href="${connectPath(other)}" hreflang="${other}" lang="${other}" data-keep-hash aria-label="${esc(t.nav.langLabel)}">${other.toUpperCase()}</a>
+      <button class="iconbtn" type="button" data-theme-toggle aria-label="${esc(t.nav.themeLabel)}">${themeIcons}</button>
+    </div>
+  </div>
+</header>
+<main class="connect">
+  <div class="container narrow">
+    <p class="eyebrow">${esc(c.eyebrow)}</p>
+    <h1>${esc(c.title)}</h1>
+    <p class="lead lead-sm">${esc(c.lead)}</p>
+
+    <section class="connect-box" aria-labelledby="connect-address-title">
+      <h2 id="connect-address-title">${esc(c.addressTitle)}</h2>
+      <div class="connect-address" data-connect-ok hidden>
+        <code class="connect-url" data-connect-address></code>
+        <button class="btn btn-ghost btn-sm" type="button" data-connect-copy data-copied="${esc(c.copied)}" data-failed="${esc(c.copyFailed)}">${icon("copy")}<span>${esc(c.copy)}</span></button>
+      </div>
+      <p class="connect-status" data-connect-status role="status" aria-live="polite"></p>
+      <p class="connect-invalid" data-connect-invalid hidden>${esc(c.invalid)}</p>
+      <noscript><p class="connect-invalid">${esc(c.noscript)}</p></noscript>
+      <p class="connect-privacy">${icon("lock", "icon connect-privacy-icon")}<span>${esc(c.privacy)}</span></p>
+    </section>
+
+    <h2 class="connect-h2">${esc(c.storesTitle)}</h2>
+    <div class="stores">
+      ${storeLink(site.appStoreUrl, c.appStore, c.appStoreSoon)}
+      ${storeLink(site.playStoreUrl, c.playStore, c.playStoreSoon)}
+    </div>
+
+    <ol class="steps connect-steps">${steps}</ol>
+  </div>
+</main>
+<footer class="footer">
+  <div class="container footer-end footer-solo"><span>© ${site.year} ${site.name}</span><span class="footer-links">${legalComplete ? `<a href="/${lang}/${lc.imprint.slug}/">${esc(lc.imprint.title)}</a><a href="/${lang}/${lc.privacy.slug}/">${esc(lc.privacy.title)}</a>` : ""}<a href="${t.path}">${esc(c.back)}</a></span></div>
+</footer>
+<script src="/site.js" defer></script>
+<script src="/connect.js" defer></script>
+</body>
+</html>
+`;
+}
+
+// /connect/ itself: picks the language like the site root and forwards to /de/verbinden/ or /en/connect/,
+// keeping the fragment on the client. Without JavaScript it shows both choices.
+function connectRootPage() {
+  return `<!doctype html>
+${hashNote}
+<html lang="en" data-connect-root data-connect-de="${connectPath("de")}" data-connect-en="${connectPath("en")}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>${esc(connectCopy.en.title)} – ${site.name}</title>
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="color-scheme" content="light dark">
+<link rel="alternate" hreflang="de" href="${site.origin}${connectPath("de")}">
+<link rel="alternate" hreflang="en" href="${site.origin}${connectPath("en")}">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/theme-init.js"></script>
+<script src="/connect.js"></script>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="choose">
+<main class="choose-box">
+  ${logo}
+  <h1>${esc(connectCopy.en.title)}</h1>
+  <p lang="de">${esc(connectCopy.de.title)}</p>
+  <div class="actions actions-center">
+    <a class="btn btn-primary" href="${connectPath("en")}" hreflang="en" data-keep-hash>English</a>
+    <a class="btn btn-ghost" href="${connectPath("de")}" hreflang="de" lang="de" data-keep-hash>Deutsch</a>
+  </div>
+</main>
+</body>
+</html>
+`;
+}
+
+// Association files for Universal Links / App Links. Only written when the values are configured.
+function associationFiles() {
+  const files = [];
+  const m = site.mobile || {};
+
+  if (m.appleTeamId) {
+    if (!/^[A-Z0-9]{10}$/.test(m.appleTeamId)) throw new Error(`site.mobile.appleTeamId must be 10 characters A-Z/0-9`);
+    const aasa = {
+      applinks: {
+        details: [
+          {
+            appIDs: [`${m.appleTeamId}.${m.bundleId}`],
+            components: [{ "/": "/connect*", comment: "QR code from an instance: https://metriowl.com/connect#<address>" }],
+          },
+        ],
+      },
+    };
+    files.push({ name: "apple-app-site-association", body: JSON.stringify(aasa, null, 2) + "\n" });
+  } else {
+    console.warn("! site.mobile.appleTeamId not set: /.well-known/apple-app-site-association not built");
+  }
+
+  const prints = (m.androidSha256 || []).map((f) => String(f).trim().toUpperCase());
+  if (prints.length) {
+    for (const f of prints) {
+      if (!/^([0-9A-F]{2}:){31}[0-9A-F]{2}$/.test(f)) throw new Error(`site.mobile.androidSha256: not a SHA-256 fingerprint: ${f}`);
+    }
+    const links = [
+      {
+        relation: ["delegate_permission/common.handle_all_urls"],
+        target: { namespace: "android_app", package_name: m.androidPackage, sha256_cert_fingerprints: prints },
+      },
+    ];
+    files.push({ name: "assetlinks.json", body: JSON.stringify(links, null, 2) + "\n" });
+  } else {
+    console.warn("! site.mobile.androidSha256 empty: /.well-known/assetlinks.json not built");
+  }
+  return files;
 }
 
 function page(lang, manifest) {
@@ -368,7 +532,7 @@ async function main() {
   await mkdir(path.join(out, "de"), { recursive: true });
   await mkdir(path.join(out, "en"), { recursive: true });
 
-  for (const f of ["style.css", "site.js", "theme-init.js", "lang-redirect.js", "favicon.svg"]) {
+  for (const f of ["style.css", "site.js", "connect.js", "theme-init.js", "lang-redirect.js", "favicon.svg"]) {
     await cp(path.join(root, "src", f), path.join(out, f));
   }
   if (existsSync(screensSrc)) await cp(screensSrc, path.join(out, "assets", "screens"), { recursive: true });
@@ -389,6 +553,24 @@ async function main() {
   } else {
     console.warn("! legal data incomplete (house number): Impressum and privacy pages not built");
   }
+
+  await mkdir(path.join(out, "connect"), { recursive: true });
+  await writeFile(path.join(out, "connect", "index.html"), connectRootPage());
+  for (const lang of ["de", "en"]) {
+    const dir = path.join(out, lang, connectCopy[lang].slug);
+    await mkdir(dir, { recursive: true });
+    await writeFile(path.join(dir, "index.html"), connectPage(lang));
+  }
+
+  const wellKnown = associationFiles();
+  if (wellKnown.length) {
+    await mkdir(path.join(out, ".well-known"), { recursive: true });
+    for (const f of wellKnown) await writeFile(path.join(out, ".well-known", f.name), f.body);
+  }
+  // Cloudflare Pages serves files without an extension as application/octet-stream; Apple needs JSON.
+  const wellKnownHeaders = wellKnown
+    .map((f) => `\n/.well-known/${f.name}\n  Content-Type: application/json\n  Cache-Control: public, max-age=3600\n`)
+    .join("");
 
   await writeFile(
     path.join(out, "404.html"),
@@ -418,7 +600,10 @@ async function main() {
 
 /site.js
   Cache-Control: public, max-age=3600
-`,
+
+/connect.js
+  Cache-Control: public, max-age=3600
+${wellKnownHeaders}`,
   );
   console.log(`built ${manifest.length} screens -> ${path.relative(process.cwd(), out)}`);
 }
