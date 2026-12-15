@@ -29,7 +29,7 @@ defmodule MetriOwl.Notifications.PushVectorsTest do
   @review_types ~w(new_review assigned mention draft_ready publish_error approval_required sla_warning sla_breach escalation)
 
   test "docs/mobile/push-vectors.json matches what the server encrypts" do
-    content = Jason.encode!(document(), pretty: true) <> "\n"
+    content = Jason.encode!(ordered_document(document()), pretty: true) <> "\n"
 
     if System.get_env("METRIOWL_WRITE_PUSH_VECTORS") == "1" do
       File.mkdir_p!(Path.dirname(@file_path))
@@ -64,6 +64,25 @@ defmodule MetriOwl.Notifications.PushVectorsTest do
   end
 
   # --------------------------------------------------------------------------------------------- document
+
+  # Maps with atom keys can be enumerated in different orders across OTP releases and even
+  # compilation orders. Keep the published bytes identical for both apps without touching
+  # any plaintext or ciphertext. Never silently discard a newly added field.
+  defp ordered_document(doc) do
+    %{
+      doc
+      | format: ordered(doc.format, ~w(fallback plaintext fixed transport encryption)a),
+        device: ordered(doc.device, ~w(note privateKey publicKey authSecret)a),
+        unreadable: Enum.map(doc.unreadable, &ordered(&1, ~w(name reason body)a)),
+        vectors: Enum.map(doc.vectors, &ordered(&1, ~w(name type body expected plaintext urgency)a))
+    }
+    |> ordered(~w(format device description unreadable vectors)a)
+  end
+
+  defp ordered(map, keys) do
+    assert MapSet.new(Map.keys(map)) == MapSet.new(keys)
+    Jason.OrderedObject.new(Enum.map(keys, &{&1, Map.fetch!(map, &1)}))
+  end
 
   defp document do
     tenant = TestTenants.a()
