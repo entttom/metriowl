@@ -225,10 +225,14 @@ Das Relay der offiziellen Apps läuft als eigener Coolify-Dienst `metriowl-push`
 `metriowl-demo`: dasselbe Repository und Dockerfile (`main`), Port 3100, Health-Check `/health`, kein Volume, keine
 Datenbank. `push.metriowl.com` ist ein A-Eintrag ohne Cloudflare-Proxy; das Zertifikat holt der Reverse Proxy von
 Coolify (Let's Encrypt). Gesetzt sind `METRIOWL_ROLE`, `METRIOWL_RELAY_ADDRESS_KEYS` und `METRIOWL_RELAY_PUBLIC_URL`,
-alle nur zur Laufzeit (in Coolify nicht als Build-Variable, sonst landen Schlüssel in Build-Logs). Zugangsdaten für
-Apple und Google sind noch nicht hinterlegt: `/health` meldet beide Plattformen mit `false`, Adressen beider
-Plattformen bekommen `503 not_configured`. Zum Einrichten die Variablen aus der Tabelle unten (ebenfalls nur zur
-Laufzeit) setzen, den Dienst neu starten und prüfen, dass `/health` die Plattform mit `true` meldet. Ausgerollt wird
+alle nur zur Laufzeit (in Coolify nicht als Build-Variable, sonst landen Schlüssel in Build-Logs). Seit dem
+15.12.2026 sind auch die Zugangsdaten für Apple (APNs-Schlüssel, Key-ID, Team-ID) und Google (Service-Konto des
+Firebase-Projekts `metriowl-push`) gesetzt; `/health` meldet beide Plattformen mit `true`. Geprüft wurde das mit
+signierten Meldungen an erfundene Geräte-Tokens: Apple (Produktion und Sandbox) und Google nahmen den Absender an und
+wiesen nur das Gerät ab (`410 gone`); mit falschen Zugangsdaten käme `502 provider_error`. Beim Wechsel der
+Zugangsdaten die Variablen aus der Tabelle unten (ebenfalls nur zur Laufzeit) ersetzen, den Dienst neu starten, das
+Ende des Neustarts in Coolify abwarten (bis dahin antwortet der alte Container) und prüfen, dass `/health` die
+Plattform mit `true` meldet. Ausgerollt wird
 wie bei den Instanzen von Hand; das Relay muss nicht im Gleichschritt mit den Instanzen aktualisiert werden.
 
 **Überwachung.** Der Workflow `.github/workflows/push-relay-health.yml` ruft alle 10 Minuten
