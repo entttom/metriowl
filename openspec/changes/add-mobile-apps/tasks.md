@@ -81,11 +81,11 @@ ausgeführt.
 
 ## 8. iOS: Support
 
-- [ ] 8.1 Posteingang mit Filtern einschließlich „mir zugewiesen“, Zahlen je Status, Hervorhebung und Zähler für Ungelesene; Tests für „Posteingang“ und „Ungelesen erkennen“ einschließlich Instanz ohne Lesestand und ohne Support-Suche
-- [ ] 8.2 Chat mit Verlauf, Bildern, internen Notizen, Lesestand beim Öffnen und Nachfragen im offenen Chat; Tests für „Chat“ und „Neue Nachrichten im offenen Chat“
-- [ ] 8.3 Antworten mit Text und Bildern aus Mediathek, Kamera und per Ziehen, Verkleinern vor dem Hochladen, „gelöst“ beim Senden, kein doppeltes Senden; Tests für „Antworten“ und „Bilder nach den Regeln der Instanz“
-- [ ] 8.4 Antworthilfen (Vorlagen, KI-Entwurf, Übersetzung in beide Richtungen) mit Gründen bei fehlender KI; Tests für „Antworthilfen“
-- [ ] 8.5 Status, Übernehmen, Notizmodus, Diagnose und Verweise ins Web; Tests für „Status, Zuweisung und Notizen“, „Diagnose“, „Verwaltung nur im Web“ und „Ohne Verbindung“
+- [x] 8.1 Posteingang mit Filtern einschließlich „mir zugewiesen“, Zahlen je Status, Hervorhebung und Zähler für Ungelesene; Tests für „Posteingang“ und „Ungelesen erkennen“ einschließlich Instanz ohne Lesestand und ohne Support-Suche
+- [ ] 8.2 Chat mit Verlauf, Bildern, internen Notizen, Lesestand beim Öffnen und Nachfragen im offenen Chat; Tests für „Chat“ und „Neue Nachrichten im offenen Chat“ (offen: kein Banner zum offenen Chat greift erst mit dem Mitteilungs-Delegate aus 10.x; `OpenConversation.showsBanner` ist vorbereitet und getestet)
+- [x] 8.3 Antworten mit Text und Bildern aus Mediathek, Kamera und per Ziehen, Verkleinern vor dem Hochladen, „gelöst“ beim Senden, kein doppeltes Senden; Tests für „Antworten“ und „Bilder nach den Regeln der Instanz“
+- [x] 8.4 Antworthilfen (Vorlagen, KI-Entwurf, Übersetzung in beide Richtungen) mit Gründen bei fehlender KI; Tests für „Antworthilfen“
+- [x] 8.5 Status, Übernehmen, Notizmodus, Diagnose und Verweise ins Web; Tests für „Status, Zuweisung und Notizen“, „Diagnose“, „Verwaltung nur im Web“ und „Ohne Verbindung“
 
 ## 9. iOS: Zahlen und Suche
 
