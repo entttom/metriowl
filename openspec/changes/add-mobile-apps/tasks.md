@@ -98,23 +98,30 @@ ausgeführt.
 
 ## 10. iOS: Mitteilungen
 
-- [ ] 10.1 Seite vor der Systemabfrage und Verhalten nach Ablehnung; Oberflächentest, der prüft, dass die Seite genau eine Schaltfläche „Weiter“ hat, keinen Weg zum Überspringen oder Schließen bietet und das Fortfahren auf jedem Weg die Systemabfrage auslöst; Tests für „Nach einer Ablehnung“
-- [ ] 10.2 Schlüsselpaar des Geräts erzeugen, Adressen beim Relay anfordern, Push-Ziel an der Instanz anmelden und bei neuer Kennung erneuern; Tests für „Gerät für Mitteilungen anmelden“ mit gestubbtem Relay
+- [x] 10.1 Seite vor der Systemabfrage und Verhalten nach Ablehnung; Oberflächentest, der prüft, dass die Seite genau eine Schaltfläche „Weiter“ hat, keinen Weg zum Überspringen oder Schließen bietet und das Fortfahren auf jedem Weg die Systemabfrage auslöst; Tests für „Nach einer Ablehnung“
+- [x] 10.2 Schlüsselpaar des Geräts erzeugen, Adressen beim Relay anfordern, Push-Ziel an der Instanz anmelden und bei neuer Kennung erneuern; Tests für „Gerät für Mitteilungen anmelden“ mit gestubbtem Relay
 - [ ] 10.3 Entschlüsselung in der Erweiterung mit Rückfall auf den neutralen Text; Unit-Tests gegen alle Testvektoren aus 2.3 und Prüfung auf einem echten, gesperrten Gerät
-- [ ] 10.4 Dringlichkeit, Gruppierung, Ersetzen und Sprung zum Gegenstand einschließlich App-Sperre und entzogenem Zugriff; Tests für „Dringlichkeit und Zusammenfassen“ und „Sprung zum Gegenstand“
+  (Erweiterung und Unit-Tests gegen alle Testvektoren erledigt; offen ist die Prüfung auf einem echten, gesperrten Gerät.)
+- [x] 10.4 Dringlichkeit, Gruppierung, Ersetzen und Sprung zum Gegenstand einschließlich App-Sperre und entzogenem Zugriff; Tests für „Dringlichkeit und Zusammenfassen“ und „Sprung zum Gegenstand“
 - [ ] 10.5 Aktionen aus der Mitteilung (Antworten, Als gelesen, Übernehmen, Freigeben mit Entsperrung) nach Rolle, Fehlermitteilung bei Scheitern; Tests für „Aktionen aus der Mitteilung“ und Prüfung auf einem echten Gerät
-- [ ] 10.6 Posteingang, Zahl am App-Symbol, persönliche Einstellungen, Entfernen der Mitteilungen beim Abmelden; Tests für „Posteingang in der App“, „Persönliche Einstellungen“ und „Ende der Mitteilungen“
+  (Aktionen nach Rolle, Entsperren beim Freigeben und Fehlermitteilung mit Tests erledigt; offen ist die Prüfung auf einem echten Gerät.)
+- [x] 10.6 Posteingang, Zahl am App-Symbol, persönliche Einstellungen, Entfernen der Mitteilungen beim Abmelden; Tests für „Posteingang in der App“, „Persönliche Einstellungen“ und „Ende der Mitteilungen“
 
 ## 11. iOS: Widgets, Systemfunktionen, große Bildschirme
 
 - [ ] 11.1 Vier Widgets in ihren Größen samt Fassungen für den Sperrbildschirm, Einstellung „alle Apps oder eine“, Stand im Widget; Bildvergleiche in Hell, Dunkel und eingefärbt und Tests für „Angebotene Widgets“, „Inhalte“ und „Eine App oder alle“
-- [ ] 11.2 Beträge in Widgets nach Finanzzugriff und verborgen bei gesperrtem Gerät mit Schalter; Tests für „Beträge“
+  (Vier Widgets mit Sperrbildschirm-Fassungen, Einstellung „alle Apps oder eine“ und Stand erledigt, Tests rendern jede Art in Hell und Dunkel; offen sind Bildvergleiche mit Referenzbildern, auch eingefärbt.)
+- [x] 11.2 Beträge in Widgets nach Finanzzugriff und verborgen bei gesperrtem Gerät mit Schalter; Tests für „Beträge“
 - [ ] 11.3 Aktualisierung über Signale und Zeitplan, Abonnieren nur der nötigen Themen, Neuladen nach Aktionen in der App; Tests für „Aktualisierung“ und „Nur nötige Signale“ und eine Prüfung über 24 Stunden auf einem echten Gerät, wie viele Signale ankommen
-- [ ] 11.4 „Übernehmen“ im Widget, Hinweise ohne Anmeldung und ohne Verbindung; Tests für „Antippen und Aktionen“, „Ohne Anmeldung“ und „Ohne Verbindung“
-- [ ] 11.5 Steuerelement im Kontrollzentrum und Kurzbefehle („Offene Reviews zeigen“, „Support öffnen“, „Umsatz gestern“) mit Schutz der Beträge; Tests für „Schnellzugriffe des Systems“ und „Kurzbefehle und Systemsuche auf iOS“
+  (Signale über den Push-Handler der Widgets, Themen nur für platzierte Widgets und Neuladen nach Aktionen mit Tests erledigt; offen ist die Prüfung über 24 Stunden auf einem echten Gerät.)
+- [x] 11.4 „Übernehmen“ im Widget, Hinweise ohne Anmeldung und ohne Verbindung; Tests für „Antippen und Aktionen“, „Ohne Anmeldung“ und „Ohne Verbindung“
+- [x] 11.5 Steuerelement im Kontrollzentrum und Kurzbefehle („Offene Reviews zeigen“, „Support öffnen“, „Umsatz gestern“) mit Schutz der Beträge; Tests für „Schnellzugriffe des Systems“ und „Kurzbefehle und Systemsuche auf iOS“
 - [ ] 11.6 iPad: Seitenleiste, zwei- und dreispaltige Ansichten, mehrere Fenster, Größenänderung, Tastenkürzel und Menüleiste; Tests für „Große Bildschirme“ und „Tastatur“ auf einem iPad-Simulator
+  (Seitenleiste, Liste und Detail nebeneinander bei Reviews und Support, mehrere Fenster, Menü „Gehe zu“ mit ⌘1–⌘4, ⌘F, ⌘⇧N und ⌘↩ zum Senden, Tests auf dem iPad-Simulator erledigt; offen sind die dritte Spalte und Kürzel für nächsten und vorigen Eintrag.)
 - [ ] 11.7 Bedienungshilfen, Fehler, Leerzustände und Verweise ins Web über alle Bereiche; Prüfung mit dem Bedienungshilfen-Audit von Xcode und Tests für „Bedienungshilfen“, „Fehler und Leerzustände“ und „Verweis ins Web“
+  (Audit von Xcode über Heute, Reviews, Review, Support und Zahlen in normaler und größter Schrift sowie Kontrasttest der Palette erledigt; offen ist der Durchgang „Fehler und Leerzustände“ und „Verweis ins Web“ über alle Bereiche.)
 - [ ] 11.8 `metriowl-swift` einbinden: Nutzungsanalyse mit Schalter und „Hilfe und Feedback“; Test, dass keine Meldung Inhalte, Namen oder die Adresse der Instanz enthält, und Tests für „Nutzungsanalyse der App“ und „Hilfe und Feedback“
+  (SDK 0.3.0 eingebunden, Schalter standardmäßig an, „Hilfe und Feedback“ mit klarem Hinweis, Tests, dass Meldungen nur feste Namen ohne Inhalte tragen; offen sind App-Key und Adresse der Instanz der Hersteller, ohne die beides aus bleibt.)
 
 ## 12. Android: Grundgerüst
 
