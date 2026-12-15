@@ -11,9 +11,11 @@ defmodule MetriOwl.AI.Privacy do
   alias MetriOwl.AI.AIPrivacySetting
   alias MetriOwl.Tenancy
 
-  # JavaScript regexes without the `u` flag: \w, \d, \s and \b are ASCII-only. PCRE in UTF-8 mode without UCP has
-  # exactly these semantics and never splits a multi-byte character (byte mode would use Latin-1 tables).
-  @email "\\b[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}\\b"
+  # Match a whole address, including internationalized letters and combining marks, rather than relying on
+  # the regex engine's definition of a word boundary. This is a redaction heuristic, not email validation.
+  @email_local ~S([\p{L}\p{M}\p{N}._%+-])
+  @email_label ~S([\p{L}\p{M}\p{N}-])
+  @email "(?<!#{@email_local})#{@email_local}++@(?:#{@email_label}++\\.)+\\p{L}#{@email_label}+(?!#{@email_label})"
   @phone "(?<!\\w)(?:\\+?\\d[\\d\\s().\\/-]{6,}\\d)(?!\\w)"
   @order "\\b(?:order|bestellung|purchase|invoice|rechnung|ticket)[\\s:#-]*[A-Z0-9][A-Z0-9-]{4,}\\b"
   @account "\\b(?:account|konto|customer|kunde|user|benutzer)[\\s:#-]*(?:id[\\s:#-]*)?[A-Z0-9][A-Z0-9-]{4,}\\b"
