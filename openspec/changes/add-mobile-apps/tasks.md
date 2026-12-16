@@ -32,6 +32,7 @@ ausgeführt.
 - [x] 2.3 Testvektoren für die Push-Entschlüsselung aus den Servertests exportieren (`docs/mobile/push-vectors.json`: Schlüssel, Geheimnis, Paket, erwarteter Klartext für jede Art von Mitteilung, dazu ein unlesbares Paket); ein Servertest hält die Datei aktuell
 - [x] 2.4 Gestaltungsvorgaben als Dateien in diesem Repository (`docs/mobile/design/`): Farbwerte für Hell und Dunkel aus `assets/css/tokens.css`, Statusfarben, Eule als Vektor, Maße und Ablauf der Startanimation, Aufbau der Ringe; Nachweis ist eine Übersichtsseite, die beide App-Repositories verlinken
 - [ ] 2.5 Schein-Server für Oberflächentests aus den Beispielen der OpenAPI-Beschreibung (statische Antworten für die Operationen aus 2.1, einschließlich leerer Listen, fehlendem Finanzzugriff, 401 und 429); prüfen, dass beide Apps ihn in Tests ansprechen können
+  (Beide Apps spielen die Aufzeichnungen aus `docs/mobile/mock/recorded` als Schein-Server ab (iOS: `Contract/mock/`, Android: `METRIOWL_FIXTURES`); offen ist das Neuaufzeichnen der Operationen der API-Stufe 2, die bei der Aufnahme noch 404 lieferten, und der Support-Beispiele.)
 - [x] 2.6 Lücken der API für die Apps schließen, Reviews: `reviews_review_note_add` und `reviews_review_reopen` nach `api/rest-v1` („Interne Notizen und Wiedereröffnen von Reviews“); Tests mit zwei Mandanten und für Viewer
 - [x] 2.7 Bewertungen und Nutzung: `insights_rating_distribution_get`, `usage_app_overview_get`, `usage_app_versions_get`, `usage_app_errors_list` nach „Sternverteilung“ und „Nutzungszahlen einer App“; Tests mit zwei Mandanten, fremder App und App ohne Nutzungsanalyse
 - [x] 2.8 Auffälligkeiten und Ziel: `intelligence_anomaly_acknowledge` (Editor) und `sales_goal_progress_get` (Finanzzugriff, ohne Verwaltungsrecht); Tests für Editor, Viewer, ohne Finanzzugriff und ohne Ziel
@@ -48,27 +49,36 @@ ausgeführt.
 ## 4. iOS: Grundgerüst
 
 - [ ] 4.1 Xcode-Projekt mit App, Widget-Erweiterung, Erweiterung für Mitteilungen und lokalen Paketen nach `design.md` (Abschnitt 3), Mindestversion iOS 26, iPhone und iPad, Prüfbefehl in der README, CI auf GitHub Actions; Nachweis ist ein grüner CI-Lauf mit leerer App
-- [ ] 4.2 API-Client aus der Operationsliste erzeugen, mit `Idempotency-Key` für schreibende Aufrufe, `Accept-Language`, Beachtung von `Retry-After` und einheitlicher Fehlerabbildung; Unit-Tests gegen den Schein-Server für 200, 401, 403, 404, 409, 422, 429 und Zeitüberschreitung
+  (Projekt, Prüfbefehl `make check` und CI erledigt; offen ist der Nachweis durch einen grünen CI-Lauf. Seit SDK 0.3.1 (iOS-Commit d29d681) baut die App mit Xcode 26.3, der erste Lauf scheiterte an der Zeitgrenze; die CI läuft jetzt wöchentlich, bei Pull Requests und von Hand.)
+- [x] 4.2 API-Client aus der Operationsliste erzeugen, mit `Idempotency-Key` für schreibende Aufrufe, `Accept-Language`, Beachtung von `Retry-After` und einheitlicher Fehlerabbildung; Unit-Tests gegen den Schein-Server für 200, 401, 403, 404, 409, 422, 429 und Zeitüberschreitung
 - [ ] 4.3 Gestaltungsbausteine: Farben für Hell und Dunkel, Ring, Verlaufskurve, Leerzustand mit Eule, Zeile „Stand: …“; Einstellung Hell, Dunkel, Automatisch; Bildvergleiche in beiden Modi, beiden Sprachen und der größten Schriftstufe
-- [ ] 4.4 Cache für Listen und Details mit der Kennung des Kontos, ausgeschlossen von Sicherungen; Unit-Tests für „zuerst Cache, dann Netz“, für das Löschen beim Abmelden und dafür, dass nach entzogenem Finanzzugriff keine Beträge aus dem Cache erscheinen
+  (Farben, Ring, Verlaufskurve, Leerzustand, „Stand: …“ und die Einstellung Hell, Dunkel, Automatisch erledigt, Kontrasttest der Palette; offen sind Bildvergleiche der Bausteine in beiden Modi, Sprachen und der größten Schriftstufe (Referenzbilder gibt es bisher nur für Widgets).)
+- [x] 4.4 Cache für Listen und Details mit der Kennung des Kontos, ausgeschlossen von Sicherungen; Unit-Tests für „zuerst Cache, dann Netz“, für das Löschen beim Abmelden und dafür, dass nach entzogenem Finanzzugriff keine Beträge aus dem Cache erscheinen
 - [ ] 4.5 Navigation mit vier Bereichen und Such-Tab, Zählern und erhaltenem Zustand je Bereich; Oberflächentest für „Navigation“ aus `mobile/app-experience`
+  (Vier Bereiche und Such-Tab mit Zählern erledigt, die Oberflächentests gehen alle Bereiche durch; offen ist ein Test, dass der Zustand je Bereich erhalten bleibt.)
 
 ## 5. iOS: Verbinden und Anmelden
 
-- [ ] 5.1 Startbildschirm mit Adresseingabe, Prüfung über `GET /api/v1/meta`, Meldungen für http, fremden Dienst, nicht erreichbar, Zertifikat und zu alte Instanz; Tests für „Instanz über ihre Adresse verbinden“ und „Instanzen ohne Unterstützung für die App“
+- [x] 5.1 Startbildschirm mit Adresseingabe, Prüfung über `GET /api/v1/meta`, Meldungen für http, fremden Dienst, nicht erreichbar, Zertifikat und zu alte Instanz; Tests für „Instanz über ihre Adresse verbinden“ und „Instanzen ohne Unterstützung für die App“
 - [ ] 5.2 Öffnen über `metriowl.com/connect#…` mit Bestätigung der Adresse, Verhalten bei bestehender Anmeldung; Test für „Verbinden per QR-Code“ auf einem echten Gerät mit der Kamera
+  (Öffnen über den Link mit Bestätigung und Verhalten bei bestehender Anmeldung mit Tests erledigt; offen ist der Test mit der Kamera auf einem echten Gerät.)
 - [ ] 5.3 Anmeldung im Browser des Systems mit PKCE, Geräteangaben, Abbruch ohne Fehlermeldung; Tests für „Anmeldung im Browser des Systems“ gegen eine Testinstanz
-- [ ] 5.4 Zugangsdaten im Schlüsselbund der gemeinsamen Gruppe (verfügbar nach dem ersten Entsperren, nicht in Sicherungen), Erneuerung unter gemeinsamer Sperre für App und Erweiterungen; Test mit zwei gleichzeitig erneuernden Prozessen und Tests für „Angemeldet bleiben“
-- [ ] 5.5 Abmelden mit und ohne Verbindung, Reaktion auf 401 (lokale Daten löschen, Erklärung), genau ein Konto; Tests für „Abmelden“ und „Genau ein Konto“
+  (Anmeldung mit PKCE, Geräteangaben und Abbruch ohne Meldung mit Tests gegen den Schein-Server erledigt; offen ist der Test gegen eine echte Testinstanz.)
+- [x] 5.4 Zugangsdaten im Schlüsselbund der gemeinsamen Gruppe (verfügbar nach dem ersten Entsperren, nicht in Sicherungen), Erneuerung unter gemeinsamer Sperre für App und Erweiterungen; Test mit zwei gleichzeitig erneuernden Prozessen und Tests für „Angemeldet bleiben“
+- [x] 5.5 Abmelden mit und ohne Verbindung, Reaktion auf 401 (lokale Daten löschen, Erklärung), genau ein Konto; Tests für „Abmelden“ und „Genau ein Konto“
 - [ ] 5.6 „Demo ausprobieren“ und Verhalten in der Demo; Test für „Demo ohne eigenen Server“ gegen die Demo-Instanz
-- [ ] 5.7 Fähigkeiten der Instanz täglich lesen und Funktionen danach ein- und ausblenden; Tests mit Schein-Antworten für fehlende, zusätzliche und unbekannte Fähigkeiten
+  („Demo ausprobieren“ und das Verhalten in der Demo (keine Mitteilungsabfrage) erledigt; offen ist der Test gegen die Demo-Instanz.)
+- [x] 5.7 Fähigkeiten der Instanz täglich lesen und Funktionen danach ein- und ausblenden; Tests mit Schein-Antworten für fehlende, zusätzliche und unbekannte Fähigkeiten
 - [ ] 5.8 App-Sperre mit Frist, Gerätecode als Rückfall, verdeckte Vorschau in der App-Übersicht; Oberflächentests für „App-Sperre“ und ein Test, dass das Protokoll der App weder Inhalte noch Zugangsdaten noch die Adresse der Instanz enthält
+  (App-Sperre mit Frist und Gerätecode als Rückfall mit Unit-Tests erledigt; offen sind Oberflächentests für „App-Sperre“, die verdeckte Vorschau und ein Test, dass das Protokoll der App keine Inhalte, Zugangsdaten oder Adresse enthält.)
 
 ## 6. iOS: Heute und Startanimation
 
-- [ ] 6.1 „Heute“ mit Aufgaben, Ringen, Auswahl der App, Zugang zu Mitteilungen und Konto nach `mobile/app-home`; Oberflächentests für Admin, Editor, Viewer, ohne Finanzzugriff, ohne Ziel und ohne Support
+- [x] 6.1 „Heute“ mit Aufgaben, Ringen, Auswahl der App, Zugang zu Mitteilungen und Konto nach `mobile/app-home`; Oberflächentests für Admin, Editor, Viewer, ohne Finanzzugriff, ohne Ziel und ohne Support
 - [ ] 6.2 Aktualisieren beim Öffnen, bei Rückkehr, durch Ziehen und bei eintreffender Mitteilung; Verhalten ohne Verbindung; Tests für „Aktualität“ und „Ohne Verbindung“
+  (Aktualisieren beim Öffnen, bei Rückkehr, durch Ziehen und bei Mitteilung sowie „zuerst Cache, dann Netz“ und der Start ohne Verbindung mit Tests erledigt; offen sind Tests für das Aktualisieren bei Rückkehr und bei eintreffender Mitteilung.)
 - [ ] 6.3 Startanimation mit deckungsgleichem Startbild, Übergang der Augenringe in die Ringe von „Heute“, Überblendung bei reduzierter Bewegung, keine Animation bei Start über Mitteilung oder Widget; Messung, dass der Start bis zum ersten Inhalt mit Animation nicht länger dauert als ohne, und Tests für „Startanimation“
+  (Offen: Es gibt bisher nur das statische Startbild, keine Startanimation.)
 
 ## 7. iOS: Reviews
 
@@ -82,7 +92,8 @@ ausgeführt.
 ## 8. iOS: Support
 
 - [x] 8.1 Posteingang mit Filtern einschließlich „mir zugewiesen“, Zahlen je Status, Hervorhebung und Zähler für Ungelesene; Tests für „Posteingang“ und „Ungelesen erkennen“ einschließlich Instanz ohne Lesestand und ohne Support-Suche
-- [ ] 8.2 Chat mit Verlauf, Bildern, internen Notizen, Lesestand beim Öffnen und Nachfragen im offenen Chat; Tests für „Chat“ und „Neue Nachrichten im offenen Chat“ (offen: kein Banner zum offenen Chat greift erst mit dem Mitteilungs-Delegate aus 10.x; `OpenConversation.showsBanner` ist vorbereitet und getestet)
+- [x] 8.2 Chat mit Verlauf, Bildern, internen Notizen, Lesestand beim Öffnen und Nachfragen im offenen Chat; Tests für „Chat“ und „Neue Nachrichten im offenen Chat“ (offen: kein Banner zum offenen Chat greift erst mit dem Mitteilungs-Delegate aus 10.x; `OpenConversation.showsBanner` ist vorbereitet und getestet)
+  (Kein Banner zum offenen Chat über den Mitteilungs-Delegate der App (`OpenConversation.showsBanner`, getestet in SupportTests).)
 - [x] 8.3 Antworten mit Text und Bildern aus Mediathek, Kamera und per Ziehen, Verkleinern vor dem Hochladen, „gelöst“ beim Senden, kein doppeltes Senden; Tests für „Antworten“ und „Bilder nach den Regeln der Instanz“
 - [x] 8.4 Antworthilfen (Vorlagen, KI-Entwurf, Übersetzung in beide Richtungen) mit Gründen bei fehlender KI; Tests für „Antworthilfen“
 - [x] 8.5 Status, Übernehmen, Notizmodus, Diagnose und Verweise ins Web; Tests für „Status, Zuweisung und Notizen“, „Diagnose“, „Verwaltung nur im Web“ und „Ohne Verbindung“
@@ -121,9 +132,14 @@ ausgeführt.
 - [x] 11.7 Bedienungshilfen, Fehler, Leerzustände und Verweise ins Web über alle Bereiche; Prüfung mit dem Bedienungshilfen-Audit von Xcode und Tests für „Bedienungshilfen“, „Fehler und Leerzustände“ und „Verweis ins Web“
   (Audit von Xcode über Heute, Reviews, Review, Support und Zahlen in normaler und größter Schrift, Kontrasttest der Palette; gemeinsamer Fehlerzustand „Keine Verbindung“/„Instanz nicht erreichbar“ mit „Erneut versuchen“ in Heute, Reviews, Support, Mitteilungen und Zahlen, „Arbeitsbereich verwalten“ für Admins; ErrorStatesUITests, iOS-Commit deb9aba. Zu viele Anfragen: APIClientTests.)
 - [ ] 11.8 `metriowl-swift` einbinden: Nutzungsanalyse mit Schalter und „Hilfe und Feedback“; Test, dass keine Meldung Inhalte, Namen oder die Adresse der Instanz enthält, und Tests für „Nutzungsanalyse der App“ und „Hilfe und Feedback“
-  (SDK 0.3.0 eingebunden, Schalter standardmäßig an, „Hilfe und Feedback“ mit klarem Hinweis, Tests, dass Meldungen nur feste Namen ohne Inhalte tragen; offen sind App-Key und Adresse der Instanz der Hersteller, ohne die beides aus bleibt.)
+  (SDK 0.3.1 eingebunden (baut auch mit Xcode 26), Schalter standardmäßig an, „Hilfe und Feedback“ mit klarem Hinweis, Tests, dass Meldungen nur feste Namen ohne Inhalte tragen; offen sind App-Key und Adresse der Instanz der Hersteller, ohne die beides aus bleibt.)
 
 ## 12. Android: Grundgerüst
+
+Stand 16.12.2026: Der Code für die Gruppen 12 bis 19 ist auf `metriowl-android` main (Commit d0d69f9); Vertragsprüfung,
+Debug-Build, 103 Unit-Tests und Lint sind lokal grün. Noch nicht gelaufen sind die Gerätetests
+(`connectedDebugAndroidTest`), ein CI-Lauf und alles, was echte Geräte, Firebase oder Testkonten braucht
+(Liste in `DEVELOPMENT.md` des Repositories). Abgehakt wird je Aufgabe, sobald die Tests aus ihrer Zeile nachgewiesen sind.
 
 - [ ] 12.1 Gradle-Projekt mit Modulen nach `design.md` (Abschnitt 4), Mindestversion Android 13, Telefon und Tablet, Prüfbefehl in der README, CI auf GitHub Actions; Nachweis ist ein grüner CI-Lauf mit leerer App
 - [ ] 12.2 API-Client aus der Operationsliste erzeugen, mit `Idempotency-Key`, `Accept-Language`, Beachtung von `Retry-After` und einheitlicher Fehlerabbildung; Unit-Tests gegen den Schein-Server für 200, 401, 403, 404, 409, 422, 429 und Zeitüberschreitung
