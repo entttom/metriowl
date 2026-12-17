@@ -51,11 +51,11 @@ ausgeführt.
 - [ ] 4.1 Xcode-Projekt mit App, Widget-Erweiterung, Erweiterung für Mitteilungen und lokalen Paketen nach `design.md` (Abschnitt 3), Mindestversion iOS 26, iPhone und iPad, Prüfbefehl in der README, CI auf GitHub Actions; Nachweis ist ein grüner CI-Lauf mit leerer App
   (Projekt, Prüfbefehl `make check` und CI erledigt; offen ist der Nachweis durch einen grünen CI-Lauf. Seit SDK 0.3.1 (iOS-Commit d29d681) baut die App mit Xcode 26.3, der erste Lauf scheiterte an der Zeitgrenze; die CI läuft jetzt wöchentlich, bei Pull Requests und von Hand.)
 - [x] 4.2 API-Client aus der Operationsliste erzeugen, mit `Idempotency-Key` für schreibende Aufrufe, `Accept-Language`, Beachtung von `Retry-After` und einheitlicher Fehlerabbildung; Unit-Tests gegen den Schein-Server für 200, 401, 403, 404, 409, 422, 429 und Zeitüberschreitung
-- [ ] 4.3 Gestaltungsbausteine: Farben für Hell und Dunkel, Ring, Verlaufskurve, Leerzustand mit Eule, Zeile „Stand: …“; Einstellung Hell, Dunkel, Automatisch; Bildvergleiche in beiden Modi, beiden Sprachen und der größten Schriftstufe
-  (Farben, Ring, Verlaufskurve, Leerzustand, „Stand: …“ und die Einstellung Hell, Dunkel, Automatisch erledigt, Kontrasttest der Palette; offen sind Bildvergleiche der Bausteine in beiden Modi, Sprachen und der größten Schriftstufe (Referenzbilder gibt es bisher nur für Widgets).)
+- [x] 4.3 Gestaltungsbausteine: Farben für Hell und Dunkel, Ring, Verlaufskurve, Leerzustand mit Eule, Zeile „Stand: …“; Einstellung Hell, Dunkel, Automatisch; Bildvergleiche in beiden Modi, beiden Sprachen und der größten Schriftstufe
+  (Referenzbilder der Bausteine – Ringe, Verlaufskurve, Verlaufsdiagramm, „Stand: …“, Status, Leerzustand – hell und dunkel, deutsch und englisch, Standard- und größte Schriftstufe in `DesignReferenceImageTests`. Dabei behoben: Der Wert im Ring wurde bei der größten Schriftstufe zu „1…“ und wächst jetzt nur bis xxxLarge; Alter in „Stand: …“ und Datumsachse folgen der Sprache der App statt der Region des Geräts.)
 - [x] 4.4 Cache für Listen und Details mit der Kennung des Kontos, ausgeschlossen von Sicherungen; Unit-Tests für „zuerst Cache, dann Netz“, für das Löschen beim Abmelden und dafür, dass nach entzogenem Finanzzugriff keine Beträge aus dem Cache erscheinen
-- [ ] 4.5 Navigation mit vier Bereichen und Such-Tab, Zählern und erhaltenem Zustand je Bereich; Oberflächentest für „Navigation“ aus `mobile/app-experience`
-  (Vier Bereiche und Such-Tab mit Zählern erledigt, die Oberflächentests gehen alle Bereiche durch; offen ist ein Test, dass der Zustand je Bereich erhalten bleibt.)
+- [x] 4.5 Navigation mit vier Bereichen und Such-Tab, Zählern und erhaltenem Zustand je Bereich; Oberflächentest für „Navigation“ aus `mobile/app-experience`
+  (`NavigationUITests`: Reihenfolge am unteren Rand, Zähler an „Reviews“ (zugewiesene Reviews, neu) und „Support“, geöffnetes Review bleibt nach dem Wechsel zu „Support“ offen.)
 
 ## 5. iOS: Verbinden und Anmelden
 
@@ -69,16 +69,16 @@ ausgeführt.
 - [ ] 5.6 „Demo ausprobieren“ und Verhalten in der Demo; Test für „Demo ohne eigenen Server“ gegen die Demo-Instanz
   („Demo ausprobieren“ und das Verhalten in der Demo (keine Mitteilungsabfrage) erledigt; offen ist der Test gegen die Demo-Instanz.)
 - [x] 5.7 Fähigkeiten der Instanz täglich lesen und Funktionen danach ein- und ausblenden; Tests mit Schein-Antworten für fehlende, zusätzliche und unbekannte Fähigkeiten
-- [ ] 5.8 App-Sperre mit Frist, Gerätecode als Rückfall, verdeckte Vorschau in der App-Übersicht; Oberflächentests für „App-Sperre“ und ein Test, dass das Protokoll der App weder Inhalte noch Zugangsdaten noch die Adresse der Instanz enthält
-  (App-Sperre mit Frist und Gerätecode als Rückfall mit Unit-Tests erledigt; offen sind Oberflächentests für „App-Sperre“, die verdeckte Vorschau und ein Test, dass das Protokoll der App keine Inhalte, Zugangsdaten oder Adresse enthält.)
+- [x] 5.8 App-Sperre mit Frist, Gerätecode als Rückfall, verdeckte Vorschau in der App-Übersicht; Oberflächentests für „App-Sperre“ und ein Test, dass das Protokoll der App weder Inhalte noch Zugangsdaten noch die Adresse der Instanz enthält
+  (`AppLockUITests` mit `METRIOWL_MOCK_LOCK`: gesperrt ist der Bildschirm oben leer (Bildprüfung), Entsperren zeigt die Inhalte, Rückkehr nach der Frist sperrt wieder. Unter der Sperre bleiben die Inhalte geladen, werden aber nicht gezeichnet; im Bedienungshilfen-Baum stehen sie noch, ob VoiceOver sie unter der Sperre vorliest, ist auf dem Gerät zu prüfen. Verdeckte Vorschau als Regel `LockCover.covers` mit Unit-Test; das Bild der App-Übersicht selbst lässt sich nur auf dem Gerät ansehen. `LogPrivacyTests` liest das Protokoll des Prozesses nach Fehlern, nicht lesbaren Antworten und Abläufen mit Inhalt, Token und Adresse in jeder Antwort.)
 
 ## 6. iOS: Heute und Startanimation
 
 - [x] 6.1 „Heute“ mit Aufgaben, Ringen, Auswahl der App, Zugang zu Mitteilungen und Konto nach `mobile/app-home`; Oberflächentests für Admin, Editor, Viewer, ohne Finanzzugriff, ohne Ziel und ohne Support
-- [ ] 6.2 Aktualisieren beim Öffnen, bei Rückkehr, durch Ziehen und bei eintreffender Mitteilung; Verhalten ohne Verbindung; Tests für „Aktualität“ und „Ohne Verbindung“
-  (Aktualisieren beim Öffnen, bei Rückkehr, durch Ziehen und bei Mitteilung sowie „zuerst Cache, dann Netz“ und der Start ohne Verbindung mit Tests erledigt; offen sind Tests für das Aktualisieren bei Rückkehr und bei eintreffender Mitteilung.)
-- [ ] 6.3 Startanimation mit deckungsgleichem Startbild, Übergang der Augenringe in die Ringe von „Heute“, Überblendung bei reduzierter Bewegung, keine Animation bei Start über Mitteilung oder Widget; Messung, dass der Start bis zum ersten Inhalt mit Animation nicht länger dauert als ohne, und Tests für „Startanimation“
-  (Offen: Es gibt bisher nur das statische Startbild, keine Startanimation.)
+- [x] 6.2 Aktualisieren beim Öffnen, bei Rückkehr, durch Ziehen und bei eintreffender Mitteilung; Verhalten ohne Verbindung; Tests für „Aktualität“ und „Ohne Verbindung“
+  (Eine Mitteilung bei offener App lädt jetzt alle offenen Bereiche neu, nicht nur bei Rückkehr; Unit-Test für Rückkehr und eintreffende Mitteilung.)
+- [x] 6.3 Startanimation mit deckungsgleichem Startbild, Übergang der Augenringe in die Ringe von „Heute“, Überblendung bei reduzierter Bewegung, keine Animation bei Start über Mitteilung oder Widget; Messung, dass der Start bis zum ersten Inhalt mit Animation nicht länger dauert als ohne, und Tests für „Startanimation“
+  (`LaunchAnimationView` nach dem Zeitplan in `docs/mobile/design/README.md`; sie zählt nur gezeichnete Bilder, ein stockender Start hält sie an statt sie zu überspringen. Die Ringe bilden sich nur, wenn die Ringe von „Heute“ auf dem ersten Bildschirm stehen (sonst stehen oben Aufgaben): dann öffnet die Eule nur die Augen und blendet aus – dafür hat die Spec kein Szenario. Unit-Tests für Zeitplan, Stil und Modell, UI-Tests für Kaltstart, Start über Widget und die Messung bis zum ersten Inhalt mit und ohne Animation (Median aus drei Starts, Toleranz 0,25 s). Auf einem Gerät noch nicht angesehen.)
 
 ## 7. iOS: Reviews
 
