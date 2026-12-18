@@ -163,6 +163,7 @@ defmodule MetriOwl.Settings.TenantExport do
 
     target_columns = Map.new(names, fn table -> {table, columns(prefix, table)} end)
     {order, self_refs} = dependency_order(prefix, Map.keys(target_columns))
+    tables = upgrade_legacy(tables, target_columns)
 
     with :ok <- check_tables(tables, target_columns) do
       if Keyword.get(opts, :replace, false) do
@@ -190,6 +191,71 @@ defmodule MetriOwl.Settings.TenantExport do
     Map.new(tables(prefix), fn table ->
       {table, Repo.one(from(t in table, select: count()), prefix: prefix)}
     end)
+  end
+
+  # ------------------------------------------------------------------------------------------------- old backups
+
+  @legacy_app_columns ["github_repo", "github_token_encrypted"]
+  @repo_pattern ~r/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/
+
+  # Backups from before change `add-multiple-github-repos` keep the GitHub repository and its token on the app row
+  # (`apps.github_repo`, `apps.github_token_encrypted`, removed by a later migration). Such a backup still restores:
+  # the two columns are taken out of `apps` and, when the backup has no `app_repositories` table yet, each valid
+  # repository becomes the app's default entry there, like the data step of the migration `AppRepositories`.
+  defp upgrade_legacy(tables, target_columns) do
+    apps_target = target_columns |> Map.get("apps", []) |> Enum.map(&elem(&1, 0))
+
+    case Enum.find(tables, &(&1.table == "apps")) do
+      %{columns: columns} = apps ->
+        legacy = Enum.filter(@legacy_app_columns, &(&1 in Enum.map(columns, fn {n, _} -> n end)))
+
+        if legacy == [] or Enum.any?(legacy, &(&1 in apps_target)) do
+          tables
+        else
+          upgrade_apps(tables, apps, Map.has_key?(target_columns, "app_repositories"))
+        end
+
+      nil ->
+        tables
+    end
+  end
+
+  defp upgrade_apps(tables, %{columns: columns, rows: rows} = apps, repositories_table?) do
+    names = Enum.map(columns, &elem(&1, 0))
+    keep = Enum.map(names, &(&1 not in @legacy_app_columns))
+    index = fn name -> Enum.find_index(names, &(&1 == name)) end
+    value = fn row, name -> if i = index.(name), do: Enum.at(row, i) end
+
+    stripped = %{
+      apps
+      | columns: Enum.zip(columns, keep) |> Enum.filter(&elem(&1, 1)) |> Enum.map(&elem(&1, 0)),
+        rows: Enum.map(rows, fn row -> Enum.zip(row, keep) |> Enum.filter(&elem(&1, 1)) |> Enum.map(&elem(&1, 0)) end)
+    }
+
+    repositories =
+      for row <- rows,
+          repo = String.trim(value.(row, "github_repo") || ""),
+          Regex.match?(@repo_pattern, repo) do
+        token = value.(row, "github_token_encrypted")
+        [value.(row, "id"), repo, "app", if(token in [nil, ""], do: nil, else: token), true, 0]
+      end
+
+    tables = Enum.map(tables, &if(&1.table == "apps", do: stripped, else: &1))
+
+    if repositories_table? and repositories != [] and not Enum.any?(tables, &(&1.table == "app_repositories")) do
+      columns = [
+        {"app_id", "text"},
+        {"repo", "text"},
+        {"role", "text"},
+        {"token_encrypted", "text"},
+        {"is_default", "boolean"},
+        {"position", "bigint"}
+      ]
+
+      tables ++ [%{table: "app_repositories", columns: columns, rows: repositories}]
+    else
+      tables
+    end
   end
 
   defp check_tables(tables, target_columns) do

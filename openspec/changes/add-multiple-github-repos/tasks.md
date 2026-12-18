@@ -42,5 +42,5 @@ Jede Gruppe endet grün mit diesem Befehl. Texte in Deutsch und Englisch, Seiten
 
 ## 6. Aufräumen
 
-- [ ] 6.1 Nach Deploy von 1 bis 5: Migration B entfernt `apps.github_repo` und `apps.github_token_encrypted`; Test, dass kein Code diese Felder mehr nennt
-- [ ] 6.2 Dokumentation (README/Hilfe zu GitHub) und Website-Text anpassen, falls dort „ein Repository je App“ steht
+- [x] 6.1 Nach Deploy von 1 bis 5: Migration B entfernt `apps.github_repo` und `apps.github_token_encrypted`; Test, dass kein Code diese Felder mehr nennt; alte Backups bleiben einspielbar (`TenantExport`)
+- [x] 6.2 Dokumentation (README/Hilfe zu GitHub) und Website-Text anpassen, falls dort „ein Repository je App“ steht

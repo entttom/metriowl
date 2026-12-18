@@ -50,18 +50,6 @@ defmodule MetriOwl.Reviews.App do
     end
   end
 
-  field_policies do
-    # Security review finding 10: secret columns only for the system actor and tenant admins.
-    field_policy [:github_token_encrypted] do
-      authorize_if MetriOwl.Policies.Checks.SystemActor
-      authorize_if MetriOwl.Policies.Checks.TenantAdmin
-    end
-
-    field_policy :* do
-      authorize_if always()
-    end
-  end
-
   actions do
     defaults [:read, create: :*, update: :*]
 
@@ -130,14 +118,6 @@ defmodule MetriOwl.Reviews.App do
     attribute :response_max_chars, :integer, allow_nil?: true, public?: true
     attribute :requires_admin_approval, :boolean, allow_nil?: false, default: false, public?: true
     attribute :auto_classify_reviews, :boolean, allow_nil?: false, default: false, public?: true
-    attribute :github_repo, :string, allow_nil?: true, constraints: [allow_empty?: true, trim?: false], public?: true
-
-    attribute :github_token_encrypted, :string,
-      allow_nil?: true,
-      constraints: [allow_empty?: true, trim?: false],
-      sensitive?: true,
-      public?: true
-
     attribute :sla_enabled, :boolean, allow_nil?: false, default: false, public?: true
     attribute :sla_low_hours, :integer, allow_nil?: false, default: 4, public?: true
     attribute :sla_normal_hours, :integer, allow_nil?: false, default: 24, public?: true

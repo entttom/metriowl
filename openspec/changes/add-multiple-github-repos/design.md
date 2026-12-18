@@ -57,7 +57,14 @@ verwirft, nimmt `Repositories.prepare_merge/3` ihm vorher die Standard-Markierun
 2. Code liest nur noch `app_repositories`. `githubRepo` in API und MCP wird aus dem Standard-Repository berechnet;
    Schreiben von `githubRepo` setzt oder ersetzt das Standard-Repository.
 3. Migration B (eigener Commit nach erfolgreichem Deploy): `apps.github_repo` und `apps.github_token_encrypted`
-   entfernen. Ein Test stellt sicher, dass kein Code mehr diese Felder nennt.
+   entfernen (`RemoveAppGithubColumns`; `down` legt sie wieder an und füllt sie aus dem Standard-Repository). Ein
+   Test stellt sicher, dass kein Code mehr diese Felder nennt.
+
+Backups (`MOBK1`) von vor Migration B enthalten die alten Spalten noch. Die Wiederherstellung lehnt unbekannte Spalten
+sonst ab; `MetriOwl.Settings.TenantExport` nimmt sie deshalb vor der Prüfung aus `apps` heraus und legt, wenn das
+Backup noch keine Tabelle `app_repositories` hat, aus jedem gültigen Repository den Standard-Eintrag an (wie
+Migration A). Hat das Backup die Tabelle schon (Stand zwischen A und B), gilt sie, und die alten Spalten werden
+verworfen.
 
 Migration A ist idempotent (`ON CONFLICT DO NOTHING`, nur Zeilen ohne `github_repo`) und läuft je Mandantenschema.
 Ihr Datenschritt steht als `copy_statements/1` in der Migration, damit ein Test ihn ausführen kann.
