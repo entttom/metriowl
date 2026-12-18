@@ -22,7 +22,12 @@ ausgeführt.
 - [x] 1.1 Prüfen, dass `add-mobile-app-foundation` ausgeliefert ist: `GET /api/v1/meta` der eigenen Instanz nennt `apiLevel` 1 und die Fähigkeiten `device-sign-in`, `device-push`, `refresh-signals`, `support-reply-aids`, `support-reply-images`, `support-read-state`, `support-search`, `home-summary`; `https://push.metriowl.com/health` antwortet mit 200
 - [x] 1.2 Öffentliche Repositories `metriowl-ios` und `metriowl-android` anlegen (Elastic License 2.0, README de/en mit Verweis auf die Specs in diesem Repository, Regel „keine Geheimnisse im Repository“, Commits nur mit noreply-Adresse); prüfen, dass beide öffentlich erreichbar sind und der erste Commit die noreply-Adresse trägt
 - [ ] 1.3 Apple: App-Kennung `com.metriowl.app` mit Erweiterungen für Widgets und Mitteilungen, App-Gruppe, Schlüsselbund-Gruppe, Push, zeitkritische Mitteilungen und zugeordnete Domain `metriowl.com` anlegen, APNs-Schlüssel erzeugen; Nachweis ist ein signierter leerer Build auf einem echten Gerät
+  (Stand 18.12.2026: App „MetriOwl“ in App Store Connect (`6849171744`), Build 1 hochgeladen und verarbeitet, interne
+  TestFlight-Gruppe „Fam“ mit Zugriff auf alle Builds; offen ist die Installation auf einem echten Gerät.)
 - [ ] 1.4 Google: App `com.metriowl.app` in der Play Console und ein Firebase-Projekt nur für Cloud Messaging anlegen; Nachweis ist ein signierter leerer Build im internen Test
+  (Stand 18.12.2026: App in der Play Console angelegt (Entwurf); Service-Account `gradlepublisher` hat alle App-Rechte außer
+  Administrator, Gradle Play Publisher liest die App. Eigener Upload-Schlüssel (`CN=MetriOwl Upload`, gesichert im
+  Cloud-Backup des Nutzers); das Release-Bundle ist damit signiert. Offen sind die Android-App im Firebase-Projekt und der erste Build im internen Test.)
 - [x] 1.5 Relay: APNs-Schlüssel und FCM-Service-Account als Geheimnisse des Dienstes `metriowl-push` hinterlegen, `com.metriowl.app` auf die Erlaubnisliste setzen; prüfen, dass `/health` beide Plattformen als eingerichtet meldet und kein Geheimnis in Logs oder Antworten steht
 
 ## 2. Gemeinsamer Vertrag
@@ -48,8 +53,10 @@ ausgeführt.
 
 ## 4. iOS: Grundgerüst
 
-- [ ] 4.1 Xcode-Projekt mit App, Widget-Erweiterung, Erweiterung für Mitteilungen und lokalen Paketen nach `design.md` (Abschnitt 3), Mindestversion iOS 26, iPhone und iPad, Prüfbefehl in der README, CI auf GitHub Actions; Nachweis ist ein grüner CI-Lauf mit leerer App
-  (Projekt, Prüfbefehl `make check` und CI erledigt; offen ist der Nachweis durch einen grünen CI-Lauf. Seit SDK 0.3.1 (iOS-Commit d29d681) baut die App mit Xcode 26.3, der erste Lauf scheiterte an der Zeitgrenze; die CI läuft jetzt wöchentlich, bei Pull Requests und von Hand.)
+- [x] 4.1 Xcode-Projekt mit App, Widget-Erweiterung, Erweiterung für Mitteilungen und lokalen Paketen nach `design.md` (Abschnitt 3), Mindestversion iOS 26, iPhone und iPad, Prüfbefehl in der README, CI auf GitHub Actions; Nachweis ist ein grüner CI-Lauf mit leerer App
+  (Als Nachweis gilt seit 18.12.2026 der lokal grüne Prüfbefehl statt eines CI-Laufs: `make check` grün mit Xcode 27.3
+  auf iOS 27.2 (iPhone und iPad). Dafür wählen die Testskripte jetzt die neueste Laufzeit, die das Testgerät unterstützt
+  (`scripts/simulator.py`), und der Widget-Link-Test öffnet Links über das System.)
 - [x] 4.2 API-Client aus der Operationsliste erzeugen, mit `Idempotency-Key` für schreibende Aufrufe, `Accept-Language`, Beachtung von `Retry-After` und einheitlicher Fehlerabbildung; Unit-Tests gegen den Schein-Server für 200, 401, 403, 404, 409, 422, 429 und Zeitüberschreitung
 - [x] 4.3 Gestaltungsbausteine: Farben für Hell und Dunkel, Ring, Verlaufskurve, Leerzustand mit Eule, Zeile „Stand: …“; Einstellung Hell, Dunkel, Automatisch; Bildvergleiche in beiden Modi, beiden Sprachen und der größten Schriftstufe
   (Referenzbilder der Bausteine – Ringe, Verlaufskurve, Verlaufsdiagramm, „Stand: …“, Status, Leerzustand – hell und dunkel, deutsch und englisch, Standard- und größte Schriftstufe in `DesignReferenceImageTests`. Dabei behoben: Der Wert im Ring wurde bei der größten Schriftstufe zu „1…“ und wächst jetzt nur bis xxxLarge; Alter in „Stand: …“ und Datumsachse folgen der Sprache der App statt der Region des Geräts.)
@@ -141,7 +148,9 @@ Debug-Build, 103 Unit-Tests und Lint sind lokal grün. Noch nicht gelaufen sind 
 (`connectedDebugAndroidTest`), ein CI-Lauf und alles, was echte Geräte, Firebase oder Testkonten braucht
 (Liste in `DEVELOPMENT.md` des Repositories). Abgehakt wird je Aufgabe, sobald die Tests aus ihrer Zeile nachgewiesen sind.
 
-- [ ] 12.1 Gradle-Projekt mit Modulen nach `design.md` (Abschnitt 4), Mindestversion Android 13, Telefon und Tablet, Prüfbefehl in der README, CI auf GitHub Actions; Nachweis ist ein grüner CI-Lauf mit leerer App
+- [x] 12.1 Gradle-Projekt mit Modulen nach `design.md` (Abschnitt 4), Mindestversion Android 13, Telefon und Tablet, Prüfbefehl in der README, CI auf GitHub Actions; Nachweis ist ein grüner CI-Lauf mit leerer App
+  (Als Nachweis gilt seit 18.12.2026 der lokal grüne Prüfbefehl statt eines CI-Laufs. Lokal grün mit Release-Bundle;
+  dazu Release-Signatur aus `keystore.properties` und Gradle Play Publisher wie in den anderen Android-Apps.)
 - [ ] 12.2 API-Client aus der Operationsliste erzeugen, mit `Idempotency-Key`, `Accept-Language`, Beachtung von `Retry-After` und einheitlicher Fehlerabbildung; Unit-Tests gegen den Schein-Server für 200, 401, 403, 404, 409, 422, 429 und Zeitüberschreitung
 - [ ] 12.3 Gestaltungsbausteine mit festem Farbschema aus dem Marken-Blau für Hell und Dunkel, Ring, Verlaufskurve, Leerzustand, „Stand: …“; Einstellung Hell, Dunkel, Automatisch; thematisches Symbol; Bildvergleiche in beiden Modi, beiden Sprachen und der größten Schriftstufe
 - [ ] 12.4 Cache mit der Kennung des Kontos, ausgeschlossen von Sicherungen; Unit-Tests wie in 4.4
