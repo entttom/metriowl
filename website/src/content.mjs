@@ -27,7 +27,8 @@ export const site = {
     bundleId: "com.metriowl.app",
     androidPackage: "com.metriowl.app",
     appleTeamId: "RG7FE682S2",
-    androidSha256: [],
+    // Play App Signing key (Play Console > App integrity), not the upload key.
+    androidSha256: ["56:9E:47:92:A4:34:99:B0:80:94:EB:36:C3:33:C3:19:82:1F:2D:30:37:C5:2B:E3:29:BE:1F:89:F2:1C:36:4C"],
   },
 };
 
