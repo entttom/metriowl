@@ -22,8 +22,9 @@ defmodule MetriOwl.Notifications.WorkflowTest do
 
   defmodule GithubIntegration do
     @moduledoc false
-    def github_token(_tenant_id, "acme", "app"), do: {:ok, "ghs_test"}
-    def github_token(_tenant_id, _owner, _repo), do: {:error, :not_configured}
+    def github_token(_tenant_id, owner, repo, _app_id \\ nil)
+    def github_token(_tenant_id, "acme", "app", _app_id), do: {:ok, "ghs_test"}
+    def github_token(_tenant_id, _owner, _repo, _app_id), do: {:error, :not_configured}
   end
 
   defmodule Trends do
@@ -89,6 +90,41 @@ defmodule MetriOwl.Notifications.WorkflowTest do
 
       assert {:ok, %{status: "resolved"}} = Escalations.resolve(tenant.id, actor(tenant, editor), result.id)
       assert {:ok, %{status: "resolved"}} = Escalations.resolve(tenant.id, actor(tenant, editor), result.id)
+    end
+
+    test "the GitHub issue goes to the chosen repository of the app and remembers it", ctx do
+      %{tenant: tenant} = ctx
+      Ext.put_override(MetriOwl.Settings.Integrations, GithubIntegration)
+      app = app_fixture(tenant, %{github_repo: "acme/web"})
+      app_repository_fixture(tenant, app, %{repo: "acme/app", role: "server"})
+      review = review_fixture(tenant, app, %{rating: 1, title: "Login"})
+      editor = user_fixture(tenant, %{role: "editor"})
+      test_pid = self()
+
+      Req.Test.stub(MetriOwl.ExternalHTTP, fn conn ->
+        send(test_pid, {:github, conn.request_path})
+
+        conn
+        |> Plug.Conn.put_resp_content_type("application/json")
+        |> Plug.Conn.send_resp(201, ~s({"number": 3, "html_url": "https://github.com/acme/app/issues/3"}))
+      end)
+
+      assert {:ok, %{github_issue_number: 3, github_repo: "acme/app", escalation: escalation}} =
+               Escalations.create(tenant.id, actor(tenant, editor), review, "development", nil,
+                 create_github_issue: true,
+                 github_repository: "acme/app"
+               )
+
+      assert_receive {:github, "/repos/acme/app/issues"}
+      assert escalation.github_repo == "acme/app"
+
+      assert {:ok, %{delivery_errors: [error], github_issue_number: nil}} =
+               Escalations.create(tenant.id, actor(tenant, editor), review, "development", nil,
+                 create_github_issue: true,
+                 github_repository: "other/repo"
+               )
+
+      assert error == "GitHub-Issue: Das Repository other/repo gehört nicht zu dieser App."
     end
 
     test "missing support address and repository are reported, not fatal; viewers cannot escalate", ctx do

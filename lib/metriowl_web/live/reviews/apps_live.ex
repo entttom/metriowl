@@ -10,7 +10,7 @@ defmodule MetriOwlWeb.AppsLive.Index do
   import MetriOwlWeb.ReviewComponents
   import MetriOwlWeb.ReviewsLive.Helpers
 
-  alias MetriOwl.Reviews.{AppMerge, AppSettings, Connections}
+  alias MetriOwl.Reviews.{AppMerge, AppSettings, Connections, Repositories}
   alias MetriOwlWeb.Format
   alias MetriOwlWeb.StoresLive.Data
   alias Phoenix.LiveView.JS
@@ -38,8 +38,15 @@ defmodule MetriOwlWeb.AppsLive.Index do
 
   defp leave_if_gone(socket), do: socket
 
-  defp assign_app(socket),
-    do: assign(socket, app: socket.assigns.app_id && Enum.find(socket.assigns.apps, &(&1.id == socket.assigns.app_id)))
+  defp assign_app(socket) do
+    app = socket.assigns.app_id && Enum.find(socket.assigns.apps, &(&1.id == socket.assigns.app_id))
+    assign(socket, app: app, repositories: if(app, do: Repositories.list(actor(socket), app.id), else: []))
+  end
+
+  defp repo_result(socket, {:ok, entry}),
+    do: result(socket, {:ok, {"#{entry.repo} wurde gespeichert.", "#{entry.repo} was saved."}})
+
+  defp repo_result(socket, error), do: result(socket, error)
 
   # Repositories of the connected GitHub App for the repository picker of the GitHub escalation (in the background).
   defp load_github_repos(%{assigns: %{github_app: nil}} = socket), do: assign(socket, github_repos: nil)
@@ -85,6 +92,34 @@ defmodule MetriOwlWeb.AppsLive.Index do
   end
 
   def handle_event("github_repos_reload", _params, socket), do: {:noreply, load_github_repos(socket)}
+
+  def handle_event("repo_add", params, socket) do
+    params = Map.take(params, ["repo", "role", "label", "token"])
+
+    case Repositories.add(actor(socket), socket.assigns.app_id, params) do
+      {:ok, _} = ok ->
+        form_id = "repo-add-form-#{socket.assigns.app_id}"
+        {:noreply, socket |> repo_result(ok) |> assign_app() |> MetriOwlWeb.FormReset.reset(form_id)}
+
+      error ->
+        {:noreply, repo_result(socket, error)}
+    end
+  end
+
+  def handle_event("repo_update", %{"repositoryId" => id} = params, socket) do
+    params = Map.take(params, ["repo", "role", "label", "token", "clearToken", "isDefault"])
+    {:noreply, socket |> repo_result(Repositories.update(actor(socket), id, params)) |> assign_app()}
+  end
+
+  def handle_event("repo_remove", %{"id" => id}, socket) do
+    result =
+      case Repositories.remove(actor(socket), id) do
+        {:ok, entry} -> {:ok, {"#{entry.repo} wurde entfernt.", "#{entry.repo} was removed."}}
+        error -> error
+      end
+
+    {:noreply, socket |> result(result) |> assign_app()}
+  end
 
   def handle_event("save_google_app", %{"intent" => "test"} = params, socket) do
     params = Map.put(params, "appId", socket.assigns.app_id)
@@ -381,68 +416,18 @@ defmodule MetriOwlWeb.AppsLive.Index do
           </div>
         </.adm_section>
 
-        <.adm_section id="app-github" title={tx("GitHub-Eskalation", "GitHub escalation")}>
-          <div class="admDangerRow">
-            <div>
-              <span class="admHint">
-                {if @github_app,
-                  do:
-                    tx(
-                      "Issues werden über die GitHub App „%{name}“ erstellt.",
-                      "Issues are created through the GitHub App “%{name}”.",
-                      name: @github_app.name || @github_app.slug
-                    ),
-                  else:
-                    tx(
-                      "Noch keine GitHub App verbunden – ohne sie können keine Issues erstellt werden.",
-                      "No GitHub App connected yet – issues cannot be created without it."
-                    )}
-              </span>
-            </div>
-            <%= if @github_app do %>
-              <.status_pill tone="good">{tx("GitHub App verbunden", "GitHub App connected")}</.status_pill>
-            <% else %>
-              <.link class="button secondary" navigate="/github">{tx("GitHub App einrichten", "Set up GitHub App")}</.link>
-            <% end %>
-          </div>
-          <MetriOwlWeb.SettingsComponents.repo_picker
-            id={"app-github-repo-#{@app.id}"}
-            name="githubRepo"
-            value={@app.github_repo}
-            label={tx("GitHub-Repository", "GitHub repository")}
-            optional={tx("optional", "optional")}
-            repos={@github_repos}
-            reload="github_repos_reload"
-            locale={@locale}
-          />
-          <details id={"app-#{@app.id}-pat"} class="admTech admLegacy" phx-mounted={JS.ignore_attributes("open")}>
-            <summary>
-              {tx("Alternative: Persönlicher Zugriffstoken (PAT)", "Alternative: Personal Access Token (PAT)")}
-            </summary>
-            <div class="admForm" style="margin-top: 10px">
-              <p class="admHint">
-                {tx(
-                  "Für Fälle, in denen die GitHub App nicht genutzt werden kann. Ist eine GitHub App eingerichtet, hat sie Vorrang; der Token dient dann nur als Rückfallebene.",
-                  "For cases where the GitHub App cannot be used. If a GitHub App is set up it takes precedence and the token is only used as a fallback."
-                )}
-              </p>
-              <.secret_field
-                locale={@locale}
-                label={tx("GitHub Fine-grained PAT", "GitHub fine-grained PAT")}
-                name="githubToken"
-                configured={@app.github_token_encrypted not in [nil, ""]}
-                placeholder="github_pat_…"
-                clear_name="clearGithubToken"
-                clear_label={tx("Gespeicherten Token entfernen", "Remove stored token")}
-              />
-            </div>
-          </details>
-        </.adm_section>
-
         <div class="admSaveBar">
           <button class="button" type="submit">{tx("„%{name}“ speichern", "Save “%{name}”", name: @app.name)}</button>
         </div>
       </form>
+
+      <.github_section
+        app={@app}
+        repositories={@repositories}
+        github_app={@github_app}
+        github_repos={@github_repos}
+        locale={@locale}
+      />
     </Layouts.settings>
     """
   end
@@ -782,5 +767,195 @@ defmodule MetriOwlWeb.AppsLive.Index do
       </form>
     </.adm_section>
     """
+  end
+
+  attr :app, :map, required: true
+  attr :repositories, :list, required: true
+  attr :github_app, :any, default: nil
+  attr :github_repos, :any, default: nil
+  attr :locale, :string, required: true
+
+  # GitHub repositories of the app (change `add-multiple-github-repos`): one row per repository with role, label,
+  # default flag and its own PAT; below a form to add one. Issues are created in the default repository unless
+  # another one is chosen.
+  defp github_section(assigns) do
+    ~H"""
+    <.adm_section
+      id="app-github"
+      flush
+      title={tx("GitHub-Repositories", "GitHub repositories")}
+      description={
+        tx(
+          "Repositories für Issues aus Incidents, Known Issues, Feature-Wünschen und Eskalationen, z. B. App, Server und Datenbank. Neue Issues gehen ins Standard-Repository, sofern du kein anderes wählst.",
+          "Repositories for issues from incidents, known issues, feature requests and escalations, e.g. app, server and database. New issues go to the default repository unless you pick another one."
+        )
+      }
+    >
+      <:status>
+        <.status_pill :if={@github_app} tone="good">{tx("GitHub App verbunden", "GitHub App connected")}</.status_pill>
+      </:status>
+      <:action :if={!@github_app}>
+        <.link class="button secondary sm" navigate="/github">{tx("GitHub App einrichten", "Set up GitHub App")}</.link>
+      </:action>
+      <div :if={@repositories != []} class="admList">
+        <details
+          :for={repo <- @repositories}
+          id={"repo-#{repo.id}"}
+          class="admDisclosure"
+          phx-mounted={JS.ignore_attributes("open")}
+        >
+          <summary>
+            <span class="admRowMain">
+              <span class="admRowTitle"><span class="admMono">{repo.repo}</span></span>
+              <span class="admRowMeta">{repo_meta(repo, @locale)}</span>
+            </span>
+            <span class="inline">
+              <.status_pill :if={repo.is_default} tone="info">{tx("Standard", "Default")}</.status_pill>
+              <span class="admChevron" aria-hidden="true"></span>
+            </span>
+          </summary>
+          <form phx-submit="repo_update" class="admDisclosureBody admForm" id={"repo-form-#{repo.id}"}>
+            <input type="hidden" name="repositoryId" value={repo.id} />
+            <div class="admGrid3">
+              <.field
+                label={tx("Repository", "Repository")}
+                error={tx("Format: owner/repository", "Format: owner/repository")}
+              >
+                <input
+                  name="repo"
+                  value={repo.repo}
+                  required
+                  maxlength="200"
+                  pattern="[A-Za-z0-9_.\-]+/[A-Za-z0-9_.\-]+"
+                  autocapitalize="none"
+                  autocomplete="off"
+                  spellcheck="false"
+                  class="admMono"
+                />
+              </.field>
+              <.field label={tx("Rolle", "Role")}><.role_select value={repo.role} locale={@locale} /></.field>
+              <.field label={tx("Bezeichnung", "Label")} optional={tx("optional", "optional")}>
+                <input name="label" value={repo.label} maxlength="60" autocomplete="off" />
+              </.field>
+            </div>
+            <.secret_field
+              locale={@locale}
+              label={tx("Persönlicher Zugriffstoken (PAT)", "Personal Access Token (PAT)")}
+              hint={
+                tx(
+                  "Nur nötig, wenn die GitHub App dieses Repository nicht erreicht.",
+                  "Only needed when the GitHub App cannot reach this repository."
+                )
+              }
+              name="token"
+              configured={repo.token_encrypted not in [nil, ""]}
+              placeholder="github_pat_…"
+              clear_name="clearToken"
+              clear_label={tx("Gespeicherten Token entfernen", "Remove stored token")}
+            />
+            <div class="admRowActions">
+              <button
+                type="button"
+                class="button secondary"
+                phx-click="repo_remove"
+                phx-value-id={repo.id}
+                data-confirm={tx("%{repo} von dieser App entfernen?", "Remove %{repo} from this app?", repo: repo.repo)}
+              >{tx("Entfernen", "Remove")}</button>
+              <button :if={!repo.is_default} class="button secondary" type="submit" name="isDefault" value="1">{tx(
+                "Als Standard festlegen",
+                "Make default"
+              )}</button>
+              <button class="button" type="submit">{tx("Speichern", "Save")}</button>
+            </div>
+          </form>
+        </details>
+      </div>
+      <.empty_state :if={@repositories == []} title={tx("Noch kein Repository", "No repository yet")}>
+        {tx(
+          "Ohne Repository können für diese App keine GitHub-Issues erstellt werden.",
+          "Without a repository no GitHub issues can be created for this app."
+        )}
+      </.empty_state>
+      <details
+        :if={length(@repositories) < Repositories.max_per_app()}
+        id={"repo-add-#{@app.id}"}
+        class="admDisclosure admAdd"
+        phx-mounted={JS.ignore_attributes("open")}
+        open={@repositories == []}
+      >
+        <summary>
+          <span class="admAddLabel">{tx("Repository hinzufügen", "Add repository")}</span><span
+            class="admChevron"
+            aria-hidden="true"
+          ></span>
+        </summary>
+        <form phx-submit="repo_add" class="admDisclosureBody admForm" id={"repo-add-form-#{@app.id}"}>
+          <MetriOwlWeb.SettingsComponents.repo_picker
+            id={"app-github-repo-#{@app.id}"}
+            name="repo"
+            required
+            label={tx("GitHub-Repository", "GitHub repository")}
+            repos={@github_repos}
+            reload="github_repos_reload"
+            locale={@locale}
+          />
+          <div class="admGrid2">
+            <.field label={tx("Rolle", "Role")}>
+              <.role_select value={if @repositories == [], do: "app", else: "server"} locale={@locale} />
+            </.field>
+            <.field label={tx("Bezeichnung", "Label")} optional={tx("optional", "optional")}>
+              <input
+                name="label"
+                maxlength="60"
+                autocomplete="off"
+                placeholder={tx("z. B. Admin-Backend", "e.g. admin backend")}
+              />
+            </.field>
+          </div>
+          <.secret_field
+            locale={@locale}
+            label={tx("Persönlicher Zugriffstoken (PAT)", "Personal Access Token (PAT)")}
+            hint={
+              tx(
+                "Nur nötig, wenn die GitHub App dieses Repository nicht erreicht.",
+                "Only needed when the GitHub App cannot reach this repository."
+              )
+            }
+            name="token"
+            placeholder="github_pat_…"
+          />
+          <div class="admRowActions">
+            <button class="button" type="submit">{tx("Hinzufügen", "Add")}</button>
+          </div>
+        </form>
+      </details>
+    </.adm_section>
+    """
+  end
+
+  attr :value, :string, required: true
+  attr :locale, :string, required: true
+
+  defp role_select(assigns) do
+    ~H"""
+    <select name="role">
+      <option :for={role <- Repositories.roles()} value={role} selected={role == @value}>{role_text(role, @locale)}</option>
+    </select>
+    """
+  end
+
+  defp role_text(role, locale) do
+    {de, en} = Repositories.role_label(role)
+    MetriOwlWeb.I18n.tr(locale, de, en)
+  end
+
+  defp repo_meta(repo, locale) do
+    token =
+      if repo.token_encrypted not in [nil, ""],
+        do: MetriOwlWeb.I18n.tr(locale, "PAT hinterlegt", "PAT stored")
+
+    [role_text(repo.role, locale), repo.label, token]
+    |> Enum.reject(&(&1 in [nil, ""]))
+    |> Enum.join(" · ")
   end
 end

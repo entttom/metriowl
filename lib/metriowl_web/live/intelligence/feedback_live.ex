@@ -104,6 +104,7 @@ defmodule MetriOwlWeb.FeedbackLive.Index do
       can_edit: Actor.editor?(actor),
       app_rows: app_rows,
       app_names: names,
+      github_repos: MetriOwl.Reviews.Repositories.by_app(actor.tenant_id, Enum.map(app_rows, & &1.id)),
       all_items: all_items,
       items: if(show_all, do: filtered, else: Enum.take(filtered, @page)),
       filtered_count: length(filtered),
@@ -183,6 +184,7 @@ defmodule MetriOwlWeb.FeedbackLive.Index do
           is_admin={@is_admin}
           rows={@features}
           app_names={@app_names}
+          github_repos={@github_repos}
           state={@state}
           show_all={@show_all}
         />

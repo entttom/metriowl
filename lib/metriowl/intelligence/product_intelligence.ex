@@ -499,13 +499,16 @@ defmodule MetriOwl.Intelligence.ProductIntelligence do
   # GitHub
   # ---------------------------------------------------------------------------------------------------------------
 
-  @doc "Creates (once) a GitHub issue for an incident or known issue. Returns `{:ok, %{number, html_url}}`."
-  def create_github_issue(tenant_id, type, id, actor) when type in [:incident, :known_issue] do
+  @doc """
+  Creates (once) a GitHub issue for an incident or known issue in `repository` (one of the app's repositories; nil
+  means the app's default). Returns `{:ok, %{number, html_url, repo}}`.
+  """
+  def create_github_issue(tenant_id, type, id, actor, repository \\ nil) when type in [:incident, :known_issue] do
     with {:ok, entity} <- get(resource(type), tenant_id, id, actor, type) do
       if entity.github_issue_number do
-        {:ok, %{number: entity.github_issue_number, html_url: entity.github_issue_url}}
+        {:ok, %{number: entity.github_issue_number, html_url: entity.github_issue_url, repo: entity.github_repo}}
       else
-        do_create_github_issue(tenant_id, type, entity, actor)
+        do_create_github_issue(tenant_id, type, entity, actor, repository)
       end
     end
   end
@@ -513,12 +516,14 @@ defmodule MetriOwl.Intelligence.ProductIntelligence do
   defp resource(:incident), do: Incident
   defp resource(:known_issue), do: KnownIssue
 
-  defp do_create_github_issue(tenant_id, type, entity, actor) do
+  defp do_create_github_issue(tenant_id, type, entity, actor, repository) do
     with {:ok, app} <- Apps.fetch(tenant_id, entity.app_id),
+         {:ok, repo} <- GitHub.target(tenant_id, app, repository),
          {:ok, %{"number" => number, "html_url" => url} = result} <-
-           GitHub.request(tenant_id, app, :post, "/issues", issue_payload(tenant_id, type, entity, app)) do
+           GitHub.request(tenant_id, app, repo, :post, "/issues", issue_payload(tenant_id, type, entity, app)) do
       entity
       |> Ash.Changeset.for_update(:update, %{
+        github_repo: repo,
         github_issue_number: number,
         github_issue_url: url,
         github_state: result["state"] || "open",
@@ -530,10 +535,10 @@ defmodule MetriOwl.Intelligence.ProductIntelligence do
         entity_type: to_string(type),
         entity_id: entity.id,
         actor: actor,
-        detail: %{issueNumber: number, url: url}
+        detail: %{issueNumber: number, url: url, repo: repo}
       )
 
-      {:ok, %{number: number, html_url: url}}
+      {:ok, %{number: number, html_url: url, repo: repo}}
     else
       {:ok, _} -> {:error, UserError.new("GitHub-Antwort unvollständig.", "Incomplete GitHub response.")}
       error -> error
@@ -636,8 +641,9 @@ defmodule MetriOwl.Intelligence.ProductIntelligence do
 
   defp sync_one(tenant_id, type, entity, acc) do
     with app when not is_nil(app) <- Apps.get(tenant_id, entity.app_id),
+         {:ok, repo} <- GitHub.stored_target(tenant_id, app, entity),
          {:ok, %{"state" => state} = issue} when state in ["open", "closed"] <-
-           GitHub.request(tenant_id, app, :get, "/issues/#{entity.github_issue_number}") do
+           GitHub.request(tenant_id, app, repo, :get, "/issues/#{entity.github_issue_number}") do
       old_state = entity.github_state
       next_status = next_status(type, entity, state, old_state)
       now = Util.now()
@@ -645,6 +651,7 @@ defmodule MetriOwl.Intelligence.ProductIntelligence do
 
       entity
       |> Ash.Changeset.for_update(:update, %{
+        github_repo: repo,
         github_state: state,
         github_issue_url: issue["html_url"] || entity.github_issue_url,
         github_synced_at: now,

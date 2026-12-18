@@ -18,30 +18,19 @@ defmodule MetriOwl.Settings.Integrations do
     do: IssueSync.create_from_review(tenant_id, actor, review, integration_id)
 
   @doc """
-  Installation token or PAT for a GitHub repository. Returns `{:ok, token}`, `{:error, :not_configured}` (neither a
-  GitHub App nor a PAT of an app with this repository) or `{:error, %MetriOwl.UserError{}}`.
+  Installation token or PAT for a GitHub repository. With `app_id` the PAT stored on that app's entry for the
+  repository wins over another app's (`MetriOwl.Reviews.Repositories.token_encrypted/3`). Returns `{:ok, token}`,
+  `{:error, :not_configured}` (neither a GitHub App nor a PAT for this repository) or
+  `{:error, %MetriOwl.UserError{}}`.
   """
-  def github_token(tenant_id, owner, repo) do
+  def github_token(tenant_id, owner, repo, app_id \\ nil) do
     full = "#{owner}/#{repo}"
-    pat = app_pat(tenant_id, full)
+    pat = MetriOwl.Reviews.Repositories.token_encrypted(tenant_id, app_id, full)
 
     cond do
       GithubApp.get_config(tenant_id) != nil -> GithubApp.auth_token(tenant_id, full, pat)
       pat != nil -> GithubApp.auth_token(tenant_id, full, pat)
       true -> {:error, :not_configured}
-    end
-  end
-
-  defp app_pat(tenant_id, full) do
-    require Ash.Query
-
-    MetriOwl.Reviews.App
-    |> Ash.Query.filter(github_repo == ^full and not is_nil(github_token_encrypted))
-    |> Ash.Query.limit(1)
-    |> Ash.read_one!(MetriOwl.Tenancy.system_opts(tenant_id))
-    |> case do
-      nil -> nil
-      app -> app.github_token_encrypted
     end
   end
 end

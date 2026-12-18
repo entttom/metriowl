@@ -11,7 +11,7 @@ defmodule MetriOwlWeb.Reviews.StoreAPIOperationsTest do
   import MetriOwl.PublicFixtures
   import MetriOwl.ReviewsFixtures
 
-  alias MetriOwl.Reviews.{App, AppStoreConnection, GooglePlayConnection}
+  alias MetriOwl.Reviews.{App, AppStoreConnection, GooglePlayConnection, Repositories}
 
   setup do
     # The limits of config/test.exs (plus writes), set here as well: another test may have dropped them with
@@ -178,6 +178,8 @@ defmodule MetriOwlWeb.Reviews.StoreAPIOperationsTest do
       app: app,
       admin_token: token
     } do
+      app_repository_fixture(t, app, %{repo: "acme/app", is_default: true})
+
       body =
         call(:patch, "/v1/apps/#{app.id}", t, token, %{
           supportEmail: "Help@Example.test",
@@ -194,15 +196,58 @@ defmodule MetriOwlWeb.Reviews.StoreAPIOperationsTest do
       stored = reload(t, app)
       assert stored.requires_admin_approval and stored.response_max_chars == 800
       assert stored.tone == "friendly" and stored.enabled
-      assert {:ok, "ghp_secret_value"} = MetriOwl.Crypto.decrypt_secret(t.id, stored.github_token_encrypted)
+      assert Repositories.personal_access_token(t.id, app.id, "acme/app") == "ghp_secret_value"
       assert audit_exists?(t, "app.settings_updated", app.id)
 
       # null clears a field, the stored token stays unless cleared.
       call(:patch, "/v1/apps/#{app.id}", t, token, %{tone: nil, responseMaxChars: nil}) |> json_response(200)
       stored = reload(t, app)
-      assert is_nil(stored.tone) and is_nil(stored.response_max_chars) and stored.github_token_encrypted
+      assert is_nil(stored.tone) and is_nil(stored.response_max_chars)
+      assert Repositories.personal_access_token(t.id, app.id, "acme/app") == "ghp_secret_value"
       call(:patch, "/v1/apps/#{app.id}", t, token, %{clearGithubToken: true}) |> json_response(200)
-      assert is_nil(reload(t, app).github_token_encrypted)
+      assert is_nil(Repositories.personal_access_token(t.id, app.id, "acme/app"))
+    end
+
+    test "GitHub repositories: add, list, make default, remove; githubRepo stays the default; no token in answers",
+         %{tenant: t, app: app, admin_token: token} do
+      body =
+        call(:post, "/v1/apps/#{app.id}/repositories", t, token, %{repo: "acme/app", token: "ghp_repo_secret"})
+        |> json_response(201)
+
+      assert [%{"repo" => "acme/app", "role" => "app", "isDefault" => true, "tokenStored" => true}] =
+               body["data"]["githubRepositories"]
+
+      assert body["data"]["githubRepo"] == "acme/app"
+      refute Jason.encode!(body) =~ "ghp_repo_secret"
+
+      body =
+        call(:post, "/v1/apps/#{app.id}/repositories", t, token, %{repo: "acme/server", role: "server"})
+        |> json_response(201)
+
+      %{"id" => server_id} = Enum.find(body["data"]["githubRepositories"], &(&1["repo"] == "acme/server"))
+
+      body =
+        call(:patch, "/v1/apps/#{app.id}/repositories/#{server_id}", t, token, %{isDefault: true, label: "API"})
+        |> json_response(200)
+
+      assert body["data"]["githubRepo"] == "acme/server"
+      assert body["data"]["settings"]["githubRepo"] == "acme/server"
+
+      # The old field still works: an existing repository becomes the default again.
+      body = call(:patch, "/v1/apps/#{app.id}", t, token, %{githubRepo: "acme/app"}) |> json_response(200)
+      assert body["data"]["githubRepo"] == "acme/app"
+      assert length(body["data"]["githubRepositories"]) == 2
+
+      assert %{"error" => "unprocessable"} =
+               call(:post, "/v1/apps/#{app.id}/repositories", t, token, %{repo: "acme/server"}) |> json_response(422)
+
+      body = call(:delete, "/v1/apps/#{app.id}/repositories/#{server_id}", t, token) |> json_response(200)
+      assert [%{"repo" => "acme/app"}] = body["data"]["githubRepositories"]
+      assert audit_exists?(t, "app.repository_removed", app.id)
+
+      b = TestTenants.b()
+      token_b = full_token(b, TestTenants.admin(b))
+      assert call(:post, "/v1/apps/#{app.id}/repositories", b, token_b, %{repo: "x/y"}) |> json_response(404)
     end
 
     test "domain validation answers 422 with the web's message", %{tenant: t, app: app, admin_token: token} do
@@ -548,6 +593,7 @@ defmodule MetriOwlWeb.Reviews.StoreAPIOperationsTest do
       assert id == connection.id
       refute Jason.encode!(listed) =~ "PRIVATE"
 
+      app_repository_fixture(t, app, %{repo: "acme/app", is_default: true})
       changed = mcp(t, token, "apps_app_update", %{id: app.id, tone: "formal", githubToken: "ghp_mcp_secret"})
       assert changed["result"]["structuredContent"]["data"]["settings"]["tone"] == "formal"
       refute Jason.encode!(changed) =~ "ghp_mcp_secret"

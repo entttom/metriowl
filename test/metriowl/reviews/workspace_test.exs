@@ -478,14 +478,18 @@ defmodule MetriOwl.Reviews.WorkspaceTest do
       assert {:error, {"Die Support-URL ist ungültig.", _}, _} = save.(%{"supportUrl" => "ftp://x"})
       assert {:error, {"Die maximale Antwortlänge ist ungültig.", _}, _} = save.(%{"responseMaxChars" => "50"})
       assert {:error, {"Das SLA für 1–2 Sterne ist ungültig.", _}, _} = save.(%{"slaLowHours" => "721"})
-      assert {:error, {"Das GitHub-Repository ist ungültig.", _}, _} = save.(%{"githubRepo" => "nope"})
-
+      # GitHub repositories have their own writes (`MetriOwl.Reviews.Repositories`); the form ignores the old fields.
       assert {:ok, _} =
-               save.(%{"supportEmail" => "Help@Example.com", "githubToken" => "ghp_secret", "slaEnabled" => "1"})
+               save.(%{
+                 "supportEmail" => "Help@Example.com",
+                 "githubRepo" => "nope",
+                 "githubToken" => "ghp_secret",
+                 "slaEnabled" => "1"
+               })
 
       saved = reload(tenant, app)
       assert saved.support_email == "help@example.com" and saved.sla_enabled
-      assert saved.github_token_encrypted && saved.github_token_encrypted != "ghp_secret"
+      assert MetriOwl.Reviews.Repositories.list(tenant.id, app.id) == []
 
       [entry] =
         tenant |> all(MetriOwl.Accounts.AuditLog) |> Enum.filter(&(&1.event == "app.settings_updated"))

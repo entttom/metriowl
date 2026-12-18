@@ -278,6 +278,7 @@ defmodule MetriOwl.Reviews.AppMerge do
       {target, moved} =
         Enum.reduce(sources, {target, %{}}, fn source, {target, moved} ->
           # Both copies are the same app, so whoever saw one copy keeps seeing it: access rows move too.
+          MetriOwl.Reviews.Repositories.prepare_merge(actor.tenant_id, source.id, target.id)
           rows = move_rows(schema, source.id, target.id, [])
           replace_in_signals(actor.tenant_id, source.id, target.id)
           _notifications = source |> Ash.Changeset.for_destroy(:destroy) |> Ash.destroy!(opts)
@@ -366,6 +367,7 @@ defmodule MetriOwl.Reviews.AppMerge do
         )
 
       true ->
+        MetriOwl.Reviews.Repositories.prepare_merge(actor.tenant_id, source.id, target.id)
         moved = move_rows(schema, source.id, target.id)
         replace_in_signals(actor.tenant_id, source.id, target.id)
 
@@ -388,13 +390,8 @@ defmodule MetriOwl.Reviews.AppMerge do
           into: %{},
           do: {field, Map.get(source, field)}
 
-    github =
-      if blank?(target.github_repo) and not blank?(source.github_repo),
-        do: %{github_repo: source.github_repo, github_token_encrypted: source.github_token_encrypted},
-        else: %{}
-
+    # GitHub repositories move with the other app rows (`app_repositories`, see `Repositories.prepare_merge/3`).
     filled
-    |> Map.merge(github)
     |> Map.merge(%{
       google_play_connection_id: source.google_play_connection_id,
       google_package_name: source.google_package_name,

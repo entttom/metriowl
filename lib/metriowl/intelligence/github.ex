@@ -1,18 +1,37 @@
 defmodule MetriOwl.Intelligence.GitHub do
   @moduledoc """
-  GitHub REST calls for an app's configured repository (incidents, known issues, feature requests). Auth like
-  `githubAuthTokenForRepo`: the installation token / PAT from `MetriOwl.Settings.Integrations.github_token/3` first,
-  the app's own Personal Access Token only as fallback. HTTP only through `MetriOwl.ExternalHTTP.vendor_request/3`.
+  GitHub REST calls for one repository of an app (incidents, known issues, feature requests). The repository is
+  chosen by the caller: for a new issue `target/3` (the requested repository of the app or its default), for an
+  existing issue the repository stored on the record (change `add-multiple-github-repos`). Auth: the installation
+  token / PAT from `MetriOwl.Settings.Integrations.github_token/4` first, the PAT of the app's entry for the
+  repository only as fallback. HTTP only through `MetriOwl.ExternalHTTP.vendor_request/3`.
   """
 
   alias MetriOwl.{ExternalHTTP, UserError}
+  alias MetriOwl.Reviews.Repositories
 
-  @repo ~r/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/
-  @sentinel "github-app"
+  @doc """
+  Repository for a new issue of `app`: `requested` (must be one of the app's repositories) or the default one.
+  Returns `{:ok, "owner/name"}` or `{:error, %UserError{}}`.
+  """
+  def target(tenant_id, app, requested \\ nil), do: Repositories.resolve(tenant_id, app.id, requested)
 
-  @doc "JSON request against `https://api.github.com/repos/<repo><path>`. Returns `{:ok, map}` or `{:error, %UserError{}}`."
-  def request(tenant_id, app, method, path, body \\ nil, api_version \\ "2026-03-10") do
-    with {:ok, repo} <- repo(app),
+  @doc """
+  Repository of an existing issue: the stored `github_repo` of the record, for older records without one the
+  app's default repository. Returns `{:ok, repo}` or `{:error, %UserError{}}`.
+  """
+  def stored_target(tenant_id, app, %{github_repo: repo}) when is_binary(repo) and repo != "" do
+    if Repositories.valid_repo?(repo), do: {:ok, repo}, else: target(tenant_id, app)
+  end
+
+  def stored_target(tenant_id, app, _record), do: target(tenant_id, app)
+
+  @doc """
+  JSON request against `https://api.github.com/repos/<repo><path>` for `repo` of `app`. Returns `{:ok, map}` or
+  `{:error, %UserError{}}`.
+  """
+  def request(tenant_id, app, repo, method, path, body \\ nil, api_version \\ "2026-03-10") do
+    with {:ok, repo} <- repo(repo),
          {:ok, token} <- token(tenant_id, app, repo) do
       headers = [
         {"authorization", "Bearer " <> token},
@@ -44,38 +63,26 @@ defmodule MetriOwl.Intelligence.GitHub do
     end
   end
 
-  defp repo(%{github_repo: repo}) when is_binary(repo) do
-    if Regex.match?(@repo, repo), do: {:ok, repo}, else: repo(nil)
+  defp repo(repo) do
+    if Repositories.valid_repo?(repo), do: {:ok, repo}, else: {:error, Repositories.no_repository()}
   end
-
-  defp repo(_),
-    do:
-      {:error,
-       UserError.new(
-         "Für diese App ist kein gültiges GitHub-Repository konfiguriert.",
-         "No valid GitHub repository is configured for this app."
-       )}
 
   defp token(tenant_id, app, repo) do
     [owner, name] = String.split(repo, "/", parts: 2)
-    pat = personal_access_token(tenant_id, app)
+    pat = Repositories.personal_access_token(tenant_id, app.id, repo)
 
-    case MetriOwl.Intelligence.Util.contract(MetriOwl.Settings.Integrations).github_token(tenant_id, owner, name) do
+    case MetriOwl.Intelligence.Util.contract(MetriOwl.Settings.Integrations).github_token(
+           tenant_id,
+           owner,
+           name,
+           app.id
+         ) do
       {:ok, token} when is_binary(token) and token != "" -> {:ok, token}
       {:error, %UserError{}} = error when is_nil(pat) -> error
       _ when is_binary(pat) -> {:ok, pat}
       _ -> {:error, no_token()}
     end
   end
-
-  defp personal_access_token(tenant_id, %{github_token_encrypted: encrypted}) when is_binary(encrypted) do
-    case MetriOwl.Crypto.decrypt_secret_or_nil(tenant_id, encrypted) do
-      @sentinel -> nil
-      value -> value
-    end
-  end
-
-  defp personal_access_token(_tenant_id, _app), do: nil
 
   defp no_token,
     do:

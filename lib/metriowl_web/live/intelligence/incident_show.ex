@@ -60,6 +60,7 @@ defmodule MetriOwlWeb.IntelligenceLive.IncidentShow do
           events: events,
           review_events: Enum.filter(events, &(&1.type == "review")),
           graph: graph(tenant_id, actor, id),
+          github_repos: MetriOwl.Reviews.Repositories.list(tenant_id, incident.app_id),
           is_admin: Actor.admin?(actor)
         )
 
@@ -226,7 +227,7 @@ defmodule MetriOwlWeb.IntelligenceLive.IncidentShow do
               target="_blank"
               rel="noreferrer"
             >
-              GitHub #{@incident.github_issue_number}
+              {github_issue_label(@incident, @github_repos)}
             </a>
           </div>
         </header>
@@ -477,11 +478,11 @@ defmodule MetriOwlWeb.IntelligenceLive.IncidentShow do
                 id={@incident.id}
                 label={dgettext("intelligence", "Promote to known issue")}
               />
-              <.action_form
+              <.github_issue_actions
                 :if={!@incident.github_issue_number}
                 action="incident_github"
                 id={@incident.id}
-                label={dgettext("intelligence", "Create GitHub issue")}
+                repos={@github_repos}
               />
               <.evidence_pack_button entity_type="incident" entity_id={@incident.id} />
               <.action_form

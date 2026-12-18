@@ -109,16 +109,24 @@ defmodule MetriOwlWeb.IntelligenceLive.Actions do
   end
 
   defp intelligence("incident_github", params, actor),
-    do: github_result(Commands.create_github_issue(actor, :incident, text(params, "incidentId")))
+    do:
+      github_result(
+        Commands.create_github_issue(actor, :incident, text(params, "incidentId"), text(params, "repository"))
+      )
 
   defp intelligence("known_issue_github", params, actor),
-    do: github_result(Commands.create_github_issue(actor, :known_issue, text(params, "knownIssueId")))
+    do:
+      github_result(
+        Commands.create_github_issue(actor, :known_issue, text(params, "knownIssueId"), text(params, "repository"))
+      )
 
   defp intelligence(_action, _params, actor),
     do: unknown(actor, {"Unbekannte Product-Intelligence-Aktion.", "Unknown product intelligence action."})
 
-  defp github_result({:ok, %{number: number}}),
-    do: ok("GitHub-Issue ##{number} wurde erstellt.", "GitHub issue ##{number} was created.")
+  defp github_result({:ok, %{number: number} = issue}) do
+    ref = "#{issue[:repo]}##{number}"
+    ok("GitHub-Issue #{ref} wurde erstellt.", "GitHub issue #{ref} was created.")
+  end
 
   defp github_result(error), do: error
 
@@ -393,7 +401,15 @@ defmodule MetriOwlWeb.IntelligenceLive.Actions do
   end
 
   defp automation("feature_github", params, actor),
-    do: github_result(Commands.create_github_issue(actor, :feature_request, text(params, "featureRequestId")))
+    do:
+      github_result(
+        Commands.create_github_issue(
+          actor,
+          :feature_request,
+          text(params, "featureRequestId"),
+          text(params, "repository")
+        )
+      )
 
   defp automation("followup_create", params, actor) do
     with {:ok, _} <- Commands.create_followup(actor, text(params, "knownIssueId")),

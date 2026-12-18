@@ -211,9 +211,13 @@ defmodule MetriOwl.Public.MCPReviews do
 
   # ------------------------------------------------------------------------------------------- apps_list
 
-  @doc "`apps_list`: accessible apps with store identifiers, GitHub repository and issue integrations."
+  @doc """
+  `apps_list`: accessible apps with store identifiers, GitHub repositories (`githubRepository` is the default one)
+  and issue integrations.
+  """
   def apps(%Actor{} = actor, apps) do
     ids = Enum.map(apps, & &1.id)
+    repositories = MetriOwl.Reviews.Repositories.by_app(actor.tenant_id, ids)
 
     integrations =
       MetriOwl.Settings.IssueIntegration
@@ -224,9 +228,10 @@ defmodule MetriOwl.Public.MCPReviews do
 
     Enum.map(apps, fn app ->
       issue = Map.get(integrations, app.id, [])
+      repos = Map.get(repositories, app.id, [])
 
       github =
-        blank_to_nil(app.github_repo) ||
+        Enum.find_value(repos, &(&1.is_default && &1.repo)) ||
           Enum.find_value(issue, &(&1.provider == "github" and &1.enabled and blank_to_nil(&1.repo)))
 
       %{
@@ -235,6 +240,8 @@ defmodule MetriOwl.Public.MCPReviews do
         bundleId: app.bundle_id,
         githubRepository: github,
         githubConnected: not is_nil(github),
+        githubRepositories:
+          Enum.map(repos, &%{repository: &1.repo, role: &1.role, label: &1.label, default: &1.is_default}),
         issueIntegrations:
           Enum.map(issue, fn integration ->
             %{

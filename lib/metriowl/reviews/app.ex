@@ -167,6 +167,18 @@ defmodule MetriOwl.Reviews.App do
   end
 
   relationships do
+    has_many :repositories, MetriOwl.Reviews.AppRepository do
+      destination_attribute :app_id
+      sort position: :asc, created_at: :asc
+      public? true
+    end
+
+    has_one :default_repository, MetriOwl.Reviews.AppRepository do
+      destination_attribute :app_id
+      filter expr(is_default == true)
+      public? true
+    end
+
     belongs_to :google_play_connection, MetriOwl.Reviews.GooglePlayConnection,
       source_attribute: :google_play_connection_id,
       define_attribute?: false,

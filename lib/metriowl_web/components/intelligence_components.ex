@@ -270,6 +270,71 @@ defmodule MetriOwlWeb.IntelligenceComponents do
     """
   end
 
+  @doc """
+  Label of a linked GitHub issue: `GitHub #12`, or `GitHub owner/name#12` when the app has more than one repository
+  and the record knows its repository.
+  """
+  def github_issue_label(record, repos) do
+    repo = Map.get(record, :github_repo)
+
+    if is_binary(repo) and repo != "" and length(repos || []) > 1,
+      do: "GitHub #{repo}##{record.github_issue_number}",
+      else: "GitHub ##{record.github_issue_number}"
+  end
+
+  @doc """
+  "Create GitHub issue" action(s): one form without a repository choice when the app has at most one GitHub
+  repository (the default is used), otherwise one form per repository with the hidden field `repository`, labelled
+  with the repository (default first). `hidden` adds further hidden fields (e.g. `returnTo`).
+  """
+  attr :action, :string, required: true
+  attr :id_name, :string, default: "incidentId"
+  attr :id, :string, required: true
+  attr :endpoint, :string, default: "intelligence"
+  attr :class, :string, default: "button secondary sm"
+  attr :repos, :list, default: []
+  attr :hidden, :map, default: %{}
+
+  def github_issue_actions(assigns) do
+    ~H"""
+    <%= if length(@repos) <= 1 do %>
+      <form phx-submit="intel">
+        <input type="hidden" name="endpoint" value={@endpoint} />
+        <input type="hidden" name="action" value={@action} />
+        <input type="hidden" name={@id_name} value={@id} />
+        <input :for={{name, value} <- @hidden} type="hidden" name={name} value={value} />
+        <button class={@class}>{dgettext("intelligence", "Create GitHub issue")}</button>
+      </form>
+    <% else %>
+      <form :for={repo <- @repos} phx-submit="intel">
+        <input type="hidden" name="endpoint" value={@endpoint} />
+        <input type="hidden" name="action" value={@action} />
+        <input type="hidden" name={@id_name} value={@id} />
+        <input type="hidden" name="repository" value={repo.repo} />
+        <input :for={{name, value} <- @hidden} type="hidden" name={name} value={value} />
+        <button class={@class}>{dgettext("intelligence", "GitHub issue in %{repo}", repo: repo.repo)}</button>
+      </form>
+    <% end %>
+    """
+  end
+
+  @doc """
+  Choice of the target repository inside an existing form (`name="repository"`), only when the app has more than one
+  GitHub repository; the default is preselected.
+  """
+  attr :repos, :list, default: []
+
+  def github_repo_select(assigns) do
+    ~H"""
+    <label :if={length(@repos) > 1} class="field">
+      <span>{dgettext("intelligence", "GitHub repository")}</span>
+      <select name="repository">
+        <option :for={repo <- @repos} value={repo.repo} selected={repo.is_default}>{repo.repo}</option>
+      </select>
+    </label>
+    """
+  end
+
   @doc "Small `/api/intelligence` action form (hidden action + id) with one button."
   attr :action, :string, required: true
   attr :id_name, :string, default: "incidentId"

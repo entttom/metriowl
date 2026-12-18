@@ -85,7 +85,8 @@ defmodule MetriOwl.Reviews.Tools do
            ) do
       opts = [
         send_support_email: Map.get(params, "sendSupportEmail") == "1",
-        create_github_issue: Map.get(params, "createGithubIssue") == "1"
+        create_github_issue: Map.get(params, "createGithubIssue") == "1",
+        github_repository: blank(params |> Map.get("githubRepository", "") |> to_string() |> String.trim())
       ]
 
       case Deps.escalations().create(actor.tenant_id, actor, review, kind, blank(note), opts) do
@@ -94,7 +95,9 @@ defmodule MetriOwl.Reviews.Tools do
             [
               if(field(escalation, :support_email_sent_at), do: {"Support-Mail gesendet", "Support email sent"}),
               if(n = field(escalation, :github_issue_number),
-                do: {"GitHub-Issue ##{n} erstellt", "GitHub issue ##{n} created"}
+                do:
+                  {"GitHub-Issue #{field(escalation, :github_repo)}##{n} erstellt",
+                   "GitHub issue #{field(escalation, :github_repo)}##{n} created"}
               )
             ] ++ Enum.map(List.wrap(field(escalation, :delivery_errors)), &{to_string(&1), to_string(&1)})
 

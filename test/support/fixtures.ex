@@ -36,14 +36,31 @@ defmodule MetriOwl.Fixtures do
     user
   end
 
+  @doc """
+  Creates an app. `github_repo` (and `github_token_encrypted`) in `attrs` become the app's default GitHub repository
+  (`MetriOwl.Reviews.AppRepository`), like the data migration of change `add-multiple-github-repos` does.
+  """
   def app_fixture(tenant, attrs \\ %{}) do
     n = unique()
+    {repo, attrs} = Map.pop(Map.new(attrs), :github_repo)
+    {token, attrs} = Map.pop(attrs, :github_token_encrypted)
 
-    create!(
-      tenant,
-      MetriOwl.Reviews.App,
-      Map.merge(%{name: "App #{n}", bundle_id: "com.example.app#{n}", enabled: true}, Map.new(attrs))
-    )
+    app =
+      create!(
+        tenant,
+        MetriOwl.Reviews.App,
+        Map.merge(%{name: "App #{n}", bundle_id: "com.example.app#{n}", enabled: true}, attrs)
+      )
+
+    if is_binary(repo) and repo != "",
+      do: app_repository_fixture(tenant, app, %{repo: repo, token_encrypted: token, is_default: true})
+
+    app
+  end
+
+  @doc "Adds a GitHub repository to an app (default role `app`, not the default unless `is_default: true`)."
+  def app_repository_fixture(tenant, app, attrs) do
+    create!(tenant, MetriOwl.Reviews.AppRepository, Map.merge(%{app_id: app.id, role: "app"}, Map.new(attrs)))
   end
 
   def review_fixture(tenant, app, attrs \\ %{}) do

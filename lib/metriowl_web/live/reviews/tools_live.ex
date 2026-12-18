@@ -40,6 +40,7 @@ defmodule MetriOwlWeb.ReviewsLive.Tools do
       now: DateTime.utc_now(),
       can_work: Collaboration.user_can_work_on_review?(tenant_id, actor, review),
       github_available: Context.github_available?(tenant_id, app),
+      github_repositories: Context.github_repositories(tenant_id, app),
       labels: Labels.enabled(tenant_id),
       assigned_ids: MapSet.new(review.label_assignments, & &1.label_id),
       escalations: Context.escalations(tenant_id, review.id),
@@ -79,6 +80,12 @@ defmodule MetriOwlWeb.ReviewsLive.Tools do
 
   def handle_event("integration", params, socket) do
     {:noreply, socket |> feedback(Tools.integration(actor(socket), socket.assigns.review_id, params)) |> reload()}
+  end
+
+  # "Server · acme/server" (the label instead of the role when one is set).
+  defp repo_option(repo, locale) do
+    {de, en} = MetriOwl.Reviews.Repositories.role_label(repo.role)
+    "#{repo.label || MetriOwlWeb.I18n.tr(locale, de, en)} · #{repo.repo}"
   end
 
   defp language("German", locale), do: MetriOwlWeb.I18n.tr(locale, "Deutsch", "German")
@@ -125,6 +132,14 @@ defmodule MetriOwlWeb.ReviewsLive.Tools do
                   value="1"
                   disabled={!@github_available}
                 /> {tx("GitHub-Issue erstellen", "Create GitHub issue")}</label>
+                <label :if={@github_available and length(@github_repositories) > 1}>
+                  {tx("GitHub-Repository", "GitHub repository")}
+                  <select name="githubRepository">
+                    <option :for={repo <- @github_repositories} value={repo.repo} selected={repo.is_default}>
+                      {repo_option(repo, @locale)}
+                    </option>
+                  </select>
+                </label>
                 <button class="button">{tx("Übergabe anlegen", "Create escalation")}</button>
               </form>
             </div>
@@ -169,7 +184,7 @@ defmodule MetriOwlWeb.ReviewsLive.Tools do
                   href={MetriOwlWeb.Format.external_href(item.github_issue_url)}
                   target="_blank"
                   rel="noreferrer"
-                >GitHub #{item.github_issue_number}</a>
+                >GitHub {item.github_repo}#{item.github_issue_number}</a>
               </div>
             </div>
             <p :if={@escalations == []} class="muted">{tx("Noch keine Übergaben.", "No escalations yet.")}</p>

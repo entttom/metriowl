@@ -3,7 +3,8 @@ defmodule MetriOwl.Notifications.Escalations do
   Review escalations (owner: Notifications, port of src/lib/escalations.ts).
 
   Creating an escalation stores it (`kind` support|development), optionally mails the app's support address and
-  creates a GitHub issue (REST API 2026-03-10 with the token from `MetriOwl.Settings.Integrations.github_token/3`),
+  creates a GitHub issue in one of the app's repositories (REST API 2026-03-10 with the token from
+  `MetriOwl.Settings.Integrations.github_token/4`; the repository from `MetriOwl.Reviews.Repositories.resolve/3`),
   records the delivery results on the row, notifies the other admins of the app and writes `review.escalated`.
   Delivery problems do not fail the escalation; they are returned in `delivery_errors` (German, as in the TS app).
   """
@@ -15,8 +16,10 @@ defmodule MetriOwl.Notifications.Escalations do
 
   @doc """
   Creates an escalation. `review` is a review struct or id, `kind` "support" | "development", `note` text or nil.
-  Options (keyword list as 6th argument): `send_support_email: true`, `create_github_issue: true`.
-  Returns `{:ok, %{escalation, support_email_sent_at, github_issue_number, github_issue_url, delivery_errors}}`.
+  Options (keyword list as 6th argument): `send_support_email: true`, `create_github_issue: true`,
+  `github_repository: "owner/name"` (one of the app's repositories; default: the app's default repository).
+  Returns `{:ok, %{escalation, support_email_sent_at, github_issue_number, github_issue_url, github_repo,
+  delivery_errors}}`.
   """
   def create(tenant_id, actor, review, kind, note, opts \\ [])
 
@@ -49,6 +52,7 @@ defmodule MetriOwl.Notifications.Escalations do
           escalation =
             Data.update!(tenant_id, escalation, %{
               support_email_sent_at: mail_at,
+              github_repo: issue && issue["repo"],
               github_issue_number: issue && issue["number"],
               github_issue_url: issue && issue["html_url"]
             })
@@ -64,6 +68,7 @@ defmodule MetriOwl.Notifications.Escalations do
               kind: kind,
               supportEmailSent: mail_at != nil,
               githubIssueNumber: escalation.github_issue_number,
+              githubRepo: escalation.github_repo,
               deliveryErrors: errors
             }
           )
@@ -75,6 +80,7 @@ defmodule MetriOwl.Notifications.Escalations do
              support_email_sent_at: mail_at,
              github_issue_number: escalation.github_issue_number,
              github_issue_url: escalation.github_issue_url,
+             github_repo: escalation.github_repo,
              delivery_errors: errors
            }}
         end
@@ -106,7 +112,7 @@ defmodule MetriOwl.Notifications.Escalations do
 
   defp maybe_issue(tenant_id, opts, app, review, note, creator, errors) do
     if Keyword.get(opts, :create_github_issue, false) do
-      case github_issue(tenant_id, app, review, note, creator) do
+      case github_issue(tenant_id, app, Keyword.get(opts, :github_repository), review, note, creator) do
         {:ok, issue} -> {issue, errors}
         {:error, message} -> {nil, errors ++ ["GitHub-Issue: " <> message]}
       end
@@ -115,12 +121,10 @@ defmodule MetriOwl.Notifications.Escalations do
     end
   end
 
-  defp github_issue(tenant_id, app, review, note, creator) do
-    repo = to_string(app.github_repo)
-
-    with true <- Regex.match?(~r/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/, repo) || :no_repo,
+  defp github_issue(tenant_id, app, requested, review, note, creator) do
+    with {:ok, repo} <- MetriOwl.Reviews.Repositories.resolve(tenant_id, app.id, requested),
          [owner, name] = String.split(repo, "/"),
-         {:ok, token} <- Ext.call(MetriOwl.Settings.Integrations, :github_token, [tenant_id, owner, name]) do
+         {:ok, token} <- Ext.call(MetriOwl.Settings.Integrations, :github_token, [tenant_id, owner, name, app.id]) do
       title =
         "[MetriOwl] #{review.rating}★ #{review.title || review.body || "App Store Review"}" |> String.slice(0, 220)
 
@@ -136,7 +140,7 @@ defmodule MetriOwl.Notifications.Escalations do
            ) do
         {:ok, %{status: status, body: body}} when status in 200..299 ->
           case Jason.decode(body) do
-            {:ok, %{"number" => _} = issue} -> {:ok, issue}
+            {:ok, %{"number" => _} = issue} -> {:ok, Map.put(issue, "repo", repo)}
             _ -> {:error, "GitHub #{status}: ungültige Antwort"}
           end
 
@@ -147,7 +151,6 @@ defmodule MetriOwl.Notifications.Escalations do
           {:error, UserError.localized(error, "de")}
       end
     else
-      :no_repo -> {:error, "Für diese App ist kein gültiges GitHub-Repository konfiguriert."}
       {:error, %UserError{} = error} -> {:error, UserError.localized(error, "de")}
       {:error, _} -> {:error, "Für dieses Repository ist kein GitHub-Zugang eingerichtet."}
     end

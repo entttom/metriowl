@@ -359,7 +359,12 @@ defmodule MetriOwl.Reviews.APIOperations do
               kind: %{type: "string", enum: ["support", "development"]},
               note: %{type: "string", maxLength: 5000},
               sendSupportEmail: %{type: "boolean"},
-              createGithubIssue: %{type: "boolean"}
+              createGithubIssue: %{type: "boolean"},
+              githubRepository: %{
+                type: "string",
+                maxLength: 200,
+                description: "owner/repository of the app for the issue (default: the app's default repository)"
+              }
             },
             ["id"]
           ),

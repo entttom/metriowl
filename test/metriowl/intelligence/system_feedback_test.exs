@@ -264,12 +264,11 @@ defmodule MetriOwl.Intelligence.SystemFeedbackTest do
       app: app,
       opts: opts
     } do
-      app
-      |> Ash.Changeset.for_update(:update, %{
-        github_repo: "acme/app",
-        github_token_encrypted: MetriOwl.Crypto.encrypt_secret(t.id, "pat-test")
+      app_repository_fixture(t, app, %{
+        repo: "acme/app",
+        is_default: true,
+        token_encrypted: MetriOwl.Crypto.encrypt_secret(t.id, "pat-test")
       })
-      |> Ash.update!(opts)
 
       closing = known_issue_fixture(t, app, %{github_issue_number: 1, github_state: "open"})
       staying = known_issue_fixture(t, app, %{github_issue_number: 2, github_state: "open"})

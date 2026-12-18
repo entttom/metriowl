@@ -22,7 +22,8 @@ defmodule MetriOwl.Reviews.StoreAPIOperations do
     Connections,
     GooglePlayConnection,
     Poller,
-    ReleaseNotes
+    ReleaseNotes,
+    Repositories
   }
 
   alias MetriOwl.UserError
@@ -49,12 +50,30 @@ defmodule MetriOwl.Reviews.StoreAPIOperations do
     responseMaxChars: %{type: "integer", minimum: 100, maximum: 4000, description: "null for no additional limit"},
     requiresAdminApproval: %{type: "boolean"},
     autoClassifyReviews: %{type: "boolean"},
-    githubRepo: %{type: "string", maxLength: 200, description: "owner/repository"},
-    githubToken: %{type: "string", maxLength: 1000, writeOnly: true, description: "Replaces the stored GitHub token"},
-    clearGithubToken: %{type: "boolean", description: "Removes the stored GitHub token"},
+    githubRepo: %{
+      type: "string",
+      maxLength: 200,
+      description:
+        "owner/repository of the default GitHub repository; another one of the app's repositories becomes the default, a new one is added as the default, empty removes the default"
+    },
+    githubToken: %{
+      type: "string",
+      maxLength: 1000,
+      writeOnly: true,
+      description: "Replaces the stored GitHub token of the default repository"
+    },
+    clearGithubToken: %{type: "boolean", description: "Removes the stored GitHub token of the default repository"},
     slaEnabled: %{type: "boolean"},
     slaLowHours: %{type: "integer", minimum: 1, maximum: 720},
     slaNormalHours: %{type: "integer", minimum: 1, maximum: 720}
+  }
+
+  @repository %{
+    repo: %{type: "string", maxLength: 200, description: "owner/repository or a GitHub URL"},
+    role: %{type: "string", enum: ~w(app server database website other)},
+    label: %{type: "string", maxLength: 60},
+    token: %{type: "string", maxLength: 1000, writeOnly: true, description: "Personal Access Token for this repository"},
+    isDefault: %{type: "boolean", description: "Makes this the default repository of the app"}
   }
 
   @service_account %{
@@ -129,6 +148,61 @@ defmodule MetriOwl.Reviews.StoreAPIOperations do
           additionalProperties: false
         },
         run: &__MODULE__.update_app/2
+      ),
+      Operation.new(
+        name: "apps_repository_add",
+        method: :post,
+        path: "/v1/apps/:id/repositories",
+        permissions: @manage,
+        min_role: "admin",
+        read_only?: false,
+        summary: "Add a GitHub repository to an app (the first one becomes the default)",
+        input: %{
+          type: "object",
+          properties: Map.merge(@repository, %{id: @id}),
+          required: ["id", "repo"],
+          additionalProperties: false
+        },
+        run: &__MODULE__.add_repository/2
+      ),
+      Operation.new(
+        name: "apps_repository_update",
+        method: :patch,
+        path: "/v1/apps/:id/repositories/:repository_id",
+        permissions: @manage,
+        min_role: "admin",
+        read_only?: false,
+        idempotent?: true,
+        summary: "Change a GitHub repository of an app (only the fields sent; isDefault true makes it the default)",
+        input: %{
+          type: "object",
+          properties:
+            Map.merge(@repository, %{
+              id: @id,
+              repository_id: @id,
+              clearToken: %{type: "boolean", description: "Removes the stored token"}
+            }),
+          required: ["id", "repository_id"],
+          additionalProperties: false
+        },
+        run: &__MODULE__.update_repository/2
+      ),
+      Operation.new(
+        name: "apps_repository_remove",
+        method: :delete,
+        path: "/v1/apps/:id/repositories/:repository_id",
+        permissions: @manage,
+        min_role: "admin",
+        read_only?: false,
+        destructive?: true,
+        summary: "Remove a GitHub repository from an app (the next one becomes the default)",
+        input: %{
+          type: "object",
+          properties: %{id: @id, repository_id: @id},
+          required: ["id", "repository_id"],
+          additionalProperties: false
+        },
+        run: &__MODULE__.remove_repository/2
       ),
       Operation.new(
         name: "apps_google_play_update",
@@ -481,6 +555,7 @@ defmodule MetriOwl.Reviews.StoreAPIOperations do
         (is_nil(input["platform"]) or input["platform"] in platforms(app)) and
           (is_nil(input["enabled"]) or app.enabled == input["enabled"])
       end)
+      |> with_repositories(actor)
 
     {:ok, Enum.map(apps, &app_view(&1, manage?))}
   end
@@ -524,11 +599,14 @@ defmodule MetriOwl.Reviews.StoreAPIOperations do
     end
   end
 
-  @setting_keys @app_settings |> Map.keys() |> Enum.map(&Atom.to_string/1)
+  @github_keys ["githubRepo", "githubToken", "clearGithubToken"]
+  @setting_keys (@app_settings |> Map.keys() |> Enum.map(&Atom.to_string/1)) -- @github_keys
 
   @doc false
   def update_app(%Actor{} = actor, %{"id" => id} = input) do
-    with {:ok, app} <- fetch_app(actor, id) do
+    with {:ok, app} <- fetch_app(actor, id),
+         :ok <- admin_only(actor),
+         :ok <- update_github(actor, app, input) do
       params =
         app
         |> current_settings()
@@ -541,6 +619,88 @@ defmodule MetriOwl.Reviews.StoreAPIOperations do
            do: {:ok, app_view(app, true)}
     end
   end
+
+  defp admin_only(actor) do
+    if Actor.admin?(actor),
+      do: :ok,
+      else: {:error, UserError.new("Nur Admins dürfen Apps verwalten.", "Only admins may manage apps.")}
+  end
+
+  # `githubRepo`, `githubToken`, `clearGithubToken` of the settings act on the default repository.
+  defp update_github(actor, app, input) do
+    token = to_string(input["githubToken"] || "")
+
+    cond do
+      Map.has_key?(input, "githubRepo") ->
+        actor
+        |> Repositories.set_default_repo(app.id, input["githubRepo"], token)
+        |> then(&clear_token(actor, app, input, &1))
+
+      token != "" or input["clearGithubToken"] == true ->
+        case Repositories.default(actor, app.id) do
+          nil ->
+            {:error, Repositories.no_repository()}
+
+          entry ->
+            repo_result(
+              Repositories.update(actor, entry.id, %{"token" => token, "clearToken" => input["clearGithubToken"]})
+            )
+        end
+
+      true ->
+        :ok
+    end
+  end
+
+  defp clear_token(actor, app, %{"clearGithubToken" => true}, {:ok, _}) do
+    case Repositories.default(actor, app.id) do
+      nil -> :ok
+      entry -> repo_result(Repositories.update(actor, entry.id, %{"clearToken" => true}))
+    end
+  end
+
+  defp clear_token(_actor, _app, _input, result), do: repo_result(result)
+
+  defp repo_result({:ok, _}), do: :ok
+  defp repo_result({:error, %UserError{}} = error), do: error
+
+  @doc false
+  def add_repository(%Actor{} = actor, %{"id" => id} = input) do
+    with {:ok, app} <- fetch_app(actor, id),
+         {:ok, _entry} <- Repositories.add(actor, app.id, input),
+         {:ok, app} <- fetch_app(actor, app.id),
+         do: {:created, app_view(app, true)}
+  end
+
+  @doc false
+  def update_repository(%Actor{} = actor, %{"id" => id, "repository_id" => repository_id} = input) do
+    with {:ok, app} <- fetch_app(actor, id),
+         {:ok, entry} <- repository_of(app, repository_id),
+         {:ok, _entry} <- Repositories.update(actor, entry.id, Map.drop(input, ["id", "repository_id"])),
+         {:ok, app} <- fetch_app(actor, app.id),
+         do: {:ok, app_view(app, true)}
+  end
+
+  @doc false
+  def remove_repository(%Actor{} = actor, %{"id" => id, "repository_id" => repository_id}) do
+    with {:ok, app} <- fetch_app(actor, id),
+         {:ok, entry} <- repository_of(app, repository_id),
+         {:ok, _entry} <- Repositories.remove(actor, entry.id),
+         {:ok, app} <- fetch_app(actor, app.id),
+         do: {:ok, app_view(app, true)}
+  end
+
+  defp repository_of(app, repository_id) do
+    case Enum.find(repositories(app), &(&1.id == repository_id)) do
+      nil -> {:error, :not_found}
+      entry -> {:ok, entry}
+    end
+  end
+
+  defp repositories(%App{repositories: repositories}) when is_list(repositories),
+    do: Enum.sort_by(repositories, &{not &1.is_default, &1.position, &1.created_at})
+
+  defp repositories(_app), do: []
 
   defp current_settings(app) do
     %{
@@ -558,7 +718,6 @@ defmodule MetriOwl.Reviews.StoreAPIOperations do
       "responseMaxChars" => app.response_max_chars,
       "requiresAdminApproval" => app.requires_admin_approval,
       "autoClassifyReviews" => app.auto_classify_reviews,
-      "githubRepo" => app.github_repo,
       "slaEnabled" => app.sla_enabled,
       "slaLowHours" => app.sla_low_hours,
       "slaNormalHours" => app.sla_normal_hours
@@ -610,7 +769,7 @@ defmodule MetriOwl.Reviews.StoreAPIOperations do
   @doc false
   def create_android(%Actor{} = actor, input) do
     case AndroidApps.create(actor, input) do
-      {:ok, app} -> {:created, app_view(app, true)}
+      {:ok, app} -> {:created, app |> with_repositories(actor) |> app_view(true)}
       {:error, %UserError{} = error} -> {:error, error}
     end
   end
@@ -810,10 +969,14 @@ defmodule MetriOwl.Reviews.StoreAPIOperations do
 
   defp fetch_app(actor, id) do
     case AppSettings.app(actor, id) do
-      %App{} = app -> {:ok, app}
+      %App{} = app -> {:ok, with_repositories(app, actor)}
       nil -> {:error, :not_found}
     end
   end
+
+  # The repositories come with a system read: the view shows only whether a token is stored, never the token.
+  defp with_repositories(app_or_apps, actor),
+    do: Ash.load!(app_or_apps, :repositories, MetriOwl.Tenancy.system_opts(actor.tenant_id))
 
   defp fetch_apple(actor, id) do
     case Connections.fetch(actor, id) do
@@ -848,6 +1011,8 @@ defmodule MetriOwl.Reviews.StoreAPIOperations do
       enabled: app.enabled,
       platforms: platforms(app),
       android_only: AppMerge.android_only?(app),
+      github_repo: default_repo(app),
+      github_repositories: Enum.map(repositories(app), &Repositories.json/1),
       sync: %{
         app_store: %{
           linked: present?(app.connection_id),
@@ -873,6 +1038,8 @@ defmodule MetriOwl.Reviews.StoreAPIOperations do
       else: view
   end
 
+  defp default_repo(app), do: Enum.find_value(repositories(app), &(&1.is_default && &1.repo))
+
   defp settings_view(app) do
     %{
       telegram_target_id: app.telegram_target_id,
@@ -888,8 +1055,8 @@ defmodule MetriOwl.Reviews.StoreAPIOperations do
       response_max_chars: app.response_max_chars,
       requires_admin_approval: app.requires_admin_approval,
       auto_classify_reviews: app.auto_classify_reviews,
-      github_repo: app.github_repo,
-      github_token_configured: is_binary(app.github_token_encrypted) and app.github_token_encrypted != "",
+      github_repo: default_repo(app),
+      github_token_configured: Enum.any?(repositories(app), &(&1.is_default and &1.token_encrypted not in [nil, ""])),
       sla_enabled: app.sla_enabled,
       sla_low_hours: app.sla_low_hours,
       sla_normal_hours: app.sla_normal_hours

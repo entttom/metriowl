@@ -75,13 +75,18 @@ defmodule MetriOwl.Intelligence.Commands do
     with :ok <- admin(actor), do: ProductIntelligence.promote_incident(tid(actor), id, actor)
   end
 
-  @doc "Creates (once) the GitHub issue of an incident, known issue or feature request: `{:ok, %{number, …}}`."
-  def create_github_issue(actor, :feature_request, id) do
-    with :ok <- admin(actor), do: FeatureRequests.create_github_issue(tid(actor), id, actor)
+  @doc """
+  Creates (once) the GitHub issue of an incident, known issue or feature request in `repository` (one of the app's
+  repositories; nil or blank means the app's default): `{:ok, %{number, html_url, repo}}`.
+  """
+  def create_github_issue(actor, type, id, repository \\ nil)
+
+  def create_github_issue(actor, :feature_request, id, repository) do
+    with :ok <- admin(actor), do: FeatureRequests.create_github_issue(tid(actor), id, actor, repository)
   end
 
-  def create_github_issue(actor, type, id) when type in [:incident, :known_issue] do
-    with :ok <- admin(actor), do: ProductIntelligence.create_github_issue(tid(actor), type, id, actor)
+  def create_github_issue(actor, type, id, repository) when type in [:incident, :known_issue] do
+    with :ok <- admin(actor), do: ProductIntelligence.create_github_issue(tid(actor), type, id, actor, repository)
   end
 
   @doc "Links a known issue to a further app."

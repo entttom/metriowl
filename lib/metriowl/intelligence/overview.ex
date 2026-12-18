@@ -35,7 +35,9 @@ defmodule MetriOwl.Intelligence.Overview do
       restricted: actor.app_ids != :all,
       app_rows: app_rows,
       ids: Enum.map(app_rows, & &1.id),
-      names: Map.new(app_rows, &{&1.id, &1.name})
+      names: Map.new(app_rows, &{&1.id, &1.name}),
+      # GitHub repositories per app for the "Create GitHub issue" target choice.
+      github_repos: MetriOwl.Reviews.Repositories.by_app(actor.tenant_id, Enum.map(app_rows, & &1.id))
     }
   end
 

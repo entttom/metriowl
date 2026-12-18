@@ -75,9 +75,6 @@ defmodule MetriOwl.Reviews.AppSettings do
     end
   end
 
-  defp valid_repo?(""), do: true
-  defp valid_repo?(value), do: Regex.match?(~r/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/, value)
-
   defp int(value) do
     case Integer.parse(value) do
       {n, ""} -> n
@@ -85,7 +82,10 @@ defmodule MetriOwl.Reviews.AppSettings do
     end
   end
 
-  @doc "Saves the per-app settings form (`/api/apps/update`)."
+  @doc """
+  Saves the per-app settings form (`/api/apps/update`). GitHub repositories are not part of it; they have their own
+  writes in `MetriOwl.Reviews.Repositories`.
+  """
   def update_app(%Actor{} = actor, params), do: admin_only(actor, fn -> do_update_app(actor, params) end)
 
   defp do_update_app(actor, params) do
@@ -98,7 +98,6 @@ defmodule MetriOwl.Reviews.AppSettings do
     support_url = str(params, "supportUrl")
     max_raw = str(params, "responseMaxChars")
     response_max = if max_raw == "", do: nil, else: int(max_raw)
-    github_repo = str(params, "githubRepo")
     sla_low = params |> str("slaLowHours") |> then(&if(&1 == "", do: 4, else: int(&1)))
     sla_normal = params |> str("slaNormalHours") |> then(&if(&1 == "", do: 24, else: int(&1)))
 
@@ -110,7 +109,6 @@ defmodule MetriOwl.Reviews.AppSettings do
       support_email: support_email,
       support_url: support_url,
       response_max: response_max,
-      github_repo: github_repo,
       sla_low: sla_low,
       sla_normal: sla_normal
     }
@@ -161,12 +159,6 @@ defmodule MetriOwl.Reviews.AppSettings do
             "Allowed are 100 to 4000 characters, or leave empty for no additional limit."}}
       end,
       fn ->
-        not valid_repo?(form.github_repo) &&
-          {:error, {"Das GitHub-Repository ist ungültig.", "The GitHub repository is invalid."},
-           {"Bitte im Format owner/repository eingeben, z. B. entttom/metriowl.",
-            "Please enter it in the format owner/repository, e.g. entttom/metriowl."}}
-      end,
-      fn ->
         invalid_range?(form.sla_low, 1, 720, false) &&
           {:error, {"Das SLA für 1–2 Sterne ist ungültig.", "The SLA for 1–2 stars is invalid."},
            {"Erlaubt sind 1 bis 720 Stunden.", "Allowed are 1 to 720 hours."}}
@@ -184,24 +176,13 @@ defmodule MetriOwl.Reviews.AppSettings do
   defp invalid_range?(value, min, max, _nil_ok), do: not (is_integer(value) and value >= min and value <= max)
 
   defp save_app(actor, app, params, form) do
-    tenant_id = actor.tenant_id
     telegram_target_id = form.telegram_target_id
     model_override = form.model_override
     support_email = form.support_email
     support_url = form.support_url
     response_max = form.response_max
-    github_repo = form.github_repo
     sla_low = form.sla_low
     sla_normal = form.sla_normal
-
-    token = str(params, "githubToken")
-
-    token_encrypted =
-      cond do
-        yes?(params, "clearGithubToken") -> nil
-        token != "" -> MetriOwl.Crypto.encrypt_secret(tenant_id, token)
-        true -> app.github_token_encrypted
-      end
 
     values = %{
       telegram_target_id: telegram_target_id,
@@ -217,8 +198,6 @@ defmodule MetriOwl.Reviews.AppSettings do
       response_max_chars: response_max,
       requires_admin_approval: yes?(params, "requiresAdminApproval"),
       auto_classify_reviews: yes?(params, "autoClassifyReviews"),
-      github_repo: blank(github_repo),
-      github_token_encrypted: token_encrypted,
       enabled: yes?(params, "enabled"),
       sla_enabled: yes?(params, "slaEnabled"),
       sla_low_hours: sla_low,
@@ -230,7 +209,6 @@ defmodule MetriOwl.Reviews.AppSettings do
     detail =
       values
       |> Map.merge(%{
-        github_token_encrypted: if(token_encrypted, do: "stored"),
         ai_prompt: values.ai_prompt != nil,
         known_issues: values.known_issues != nil,
         allowed_claims: values.allowed_claims != nil,

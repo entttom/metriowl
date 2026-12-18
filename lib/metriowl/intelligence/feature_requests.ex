@@ -191,23 +191,28 @@ defmodule MetriOwl.Intelligence.FeatureRequests do
     end
   end
 
-  @doc "Creates (once) a GitHub issue for a feature request. Returns `{:ok, %{number, html_url}}`."
-  def create_github_issue(tenant_id, id, actor) do
+  @doc """
+  Creates (once) a GitHub issue for a feature request in `repository` (one of the app's repositories; nil means the
+  app's default). Returns `{:ok, %{number, html_url, repo}}`.
+  """
+  def create_github_issue(tenant_id, id, actor, repository \\ nil) do
     with {:ok, item} <- get(tenant_id, id, actor) do
       if item.github_issue_number do
-        {:ok, %{number: item.github_issue_number, html_url: item.github_issue_url}}
+        {:ok, %{number: item.github_issue_number, html_url: item.github_issue_url, repo: item.github_repo}}
       else
-        do_create_github_issue(tenant_id, item, actor)
+        do_create_github_issue(tenant_id, item, actor, repository)
       end
     end
   end
 
-  defp do_create_github_issue(tenant_id, item, actor) do
+  defp do_create_github_issue(tenant_id, item, actor, repository) do
     with {:ok, app} <- Apps.fetch(tenant_id, item.app_id),
+         {:ok, repo} <- GitHub.target(tenant_id, app, repository),
          {:ok, %{"number" => number, "html_url" => url} = result} <-
-           GitHub.request(tenant_id, app, :post, "/issues", issue_payload(tenant_id, item, app), "2022-11-28") do
+           GitHub.request(tenant_id, app, repo, :post, "/issues", issue_payload(tenant_id, item, app), "2022-11-28") do
       item
       |> Ash.Changeset.for_update(:update, %{
+        github_repo: repo,
         github_issue_number: number,
         github_issue_url: url,
         github_state: result["state"] || "open"
@@ -218,10 +223,10 @@ defmodule MetriOwl.Intelligence.FeatureRequests do
         entity_type: "feature_request",
         entity_id: item.id,
         actor: actor,
-        detail: %{issueNumber: number}
+        detail: %{issueNumber: number, repo: repo}
       )
 
-      {:ok, %{number: number, html_url: url}}
+      {:ok, %{number: number, html_url: url, repo: repo}}
     else
       {:ok, _} -> {:error, UserError.new("GitHub-Antwort unvollständig.", "Incomplete GitHub response.")}
       error -> error
@@ -284,8 +289,9 @@ defmodule MetriOwl.Intelligence.FeatureRequests do
 
   defp sync_one(tenant_id, item, acc) do
     with app when not is_nil(app) <- Apps.get(tenant_id, item.app_id),
+         {:ok, repo} <- GitHub.stored_target(tenant_id, app, item),
          {:ok, %{"state" => state} = issue} when state in ["open", "closed"] <-
-           GitHub.request(tenant_id, app, :get, "/issues/#{item.github_issue_number}", nil, "2022-11-28") do
+           GitHub.request(tenant_id, app, repo, :get, "/issues/#{item.github_issue_number}", nil, "2022-11-28") do
       changed? = item.github_state != nil and item.github_state != state
 
       if changed? do
@@ -299,6 +305,7 @@ defmodule MetriOwl.Intelligence.FeatureRequests do
 
       item
       |> Ash.Changeset.for_update(:update, %{
+        github_repo: repo,
         github_state: state,
         github_issue_url: issue["html_url"] || item.github_issue_url
       })

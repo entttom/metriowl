@@ -92,8 +92,9 @@ sind als destruktiv gekennzeichnet). Dateidownloads (`support_attachment_downloa
   `text` (in Titel oder Text), `limit` (bis 100) und `before` (Blättern mit `nextBefore`).
 - **`review_get`:** eine Rezension mit den letzten Entwürfen, den Antwortregeln der App (Höchstlänge, erlaubte und
   verbotene Aussagen, bekannte Probleme) und ob der Nutzer antworten oder direkt veröffentlichen darf.
-- **`apps_list`:** Apps mit Bundle-ID, verbundenem GitHub-Repository (`owner/repository`, aus den App-Einstellungen
-  oder einer aktiven GitHub-Ticket-Integration) und allen Ticket-Integrationen (GitHub, Jira, Linear).
+- **`apps_list`:** Apps mit Bundle-ID, ihren GitHub-Repositories (`githubRepositories`: Repository, Rolle wie App,
+  Server oder Datenbank, Bezeichnung, Standard), dem Standard-Repository als `githubRepository` (sonst das einer
+  aktiven GitHub-Ticket-Integration) und allen Ticket-Integrationen (GitHub, Jira, Linear).
 - **`review_respond`:** speichert den Text als Entwurf (wie „Manueller Entwurf“ im Web) und veröffentlicht ihn, wenn
   `publish` nicht `false` ist. Es gelten die Regeln der Weboberfläche: **Admins** veröffentlichen sofort im App Store
   bzw. bei Google Play; bei **Editoren** entscheiden die Freigaberegeln, ob die Antwort direkt rausgeht oder auf die

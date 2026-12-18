@@ -679,6 +679,7 @@ defmodule MetriOwlWeb.FeedbackComponents do
   attr :is_admin, :boolean, required: true
   attr :rows, :list, required: true
   attr :app_names, :map, required: true
+  attr :github_repos, :map, default: %{}
   attr :state, :string, default: "open"
   attr :show_all, :boolean, default: false
 
@@ -794,7 +795,14 @@ defmodule MetriOwlWeb.FeedbackComponents do
         </div>
 
         <ul :if={@shown != []} class="ixRows">
-          <.feature_row :for={x <- @shown} x={x} locale={@locale} is_admin={@is_admin} app_names={@app_names} />
+          <.feature_row
+            :for={x <- @shown}
+            x={x}
+            locale={@locale}
+            is_admin={@is_admin}
+            app_names={@app_names}
+            github_repos={@github_repos}
+          />
         </ul>
         <.empty_state
           :if={@shown == []}
@@ -824,6 +832,7 @@ defmodule MetriOwlWeb.FeedbackComponents do
   attr :locale, :string, required: true
   attr :is_admin, :boolean, required: true
   attr :app_names, :map, required: true
+  attr :github_repos, :map, default: %{}
 
   defp feature_row(assigns) do
     x = assigns.x
@@ -911,7 +920,7 @@ defmodule MetriOwlWeb.FeedbackComponents do
           target="_blank"
           rel="noreferrer"
         >
-          GitHub #{@x.github_issue_number}
+          {github_issue_label(@x, Map.get(@github_repos, @x.app_id))}
         </a>
         <details :if={@is_admin} class="menu fbMenu">
           <summary
@@ -934,14 +943,16 @@ defmodule MetriOwlWeb.FeedbackComponents do
               </button>
             </form>
             <div class="menuDivider"></div>
-            <form :if={!@x.github_issue_url} phx-submit="intel">
-              <input type="hidden" name="endpoint" value="automation" />
-              <input type="hidden" name="featureRequestId" value={@x.id} />
-              <input type="hidden" name="returnTo" value={@return_to} />
-              <button class="menuItem" name="action" value="feature_github">
-                {dgettext("intelligence", "Create GitHub issue")}
-              </button>
-            </form>
+            <.github_issue_actions
+              :if={!@x.github_issue_url}
+              endpoint="automation"
+              action="feature_github"
+              id_name="featureRequestId"
+              id={@x.id}
+              class="menuItem"
+              repos={Map.get(@github_repos, @x.app_id, [])}
+              hidden={%{"returnTo" => @return_to}}
+            />
             <form phx-submit="intel">
               <input type="hidden" name="endpoint" value="advanced" />
               <input type="hidden" name="entityType" value="feature_request" />

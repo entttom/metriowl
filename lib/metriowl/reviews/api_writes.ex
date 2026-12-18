@@ -503,7 +503,8 @@ defmodule MetriOwl.Reviews.APIWrites do
       "kind" => input["kind"] || "support",
       "note" => input["note"] || "",
       "sendSupportEmail" => if(input["sendSupportEmail"] == true, do: "1", else: "0"),
-      "createGithubIssue" => if(input["createGithubIssue"] == true, do: "1", else: "0")
+      "createGithubIssue" => if(input["createGithubIssue"] == true, do: "1", else: "0"),
+      "githubRepository" => input["githubRepository"] || ""
     }
 
     with {:ok, review, _app} <- APISupport.writable(actor, id),

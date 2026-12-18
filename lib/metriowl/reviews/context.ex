@@ -196,10 +196,22 @@ defmodule MetriOwl.Reviews.Context do
     )
   end
 
-  @doc "GitHub issue creation is possible when the app has a repo and a token (own PAT or a GitHub App)."
+  @doc """
+  GitHub issue creation is possible when the app has a repository and a token (a PAT on one of its repositories or
+  a GitHub App).
+  """
   def github_available?(tenant_id, app) do
-    app.github_repo not in [nil, ""] and
-      (app.github_token_encrypted not in [nil, ""] or
+    repositories = MetriOwl.Reviews.Repositories.list(tenant_id, app.id)
+
+    repositories != [] and
+      (Enum.any?(repositories, &(&1.token_encrypted not in [nil, ""])) or
          safe(fn -> Ash.count!(MetriOwl.Settings.GithubAppConfig, sys(tenant_id)) > 0 end, false))
+  end
+
+  @doc "GitHub repositories of an app for a target choice: `[%{repo, role, label, is_default}]`, default first."
+  def github_repositories(tenant_id, app) do
+    tenant_id
+    |> MetriOwl.Reviews.Repositories.list(app.id)
+    |> Enum.map(&%{repo: &1.repo, role: &1.role, label: &1.label, is_default: &1.is_default})
   end
 end

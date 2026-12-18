@@ -153,7 +153,7 @@ defmodule MetriOwlWeb.IntelligenceTabs do
                 target="_blank"
                 rel="noreferrer"
               >
-                GitHub #{issue.github_issue_number}
+                {github_issue_label(issue, Map.get(@scope.github_repos, issue.app_id))}
               </a>
             </div>
             <.disclosure :if={@scope.is_admin} class="plain" summary={dgettext("intelligence", "Edit")}>
@@ -162,6 +162,10 @@ defmodule MetriOwlWeb.IntelligenceTabs do
                 <input type="hidden" name="action" value="known_issue_update" />
                 <input type="hidden" name="knownIssueId" value={issue.id} />
                 <.known_issue_fields issue={issue} locale={@scope.locale} />
+                <.github_repo_select
+                  :if={!issue.github_issue_url}
+                  repos={Map.get(@scope.github_repos, issue.app_id, [])}
+                />
                 <div class="spanAll ixActions">
                   <button class="button">{dgettext("intelligence", "Save")}</button>
                   <button
@@ -354,12 +358,12 @@ defmodule MetriOwlWeb.IntelligenceTabs do
               class="menuItem"
               label={dgettext("intelligence", "Promote to known issue")}
             />
-            <.action_form
+            <.github_issue_actions
               :if={!@incident.github_issue_number}
               action="incident_github"
               id={@incident.id}
               class="menuItem"
-              label={dgettext("intelligence", "Create GitHub issue")}
+              repos={Map.get(@scope.github_repos, @incident.app_id, [])}
             />
             <.evidence_pack_button entity_type="incident" entity_id={@incident.id} menu />
             <div class="menuDivider"></div>
@@ -400,7 +404,7 @@ defmodule MetriOwlWeb.IntelligenceTabs do
             target="_blank"
             rel="noreferrer"
           >
-            GitHub #{@incident.github_issue_number}
+            {github_issue_label(@incident, Map.get(@scope.github_repos, @incident.app_id))}
           </a>
         </div>
         <p :if={@decision} class="ixRowText">

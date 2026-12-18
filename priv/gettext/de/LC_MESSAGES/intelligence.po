@@ -1587,3 +1587,9 @@ msgstr "Abschlusstext für App-Nutzer (In-App-Support)"
 
 msgid "Sent when the problem is fixed. Leave empty for a standard text."
 msgstr "Wird gesendet, wenn das Problem behoben ist. Leer lassen für einen Standardtext."
+
+msgid "GitHub issue in %{repo}"
+msgstr "GitHub-Issue in %{repo}"
+
+msgid "GitHub repository"
+msgstr "GitHub-Repository"

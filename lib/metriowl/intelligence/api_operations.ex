@@ -400,7 +400,15 @@ defmodule MetriOwl.Intelligence.APIOperations do
         path: "/v1/intelligence/known-issues/:id/github-issue",
         summary: "Create the GitHub issue of a known issue (once)",
         idempotent?: true,
-        input: id_obj(),
+        input:
+          id_obj(%{
+            repository:
+              Map.put(
+                str(200),
+                :description,
+                "owner/repository of the app to create the issue in (default: the app's default repository)"
+              )
+          }),
         run: &__MODULE__.known_issue_github/2
       ),
       manage(
@@ -446,7 +454,15 @@ defmodule MetriOwl.Intelligence.APIOperations do
         path: "/v1/intelligence/incidents/:id/github-issue",
         summary: "Create the GitHub issue of an incident (once)",
         idempotent?: true,
-        input: id_obj(),
+        input:
+          id_obj(%{
+            repository:
+              Map.put(
+                str(200),
+                :description,
+                "owner/repository of the app to create the issue in (default: the app's default repository)"
+              )
+          }),
         run: &__MODULE__.incident_github/2
       ),
       manage(
@@ -682,7 +698,15 @@ defmodule MetriOwl.Intelligence.APIOperations do
         path: "/v1/feedback/feature-requests/:id/github-issue",
         summary: "Create the GitHub issue of a feature request (once)",
         idempotent?: true,
-        input: id_obj(),
+        input:
+          id_obj(%{
+            repository:
+              Map.put(
+                str(200),
+                :description,
+                "owner/repository of the app to create the issue in (default: the app's default repository)"
+              )
+          }),
         run: &__MODULE__.feature_request_github/2
       ),
       manage(
@@ -1189,7 +1213,14 @@ defmodule MetriOwl.Intelligence.APIOperations do
   end
 
   @doc false
-  def known_issue_github(actor, %{"id" => id}), do: Commands.create_github_issue(actor, :known_issue, id)
+  def known_issue_github(actor, %{"id" => id} = input),
+    do: actor |> Commands.create_github_issue(:known_issue, id, input["repository"]) |> github_issue()
+
+  # `{:ok, %{number, html_url, repo}}` → API shape with `githubRepository`.
+  defp github_issue({:ok, %{number: number} = issue}),
+    do: {:ok, %{number: number, html_url: issue[:html_url], github_repository: issue[:repo]}}
+
+  defp github_issue(error), do: error
 
   @doc false
   def known_issue_link(actor, %{"id" => id, "appId" => app_id}), do: Commands.link_known_issue(actor, id, app_id)
@@ -1208,7 +1239,8 @@ defmodule MetriOwl.Intelligence.APIOperations do
   end
 
   @doc false
-  def incident_github(actor, %{"id" => id}), do: Commands.create_github_issue(actor, :incident, id)
+  def incident_github(actor, %{"id" => id} = input),
+    do: actor |> Commands.create_github_issue(:incident, id, input["repository"]) |> github_issue()
 
   @doc false
   def analyses_run(actor, _input), do: Commands.run_analyses(actor)
@@ -1392,7 +1424,8 @@ defmodule MetriOwl.Intelligence.APIOperations do
   end
 
   @doc false
-  def feature_request_github(actor, %{"id" => id}), do: Commands.create_github_issue(actor, :feature_request, id)
+  def feature_request_github(actor, %{"id" => id} = input),
+    do: actor |> Commands.create_github_issue(:feature_request, id, input["repository"]) |> github_issue()
 
   defp triage_input(input, id) do
     %{

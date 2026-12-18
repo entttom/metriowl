@@ -101,6 +101,10 @@ defmodule MetriOwl.Intelligence.FeatureRequest do
     attribute :last_scored_at, :utc_datetime_usec, allow_nil?: true, public?: true
     attribute :github_issue_number, :integer, allow_nil?: true, public?: true
 
+    # `owner/name` the issue was created in (change `add-multiple-github-repos`); state syncs read this, never the
+    # app's current default repository.
+    attribute :github_repo, :string, allow_nil?: true, constraints: [allow_empty?: true, trim?: false], public?: true
+
     attribute :github_issue_url, :string,
       allow_nil?: true,
       constraints: [allow_empty?: true, trim?: false],

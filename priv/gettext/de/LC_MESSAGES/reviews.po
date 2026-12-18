@@ -2260,3 +2260,42 @@ msgstr "Fertig"
 
 msgid "Customise"
 msgstr "Anpassen"
+
+msgid "GitHub repositories"
+msgstr "GitHub-Repositories"
+
+msgid "Repositories for issues from incidents, known issues, feature requests and escalations, e.g. app, server and database. New issues go to the default repository unless you pick another one."
+msgstr "Repositories für Issues aus Incidents, Known Issues, Feature-Wünschen und Eskalationen, z. B. App, Server und Datenbank. Neue Issues gehen ins Standard-Repository, sofern du kein anderes wählst."
+
+msgid "Default"
+msgstr "Standard"
+
+msgid "Repository"
+msgstr "Repository"
+
+msgid "Role"
+msgstr "Rolle"
+
+msgid "Label"
+msgstr "Bezeichnung"
+
+msgid "Personal Access Token (PAT)"
+msgstr "Persönlicher Zugriffstoken (PAT)"
+
+msgid "Only needed when the GitHub App cannot reach this repository."
+msgstr "Nur nötig, wenn die GitHub App dieses Repository nicht erreicht."
+
+msgid "Remove %{repo} from this app?"
+msgstr "%{repo} von dieser App entfernen?"
+
+msgid "No repository yet"
+msgstr "Noch kein Repository"
+
+msgid "Without a repository no GitHub issues can be created for this app."
+msgstr "Ohne Repository können für diese App keine GitHub-Issues erstellt werden."
+
+msgid "Add repository"
+msgstr "Repository hinzufügen"
+
+msgid "e.g. admin backend"
+msgstr "z. B. Admin-Backend"

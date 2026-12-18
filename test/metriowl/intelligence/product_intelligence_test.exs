@@ -121,14 +121,12 @@ defmodule MetriOwl.Intelligence.ProductIntelligenceTest do
   end
 
   describe "GitHub" do
-    setup %{tenant: tenant, app: app, opts: opts} do
-      app =
-        app
-        |> Ash.Changeset.for_update(:update, %{
-          github_repo: "acme/app",
-          github_token_encrypted: MetriOwl.Crypto.encrypt_secret(tenant.id, "pat-test")
-        })
-        |> Ash.update!(opts)
+    setup %{tenant: tenant, app: app} do
+      app_repository_fixture(tenant, app, %{
+        repo: "acme/app",
+        is_default: true,
+        token_encrypted: MetriOwl.Crypto.encrypt_secret(tenant.id, "pat-test")
+      })
 
       %{app: app}
     end
@@ -158,6 +156,55 @@ defmodule MetriOwl.Intelligence.ProductIntelligenceTest do
       refute_receive {:github, _, _, _, _}
     end
 
+    test "issue in a chosen repository of the app; the sync keeps using it after the default changes", %{
+      tenant: tenant,
+      app: app,
+      opts: opts
+    } do
+      server =
+        app_repository_fixture(tenant, app, %{
+          repo: "acme/server",
+          role: "server",
+          token_encrypted: MetriOwl.Crypto.encrypt_secret(tenant.id, "pat-server")
+        })
+
+      incident = incident_fixture(tenant, app, %{title: "API down"})
+      known = known_issue_fixture(tenant, app, %{github_issue_number: 5, github_state: "open"})
+      test_pid = self()
+
+      Req.Test.stub(MetriOwl.ExternalHTTP, fn conn ->
+        send(test_pid, {:github, conn.method, conn.request_path, Plug.Conn.get_req_header(conn, "authorization")})
+        Req.Test.json(conn, %{number: 11, html_url: "https://github.com/acme/server/issues/11", state: "open"})
+      end)
+
+      assert {:ok, %{number: 11, repo: "acme/server"}} =
+               ProductIntelligence.create_github_issue(
+                 tenant.id,
+                 :incident,
+                 incident.id,
+                 admin_actor(tenant),
+                 "acme/server"
+               )
+
+      assert_receive {:github, "POST", "/repos/acme/server/issues", ["Bearer pat-server"]}
+      assert %{github_repo: "acme/server", github_issue_number: 11} = Ash.get!(Incident, incident.id, opts)
+
+      # The server repository becomes the default: the older known issue (stored without a repository, like rows
+      # before the update) is still checked in the repository it was synced with first.
+      assert %{checked: 1} = ProductIntelligence.sync_github_states(tenant.id)
+      assert_receive {:github, "GET", "/repos/acme/app/issues/5", ["Bearer pat-test"]}
+      assert %{github_repo: "acme/app"} = Ash.get!(KnownIssue, known.id, opts)
+
+      {:ok, _} = MetriOwl.Reviews.Repositories.update(admin_actor(tenant), server.id, %{"isDefault" => true})
+      assert MetriOwl.Reviews.Repositories.default_repo(tenant.id, app.id) == "acme/server"
+
+      Util.update_all(tenant.id, from(k in "known_issues", where: k.id == ^known.id), github_synced_at: nil)
+      Util.update_all(tenant.id, from(i in "incidents", where: i.id == ^incident.id), github_synced_at: nil)
+      assert %{checked: 2} = ProductIntelligence.sync_github_states(tenant.id)
+      assert_receive {:github, "GET", "/repos/acme/app/issues/5", _}
+      assert_receive {:github, "GET", "/repos/acme/server/issues/11", ["Bearer pat-server"]}
+    end
+
     test "missing repository and upstream errors are user errors", %{tenant: tenant, app: app, opts: opts} do
       issue = known_issue_fixture(tenant, app)
 
@@ -170,7 +217,16 @@ defmodule MetriOwl.Intelligence.ProductIntelligenceTest do
 
       assert en == "GitHub request failed (HTTP 404): Not Found"
 
-      app |> Ash.Changeset.for_update(:update, %{github_repo: "not a repo"}) |> Ash.update!(opts)
+      assert {:error, %MetriOwl.UserError{en: "The repository other/repo does not belong to this app."}} =
+               ProductIntelligence.create_github_issue(
+                 tenant.id,
+                 :known_issue,
+                 issue.id,
+                 admin_actor(tenant),
+                 "other/repo"
+               )
+
+      MetriOwl.Reviews.AppRepository |> Ash.read!(opts) |> Enum.each(&Ash.destroy!(&1, opts))
 
       assert {:error, %MetriOwl.UserError{en: "No valid GitHub repository is configured for this app."}} =
                ProductIntelligence.create_github_issue(tenant.id, :known_issue, issue.id, admin_actor(tenant))

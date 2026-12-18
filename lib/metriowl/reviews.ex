@@ -4,6 +4,7 @@ defmodule MetriOwl.Reviews do
 
   resources do
     resource MetriOwl.Reviews.App
+    resource MetriOwl.Reviews.AppRepository
     resource MetriOwl.Reviews.AppStoreConnection
     resource MetriOwl.Reviews.GooglePlayConnection
     resource MetriOwl.Reviews.InboxAction
