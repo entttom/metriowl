@@ -1,6 +1,12 @@
-# Spec Delta
+# apps/github-repositories Specification
 
-## ADDED Requirements
+## Purpose
+
+Beschreibt die GitHub-Repositories einer App: mehrere Repositories je App mit Rolle, Bezeichnung und eigenem
+Zugriffstoken, das Standard-Repository, das Ziel beim Anlegen von Issues und den Abgleich von Issues gegen das
+Repository, in dem sie angelegt wurden.
+
+## Requirements
 
 ### Requirement: Mehrere GitHub-Repositories je App
 
