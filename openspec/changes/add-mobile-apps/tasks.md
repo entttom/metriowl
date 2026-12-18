@@ -27,7 +27,10 @@ ausgeführt.
 - [ ] 1.4 Google: App `com.metriowl.app` in der Play Console und ein Firebase-Projekt nur für Cloud Messaging anlegen; Nachweis ist ein signierter leerer Build im internen Test
   (Stand 18.12.2026: App in der Play Console angelegt (Entwurf); Service-Account `gradlepublisher` hat alle App-Rechte außer
   Administrator, Gradle Play Publisher liest die App. Eigener Upload-Schlüssel (`CN=MetriOwl Upload`, gesichert im
-  Cloud-Backup des Nutzers); das Release-Bundle ist damit signiert. Offen sind die Android-App im Firebase-Projekt und der erste Build im internen Test.)
+  Cloud-Backup des Nutzers); das Release-Bundle ist damit signiert. Android-App im Firebase-Projekt
+  `metriowl-push` registriert; Build 1567308947 mit Firebase liegt als Entwurf im internen Test. Offen sind Testerliste und
+  Freigabe des Entwurfs; für den geschlossenen Test mit 12 Testern (Voraussetzung für die Produktion beim privaten Konto)
+  fehlen die App-Angaben und der Store-Eintrag, siehe 20.1 und 20.2.)
 - [x] 1.5 Relay: APNs-Schlüssel und FCM-Service-Account als Geheimnisse des Dienstes `metriowl-push` hinterlegen, `com.metriowl.app` auf die Erlaubnisliste setzen; prüfen, dass `/health` beide Plattformen als eingerichtet meldet und kein Geheimnis in Logs oder Antworten steht
 
 ## 2. Gemeinsamer Vertrag
