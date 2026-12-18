@@ -485,7 +485,7 @@ export const legal = {
   email: "metriowl@entner.org",
   // Optional extra lines for the Impressum, e.g. "UID-Nr.: ATU…" or the professional chamber.
   extra: { de: [], en: [] },
-  updated: { de: "1. November 2026", en: "1 November 2026" },
+  updated: { de: "18. Dezember 2026", en: "18 December 2026" },
 };
 
 export const legalCopy = {
@@ -535,6 +535,41 @@ export const legalCopy = {
         {
           h: "Verweis auf die Anwendung",
           p: ["Links führen zur Anwendung unter app.metriowl.com. Für die dortige Verarbeitung von Daten gelten die Hinweise der jeweiligen Betreiber der Instanz."],
+        },
+        {
+          h: "MetriOwl-Apps für iOS und Android",
+          p: [
+            "Die Apps „MetriOwl“ im App Store und bei Google Play verbinden sich mit einer MetriOwl-Instanz, die Sie oder Ihr Team betreiben, oder mit unserer Demo-Instanz demo.metriowl.com. Reviews, Nachrichten, Zahlen und Konten liegen auf dieser Instanz. Für die Verarbeitung dort ist der Betreiber der Instanz verantwortlich; die App zeigt diese Daten nur an und sendet Ihre Eingaben direkt an die Instanz, nicht an uns.",
+            "Für die folgenden Funktionen der Apps sind wir verantwortlich.",
+          ],
+        },
+        {
+          h: "Daten auf dem Gerät",
+          p: [
+            "Anmeldedaten und Schlüssel speichert die App im geschützten Speicher des Systems (Schlüsselbund bzw. Android Keystore); sie gelangen nicht in Sicherungen des Geräts. Damit die App ohne Netz und in Widgets Inhalte zeigen kann, hält sie einen Zwischenspeicher auf dem Gerät. Beim Abmelden oder Entfernen der Instanz löscht die App Anmeldedaten und Zwischenspeicher. Den QR-Code zum Verbinden liest die App nur auf dem Gerät aus. Kamera und Fotos nutzt sie nur, wenn Sie selbst ein Bild aufnehmen oder auswählen, um es über Ihre Instanz zu senden.",
+          ],
+        },
+        {
+          h: "Mitteilungen und Push-Relay",
+          p: [
+            "Für Mitteilungen auf dem Sperrbildschirm betreiben wir das Push-Relay push.metriowl.com. Die Instanz verschlüsselt jede Mitteilung für Ihr Gerät, bevor sie das Relay erreicht; das Relay und die Anbieter können den Inhalt nicht lesen. Während einer Anfrage verarbeitet das Relay das Geräte-Token, Plattform, App-Kennung und die IP-Adresse der Instanz bzw. der App. Es speichert nichts davon; es protokolliert je Anfrage nur Zeitpunkt, Plattform, Art, Größe und Ergebnis.",
+            "Zugestellt werden Mitteilungen über den Apple Push Notification Service (Apple Inc., USA) bzw. Firebase Cloud Messaging (Google LLC, USA). Diese Anbieter erhalten das Geräte-Token und die verschlüsselte Mitteilung. Mitteilungen lassen sich jederzeit in den Einstellungen des Systems oder der App abschalten.",
+            "Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Bereitstellung der von Ihnen gewählten Funktion). Eine Übermittlung in die USA stützt sich auf das EU-US Data Privacy Framework beziehungsweise auf Standardvertragsklauseln.",
+          ],
+        },
+        {
+          h: "Nutzungsanalyse der Apps",
+          p: [
+            "Die Apps melden ihre eigene Nutzung an unsere MetriOwl-Instanz, damit wir sie verbessern können: Ereignisse wie „App geöffnet“, „Antwort gesendet“ oder „Widget hinzugefügt“, dazu App-Version, Betriebssystem, Gerätetyp und Sprache. Nie gemeldet werden Inhalte, Namen von Apps, Personen oder Arbeitsbereichen, die Adresse Ihrer Instanz oder Kennungen des Geräts oder der Werbung. Höchstens enthalten die Meldungen eine zufällige Kennung dieser Installation, die mit dem Löschen der App verschwindet. Ihre IP-Adresse wird nicht gespeichert; aus ihr werden höchstens das Land und ein täglich wechselnder, nicht umkehrbarer Wert gebildet, um Sitzungen eines Tages zu zählen. Die Meldungen gehen nicht über die Instanz Ihres Teams.",
+            "Die Nutzungsanalyse ist standardmäßig an und lässt sich in den Einstellungen der App jederzeit abschalten. Rechtsgrundlage ist Art. 6 Abs. 1 lit. f DSGVO (berechtigtes Interesse an einer fehlerfreien und verbesserten App).",
+          ],
+        },
+        {
+          h: "Hilfe und Feedback in den Apps",
+          p: [
+            "Unter „Hilfe und Feedback“ können Sie uns schreiben. Ihre Nachrichten, angehängte Bilder und unsere Antworten liegen auf unserer MetriOwl-Instanz, nicht bei Ihrem Team. Nur wenn Sie zustimmen, senden Sie Diagnosedaten mit: App-Version, Plattform, Betriebssystem sowie letzte Ereignisse und Fehler der App, nie Inhalte Ihres Arbeitsbereichs oder Zugangsdaten. Wir verwenden diese Daten nur, um Ihre Anfrage zu beantworten, und löschen sie auf Wunsch.",
+            "Rechtsgrundlage ist Art. 6 Abs. 1 lit. b DSGVO (Bearbeitung Ihrer Anfrage), für Diagnosedaten Ihre Einwilligung nach Art. 6 Abs. 1 lit. a DSGVO, die Sie jederzeit widerrufen können.",
+          ],
         },
         {
           h: "Ihre Rechte",
@@ -593,6 +628,41 @@ export const legalCopy = {
         {
           h: "Link to the application",
           p: ["Links lead to the application at app.metriowl.com. Processing there is governed by the notices of the respective instance operator."],
+        },
+        {
+          h: "MetriOwl apps for iOS and Android",
+          p: [
+            "The “MetriOwl” apps on the App Store and Google Play connect to a MetriOwl instance run by you or your team, or to our demo instance demo.metriowl.com. Reviews, messages, figures and accounts are kept on that instance. The operator of the instance is responsible for processing there; the app only displays this data and sends your input directly to the instance, not to us.",
+            "We are responsible for the following features of the apps.",
+          ],
+        },
+        {
+          h: "Data on the device",
+          p: [
+            "The app stores sign-in data and keys in the system's protected storage (Keychain or Android Keystore); they are excluded from device backups. So that the app can show content offline and in widgets, it keeps a cache on the device. Signing out or removing the instance deletes sign-in data and the cache. The QR code for connecting is read on the device only. The app uses the camera and photos only when you take or pick a picture yourself to send it through your instance.",
+          ],
+        },
+        {
+          h: "Notifications and push relay",
+          p: [
+            "For notifications on the lock screen we operate the push relay push.metriowl.com. The instance encrypts each notification for your device before it reaches the relay; neither the relay nor the providers can read the content. While handling a request, the relay processes the device token, platform, app identifier and the IP address of the instance or the app. It stores none of this; for each request it only logs time, platform, kind, size and result.",
+            "Notifications are delivered through the Apple Push Notification service (Apple Inc., USA) or Firebase Cloud Messaging (Google LLC, USA). These providers receive the device token and the encrypted notification. You can turn notifications off at any time in the system or app settings.",
+            "The legal basis is Art. 6(1)(b) GDPR (providing the feature you chose). Transfers to the USA rely on the EU-US Data Privacy Framework or on standard contractual clauses.",
+          ],
+        },
+        {
+          h: "Usage analytics in the apps",
+          p: [
+            "The apps report their own usage to our MetriOwl instance so that we can improve them: events such as “app opened”, “reply sent” or “widget added”, plus app version, operating system, device type and language. They never report content, names of apps, people or workspaces, the address of your instance or device or advertising identifiers. At most the reports carry a random identifier of this installation, which disappears when you delete the app. Your IP address is not stored; at most it is used to derive the country and a value that changes daily and cannot be reversed, in order to count sessions per day. The reports do not pass through your team's instance.",
+            "Usage analytics are on by default and can be turned off at any time in the app's settings. The legal basis is Art. 6(1)(f) GDPR (legitimate interest in a working and improving app).",
+          ],
+        },
+        {
+          h: "Help and feedback in the apps",
+          p: [
+            "Under “Help & feedback” you can write to us. Your messages, attached pictures and our replies are kept on our MetriOwl instance, not with your team. Only if you agree do you also send diagnostic data: app version, platform, operating system and the app's recent events and errors, never content of your workspace or credentials. We use this data only to answer your request and delete it on request.",
+            "The legal basis is Art. 6(1)(b) GDPR (handling your request); for diagnostic data it is your consent under Art. 6(1)(a) GDPR, which you can withdraw at any time.",
+          ],
         },
         {
           h: "Your rights",
