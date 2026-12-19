@@ -139,10 +139,11 @@ defmodule MetriOwl.Support.GitHubIssues do
 
   @doc """
   Abgleich of every switched-on repository of a tenant: backfill pages for new ones, missed events for the others.
-  Returns `%{repos: n, more: boolean}`; `more` means a backfill has further pages (the worker runs again soon).
+  Returns `%{repos: n, more: boolean}`; `more` means a backfill has further pages or a repository was switched on
+  while this pass ran (its own job was not queued, as one was running), so the worker runs again soon.
   """
   def sync_tenant(tenant_id) do
-    rows = GithubRepo |> Ash.Query.filter(enabled == true) |> Ash.read!(Tenancy.system_opts(tenant_id))
+    rows = enabled_rows(tenant_id)
     accounts = GithubUserAuth.team_accounts(tenant_id)
 
     more =
@@ -155,7 +156,18 @@ defmodule MetriOwl.Support.GitHubIssues do
         end
       end)
 
-    %{repos: length(rows), more: more}
+    %{repos: length(rows), more: more or switched_on_meanwhile?(tenant_id, rows)}
+  end
+
+  defp enabled_rows(tenant_id),
+    do: GithubRepo |> Ash.Query.filter(enabled == true) |> Ash.read!(Tenancy.system_opts(tenant_id))
+
+  defp switched_on_meanwhile?(tenant_id, rows) do
+    seen = MapSet.new(rows, & &1.id)
+
+    tenant_id
+    |> enabled_rows()
+    |> Enum.any?(&(not MapSet.member?(seen, &1.id) and not &1.backfill_complete))
   end
 
   defp sync_repo(tenant_id, row, accounts) do

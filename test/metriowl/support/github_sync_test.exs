@@ -182,4 +182,42 @@ defmodule MetriOwl.Support.GitHubSyncTest do
     assert %{backfill_complete: true} = repo_row(tenant)
     assert count(tenant, "SELECT id FROM support_conversations") == 100
   end
+
+  test "a repository switched on while a pass runs gets its own pass right after", ctx do
+    %{tenant: tenant, app: app} = ctx
+    github_repo_fixture(tenant, app, %{repo: "acme/app-public"})
+    other = app_fixture(tenant, %{github_repo: "acme/other-public"})
+    test_pid = self()
+
+    Req.Test.stub(MetriOwl.ExternalHTTP, fn conn ->
+      case {conn.method, conn.request_path} do
+        {"GET", "/repos/" <> rest} when rest in ["acme/app-public/installation", "acme/other-public/installation"] ->
+          Req.Test.json(conn, %{"id" => 1})
+
+        {"POST", "/app/installations/1/access_tokens"} ->
+          Req.Test.json(conn, %{"token" => "ghs_install", "expires_at" => "2099-01-01T00:00:00Z"})
+
+        {"GET", "/repos/acme/app-public/issues"} ->
+          # the other repository is switched on while this pass is busy with the first one
+          if Process.get(:switched) != true do
+            Process.put(:switched, true)
+            github_repo_fixture(tenant, other, %{repo: "acme/other-public"})
+          end
+
+          Req.Test.json(conn, [])
+
+        {"GET", path} ->
+          send(test_pid, {:github, path})
+          Req.Test.json(conn, [])
+      end
+    end)
+
+    assert %{repos: 1, more: true} = GitHubIssues.sync_tenant(tenant.id)
+    refute_received {:github, "/repos/acme/other-public/issues"}
+
+    assert %{repos: 2, more: false} = GitHubIssues.sync_tenant(tenant.id)
+    assert_received {:github, "/repos/acme/other-public/issues"}
+
+    assert GithubRepo |> Ash.read!(Tenancy.system_opts(tenant.id)) |> Enum.all?(& &1.backfill_complete)
+  end
 end
