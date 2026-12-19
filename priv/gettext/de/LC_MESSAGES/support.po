@@ -388,8 +388,8 @@ msgstr "Entsperren"
 msgid "Conversation without subject"
 msgstr "Konversation ohne Betreff"
 
-msgid "Messages from the users of your apps, sent from inside the app. Answer here; the app shows the reply at its next check."
-msgstr "Nachrichten der Nutzer deiner Apps, direkt aus der App gesendet. Antworte hier; die App zeigt die Antwort bei der nächsten Abfrage."
+msgid "Messages from the users of your apps, sent from inside the app or as a GitHub issue. Answer here; the app shows the reply at its next check, GitHub at once."
+msgstr "Nachrichten der Nutzer deiner Apps, aus der App gesendet oder als GitHub-Issue angelegt. Antworte hier; die App zeigt die Antwort bei der nächsten Abfrage, GitHub sofort."
 
 msgid "Support settings"
 msgstr "Support-Einstellungen"
@@ -442,8 +442,8 @@ msgstr "Team:"
 msgid "No conversations"
 msgstr "Keine Konversationen"
 
-msgid "As soon as a user writes from inside an app, the conversation appears here."
-msgstr "Sobald ein Nutzer aus einer App schreibt, erscheint die Konversation hier."
+msgid "As soon as a user writes from inside an app or opens an issue in a connected repository, the conversation appears here."
+msgstr "Sobald ein Nutzer aus einer App schreibt oder in einem verbundenen Repository ein Issue anlegt, erscheint die Konversation hier."
 
 msgid "No conversation matches these filters."
 msgstr "Keine Konversation passt zu diesen Filtern."
@@ -887,3 +887,81 @@ msgstr "Neue Antwort"
 
 msgid "Sent you an image."
 msgstr "Hat dir ein Bild gesendet."
+
+msgid "Channel"
+msgstr "Kanal"
+
+msgid "All channels"
+msgstr "Alle Kanäle"
+
+msgid "In-app"
+msgstr "In-App"
+
+msgid "GitHub issue"
+msgstr "GitHub-Issue"
+
+msgid "Team (@%{login})"
+msgstr "Team (@%{login})"
+
+msgid "Connect with GitHub"
+msgstr "Mit GitHub verbinden"
+
+msgid "Public on GitHub"
+msgstr "Öffentlich auf GitHub"
+
+msgid "Replies to GitHub issues appear under your own GitHub name. Connect your GitHub account to answer; internal notes work without it."
+msgstr "Antworten auf GitHub-Issues erscheinen unter deinem eigenen GitHub-Namen. Verbinde dein GitHub-Konto, um zu antworten; interne Notizen gehen auch ohne."
+
+msgid "Reply posted on GitHub."
+msgstr "Antwort auf GitHub veröffentlicht."
+
+msgid "The repository is no longer connected to the inbox. The conversation can only be read; internal notes still work."
+msgstr "Das Repository ist nicht mehr mit dem Posteingang verbunden. Das Gespräch kann nur noch gelesen werden; interne Notizen gehen weiterhin."
+
+msgid "opened by @%{login}"
+msgstr "eröffnet von @%{login}"
+
+msgid "Error"
+msgstr "Fehler"
+
+msgid "GitHub issues"
+msgstr "GitHub-Issues"
+
+msgid "Issues in the inbox"
+msgstr "Issues in den Posteingang"
+
+msgid "Issues of a switched-on repository appear in the support inbox as conversations. Replies are posted on GitHub under the name of the team member; closing and reopening follow in both directions."
+msgstr "Issues eines eingeschalteten Repositorys erscheinen im Support-Posteingang als Gespräche. Antworten landen auf GitHub unter dem Namen des Teammitglieds; Schließen und Wiedereröffnen werden in beide Richtungen übernommen."
+
+msgid "Last sync: %{when}"
+msgstr "Letzter Abgleich: %{when}"
+
+msgid "Off"
+msgstr "Aus"
+
+msgid "On"
+msgstr "An"
+
+msgid "Set up GitHub"
+msgstr "GitHub einrichten"
+
+msgid "Switch off"
+msgstr "Ausschalten"
+
+msgid "Switched off. Its conversations stay readable."
+msgstr "Ausgeschaltet. Die Gespräche bleiben lesbar."
+
+msgid "Switched on for the app %{app}."
+msgstr "Bei der App %{app} eingeschaltet."
+
+msgid "Switched on. The open issues are taken over in the background."
+msgstr "Eingeschaltet. Die offenen Issues werden im Hintergrund übernommen."
+
+msgid "Taking over open issues …"
+msgstr "Offene Issues werden übernommen …"
+
+msgid "This app has no GitHub repository yet. Add one under Apps."
+msgstr "Diese App hat noch kein GitHub-Repository. Lege eins unter Apps an."
+
+msgid "This needs the GitHub App of the workspace."
+msgstr "Dafür braucht es die GitHub App des Arbeitsbereichs."

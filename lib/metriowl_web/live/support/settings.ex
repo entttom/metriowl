@@ -10,12 +10,16 @@ defmodule MetriOwlWeb.SupportLive.Settings do
   FCM credential (service account JSON), with a test button and a removal. Secrets are write-only: after saving, the
   page shows that a key is configured, never the key (`MetriOwl.Support.PushCredentials`). A warning appears when the
   provider refused the credential.
+
+  **GitHub issues** (change `add-github-issues-inbox`): the GitHub repositories of the app with the switch "Issues in
+  the inbox", the state of the takeover and the last error (`MetriOwl.Support.GitHubIssues.repos/2`, `set_repo/4`).
+  Without a GitHub App the switches are locked with a link to `/github`.
   """
   use MetriOwlWeb, :live_view
 
   import MetriOwlWeb.SupportComponents, only: [bytes: 1]
 
-  alias MetriOwl.Support.{Inbox, PushCredentials, Settings}
+  alias MetriOwl.Support.{GitHubIssues, Inbox, PushCredentials, Settings}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -40,7 +44,9 @@ defmodule MetriOwlWeb.SupportLive.Settings do
       settings: settings,
       retention_days: Settings.retention_days(actor.tenant_id),
       push: PushCredentials.list(actor, socket.assigns.app.id),
-      storage: Settings.storage_bytes(actor, socket.assigns.app.id)
+      storage: Settings.storage_bytes(actor, socket.assigns.app.id),
+      github_app?: not is_nil(MetriOwl.Settings.GithubApp.get_config(actor.tenant_id)),
+      github_repos: GitHubIssues.repos(actor, socket.assigns.app.id)
     )
   end
 
@@ -87,6 +93,28 @@ defmodule MetriOwlWeb.SupportLive.Settings do
         {:noreply, put_flash(socket, :error, MetriOwlWeb.I18n.error_message(error, socket.assigns.locale))}
     end
   end
+
+  def handle_event("toggle_github", %{"repo" => repo, "enabled" => enabled}, socket) do
+    on? = enabled == "true"
+
+    case GitHubIssues.set_repo(socket.assigns.current_actor, socket.assigns.app.id, repo, on?) do
+      {:ok, _} ->
+        message =
+          if on?,
+            do: dgettext("support", "Switched on. The open issues are taken over in the background."),
+            else: dgettext("support", "Switched off. Its conversations stay readable.")
+
+        {:noreply, socket |> put_flash(:info, message) |> load()}
+
+      {:error, error} ->
+        {:noreply, put_flash(socket, :error, MetriOwlWeb.I18n.error_message(error, socket.assigns.locale))}
+    end
+  end
+
+  defp github_state(%{enabled: false}), do: {"neutral", dgettext("support", "Off")}
+  defp github_state(%{last_error: %MetriOwl.UserError{}}), do: {"bad", dgettext("support", "Error")}
+  defp github_state(%{backfill_complete: false}), do: {"info", dgettext("support", "Taking over open issues …")}
+  defp github_state(_), do: {"good", dgettext("support", "On")}
 
   defp push_state(nil), do: {"neutral", dgettext("support", "Not set up")}
 
@@ -349,7 +377,7 @@ defmodule MetriOwlWeb.SupportLive.Settings do
               multiline
               configured={@push["fcm"] != nil}
               required={@push["fcm"] == nil}
-              placeholder="{ &quot;type&quot;: &quot;service_account&quot;, … }"
+              placeholder={~s({ "type": "service_account", … })}
               locale={@locale}
             />
             <div class="spSend">
@@ -375,6 +403,56 @@ defmodule MetriOwlWeb.SupportLive.Settings do
               </button>
             </div>
           </form>
+        </.adm_section>
+      </div>
+
+      <div :if={@app && @settings} class="stack loose" id="support-github">
+        <.adm_section
+          title={dgettext("support", "GitHub issues")}
+          description={
+            dgettext(
+              "support",
+              "Issues of a switched-on repository appear in the support inbox as conversations. Replies are posted on GitHub under the name of the team member; closing and reopening follow in both directions."
+            )
+          }
+        >
+          <p :if={!@github_app?} class="notice warn" id="github-needs-app">
+            {dgettext("support", "This needs the GitHub App of the workspace.")}
+            <.link navigate="/github">{dgettext("support", "Set up GitHub")}</.link>
+          </p>
+          <p :if={@github_app? and @github_repos == []} class="muted">
+            {dgettext("support", "This app has no GitHub repository yet. Add one under Apps.")}
+          </p>
+          <ul :if={@github_repos != []} class="spGithubRepos">
+            <li :for={entry <- @github_repos} id={"github-repo-#{String.replace(entry.repo, ~r/[^A-Za-z0-9_-]/, "-")}"}>
+              <% {tone, label} = github_state(entry) %>
+              <div>
+                <strong class="spIssueRef">{entry.repo}</strong>
+                <.status_pill tone={tone}>{label}</.status_pill>
+                <p :if={entry.synced_at} class="muted">
+                  {dgettext("support", "Last sync: %{when}", when: MetriOwlWeb.Format.relative(entry.synced_at, @locale))}
+                </p>
+                <p :if={entry.last_error} class="fieldError admError">
+                  {MetriOwlWeb.I18n.error_message(entry.last_error, @locale)}
+                </p>
+                <p :if={entry.taken_by && !entry.enabled} class="muted">
+                  {dgettext("support", "Switched on for the app %{app}.", app: entry.taken_by)}
+                </p>
+              </div>
+              <button
+                type="button"
+                class={if entry.enabled, do: "button secondary sm", else: "button sm"}
+                phx-click="toggle_github"
+                phx-value-repo={entry.repo}
+                phx-value-enabled={if entry.enabled, do: "false", else: "true"}
+                disabled={!entry.enabled and (!@github_app? or entry.taken_by != nil)}
+              >
+                {if entry.enabled,
+                  do: dgettext("support", "Switch off"),
+                  else: dgettext("support", "Issues in the inbox")}
+              </button>
+            </li>
+          </ul>
         </.adm_section>
       </div>
     </Layouts.settings>

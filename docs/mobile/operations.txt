@@ -91,3 +91,7 @@ notifications_inbox_read         # app-notifications: mark one read
 notifications_inbox_read_all     # app-notifications: mark all read
 notifications_settings_get       # app-notifications: personal settings
 notifications_settings_update    # app-notifications: change personal settings
+# GitHub conversations in the support inbox (change add-github-issues-inbox, capability support-github, API level 3)
+me_github_connection_get
+me_github_connection_delete
+support_github_repos_list

@@ -1,7 +1,8 @@
 defmodule MetriOwlWeb.SecurityLive.Index do
   @moduledoc """
   Personal security page of tenant users (`src/app/security/page.tsx`): password, sessions, TOTP, passkeys, the
-  user's connected AI apps (OAuth connections of the MCP endpoint) and the devices signed in with the MetriOwl apps.
+  user's connected AI apps (OAuth connections of the MCP endpoint), the devices signed in with the MetriOwl apps and
+  the own GitHub account (`MetriOwlWeb.SettingsLive.GithubAccountComponent`, only with a GitHub App).
   Removing a passkey needs the password or a TOTP/recovery code (throttled step-up); disconnecting an app or removing
   a device needs nothing (it only removes access).
 
@@ -191,6 +192,13 @@ defmodule MetriOwlWeb.SecurityLive.Index do
           locale={@locale}
         />
         <.devices_section :if={@devices != [] or @admin?} devices={@devices} locale={@locale} />
+        <.live_component
+          module={MetriOwlWeb.SettingsLive.GithubAccountComponent}
+          id="github-account"
+          current_actor={@current_actor}
+          locale={@locale}
+          return_to="/security"
+        />
         <.adm_section
           :if={@admin?}
           id="mobile-apps"

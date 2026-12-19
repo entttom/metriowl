@@ -11,10 +11,13 @@ defmodule MetriOwl.Settings.GithubApp do
     → `/app/installations/{id}/access_tokens` (repository-scoped, `issues: write`), cached until 60 s before expiry.
   * A personal access token per app or issue integration is the fallback (`"github-app"` is the sentinel for
     "use the GitHub App").
+  * Change `add-github-issues-inbox`: the manifest carries the webhook (`/api/github-app/webhook/<tenant>`, events
+    `issues` and `issue_comment`) and the callback address of the user authorization; the conversion keeps the client
+    secret and the webhook secret (encrypted). Retrofitting an existing app: `MetriOwl.Settings.GithubWebhookSetup`.
   """
 
   alias MetriOwl.{Crypto, ExternalHTTP, Tenancy, UserError}
-  alias MetriOwl.Settings.{GithubAppConfig, TokenCache}
+  alias MetriOwl.Settings.{GithubAppConfig, GithubWebhookSetup, TokenCache}
 
   @api_version "2026-03-10"
   @sentinel "github-app"
@@ -42,6 +45,15 @@ defmodule MetriOwl.Settings.GithubApp do
       updated_at: now
     }
 
+    attrs =
+      Enum.reduce([client_secret: :client_secret_encrypted, webhook_secret: :webhook_secret_encrypted], attrs, fn
+        {key, column}, acc ->
+          case input[key] do
+            value when is_binary(value) and value != "" -> Map.put(acc, column, Crypto.encrypt_secret(tenant_id, value))
+            _ -> acc
+          end
+      end)
+
     result =
       case get_config(tenant_id) do
         nil ->
@@ -64,6 +76,8 @@ defmodule MetriOwl.Settings.GithubApp do
     end
 
     TokenCache.clear(tenant_id)
+    # The user connections were granted to this app; they are worthless (and secrets) without it.
+    MetriOwl.Settings.GithubUserAuth.delete_all(tenant_id)
 
     MetriOwl.Audit.log(tenant_id, "github_app.disconnected",
       entity_type: "github_app",
@@ -87,22 +101,39 @@ defmodule MetriOwl.Settings.GithubApp do
 
   # ------------------------------------------------------------------------------------------------- manifest
 
-  @doc "App manifest for the registration form."
+  @doc """
+  App manifest for the registration form. With an `https` origin it carries the webhook of the tenant (events
+  `issues`, `issue_comment`) and the callback address of the user authorization (change `add-github-issues-inbox`);
+  GitHub refuses webhook addresses it cannot reach, so a plain-HTTP development origin leaves them out.
+  """
   def manifest(tenant_id, origin) do
     suffix = tenant_id |> String.replace("-", "") |> String.slice(0, 8) |> String.downcase()
 
-    %{
-      name: "MetriOwl-#{suffix}",
-      url: origin,
-      redirect_url: "#{origin}/api/github-app/manifest/callback",
-      setup_url: "#{origin}/github?github_setup=1",
-      setup_on_update: true,
-      description: "MetriOwl GitHub integration for creating and tracking issues from app reviews.",
-      public: true,
-      request_oauth_on_install: false,
-      default_permissions: %{issues: "write"},
-      default_events: []
-    }
+    hooks =
+      if String.starts_with?(origin, "https://") do
+        %{
+          hook_attributes: %{url: GithubWebhookSetup.webhook_url(tenant_id, origin), active: true},
+          default_events: GithubWebhookSetup.events(),
+          callback_urls: [GithubWebhookSetup.callback_url(origin)]
+        }
+      else
+        %{default_events: []}
+      end
+
+    Map.merge(
+      %{
+        name: "MetriOwl-#{suffix}",
+        url: origin,
+        redirect_url: "#{origin}/api/github-app/manifest/callback",
+        setup_url: "#{origin}/github?github_setup=1",
+        setup_on_update: true,
+        description: "MetriOwl GitHub integration for creating and tracking issues from app reviews.",
+        public: true,
+        request_oauth_on_install: false,
+        default_permissions: %{issues: "write"}
+      },
+      hooks
+    )
   end
 
   def create_state(tenant_id, user_id, now_ms \\ System.system_time(:millisecond)) do
@@ -172,7 +203,9 @@ defmodule MetriOwl.Settings.GithubApp do
         slug: slug,
         name: result["name"] || slug,
         owner_login: get_in(result, ["owner", "login"]),
-        private_key_pem: pem
+        private_key_pem: pem,
+        client_secret: result["client_secret"],
+        webhook_secret: result["webhook_secret"]
       })
     else
       {:error, %UserError{}} = error ->

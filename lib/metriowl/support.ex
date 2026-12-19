@@ -23,5 +23,6 @@ defmodule MetriOwl.Support do
     resource MetriOwl.Support.AnnouncementReceipt
     resource MetriOwl.Support.PushCredential
     resource MetriOwl.Support.PushToken
+    resource MetriOwl.Support.GithubRepo
   end
 end

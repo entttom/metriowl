@@ -1169,11 +1169,51 @@ defmodule MetriOwl.Intelligence.FeedbackHub do
   # System feedback (interface for other areas: no actor check, system work only)
   # ---------------------------------------------------------------------------------------------------------------
 
-  @system_kinds ["in_app"]
-  @system_source_names %{"in_app" => "In-App"}
+  @system_kinds ["in_app", "support_github"]
+  @system_source_names %{"in_app" => "In-App", "support_github" => "GitHub (Support)"}
 
   @doc """
-  The built-in feedback source of `kind` (`"in_app"`, written by the support area) of an app; created on first use
+  The feedback entry of the GitHub issue `issue_id` (GitHub's global id) of `repo` (`owner/name`) from a feedback source
+  of kind "GitHub Issues" that polls this repository, or `nil` (change `add-github-issues-inbox`: a GitHub
+  conversation of the support inbox links this entry instead of adding a second one). Returns the item id.
+  """
+  def github_issue_item(tenant_id, repo, issue_id)
+      when is_binary(tenant_id) and is_binary(repo) and is_integer(issue_id) do
+    wanted = String.downcase(repo)
+    external_id = "github:#{issue_id}"
+
+    source_ids =
+      FeedbackSource
+      |> Ash.Query.filter(kind == ^@db_kind)
+      |> Ash.read!(Util.system(tenant_id))
+      |> Enum.filter(fn source ->
+        repository =
+          tenant_id |> Crypto.decrypt_secret_or_nil(source.endpoint_encrypted) |> repository_from_api()
+
+        is_binary(repository) and String.downcase(repository) == wanted
+      end)
+      |> Enum.map(& &1.id)
+
+    case source_ids do
+      [] ->
+        nil
+
+      ids ->
+        FeedbackItem
+        |> Ash.Query.filter(source_id in ^ids and external_id == ^external_id)
+        |> Ash.Query.limit(1)
+        |> Ash.read_one!(Util.system(tenant_id))
+        |> case do
+          %FeedbackItem{id: id} -> id
+          nil -> nil
+        end
+    end
+  end
+
+  def github_issue_item(_tenant_id, _repo, _issue_id), do: nil
+
+  @doc """
+  The built-in feedback source of `kind` (`"in_app"` or `"support_github"`, written by the support area) of an app; created on first use
   without endpoint (never polled). `{:ok, source_id}` or `{:error, UserError}` (unknown kind or app). Safe against
   concurrent calls: at most one source per app and kind.
   """

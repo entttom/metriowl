@@ -60,8 +60,14 @@ defmodule MetriOwlWeb.Routes.Settings do
       post "/server/recovery/export", MetriOwlWeb.ServerRecoveryController, :export
       get "/github-app/register", MetriOwlWeb.GithubAppController, :register
       get "/github-app/manifest/callback", MetriOwlWeb.GithubAppController, :callback
+      get "/github-app/oauth/start", MetriOwlWeb.GithubUserOAuthController, :start
+      get "/github-app/oauth/callback", MetriOwlWeb.GithubUserOAuthController, :callback
     end
   end
 
-  defmacro machine_api, do: quote(do: nil)
+  defmacro machine_api do
+    quote do
+      post "/github-app/webhook/:tenant_id", MetriOwlWeb.GithubWebhookController, :receive
+    end
+  end
 end

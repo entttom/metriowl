@@ -16,6 +16,8 @@ defmodule MetriOwl.Workers.Scheduler do
     conversations linked with a known issue that was fixed (local work only, so also in demo mode)
   * every hour: one `MetriOwl.Workers.SupportMaintenance` job per tenant (queue `maintenance`): support retention and
     orphaned attachment files (no outbound traffic, so also in demo mode)
+  * every hour: one `MetriOwl.Workers.SupportGitHubSync` job per tenant (queue `polling`): GitHub issues of the
+    support inbox, backfill and missed events (not in demo mode)
   * every 10 s: Telegram pollers are reconciled with the enabled bots of all enabled tenants
   * tenants are re-read on every tick, so disabled tenants stop at once and new tenants start at the next tick
 
@@ -39,6 +41,7 @@ defmodule MetriOwl.Workers.Scheduler do
   @product_analytics_s 3600
   @support_s 3600
   @support_issues_s 60
+  @support_github_s 3600
 
   # Periodic steps inside the processing pass, in seconds (src/worker.ts and src/lib/extension-automation.ts).
   @clocks %{
@@ -150,6 +153,7 @@ defmodule MetriOwl.Workers.Scheduler do
     runtime = schedule_product_analytics(tenant_id, runtime, now)
     runtime = schedule_support(tenant_id, runtime, now)
     runtime = schedule_support_issues(tenant_id, runtime, now)
+    runtime = schedule_support_github(tenant_id, runtime, now)
 
     if now - runtime.processing_at >= @processing_s do
       {due, clocks} = due_clocks(runtime.clocks, now)
@@ -204,6 +208,15 @@ defmodule MetriOwl.Workers.Scheduler do
     if now - Map.get(runtime, :support_issues_at, 0) >= @support_issues_s and
          enqueue(MetriOwl.Workers.SupportKnownIssues.new(%{tenant_id: tenant_id})),
        do: Map.put(runtime, :support_issues_at, now),
+       else: runtime
+  end
+
+  # Abgleich of GitHub issues in the support inbox (queue `polling`, change add-github-issues-inbox); outbound, so not
+  # in demo mode. Webhooks deliver at once; this catches up on missed events and runs the backfill.
+  defp schedule_support_github(tenant_id, runtime, now) do
+    if now - Map.get(runtime, :support_github_at, 0) >= @support_github_s and MetriOwl.DemoMode.outbound_allowed?() and
+         enqueue(MetriOwl.Workers.SupportGitHubSync.new(%{tenant_id: tenant_id})),
+       do: Map.put(runtime, :support_github_at, now),
        else: runtime
   end
 

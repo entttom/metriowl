@@ -30,7 +30,7 @@ defmodule MetriOwlWeb.Public.MetaControllerTest do
              "data" => %{
                "service" => "metriowl",
                "version" => version,
-               "apiLevel" => 2,
+               "apiLevel" => 3,
                "capabilities" => caps,
                "demo" => false,
                "push" => %{"relay" => "https://push.metriowl.com"},
@@ -47,7 +47,7 @@ defmodule MetriOwlWeb.Public.MetaControllerTest do
 
     for cap <-
           ~w(review-notes rating-distribution usage-read anomaly-acknowledge sales-goal-read support-message-paging
-             support-apps insights-app-filter support-reply-images),
+             support-apps insights-app-filter support-reply-images support-github),
         do: assert(cap in caps, cap)
 
     assert get_resp_header(conn, "cache-control") == ["public, max-age=300"]

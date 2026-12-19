@@ -6,12 +6,26 @@ defmodule MetriOwlWeb.SettingsLive.Github do
   """
   use MetriOwlWeb, :live_view
 
-  alias MetriOwl.Settings.GithubApp
+  alias MetriOwl.Settings.{GithubApp, GithubWebhookSetup}
   alias MetriOwlWeb.Feedback
 
   @impl true
   def mount(_params, _session, socket) do
-    {:ok, socket |> assign(page_title: "GitHub") |> MetriOwlWeb.StepUpGuard.assign_state() |> load() |> load_repos()}
+    {:ok,
+     socket
+     |> assign(page_title: "GitHub")
+     |> MetriOwlWeb.StepUpGuard.assign_state()
+     |> load()
+     |> load_repos()
+     |> load_hook_status()}
+  end
+
+  # Setup checklist of webhook and user authorization (asks GitHub, so in the background).
+  defp load_hook_status(%{assigns: %{config: nil}} = socket), do: assign(socket, hook_status: nil)
+
+  defp load_hook_status(socket) do
+    tenant_id = socket.assigns.current_actor.tenant_id
+    assign_async(socket, :hook_status, fn -> {:ok, %{hook_status: GithubWebhookSetup.status(tenant_id)}} end)
   end
 
   # Repositories of the connected GitHub App for the picker of the repository test (loaded in the background).
@@ -77,6 +91,39 @@ defmodule MetriOwlWeb.SettingsLive.Github do
   end
 
   def handle_event("repos_reload", _params, socket), do: {:noreply, load_repos(socket)}
+
+  def handle_event("hook_reload", _params, socket), do: {:noreply, load_hook_status(socket)}
+
+  def handle_event("configure_webhook", _params, socket) do
+    case GithubWebhookSetup.configure_webhook(socket.assigns.current_actor) do
+      {:ok, _url} ->
+        {:noreply,
+         socket
+         |> Feedback.put_success(
+           {"Webhook bei GitHub eingerichtet. Prüfe die übrigen Schritte der Liste.",
+            "Webhook set up at GitHub. Check the remaining steps of the list."}
+         )
+         |> load()
+         |> load_hook_status()}
+
+      {:error, error} ->
+        {:noreply, Feedback.put_error(socket, error)}
+    end
+  end
+
+  def handle_event("save_client_secret", params, socket) do
+    case GithubWebhookSetup.save_client_secret(socket.assigns.current_actor, params["client_secret"]) do
+      :ok ->
+        {:noreply,
+         socket
+         |> Feedback.put_success({"Client-Secret gespeichert.", "Client secret saved."})
+         |> load()
+         |> load_hook_status()}
+
+      {:error, error} ->
+        {:noreply, Feedback.put_error(socket, error)}
+    end
+  end
 
   def handle_event("remove", _params, socket) do
     actor = socket.assigns.current_actor
@@ -213,6 +260,110 @@ defmodule MetriOwlWeb.SettingsLive.Github do
         </form>
 
         <.adm_section
+          id="github-hooks"
+          title={dgettext("settings", "Webhook and accounts")}
+          description={
+            dgettext(
+              "settings",
+              "For GitHub issues in the support inbox: GitHub reports new issues and comments at once, and every member answers under their own GitHub name."
+            )
+          }
+        >
+          <:action>
+            <button type="button" class="button secondary" phx-click="hook_reload">
+              {dgettext("settings", "Check again")}
+            </button>
+          </:action>
+          <.async_result :let={status} assign={@hook_status}>
+            <:loading>
+              <p class="muted">{dgettext("settings", "Asking GitHub …")}</p>
+            </:loading>
+            <:failed>
+              <p class="muted">{dgettext("settings", "GitHub could not be asked right now.")}</p>
+            </:failed>
+            <ol class="ghChecklist" id="github-checklist">
+              <li class={check_class(status.hook == :ok and status.webhook_secret)} id="check-webhook">
+                <strong>{dgettext("settings", "Webhook of this workspace")}</strong>
+                <span class="admMono">{status.webhook_url}</span>
+                <span :if={status.hook == :wrong_url} class="muted">
+                  {dgettext("settings", "GitHub sends the events to another address.")}
+                </span>
+                <button
+                  :if={status.hook != :ok or not status.webhook_secret}
+                  type="button"
+                  class="button sm"
+                  phx-click="configure_webhook"
+                >
+                  {dgettext("settings", "Set up webhook")}
+                </button>
+              </li>
+              <li class={check_class(status.events == :ok)} id="check-events">
+                <strong>{dgettext("settings", "Events “Issues” and “Issue comment”")}</strong>
+                <span :if={status.events != :ok} class="muted">
+                  {dgettext(
+                    "settings",
+                    "On GitHub under Permissions & events, tick both events and save. GitHub does not allow MetriOwl to do this."
+                  )}
+                </span>
+              </li>
+              <li class={check_class(not is_nil(status.last_event_at))} id="check-active">
+                <strong>{dgettext("settings", "Webhook active")}</strong>
+                <span :if={status.last_event_at} class="muted">
+                  {dgettext("settings", "Last event: %{when}",
+                    when: MetriOwlWeb.Format.relative(status.last_event_at, @locale)
+                  )}
+                </span>
+                <span :if={is_nil(status.last_event_at)} class="muted">
+                  {dgettext(
+                    "settings",
+                    "On GitHub under General, tick “Active” for the webhook. The step counts as done with the first event."
+                  )}
+                </span>
+              </li>
+              <li class={check_class(status.client_secret)} id="check-client-secret">
+                <strong>{dgettext("settings", "Client secret")}</strong>
+                <span :if={!status.client_secret} class="muted">
+                  {dgettext(
+                    "settings",
+                    "On GitHub under General, generate a client secret and enter it here. Members need it to connect their GitHub account."
+                  )}
+                </span>
+                <form :if={!status.client_secret} id="github-client-secret" phx-submit="save_client_secret" class="ghInline">
+                  <input
+                    type="password"
+                    name="client_secret"
+                    autocomplete="off"
+                    aria-label={dgettext("settings", "Client secret")}
+                    required
+                  />
+                  <button class="button sm" type="submit">{dgettext("settings", "Save")}</button>
+                </form>
+              </li>
+              <li class="ghCheck" id="check-callback">
+                <strong>{dgettext("settings", "Callback URL")}</strong>
+                <span class="admMono">{status.callback_url}</span>
+                <span class="muted">
+                  {dgettext(
+                    "settings",
+                    "On GitHub under General, enter this address as callback URL and keep “Expire user authorization tokens” on."
+                  )}
+                </span>
+              </li>
+            </ol>
+          </.async_result>
+          <:footer>
+            <a
+              class="button secondary"
+              href={"https://github.com/settings/apps/#{URI.encode_www_form(@config.slug)}"}
+              target="_blank"
+              rel="noopener noreferrer"
+            >
+              {dgettext("settings", "Open app settings on GitHub")} <span aria-hidden="true">↗</span>
+            </a>
+          </:footer>
+        </.adm_section>
+
+        <.adm_section
           id="github-usage"
           title={dgettext("settings", "Use in MetriOwl")}
           description={
@@ -258,4 +409,7 @@ defmodule MetriOwlWeb.SettingsLive.Github do
     </Layouts.settings>
     """
   end
+
+  defp check_class(true), do: "ghCheck ghDone"
+  defp check_class(_), do: "ghCheck"
 end

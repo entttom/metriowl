@@ -1,5 +1,11 @@
 defmodule MetriOwl.Settings.GithubAppConfig do
-  @moduledoc "Table `github_app_config` (ported 1:1 from the SQLite schema of the Node.js version)."
+  @moduledoc """
+  Table `github_app_config` (ported from the SQLite schema of the Node.js version): the GitHub App of the tenant.
+
+  Change `add-github-issues-inbox` adds `client_secret_encrypted` (user authorization), `webhook_secret_encrypted`
+  (signature of the webhook events) and `webhook_last_event_at` (last event with a valid signature, shown in the
+  setup checklist). Secrets are encrypted with `MetriOwl.Crypto.encrypt_secret/2` and never shown.
+  """
   use Ash.Resource,
     otp_app: :metriowl,
     domain: MetriOwl.Settings,
@@ -17,7 +23,7 @@ defmodule MetriOwl.Settings.GithubAppConfig do
 
   field_policies do
     # Security review finding 10: secret columns only for the system actor and tenant admins.
-    field_policy [:private_key_encrypted] do
+    field_policy [:private_key_encrypted, :client_secret_encrypted, :webhook_secret_encrypted] do
       authorize_if MetriOwl.Policies.Checks.SystemActor
       authorize_if MetriOwl.Policies.Checks.TenantAdmin
     end
@@ -59,6 +65,20 @@ defmodule MetriOwl.Settings.GithubAppConfig do
       constraints: [allow_empty?: true, trim?: false],
       sensitive?: true,
       public?: true
+
+    attribute :client_secret_encrypted, :string,
+      allow_nil?: true,
+      constraints: [allow_empty?: true, trim?: false],
+      sensitive?: true,
+      public?: true
+
+    attribute :webhook_secret_encrypted, :string,
+      allow_nil?: true,
+      constraints: [allow_empty?: true, trim?: false],
+      sensitive?: true,
+      public?: true
+
+    attribute :webhook_last_event_at, :utc_datetime_usec, allow_nil?: true, public?: true
 
     create_timestamp :created_at, writable?: true, public?: true
     update_timestamp :updated_at, writable?: true, public?: true

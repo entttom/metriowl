@@ -241,6 +241,41 @@ Shared files touched: `controllers/public/v1_operation_controller.ex` (raw body 
 | `support_translate` | `POST /v1/support/conversations/:id/translate` | `support:write` (editor) |
 | `support_attachment_upload` | `POST /v1/support/attachments` (REST only) | `support:write` (editor) |
 
+## GitHub issues as conversations (change `add-github-issues-inbox`)
+
+Behaviour and decisions: `openspec/changes/add-github-issues-inbox`. Issues of switched-on repositories are
+conversations with `channel = "github"` (no installation); comments are messages (`external_id` `issue:<id>` /
+`comment:<id>`, `external_author` = GitHub login). Replies and status changes go to GitHub under the member's own
+GitHub account; closing and reopening follow in both directions.
+
+| Part | Files |
+|---|---|
+| Domain | `lib/metriowl/support/github_issues.ex` (interface: `enqueue_event/4`, `apply_event/2`, `sync_tenant/1`, `repos/2`, `set_repo/4`, `writable/2`, `purge_tenant/1`), `github_channel.ex` (normalising, upsert of issues and comments, `post_comment/4`, `set_state/4`), `github_repo.ex` (resource `support_github_repos`), GitHub branches in `team.ex` (`reply`, `set_status`) and `known_issues.ex` (automatic messages as the GitHub App) |
+| Settings area | `lib/metriowl/settings/github_user_auth.ex` and `github_user_connection.ex` (own GitHub account per member, encrypted tokens, renewal under a row lock), `github_webhook_setup.ex` (webhook URL, secret, checklist), controllers `settings/github_user_oauth_controller.ex` (`/api/github-app/oauth/start`, `/callback`) and `settings/github_webhook_controller.ex` (`POST /api/github-app/webhook/:tenant_id`, HMAC `X-Hub-Signature-256`, 1 MB), `live/settings/github_account_component.ex` (on `/security`), checklist on `/github` |
+| Jobs | `workers/support_github_event.ex` (queue `processing`, unique per delivery), `workers/support_github_sync.ex` (queue `polling`, takeover of open issues and hourly safety net, scheduled by `Workers.Scheduler`, not in demo mode) |
+| Web | GitHub mark and filter in `/support`; head with issue link and labels, composer "Public on GitHub" without images, lock with reason, no diagnostics or blocking in `/support/:id`; section "GitHub issues" in `/settings/in-app-support` |
+| API | `channel`, `github` and `externalAuthor` in the shapes; `support_github_repos_list`/`_update`, `me_github_connection_get`/`_delete`; capability `support-github` (API level 3, not in demo mode) |
+| Migration | `priv/repo/tenant_migrations/20261219175943_github_issues_inbox.exs` (additive) |
+| Tests | `test/metriowl/support/github_{schema,scope,channel,sync,team,purge}_test.exs`, `test/metriowl/settings/github_hooks_test.exs`, `test/metriowl_web/support/github_{live,api}_test.exs`, `test/metriowl_web/settings/github_{hooks_live,webhook}_test.exs` |
+
+Rules: unread = never opened or a user comment after the member's last read (reopening clears the read states);
+team comments do not notify; comments of the tenant's own GitHub App (automatic messages) are skipped on the webhook
+echo; a switched-off repository keeps its conversations readable and locks replies and status. New issues land in the
+feedback hub once: linked to an existing feedback item of the same issue, else in the built-in source `support_github`.
+
+Audit events: `support.github_repo_enabled`, `support.github_repo_disabled`, `support.github_conversations_purged`,
+`settings.github_webhook_configured`, `settings.github_client_secret_saved`, `settings.github_account_connected`,
+`settings.github_account_disconnected`.
+
+**Before a code rollback** below this change, delete the GitHub conversations of every tenant (the old code expects an
+installation in every conversation). In the container (Coolify → Terminal, `bash`), per tenant id:
+
+```
+/app/bin/metriowl eval 'Application.load(:metriowl); {:ok, _} = Application.ensure_all_started([:crypto, :ssl, :postgrex, :ecto_sql, :ash_postgres]); Ecto.Migrator.with_repo(MetriOwl.Repo, fn _ -> IO.inspect(MetriOwl.Support.GitHubIssues.purge_tenant("<tenant-id>")) end)'
+```
+
+It answers `{:ok, %{conversations: n, repos: n, feedback_sources: n}}` and needs only the repo.
+
 ## Audit events
 
 Names follow `support.<action>`: `support.reply_sent`, `support.note_added`, `support.status_changed`,

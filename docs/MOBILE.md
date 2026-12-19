@@ -6,7 +6,7 @@ das Push-Relay. Die Apps selbst sind noch nicht erschienen.
 
 ## Versionsabgleich
 
-`GET /api/v1/meta` (ohne Anmeldung) nennt `version`, `apiLevel` (derzeit 2), `capabilities`, `demo` und `push.relay`. Die App
+`GET /api/v1/meta` (ohne Anmeldung) nennt `version`, `apiLevel` (derzeit 3), `capabilities`, `demo` und `push.relay`. Die App
 prüft damit vor der Anmeldung, ob sie mit dem Server arbeiten kann; ein zu niedriges `apiLevel` meldet sie als
 „Server zu alt“. Fähigkeiten:
 
@@ -25,6 +25,10 @@ prüft damit vor der Anmeldung, ob sie mit dem Server arbeiten kann; ein zu nied
 | `support-message-paging` | Nachrichten seitenweise, neueste zuerst (`support_conversation_messages_list`) | – |
 | `support-apps` | Apps mit eingerichtetem Support (`support_apps_list`) | – |
 | `insights-app-filter` | Bewertungsübersicht für eine App (`insights_overview_get` mit `app_id`) | – |
+| `support-github` | GitHub-Gespräche im Support-Posteingang (Stand 3): Gespräche tragen `channel` und `github`, Antworten und Status laufen unter dem eigenen GitHub-Konto (`me_github_connection_get`, `me_github_connection_delete`; verbinden nur im Browser unter Sicherheit) | Demo-Modus |
+
+Ohne verbundenes GitHub-Konto antworten Antwort und Statuswechsel in einem GitHub-Gespräch mit 422 und einem Hinweis;
+die App zeigt dann einen Link auf `/security` im Browser. Bilder gibt es in GitHub-Gesprächen nicht.
 
 Mit `support-reply-images` enthält die Antwort `supportImages`: `formats` (`image/jpeg`, `image/png`), `maxBytes`
 (8 000 000) und `maxImagesPerReply` (5). Die Operationen, aus denen die Apps ihren Client erzeugen, stehen in

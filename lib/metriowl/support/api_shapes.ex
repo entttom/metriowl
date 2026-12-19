@@ -4,6 +4,10 @@ defmodule MetriOwl.Support.APIShapes do
   `MetriOwl.Support.AnnouncementAPIOperations`): plain maps with snake_case keys that
   `MetriOwl.Public.APIJSON` turns into the camelCase answer. Only listed fields leave: no secret hash, no stored file
   path, no flags of the shadow ban.
+
+  Every conversation carries `channel` (`in_app` or `github`); GitHub conversations also `github` with repository,
+  issue number, link, state on GitHub, labels and author (change `add-github-issues-inbox`), else `github: nil`.
+  Messages carry `external_author`, the GitHub login of a comment.
   """
 
   alias MetriOwl.Support.{Announcement, Attachment, Conversation, Message, SupportInstallation}
@@ -20,6 +24,8 @@ defmodule MetriOwl.Support.APIShapes do
     %{
       id: c.id,
       app_id: c.app_id,
+      channel: c.channel,
+      github: github(c),
       category: c.category,
       subject: c.subject,
       status: c.status,
@@ -34,6 +40,19 @@ defmodule MetriOwl.Support.APIShapes do
       updated_at: c.updated_at
     }
   end
+
+  defp github(%{channel: "github"} = c) do
+    %{
+      repository: c.github_repo,
+      number: c.github_issue_number,
+      url: "https://github.com/#{c.github_repo}/issues/#{c.github_issue_number}",
+      state: c.github_state,
+      labels: c.github_labels || [],
+      author: c.github_author
+    }
+  end
+
+  defp github(_), do: nil
 
   @doc "A row of `Inbox.list/3`."
   @spec list_row(map()) :: map()
@@ -68,6 +87,7 @@ defmodule MetriOwl.Support.APIShapes do
       id: m.id,
       author_kind: m.author_kind,
       author_user_id: m.author_user_id,
+      external_author: m.external_author,
       body: m.body,
       internal: m.internal,
       diagnostics: m.diagnostics || %{},

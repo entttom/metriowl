@@ -16,6 +16,14 @@ defmodule MetriOwl.Support.Team do
   * `delete_conversation/2` – deletes a conversation with messages, attachment rows and files, and its feedback hub
     entry (admins).
 
+  GitHub conversations (channel `github`, change `add-github-issues-inbox`): a reply is first a comment on GitHub
+  under the member's connected account (`MetriOwl.Settings.GithubUserAuth`), then the message (same upsert as the
+  webhook, so its echo never doubles it); no images; with `resolved` the issue is closed afterwards, and when only the
+  closing fails the reply stays, the status becomes `waiting_for_user` and the error says the issue stayed open.
+  Setting `resolved` or leaving it closes resp. reopens the issue first; `open` ↔ `waiting_for_user` stays local.
+  Without a connection, or when the repository is no longer switched on, both are refused. Internal notes never go to
+  GitHub.
+
   Audit events (never message texts): `support.reply_sent`, `support.note_added`, `support.status_changed`,
   `support.assigned`, `support.installation_blocked`, `support.installation_unblocked`, `support.conversation_deleted`;
   linking known issues is in `MetriOwl.Support.KnownIssues`.
@@ -25,11 +33,14 @@ defmodule MetriOwl.Support.Team do
 
   alias MetriOwl.{Actor, Audit, Repo, Tenancy, UserError}
   alias MetriOwl.Insights.SQL
+  alias MetriOwl.Settings.GithubUserAuth
 
   alias MetriOwl.Support.{
     Attachment,
     Conversation,
     Events,
+    GitHubChannel,
+    GitHubIssues,
     Images,
     Message,
     Push,
@@ -55,9 +66,152 @@ defmodule MetriOwl.Support.Team do
 
     with {:ok, conversation} <- fetch(actor, conversation_id),
          :ok <- editor(actor),
-         :ok <- check_body(body, uploads, internal?),
-         {:ok, images} <- load_images(uploads) do
-      persist_reply(actor, conversation, %{body: body, internal: internal?, status: status}, images)
+         :ok <- check_body(body, uploads, internal?) do
+      if conversation.channel == "github" and not internal? do
+        github_reply(actor, conversation, body, status, uploads)
+      else
+        with {:ok, images} <- load_images(uploads),
+             do: persist_reply(actor, conversation, %{body: body, internal: internal?, status: status}, images)
+      end
+    end
+  end
+
+  # ------------------------------------------------------------------------------------------------ GitHub
+
+  defp github_reply(_actor, _conversation, _body, _status, [_ | _]),
+    do:
+      {:error,
+       UserError.new(
+         "Antworten auf GitHub können keine Bilder enthalten.",
+         "Replies on GitHub cannot contain images."
+       )}
+
+  defp github_reply(actor, conversation, body, status, []) do
+    tenant_id = actor.tenant_id
+
+    with {:ok, row} <- github_writable(tenant_id, conversation),
+         {:ok, token} <- github_token(actor),
+         {:ok, raw} <-
+           GitHubChannel.post_comment(token, conversation.github_repo, conversation.github_issue_number, body),
+         {:ok, %Message{} = message} <-
+           GitHubChannel.upsert_comment(tenant_id, row, github_issue(conversation), GitHubChannel.comment(raw),
+             author_user_id: actor.user_id,
+             notify: false
+           ) do
+      {result, conversation} =
+        case status do
+          "resolved" -> github_close_after_reply(actor, token, conversation)
+          _ -> {:ok, conversation}
+        end
+
+      {:ok, updated} =
+        conversation
+        |> Ash.Changeset.for_update(
+          :update,
+          github_status_attrs(conversation, status, result),
+          Tenancy.system_opts(tenant_id)
+        )
+        |> Ash.update()
+
+      audit_reply(actor, updated, message, %{internal: false, status: updated.status}, 0)
+      MetriOwl.Support.Inbox.mark_read(actor, updated.id)
+      Events.changed(tenant_id, updated)
+      Events.status_changed(tenant_id, conversation.status, updated)
+
+      case result do
+        :ok ->
+          {:ok, %{message: message, conversation: updated}}
+
+        {:error, _} ->
+          {:error,
+           UserError.new(
+             "Die Antwort steht auf GitHub, aber das Issue konnte nicht geschlossen werden und bleibt offen.",
+             "The reply is on GitHub, but the issue could not be closed and stays open."
+           )}
+      end
+    else
+      {:error, %UserError{}} = error -> error
+      {:error, error} -> {:error, to_user_error(error)}
+      _ -> {:error, generic()}
+    end
+  end
+
+  defp github_close_after_reply(actor, token, conversation) do
+    case GitHubChannel.set_state(token, conversation.github_repo, conversation.github_issue_number, "closed") do
+      {:ok, _} ->
+        {:ok, refetch(actor.tenant_id, conversation)}
+
+      {:error, error} ->
+        {{:error, error}, refetch(actor.tenant_id, conversation)}
+    end
+  end
+
+  # A reply on a closed issue that does not close it keeps the conversation resolved (the issue stays closed).
+  defp github_status_attrs(_conversation, "resolved", :ok), do: %{status: "resolved", github_state: "closed"}
+  defp github_status_attrs(_conversation, _status, {:error, _}), do: %{status: "waiting_for_user"}
+  defp github_status_attrs(%{github_state: "closed"}, _status, _result), do: %{status: "resolved"}
+  defp github_status_attrs(_conversation, _status, _result), do: %{status: "waiting_for_user"}
+
+  defp refetch(tenant_id, conversation),
+    do: Ash.get!(Conversation, conversation.id, Tenancy.system_opts(tenant_id, action: :read_any))
+
+  defp github_issue(conversation),
+    do: %{
+      id: conversation.github_issue_id,
+      number: conversation.github_issue_number,
+      state: conversation.github_state,
+      pull_request?: false
+    }
+
+  defp github_writable(tenant_id, conversation) do
+    case GitHubIssues.writable(tenant_id, conversation) do
+      :ok -> {:ok, GitHubChannel.enabled_repo(tenant_id, conversation.github_repo)}
+      {:error, :repo_off} -> {:error, GitHubIssues.repo_off_error()}
+    end
+  end
+
+  @doc "The GitHub token of the member behind `actor`, or the error that tells them to connect their account."
+  def github_token(%Actor{user_id: user_id, tenant_id: tenant_id}) do
+    case GithubUserAuth.token(tenant_id, user_id) do
+      {:ok, %{token: token}} ->
+        {:ok, token}
+
+      {:error, _} ->
+        {:error,
+         UserError.new(
+           "Verbinde zuerst dein GitHub-Konto (Sicherheit → GitHub-Konto), um auf GitHub zu antworten.",
+           "Connect your GitHub account first (Security → GitHub account) to answer on GitHub."
+         )}
+    end
+  end
+
+  defp github_set_status(actor, conversation, status) do
+    closing? = status == "resolved" and conversation.status != "resolved"
+    reopening? = conversation.status == "resolved" and status != "resolved"
+
+    if closing? or reopening? do
+      with {:ok, _row} <- github_writable(actor.tenant_id, conversation),
+           {:ok, token} <- github_token(actor),
+           {:ok, _} <-
+             GitHubChannel.set_state(
+               token,
+               conversation.github_repo,
+               conversation.github_issue_number,
+               if(closing?, do: "closed", else: "open")
+             ) do
+        state = if closing?, do: "closed", else: "open"
+
+        conversation
+        |> Ash.Changeset.for_update(
+          :update,
+          %{status: status, github_state: state},
+          Tenancy.system_opts(actor.tenant_id)
+        )
+        |> Ash.update()
+        |> mapped()
+      end
+    else
+      team_update(actor, conversation, %{status: status})
     end
   end
 
@@ -280,7 +434,11 @@ defmodule MetriOwl.Support.Team do
     with {:ok, conversation} <- fetch(actor, conversation_id),
          :ok <- editor(actor),
          :ok <- valid_status(status),
-         {:ok, updated} <- team_update(actor, conversation, %{status: status}) do
+         {:ok, updated} <-
+           if(conversation.channel == "github",
+             do: github_set_status(actor, conversation, status),
+             else: team_update(actor, conversation, %{status: status})
+           ) do
       if conversation.status != status do
         Audit.log(actor.tenant_id, "support.status_changed",
           entity_type: "support_conversation",

@@ -29,6 +29,34 @@ defmodule MetriOwlWeb.SupportComponents do
   def category_label("question"), do: dgettext("support", "Question")
   def category_label(other), do: to_string(other)
 
+  @doc "Label of a conversation channel."
+  def channel_label("in_app"), do: dgettext("support", "In-app")
+  def channel_label("github"), do: "GitHub"
+  def channel_label(other), do: to_string(other)
+
+  @doc "`owner/repo#number` of a GitHub conversation."
+  def issue_ref(%{github_repo: repo, github_issue_number: number}) when is_binary(repo) and is_integer(number),
+    do: "#{repo}##{number}"
+
+  def issue_ref(_), do: ""
+
+  @doc "Link to the issue on github.com, or nil."
+  def issue_url(%{github_repo: repo, github_issue_number: number}) when is_binary(repo) and is_integer(number),
+    do: "https://github.com/#{repo}/issues/#{number}"
+
+  def issue_url(_), do: nil
+
+  attr :class, :any, default: nil
+
+  @doc "The GitHub mark of a conversation from a GitHub issue (inbox row, conversation head)."
+  def github_mark(assigns) do
+    ~H"""
+    <span class={["spChannel", @class]} title={dgettext("support", "GitHub issue")}>
+      <.icon name="github" size={14} /> GitHub
+    </span>
+    """
+  end
+
   @doc "Label of a rating."
   def rating_label("helpful"), do: dgettext("support", "Helpful")
   def rating_label("not_helpful"), do: dgettext("support", "Not helpful")
@@ -121,6 +149,11 @@ defmodule MetriOwlWeb.SupportComponents do
   defp kind(_), do: "team"
 
   defp author(%{internal: true}), do: dgettext("support", "Internal note")
+  defp author(%{author_kind: "user", external_author: login}) when is_binary(login) and login != "", do: "@" <> login
+
+  defp author(%{author_kind: "team", external_author: login}) when is_binary(login) and login != "",
+    do: dgettext("support", "Team (@%{login})", login: login)
+
   defp author(%{author_kind: "user"}), do: dgettext("support", "User")
   defp author(%{author_kind: "system"}), do: dgettext("support", "Automatic message")
   defp author(_), do: dgettext("support", "Team")

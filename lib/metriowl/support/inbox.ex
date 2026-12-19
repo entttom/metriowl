@@ -9,7 +9,7 @@ defmodule MetriOwl.Support.Inbox do
   index (`ILIKE`, like the search of the review work queue; design 12 of `add-mobile-app-foundation`).
 
   * `list/3` – conversations of the accessible apps, newest activity first. Filters (string keys, all optional):
-    `"app"`, `"status"`, `"category"`, `"platform"`, `"q"` (text, at least #{2} characters after trimming, else
+    `"app"`, `"channel"` (`in_app` or `github`), `"status"`, `"category"`, `"platform"`, `"q"` (text, at least #{2} characters after trimming, else
     ignored; case-insensitive over subject, messages and internal notes), `"assigned"` (`"me"`: assigned to the
     acting member) and `"unread"` (`"true"`: unread for the acting member). Every row carries `unread`.
   * `counts/2` – open, waiting, resolved and unread counts for the same filters (without the status and unread
@@ -33,6 +33,7 @@ defmodule MetriOwl.Support.Inbox do
   alias MetriOwl.Support.SupportSetting
 
   @statuses ~w(open waiting_for_user resolved)
+  @channels ~w(in_app github)
   @categories ~w(problem bug idea question)
   @platforms ~w(ios macos android web other)
   @preview 140
@@ -40,6 +41,9 @@ defmodule MetriOwl.Support.Inbox do
   @max_query 200
 
   def statuses, do: @statuses
+
+  @doc "Channels offered by the filter: in-app conversations and GitHub issues."
+  def channels, do: @channels
   def categories, do: @categories
 
   @doc "Platforms offered by the filter."
@@ -119,6 +123,7 @@ defmodule MetriOwl.Support.Inbox do
     Conversation
     |> Ash.Query.filter(app_id in ^app_ids)
     |> filter_app(filters["app"])
+    |> filter_channel(filters["channel"])
     |> filter_category(filters["category"])
     |> filter_platform(filters["platform"])
     |> filter_assigned(filters["assigned"], actor)
@@ -153,6 +158,9 @@ defmodule MetriOwl.Support.Inbox do
   defp filter_app(query, app) when is_binary(app) and app != "", do: Ash.Query.filter(query, app_id == ^app)
   defp filter_app(query, _), do: query
 
+  defp filter_channel(query, channel) when channel in @channels, do: Ash.Query.filter(query, channel == ^channel)
+  defp filter_channel(query, _), do: query
+
   defp filter_status(query, status) when status in @statuses, do: Ash.Query.filter(query, status == ^status)
   defp filter_status(query, _), do: query
 
@@ -169,7 +177,7 @@ defmodule MetriOwl.Support.Inbox do
   defp installations(_opts, []), do: %{}
 
   defp installations(opts, refs) do
-    refs = Enum.uniq(refs)
+    refs = refs |> Enum.filter(&is_binary/1) |> Enum.uniq()
 
     SupportInstallation
     |> Ash.Query.filter(id in ^refs)
@@ -238,14 +246,14 @@ defmodule MetriOwl.Support.Inbox do
 
   @doc """
   The accessible apps `[%{id, name}]` in which support is set up: an SDK installation registered for support, a
-  conversation exists or the app has its own support settings.
+  conversation exists, the app has its own support settings or a GitHub repository is switched on for the inbox.
   """
   @spec support_apps(Actor.t()) :: [%{id: String.t(), name: String.t()}]
   def support_apps(%Actor{} = actor) do
     opts = Tenancy.opts(actor)
 
     Enum.filter(apps(actor), fn %{id: app_id} ->
-      Enum.any?([SupportInstallation, Conversation, SupportSetting], fn resource ->
+      Enum.any?([SupportInstallation, Conversation, SupportSetting, MetriOwl.Support.GithubRepo], fn resource ->
         resource |> Ash.Query.filter(app_id == ^app_id) |> Ash.exists?(opts)
       end)
     end)

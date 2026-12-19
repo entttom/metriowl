@@ -27,6 +27,7 @@ defmodule MetriOwlWeb.FeedbackComponents do
     "beta" => {"Beta", "Beta"},
     "testflight" => {"TestFlight", "TestFlight"},
     "in_app" => {"In-App", "In-app"},
+    "support_github" => {"GitHub (Support)", "GitHub (support)"},
     "other" => {"Andere Quelle", "Other source"}
   }
 

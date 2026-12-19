@@ -177,12 +177,14 @@ defmodule MetriOwl.Support.Push do
   # ------------------------------------------------------------------------------------------------ enqueue
 
   @doc """
-  Queues the push for a reply of the team (after it was saved). Does nothing for internal notes, hidden content,
+  Queues the push for a reply of the team (after it was saved). Does nothing for GitHub conversations (no app user to
+  reach), internal notes, hidden content,
   blocked installations, apps without a credential for the token's provider and installations without a token.
   """
   @spec enqueue_reply(String.t(), Conversation.t(), Message.t()) :: :ok
   def enqueue_reply(tenant_id, %Conversation{} = conversation, %Message{} = message) do
-    if message.internal or message.hidden or conversation.hidden or message.author_kind == "user" do
+    if message.internal or message.hidden or conversation.hidden or message.author_kind == "user" or
+         conversation.channel != "in_app" do
       :ok
     else
       case reachable(tenant_id, conversation.installation_ref, conversation.app_id) do

@@ -1931,3 +1931,81 @@ msgstr "Abbrechen"
 
 msgid "Set new password"
 msgstr "Neues Passwort setzen"
+
+msgid "Asking GitHub …"
+msgstr "Frage GitHub …"
+
+msgid "Callback URL"
+msgstr "Callback-URL"
+
+msgid "Check again"
+msgstr "Erneut prüfen"
+
+msgid "Client secret"
+msgstr "Client-Secret"
+
+msgid "Events “Issues” and “Issue comment”"
+msgstr "Ereignisse „Issues“ und „Issue comment“"
+
+msgid "For GitHub issues in the support inbox: GitHub reports new issues and comments at once, and every member answers under their own GitHub name."
+msgstr "Für GitHub-Issues im Support-Posteingang: GitHub meldet neue Issues und Kommentare sofort, und jedes Mitglied antwortet unter seinem eigenen GitHub-Namen."
+
+msgid "GitHub could not be asked right now."
+msgstr "GitHub ist gerade nicht erreichbar."
+
+msgid "GitHub sends the events to another address."
+msgstr "GitHub schickt die Ereignisse an eine andere Adresse."
+
+msgid "Last event: %{when}"
+msgstr "Letztes Ereignis: %{when}"
+
+msgid "On GitHub under General, enter this address as callback URL and keep “Expire user authorization tokens” on."
+msgstr "Auf GitHub unter General diese Adresse als Callback-URL eintragen und „Expire user authorization tokens“ eingeschaltet lassen."
+
+msgid "On GitHub under General, generate a client secret and enter it here. Members need it to connect their GitHub account."
+msgstr "Auf GitHub unter General ein Client-Secret erzeugen und hier eintragen. Mitglieder brauchen es, um ihr GitHub-Konto zu verbinden."
+
+msgid "On GitHub under General, tick “Active” for the webhook. The step counts as done with the first event."
+msgstr "Auf GitHub unter General beim Webhook „Active“ anhaken. Der Schritt gilt mit dem ersten Ereignis als erledigt."
+
+msgid "On GitHub under Permissions & events, tick both events and save. GitHub does not allow MetriOwl to do this."
+msgstr "Auf GitHub unter Permissions & events beide Ereignisse anhaken und speichern. Das erlaubt GitHub MetriOwl nicht selbst."
+
+msgid "Open app settings on GitHub"
+msgstr "App-Einstellungen auf GitHub öffnen"
+
+msgid "Set up webhook"
+msgstr "Webhook einrichten"
+
+msgid "Webhook active"
+msgstr "Webhook aktiv"
+
+msgid "Webhook and accounts"
+msgstr "Webhook und Konten"
+
+msgid "Webhook of this workspace"
+msgstr "Webhook dieses Arbeitsbereichs"
+
+msgid "An admin still has to finish the GitHub App setup (client secret) on the GitHub page."
+msgstr "Ein Admin muss die Einrichtung der GitHub App (Client-Secret) auf der GitHub-Seite noch abschließen."
+
+msgid "Connect GitHub"
+msgstr "GitHub verbinden"
+
+msgid "Connected as"
+msgstr "Verbunden als"
+
+msgid "Disconnect"
+msgstr "Trennen"
+
+msgid "Disconnect GitHub? You can no longer answer GitHub issues until you connect again."
+msgstr "GitHub trennen? Du kannst GitHub-Issues erst wieder beantworten, wenn du neu verbindest."
+
+msgid "GitHub account"
+msgstr "GitHub-Konto"
+
+msgid "Not connected"
+msgstr "Nicht verbunden"
+
+msgid "Replies to GitHub issues in the support inbox appear under your own GitHub name. MetriOwl may only write to issues of the repositories the GitHub App can reach."
+msgstr "Antworten auf GitHub-Issues im Support-Posteingang erscheinen unter deinem eigenen GitHub-Namen. MetriOwl schreibt nur in Issues der Repositories, die die GitHub App erreicht."

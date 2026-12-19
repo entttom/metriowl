@@ -20,17 +20,17 @@ defmodule MetriOwl.Public.MetaTest do
     :ok
   end
 
-  test "normal instance: every capability, API level 2, relay without trailing slash" do
-    assert Meta.api_level() == 2
+  test "normal instance: every capability, API level 3, relay without trailing slash" do
+    assert Meta.api_level() == 3
     assert Meta.capabilities() == Meta.all_capabilities()
 
     assert Meta.capabilities() ==
              ~w(device-sign-in device-push refresh-signals support-reply-aids support-reply-images
                 support-read-state support-search home-summary review-notes rating-distribution usage-read
                 anomaly-acknowledge sales-goal-read support-message-paging support-apps
-                insights-app-filter)
+                insights-app-filter support-github)
 
-    assert %{service: "metriowl", apiLevel: 2, demo: false, push: %{relay: "https://push.metriowl.com"}} =
+    assert %{service: "metriowl", apiLevel: 3, demo: false, push: %{relay: "https://push.metriowl.com"}} =
              Meta.describe()
 
     assert is_binary(Meta.describe().version)
@@ -72,7 +72,17 @@ defmodule MetriOwl.Public.MetaTest do
     assert "device-sign-in" in caps
     refute "device-push" in caps
     refute "refresh-signals" in caps
+    refute "support-github" in caps
     assert Meta.describe().demo == true
+  end
+
+  test "support-github (level 3) outside demo mode, also without device sign-in" do
+    assert "support-github" in Meta.capabilities()
+    Application.put_env(:metriowl, :mobile_apps, false)
+    assert "support-github" in Meta.capabilities()
+    Application.put_env(:metriowl, :demo_mode, true)
+    refute "support-github" in Meta.capabilities()
+    assert "support-github" in Meta.all_capabilities()
   end
 
   test "device sign-in switched off for the whole server (METRIOWL_MOBILE_APPS=off)" do
@@ -105,6 +115,7 @@ defmodule MetriOwl.Public.MetaTest do
          support-apps insights-app-filter)
 
     assert level_2 -- Meta.all_capabilities() == []
-    assert Meta.api_level() >= 2
+    assert ["support-github"] -- Meta.all_capabilities() == []
+    assert Meta.api_level() >= 3
   end
 end

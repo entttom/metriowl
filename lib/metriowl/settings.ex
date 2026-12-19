@@ -5,6 +5,7 @@ defmodule MetriOwl.Settings do
   resources do
     resource MetriOwl.Settings.ExternalBackupSetting
     resource MetriOwl.Settings.GithubAppConfig
+    resource MetriOwl.Settings.GithubUserConnection
     resource MetriOwl.Settings.IssueIntegration
     resource MetriOwl.Settings.IssueLink
     resource MetriOwl.Settings.OnboardingFlag

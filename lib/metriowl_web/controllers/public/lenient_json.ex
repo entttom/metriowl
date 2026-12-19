@@ -18,7 +18,9 @@ defmodule MetriOwlWeb.Public.LenientJSON do
 
   # Read and decoded by the controller only after the ingest secret (telemetry) or the analytics app key (`/api/v0/`)
   # was verified (security review finding 6).
-  @unparsed_prefixes ["/api/telemetry/ingest/", "/api/v0/"]
+  # The GitHub webhook reads its body itself after the tenant check, to verify the signature over the exact bytes
+  # (change add-github-issues-inbox).
+  @unparsed_prefixes ["/api/telemetry/ingest/", "/api/v0/", "/api/github-app/webhook/"]
 
   @impl true
   def init(opts), do: Plug.Parsers.JSON.init(opts)

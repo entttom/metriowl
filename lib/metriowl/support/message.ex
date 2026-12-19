@@ -12,7 +12,11 @@ defmodule MetriOwl.Support.Message do
     conversation on create (`MetriOwl.Support.Checks.ParentApp`).
   * `idempotency_key`: unique per conversation; a repeated send does not create a second message.
 
-  Messages are never edited after sending. The team writes through `:reply` (Editor, Admin); the app endpoints run as
+  * `external_id` / `external_author`: for GitHub conversations the id of the comment (`issue:<id>` for the issue
+    text) and the GitHub login of its author; unique per conversation, so a webhook echo of a reply sent from
+    MetriOwl does not create a second message. GitHub comments follow edits on GitHub (system `:update`).
+
+  Messages of in-app conversations are never edited after sending. The team writes through `:reply` (Editor, Admin); the app endpoints run as
   the system actor.
   """
   use Ash.Resource,
@@ -49,7 +53,8 @@ defmodule MetriOwl.Support.Message do
       index ["app_id", "created_at"], name: "support_messages_app_idx"
     end
 
-    identity_index_names support_messages_idempotency: "support_messages_idempotency"
+    identity_index_names support_messages_idempotency: "support_messages_idempotency",
+                         support_messages_external: "support_messages_external"
   end
 
   actions do
@@ -71,9 +76,16 @@ defmodule MetriOwl.Support.Message do
       atomic_upgrade_with :read_any
     end
 
+    update :update do
+      description "Follows an edited GitHub comment; system use only."
+      primary? true
+      accept [:body, :external_author]
+      atomic_upgrade_with :read_any
+    end
+
     create :reply do
       description "A reply or internal note of a team member (author kind `team`, author = the acting user)."
-      accept [:conversation_id, :app_id, :body, :internal, :idempotency_key]
+      accept [:conversation_id, :app_id, :body, :internal, :idempotency_key, :external_id, :external_author]
       change set_attribute(:author_kind, "team")
 
       change fn changeset, context ->
@@ -111,8 +123,8 @@ defmodule MetriOwl.Support.Message do
       authorize_if {MetriOwl.Policies.Checks.AccessibleApp, attribute: :app_id}
     end
 
-    # Messages of the app, system messages and retention are system work; sent messages are never updated.
-    policy action(:create) do
+    # Messages of the app, system messages, GitHub sync and retention are system work.
+    policy action([:create, :update]) do
       forbid_if always()
     end
   end
@@ -155,6 +167,13 @@ defmodule MetriOwl.Support.Message do
     attribute :internal, :boolean, allow_nil?: false, default: false, public?: true
     attribute :hidden, :boolean, allow_nil?: false, default: false, public?: true
 
+    attribute :external_id, :string, allow_nil?: true, constraints: [allow_empty?: true, trim?: false], public?: true
+
+    attribute :external_author, :string,
+      allow_nil?: true,
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
     attribute :idempotency_key, :string,
       allow_nil?: true,
       constraints: [allow_empty?: true, trim?: false],
@@ -189,5 +208,6 @@ defmodule MetriOwl.Support.Message do
 
   identities do
     identity :support_messages_idempotency, [:conversation_id, :idempotency_key]
+    identity :support_messages_external, [:conversation_id, :external_id]
   end
 end

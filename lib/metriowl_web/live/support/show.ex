@@ -7,6 +7,11 @@ defmodule MetriOwlWeb.SupportLive.Show do
   functions (`MetriOwl.Support.Team`) refuse them anyway. New messages arrive live (PubSub of the app). Opening the
   page (and every update while it is open, and a reply) marks the conversation as read for the member
   (`MetriOwl.Support.Inbox.mark_read/2`).
+
+  GitHub conversations (change `add-github-issues-inbox`): the head links the issue and shows its labels; the
+  composer says "Public on GitHub", takes no images and is locked for replies (notes still work) without a connected
+  GitHub account (with a link to connect it) or when the repository is no longer switched on. No diagnostics panel,
+  no blocking.
   """
   use MetriOwlWeb, :live_view
 
@@ -14,7 +19,8 @@ defmodule MetriOwlWeb.SupportLive.Show do
 
   alias MetriOwl.Actor
   alias MetriOwl.Intelligence.ProductIntelligence
-  alias MetriOwl.Support.{Events, Inbox, KnownIssues, ReplyHelpers, Team}
+  alias MetriOwl.Settings.GithubUserAuth
+  alias MetriOwl.Support.{Events, GitHubIssues, Inbox, KnownIssues, ReplyHelpers, Team}
   alias MetriOwlWeb.Format
 
   @impl true
@@ -73,7 +79,9 @@ defmodule MetriOwlWeb.SupportLive.Show do
           assignable: assignable(socket.assigns.can_write, actor, conversation.app_id),
           issues: known_issues(actor, conversation.app_id),
           ai: ReplyHelpers.ai_status(actor.tenant_id),
-          diagnostic_message: diagnostic_message(data.messages)
+          diagnostic_message: diagnostic_message(data.messages),
+          github?: conversation.channel == "github",
+          github_lock: github_lock(socket.assigns.can_write, actor, conversation)
         )
     end
   end
@@ -84,6 +92,17 @@ defmodule MetriOwlWeb.SupportLive.Show do
       _ -> nil
     end
   end
+
+  # Why a GitHub conversation cannot be answered right now: nil, :repo_off or :not_connected.
+  defp github_lock(true, actor, %{channel: "github"} = conversation) do
+    cond do
+      GitHubIssues.writable(actor.tenant_id, conversation) != :ok -> :repo_off
+      is_nil(GithubUserAuth.connection(actor.tenant_id, actor.user_id)) -> :not_connected
+      true -> nil
+    end
+  end
+
+  defp github_lock(_can_write, _actor, _conversation), do: nil
 
   defp assignable(false, _actor, _app_id), do: []
 
@@ -134,9 +153,11 @@ defmodule MetriOwlWeb.SupportLive.Show do
     case Team.reply(socket.assigns.current_actor, socket.assigns.id, params, uploads) do
       {:ok, _} ->
         message =
-          if socket.assigns.internal,
-            do: dgettext("support", "Note saved."),
-            else: dgettext("support", "Reply sent. The app shows it at its next check.")
+          cond do
+            socket.assigns.internal -> dgettext("support", "Note saved.")
+            socket.assigns.github? -> dgettext("support", "Reply posted on GitHub.")
+            true -> dgettext("support", "Reply sent. The app shows it at its next check.")
+          end
 
         {:noreply,
          socket
@@ -350,6 +371,17 @@ defmodule MetriOwlWeb.SupportLive.Show do
           </:actions>
         </.page_header>
 
+        <div :if={@github?} class="spIssueHead" id="github-issue-head">
+          <.github_mark />
+          <a href={issue_url(@conversation)} target="_blank" rel="noopener noreferrer" class="spIssueRef">
+            {issue_ref(@conversation)} <span aria-hidden="true">↗</span>
+          </a>
+          <span :if={@conversation.github_author} class="muted">
+            {dgettext("support", "opened by @%{login}", login: @conversation.github_author)}
+          </span>
+          <span :for={label <- @conversation.github_labels} class="spLabel">{label}</span>
+        </div>
+
         <div class="spLayout">
           <div class="spMain">
             <section class="card" aria-label={dgettext("support", "Messages")}>
@@ -370,6 +402,9 @@ defmodule MetriOwlWeb.SupportLive.Show do
                 <label class="admField">
                   <span class="admLabel">
                     {if @internal, do: dgettext("support", "Internal note"), else: dgettext("support", "Reply to the user")}
+                    <span :if={@github? and !@internal} class="spPublic" id="github-public">
+                      {dgettext("support", "Public on GitHub")}
+                    </span>
                   </span>
                   <textarea
                     name="body"
@@ -378,8 +413,33 @@ defmodule MetriOwlWeb.SupportLive.Show do
                     maxlength="8000"
                     phx-debounce="300"
                     placeholder={dgettext("support", "Write a message …")}
+                    disabled={@github_lock != nil and !@internal}
                   >{@body}</textarea>
                 </label>
+
+                <div :if={@github_lock != nil and !@internal} class="notice warn" id="github-lock" role="status">
+                  <%= if @github_lock == :not_connected do %>
+                    <p>
+                      {dgettext(
+                        "support",
+                        "Replies to GitHub issues appear under your own GitHub name. Connect your GitHub account to answer; internal notes work without it."
+                      )}
+                    </p>
+                    <a
+                      class="button sm"
+                      href={"/api/github-app/oauth/start?" <> URI.encode_query(%{"return_to" => "/support/#{@id}"})}
+                    >
+                      {dgettext("support", "Connect with GitHub")}
+                    </a>
+                  <% else %>
+                    <p>
+                      {dgettext(
+                        "support",
+                        "The repository is no longer connected to the inbox. The conversation can only be read; internal notes still work."
+                      )}
+                    </p>
+                  <% end %>
+                </div>
 
                 <div class="spHelpers" role="group" aria-label={dgettext("support", "Reply helpers")}>
                   <div :if={@templates != []} class="spHelper">
@@ -425,7 +485,7 @@ defmodule MetriOwlWeb.SupportLive.Show do
                   </p>
                 </div>
 
-                <div :if={!@internal} class="spUploads">
+                <div :if={!@internal and !@github?} class="spUploads">
                   <label class="admField">
                     <span class="admLabel">{dgettext("support", "Images")}</span>
                     <.live_file_input upload={@uploads.images} />
@@ -468,7 +528,12 @@ defmodule MetriOwlWeb.SupportLive.Show do
                       <span class="admCheckLabel">{dgettext("support", "Mark as resolved")}</span>
                     </span>
                   </label>
-                  <button type="submit" class="button primary" id="support-send">
+                  <button
+                    type="submit"
+                    class="button primary"
+                    id="support-send"
+                    disabled={@github_lock != nil and !@internal}
+                  >
                     {if @internal, do: dgettext("support", "Save note"), else: dgettext("support", "Send reply")}
                   </button>
                 </div>
@@ -495,9 +560,22 @@ defmodule MetriOwlWeb.SupportLive.Show do
                   <dt>{dgettext("support", "Assigned to")}</dt>
                   <dd>{@data.assignee || dgettext("support", "Nobody")}</dd>
                 </div>
+                <div :if={@github?}>
+                  <dt>{dgettext("support", "Channel")}</dt>
+                  <dd>
+                    <a href={issue_url(@conversation)} target="_blank" rel="noopener noreferrer">
+                      {issue_ref(@conversation)}
+                    </a>
+                  </dd>
+                </div>
               </dl>
 
-              <form :if={@can_write} id="status-form" phx-change="set_status" class="stack tight">
+              <form
+                :if={@can_write and (!@github? or @github_lock == nil)}
+                id="status-form"
+                phx-change="set_status"
+                class="stack tight"
+              >
                 <label class="admField">
                   <span class="admLabel">{dgettext("support", "Status")}</span>
                   <select name="status">
@@ -560,6 +638,7 @@ defmodule MetriOwlWeb.SupportLive.Show do
             </section>
 
             <.diagnostics
+              :if={!@github?}
               message={@diagnostic_message}
               installation={@installation}
               app_id={@conversation.app_id}
@@ -569,6 +648,7 @@ defmodule MetriOwlWeb.SupportLive.Show do
             <section :if={@is_admin} class="card spSideCard spDanger">
               <h2 class="spSideTitle">{dgettext("support", "Administration")}</h2>
               <button
+                :if={!@github?}
                 type="button"
                 class="button danger sm"
                 phx-click="block"

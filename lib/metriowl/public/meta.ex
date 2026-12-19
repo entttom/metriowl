@@ -12,16 +12,19 @@ defmodule MetriOwl.Public.Meta do
     `insights-app-filter` (the ratings overview for one app) came later within level 2; the apps ask for the name.
   * With `support-reply-images` the answer carries `supportImages`: formats, the largest file in bytes and the most
     images per reply, the limits of `MetriOwl.Support.Uploads` and `MetriOwl.Support.RateLimit`.
+  * `support-github` (change `add-github-issues-inbox`, level 3): support conversations carry `channel` and `github`,
+    replies there go to GitHub under the member's own account (`me_github_connection_get`). Not in demo mode.
   * The answer never depends on a tenant, user or a workspace setting (the per-workspace switch is not visible).
   """
 
-  @api_level 2
+  @api_level 3
 
   # Fixed order; the names are a promise to the apps (design.md section 8).
   @device_sign_in "device-sign-in"
   @device_push "device-push"
   @refresh_signals "refresh-signals"
   @support_images "support-reply-images"
+  @support_github "support-github"
   @always ~w(support-reply-aids support-reply-images support-read-state support-search home-summary) ++
             ~w(review-notes rating-distribution usage-read anomaly-acknowledge sales-goal-read support-message-paging
                support-apps insights-app-filter)
@@ -30,7 +33,7 @@ defmodule MetriOwl.Public.Meta do
   def api_level, do: @api_level
 
   @doc "Every capability name a server of this version can offer."
-  def all_capabilities, do: [@device_sign_in, @device_push, @refresh_signals | @always]
+  def all_capabilities, do: [@device_sign_in, @device_push, @refresh_signals | @always] ++ [@support_github]
 
   @doc "Capabilities usable on this instance right now."
   def capabilities do
@@ -43,7 +46,11 @@ defmodule MetriOwl.Public.Meta do
     |> add(push?, @refresh_signals)
     |> Enum.reverse()
     |> Kernel.++(@always)
+    |> add_last(not MetriOwl.DemoMode.enabled?(), @support_github)
   end
+
+  defp add_last(list, true, name), do: list ++ [name]
+  defp add_last(list, _, _), do: list
 
   defp add(list, true, name), do: [name | list]
   defp add(list, _, _), do: list

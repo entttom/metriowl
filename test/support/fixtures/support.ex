@@ -11,6 +11,7 @@ defmodule MetriOwl.SupportFixtures do
     AnnouncementReceipt,
     Attachment,
     Conversation,
+    GithubRepo,
     Message,
     PushCredential,
     PushToken,
@@ -53,6 +54,36 @@ defmodule MetriOwl.SupportFixtures do
         Map.new(attrs)
       )
     )
+  end
+
+  @doc "A GitHub conversation (channel `github`, no installation) of `app`; `attrs` override the issue columns."
+  def github_conversation_fixture(tenant, app, attrs \\ %{}) do
+    n = unique()
+
+    create!(
+      tenant,
+      Conversation,
+      Map.merge(
+        %{
+          app_id: app.id,
+          channel: "github",
+          category: "problem",
+          subject: "Issue #{n}",
+          github_repo: "acme/app-public",
+          github_issue_id: 900_000 + n,
+          github_issue_number: n,
+          github_state: "open",
+          github_author: "octo-user",
+          github_updated_at: DateTime.utc_now()
+        },
+        Map.new(attrs)
+      )
+    )
+  end
+
+  @doc "A repository switched on for the inbox (`support_github_repos`)."
+  def github_repo_fixture(tenant, app, attrs \\ %{}) do
+    create!(tenant, GithubRepo, Map.merge(%{app_id: app.id, repo: "acme/app-public"}, Map.new(attrs)))
   end
 
   def message_fixture(tenant, conversation, attrs \\ %{}) do

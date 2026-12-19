@@ -130,6 +130,11 @@ defmodule MetriOwl.Auth.EventLabels do
     "webhook.deleted" => {"Webhook gelöscht", "Webhook deleted"},
     "github_app.disconnected" => {"GitHub App getrennt", "GitHub App disconnected"},
     "github_app.connected" => {"GitHub App verbunden", "GitHub App connected"},
+    "settings.github_webhook_configured" => {"GitHub-Webhook eingerichtet", "GitHub webhook set up"},
+    "settings.github_client_secret_saved" =>
+      {"Client-Secret der GitHub App gespeichert", "GitHub App client secret saved"},
+    "settings.github_account_connected" => {"Eigenes GitHub-Konto verbunden", "Own GitHub account connected"},
+    "settings.github_account_disconnected" => {"Eigenes GitHub-Konto getrennt", "Own GitHub account disconnected"},
     "collaboration.channel_saved" => {"Slack-/Teams-Kanal gespeichert", "Slack/Teams channel saved"},
     # Security review finding 8 (not in the TS app).
     "collaboration.channel_deleted" => {"Slack-/Teams-Kanal gelöscht", "Slack/Teams channel deleted"},
@@ -305,6 +310,12 @@ defmodule MetriOwl.Auth.EventLabels do
     "support.known_issue_linked" =>
       {"In-App-Konversation mit bekanntem Problem verknüpft", "In-app conversation linked to a known issue"},
     "support.known_issue_unlinked" => {"Verknüpfung mit bekanntem Problem entfernt", "Link to a known issue removed"},
+    "support.github_repo_enabled" =>
+      {"GitHub-Issues eines Repositorys in den Posteingang geschaltet", "GitHub issues of a repository switched on"},
+    "support.github_repo_disabled" =>
+      {"GitHub-Issues eines Repositorys ausgeschaltet", "GitHub issues of a repository switched off"},
+    "support.github_conversations_purged" =>
+      {"GitHub-Gespräche für einen Rollback gelöscht", "GitHub conversations deleted for a rollback"},
     "product_analytics.key_created" => {"Analytics-App-Schlüssel erstellt", "Analytics app key created"},
     "product_analytics.key_updated" => {"Analytics-App-Schlüssel geändert", "Analytics app key updated"},
     "product_analytics.key_disabled" => {"Analytics-App-Schlüssel pausiert", "Analytics app key paused"},

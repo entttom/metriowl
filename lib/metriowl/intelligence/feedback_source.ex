@@ -1,8 +1,9 @@
 defmodule MetriOwl.Intelligence.FeedbackSource do
   @moduledoc """
-  Table `feedback_sources` (ported from the SQLite schema of the Node.js version). Kind `in_app` is the built-in source
-  of the support area (`MetriOwl.Intelligence.FeedbackHub.ensure_system_source/3`): one per app, without endpoint, never
-  polled, not creatable through the feedback source form.
+  Table `feedback_sources` (ported from the SQLite schema of the Node.js version). Kinds `in_app` and `support_github`
+  are the built-in sources of the support area (`MetriOwl.Intelligence.FeedbackHub.ensure_system_source/3`): one per
+  app and kind, without endpoint, never polled, not creatable through the feedback source form. `support_github`
+  holds the GitHub issues of the support inbox whose repository no feedback source polls.
   """
   use Ash.Resource,
     otp_app: :metriowl,
@@ -20,7 +21,8 @@ defmodule MetriOwl.Intelligence.FeedbackSource do
 
     check_constraints do
       check_constraint :kind, "feedback_sources_kind_check_0",
-        check: "kind IN('support','website','beta','testflight','github_discussions','in_app','other')",
+        check:
+          "kind IN('support','website','beta','testflight','github_discussions','in_app','support_github','other')",
         message: "is invalid"
     end
 

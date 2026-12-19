@@ -64,7 +64,7 @@ Ein API-Token an den `devices_self_*`-Operationen → 403 `forbidden`.
 
 ## Versionsabgleich
 
-`GET /api/v1/meta` (ohne Anmeldung, `Cache-Control: public, max-age=300`) nennt Version, `apiLevel` (derzeit 2), die
+`GET /api/v1/meta` (ohne Anmeldung, `Cache-Control: public, max-age=300`) nennt Version, `apiLevel` (derzeit 3), die
 Fähigkeiten des Servers (`device-sign-in`, `device-push`, `refresh-signals`, …) und die Adresse des Push-Relays. Die
 Apps prüfen damit vor der Anmeldung, ob der Server passt. Die Antwort enthält keine Daten eines Arbeitsbereichs. Mit
 `support-reply-images` nennt `supportImages` die Grenzen für Bilder in Support-Antworten (`formats`, `maxBytes`,
@@ -84,6 +84,21 @@ Operationen für die Apps 1.0 (API-Stand 2), jede mit eigener Fähigkeit in `met
 | `sales_goal_progress_get` | `GET /v1/sales/goals/progress` | `sales:read`, Beträge nur mit Finanzzugriff | `sales-goal-read` |
 | `support_conversation_messages_list` | `GET /v1/support/conversations/:id/messages` | `support:read` | `support-message-paging` |
 | `support_apps_list` | `GET /v1/support/apps` | `support:read` | `support-apps` |
+
+Ab API-Stand 3 (Fähigkeit `support-github`, nicht im Demo-Modus) liefern alle Support-Gespräche `channel` (`in_app`
+oder `github`) und `github` (`repository`, `number`, `url`, `state`, `labels`, `author`; bei In-App-Gesprächen `null`),
+Nachrichten zusätzlich `externalAuthor` (GitHub-Login). Antworten und Statuswechsel in GitHub-Gesprächen laufen unter
+dem GitHub-Konto des Benutzers hinter dem Zugang; ohne Verbindung antworten sie mit 422 und einem Hinweis, auf GitHub
+entsteht nichts. Bilder, Sperren und Löschen von Installationsdaten gelten nur für In-App-Gespräche.
+
+| Operation | Endpunkt | Berechtigung | Fähigkeit |
+|---|---|---|---|
+| `support_github_repos_list` | `GET /v1/support/github-repos?app_id=` | `support:read` | `support-github` |
+| `support_github_repos_update` | `PUT /v1/support/github-repos` (`app_id`, `repository`, `enabled`) | `support:manage` (Admin) | `support-github` |
+| `me_github_connection_get` | `GET /v1/me/github-connection` | `support:read` | `support-github` |
+| `me_github_connection_delete` | `DELETE /v1/me/github-connection` | `support:read` (nur die eigene Verbindung) | `support-github` |
+
+Verbinden des GitHub-Kontos geht nur im Browser (`/security`); Tokens verlassen den Server nie.
 
 `reviews_review_reopen` macht „keine Antwort nötig“ bzw. „ignoriert“ rückgängig (der Status davor kehrt zurück); die
 Nutzungs-Operationen antworten für eine App ohne Nutzungsanalyse mit `configured: false`.
@@ -172,9 +187,9 @@ nur in der Liste gesperrter Installationen.
 
 | Berechtigung | Operationen |
 |---|---|
-| `support:read` | `GET /v1/support/conversations` (Filter `app_id`, `status`, `category`, `platform`, Suche `q`, `assigned=me`, `unread=true`), `GET /v1/support/counts` (offen, wartend, erledigt, ungelesen), `GET /v1/support/conversations/:id` (Nachrichten, interne Notizen, Diagnose-Kontext, Bilder), `PUT /v1/support/conversations/:id/read` (als gelesen markieren), `GET /v1/support/templates?app_id=` (Antwortvorlagen), `GET /v1/support/ratings`, `GET /v1/support/attachments/:id` (Bild, nur REST), `GET /v1/support/announcements?app_id=` mit Zählern, `GET /v1/support/announcements/:id`, `GET /v1/support/settings?app_id=` |
+| `support:read` | `GET /v1/support/conversations` (Filter `app_id`, `status`, `category`, `platform`, Suche `q`, `assigned=me`, `unread=true`), `GET /v1/support/counts` (offen, wartend, erledigt, ungelesen), `GET /v1/support/conversations/:id` (Nachrichten, interne Notizen, Diagnose-Kontext, Bilder), `PUT /v1/support/conversations/:id/read` (als gelesen markieren), `GET /v1/support/templates?app_id=` (Antwortvorlagen), `GET /v1/support/ratings`, `GET /v1/support/attachments/:id` (Bild, nur REST), `GET /v1/support/announcements?app_id=` mit Zählern, `GET /v1/support/announcements/:id`, `GET /v1/support/settings?app_id=`, `GET /v1/support/github-repos?app_id=`, `GET`/`DELETE /v1/me/github-connection` (eigenes GitHub-Konto) |
 | `support:write` (Editor) | `POST …/conversations/:id/replies` (Text und/oder Bilder über `attachmentIds`, endgültig), `POST /v1/support/attachments` (ein Bild hochladen, nur REST), `POST …/conversations/:id/draft` (KI-Entwurf), `POST …/conversations/:id/translate` (Übersetzung), `POST …/notes`, `PUT …/status`, `PUT …/assignee`, `PUT`/`DELETE …/known-issue` |
-| `support:manage` (Admin) | `GET /v1/support/installations/blocked`, `POST /v1/support/installations/:id/block`, `/unblock`, `/erase`, `DELETE /v1/support/conversations/:id`, Ankündigungen anlegen, ändern, `/publish`, `/pause`, `/finish`, löschen, `PATCH /v1/support/settings`, `GET /v1/support/push-settings?app_id=`, `PUT`/`DELETE /v1/support/push-settings/:provider`, `POST …/test` |
+| `support:manage` (Admin) | `GET /v1/support/installations/blocked`, `POST /v1/support/installations/:id/block`, `/unblock`, `/erase`, `DELETE /v1/support/conversations/:id`, Ankündigungen anlegen, ändern, `/publish`, `/pause`, `/finish`, löschen, `PATCH /v1/support/settings`, `PUT /v1/support/github-repos`, `GET /v1/support/push-settings?app_id=`, `PUT`/`DELETE /v1/support/push-settings/:provider`, `POST …/test` |
 
 - `installation.id` einer Konversation ist die ID für Sperren, Entsperren und Löschen; `installation.installationId`
   ist die ID, die das SDK meldet.
@@ -277,7 +292,7 @@ per REST. Die genauen Eingaben stehen in
 | Dashboards | `/v1/home/…`, `/v1/dashboards/…`, `/v1/usage/dashboard/…` | `dashboards:write`, `dashboards:manage` |
 | ASO | `/v1/aso/…` | `aso:read`, `aso:write` |
 | Nutzungsanalyse | `/v1/usage/*` (Lesen, wie bisher), `/v1/usage/keys…`, `/feature-definitions…`, `/flags…`, `/settings`, Löschen | `usage:read`, `usage:manage` |
-| Support | `/v1/support/conversations…` (Lesen, Suchen, Lesestand, Antworten mit Bildern, KI-Entwurf, Übersetzung, interne Notizen, Status, Zuweisen, bekannte Probleme, Löschen), `/v1/support/counts`, `/v1/support/templates`, `/v1/support/attachments` (Bild hochladen und laden, nur REST), `/v1/support/installations…` (Sperren, Entsperren, gesperrte Liste, Support-Daten löschen), `/v1/support/announcements…`, `/v1/support/settings`, `/v1/support/push-settings…`, `/v1/support/ratings` | `support:read`, `support:write`, `support:manage` |
+| Support | `/v1/support/conversations…` (Lesen, Suchen, Lesestand, Antworten mit Bildern, KI-Entwurf, Übersetzung, interne Notizen, Status, Zuweisen, bekannte Probleme, Löschen), `/v1/support/counts`, `/v1/support/templates`, `/v1/support/attachments` (Bild hochladen und laden, nur REST), `/v1/support/installations…` (Sperren, Entsperren, gesperrte Liste, Support-Daten löschen), `/v1/support/announcements…`, `/v1/support/settings`, `/v1/support/push-settings…`, `/v1/support/ratings`, `/v1/support/github-repos`, `/v1/me/github-connection` | `support:read`, `support:write`, `support:manage` |
 | Benachrichtigungen | `/v1/notifications…` (eigene) | `notifications:read`, `notifications:write` |
 | Zustellung | `/v1/delivery/smtp…`, `/v1/delivery/push…`, `/v1/telegram/…` | `notifications:manage` |
 | Integrationen | `/v1/webhooks…`, `/v1/channels…`, `/v1/integrations/{support,issues,telemetry,status,github}…` | `integrations:manage` |

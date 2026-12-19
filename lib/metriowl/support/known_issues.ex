@@ -24,7 +24,7 @@ defmodule MetriOwl.Support.KnownIssues do
 
   alias MetriOwl.{Actor, Audit, Tenancy, UserError}
   alias MetriOwl.Intelligence.{KnownIssue, ProductIntelligence}
-  alias MetriOwl.Support.{AppConversations, Conversation, Events, Message, SupportInstallation, Team}
+  alias MetriOwl.Support.{AppConversations, Conversation, Events, GitHubChannel, Message, SupportInstallation, Team}
 
   # ------------------------------------------------------------------------------------------------ link
 
@@ -168,39 +168,80 @@ defmodule MetriOwl.Support.KnownIssues do
       true ->
         body = text || default_text(kind, issue, locale(tenant_id, conversation))
 
-        case Ash.create(
-               Message,
-               %{
-                 app_id: conversation.app_id,
-                 conversation_id: conversation.id,
-                 author_kind: "system",
-                 body: body,
-                 idempotency_key: key
-               },
-               system
-             ) do
-          {:ok, message} ->
-            conversation
-            |> Ash.Changeset.for_update(
-              :update,
-              %{status: opts[:status], last_message_at: message.created_at, last_team_message_at: message.created_at},
-              system
-            )
-            |> Ash.update!()
-            |> then(fn updated ->
-              Events.changed(tenant_id, updated)
-              Events.status_changed(tenant_id, conversation.status, updated)
-              MetriOwl.Support.Push.enqueue_reply(tenant_id, updated, message)
-            end)
-
-            :sent
-
-          {:error, _} ->
-            # Lost a race for the unique key: someone else wrote the message.
-            :exists
+        with {:ok, external} <- github_post(tenant_id, conversation, body, opts[:status]) do
+          write_system_message(tenant_id, conversation, key, body, external, opts)
         end
     end
   end
+
+  # GitHub conversations (change add-github-issues-inbox): the message is a comment of the tenant's GitHub App
+  # (installation token); `resolved` closes the issue too. When GitHub refuses or the repository is off, nothing is
+  # written, so the next pass tries again.
+  defp github_post(tenant_id, %Conversation{channel: "github"} = conversation, body, status) do
+    with :ok <- MetriOwl.Support.GitHubIssues.writable(tenant_id, conversation),
+         {:ok, token} <- MetriOwl.Settings.GithubApp.installation_token(tenant_id, conversation.github_repo),
+         {:ok, %{"id" => id}} <-
+           GitHubChannel.post_comment(token, conversation.github_repo, conversation.github_issue_number, body) do
+      if status == "resolved" and conversation.github_state != "closed",
+        do: GitHubChannel.set_state(token, conversation.github_repo, conversation.github_issue_number, "closed")
+
+      {:ok, %{external_id: "comment:#{id}", external_author: nil}}
+    else
+      _ -> :exists
+    end
+  end
+
+  defp github_post(_tenant_id, _conversation, _body, _status), do: {:ok, %{}}
+
+  defp write_system_message(tenant_id, conversation, key, body, external, opts) do
+    system = Tenancy.system_opts(tenant_id)
+
+    github_state =
+      if conversation.channel == "github" and opts[:status] == "resolved",
+        do: %{github_state: "closed"},
+        else: %{}
+
+    case Ash.create(
+           Message,
+           Map.merge(
+             %{
+               app_id: conversation.app_id,
+               conversation_id: conversation.id,
+               author_kind: "system",
+               body: body,
+               idempotency_key: key
+             },
+             external
+           ),
+           system
+         ) do
+      {:ok, message} ->
+        conversation
+        |> Ash.Changeset.for_update(
+          :update,
+          Map.merge(
+            %{status: opts[:status], last_message_at: message.created_at, last_team_message_at: message.created_at},
+            github_state
+          ),
+          system
+        )
+        |> Ash.update!()
+        |> then(fn updated ->
+          Events.changed(tenant_id, updated)
+          Events.status_changed(tenant_id, conversation.status, updated)
+          MetriOwl.Support.Push.enqueue_reply(tenant_id, updated, message)
+        end)
+
+        :sent
+
+      {:error, _} ->
+        # Lost a race for the unique key: someone else wrote the message.
+        :exists
+    end
+  end
+
+  # GitHub is public: automatic messages there are English.
+  defp locale(_tenant_id, %Conversation{channel: "github"}), do: "en"
 
   defp locale(tenant_id, conversation) do
     case Ash.get(

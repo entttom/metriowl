@@ -1,8 +1,10 @@
 defmodule MetriOwlWeb.SupportLive.Inbox do
   @moduledoc """
-  `/support` – the team inbox of in-app conversations. Members see the conversations of the apps they can access,
-  newest activity first, filterable by app, status, category and platform (query parameters `app`, `status`,
-  `category`, `platform`; the status tabs carry counts). Conversations unread for the member are highlighted, the tab
+  `/support` – the team inbox of in-app conversations and GitHub issues (channel `github`, change
+  `add-github-issues-inbox`). Members see the conversations of the apps they can access, newest activity first,
+  filterable by app, channel, status, category and platform (query parameters `app`, `channel`, `status`,
+  `category`, `platform`; the status tabs carry counts). GitHub conversations carry a GitHub mark and
+  `owner/repo#number`. Conversations unread for the member are highlighted, the tab
   "Unread" counts and filters them (`unread=true`; read state of `MetriOwl.Support.ConversationRead`, the same as in
   the API). New conversations and messages appear without reloading: the view subscribes to the support topics of the
   accessible apps (`MetriOwl.Support.Events`). Content of blocked installations never shows up here. Admins find the
@@ -16,7 +18,7 @@ defmodule MetriOwlWeb.SupportLive.Inbox do
   alias MetriOwl.Support.{Events, Inbox}
 
   @page 50
-  @filter_keys ~w(app status category platform unread)
+  @filter_keys ~w(app channel status category platform unread)
 
   @impl true
   def mount(_params, _session, socket) do
@@ -100,7 +102,7 @@ defmodule MetriOwlWeb.SupportLive.Inbox do
           description={
             dgettext(
               "support",
-              "Messages from the users of your apps, sent from inside the app. Answer here; the app shows the reply at its next check."
+              "Messages from the users of your apps, sent from inside the app or as a GitHub issue. Answer here; the app shows the reply at its next check, GitHub at once."
             )
           }
         >
@@ -153,6 +155,15 @@ defmodule MetriOwlWeb.SupportLive.Inbox do
             <select name="app">
               <option value="">{dgettext("support", "All apps")}</option>
               <option :for={app <- @apps} value={app.id} selected={@filters["app"] == app.id}>{app.name}</option>
+            </select>
+          </label>
+          <label class="admField">
+            <span class="admLabel">{dgettext("support", "Channel")}</span>
+            <select name="channel">
+              <option value="">{dgettext("support", "All channels")}</option>
+              <option :for={c <- Inbox.channels()} value={c} selected={@filters["channel"] == c}>
+                {channel_label(c)}
+              </option>
             </select>
           </label>
           <label class="admField">
@@ -210,6 +221,7 @@ defmodule MetriOwlWeb.SupportLive.Inbox do
                     {status_label(row.conversation.status)}
                   </.status_pill>
                   <.status_pill tone="neutral" dot={false}>{category_label(row.conversation.category)}</.status_pill>
+                  <.github_mark :if={row.conversation.channel == "github"} />
                   <.status_pill :if={rating_label(row.conversation.rating)} tone="neutral" dot={false}>
                     {rating_label(row.conversation.rating)}
                   </.status_pill>
@@ -222,6 +234,12 @@ defmodule MetriOwlWeb.SupportLive.Inbox do
                 </p>
                 <div class="spRowMeta">
                   <span>{row.app_name}</span>
+                  <span :if={row.conversation.channel == "github"} class="spIssueRef">
+                    {issue_ref(row.conversation)}
+                  </span>
+                  <span :if={row.conversation.channel == "github" and row.conversation.github_author}>
+                    @{row.conversation.github_author}
+                  </span>
                   <span :if={row.installation}>{platform_option(row.installation.platform)}</span>
                   <span :if={row.installation} title={dgettext("support", "Installation")}>
                     {short_id(row.installation.installation_id)}
@@ -243,7 +261,10 @@ defmodule MetriOwlWeb.SupportLive.Inbox do
             text={
               cond do
                 @filters == %{} ->
-                  dgettext("support", "As soon as a user writes from inside an app, the conversation appears here.")
+                  dgettext(
+                    "support",
+                    "As soon as a user writes from inside an app or opens an issue in a connected repository, the conversation appears here."
+                  )
 
                 @filters["unread"] == "true" ->
                   dgettext("support", "You have read every conversation.")

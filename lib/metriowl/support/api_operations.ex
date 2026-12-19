@@ -11,7 +11,7 @@ defmodule MetriOwl.Support.APIOperations do
   |---|---|
   | `support:read` | list (search `q`, `assigned=me`, `unread=true`), count and read conversations (messages, internal notes, diagnostic context, images; messages also page by page, newest first), the apps with support set up, mark a conversation as read, ratings, reply templates, download an image (REST only) |
   | `support:write` (editor) | reply (with uploaded images), internal note, status, assignee, link/unlink a known issue, AI draft, translation, upload an image (REST only) |
-  | `support:manage` (admin) | blocked installations, block/unblock, delete a conversation, erase the support data of an installation |
+  | `support:manage` (admin) | blocked installations, block/unblock, delete a conversation, erase the support data of an installation, GitHub issues per repository on/off |
 
   Images of a reply are uploaded first (`POST /v1/support/attachments`, raw JPEG or PNG body, REST only,
   `MetriOwl.Support.Uploads`) and named in `attachmentIds` of `support_reply_send`. The read state (`unread`) is the
@@ -19,11 +19,16 @@ defmodule MetriOwl.Support.APIOperations do
   nothing; without AI (not set up, budget used up) they answer 409 `ai_unavailable`. The `id` of an installation
   (`installation.id`) is the row id used by `block`, `unblock` and `erase`; `installation.installationId` is the id
   the SDK reports. Blocked content never shows up outside `support_installations_blocked_list`.
+
+  GitHub conversations (`channel: "github"`, change `add-github-issues-inbox`): replies and status changes run under
+  the GitHub connection of the user behind the credential (`me_github_connection_get`); without one they answer 422
+  with the reason. Images, blocking and erasing do not apply to them. `support_github_repos_list` / `_update` switch
+  the issues of an app's repositories into the inbox (the GitHub App of the workspace is needed).
   """
 
   alias MetriOwl.{Actor, UserError}
   alias MetriOwl.Public.{Executor, Operation}
-  alias MetriOwl.Support.{APIShapes, Inbox, KnownIssues, ReplyHelpers, Team, Uploads}
+  alias MetriOwl.Support.{APIShapes, GitHubIssues, Inbox, KnownIssues, ReplyHelpers, Team, Uploads}
 
   @read ["support:read"]
   @write ["support:write"]
@@ -102,6 +107,18 @@ defmodule MetriOwl.Support.APIOperations do
         paginated?: true,
         input: %{type: "object", properties: %{id: id()}, required: ["id"]},
         run: &__MODULE__.conversation_messages/2
+      ),
+      read(
+        name: "support_github_repos_list",
+        method: :get,
+        path: "/v1/support/github-repos",
+        summary: "GitHub repositories of an app and whether their issues come into the support inbox",
+        description:
+          "Per repository of the app: `enabled`, `backfillComplete` (the open issues are taken over), `syncedAt`, " <>
+            "`lastError` (in the caller's language) and `takenBy` (the app at which the repository is switched on " <>
+            "instead).",
+        input: %{type: "object", properties: %{app_id: app_id()}, required: ["app_id"]},
+        run: &__MODULE__.github_repos_list/2
       ),
       read(
         name: "support_apps_list",
@@ -375,6 +392,27 @@ defmodule MetriOwl.Support.APIOperations do
             "receipts. Usage data stays (`usage_installation_erase` removes both). Cannot be undone.",
         input: %{type: "object", properties: %{id: installation_id()}, required: ["id"]},
         run: &__MODULE__.erase/2
+      ),
+      manage(
+        name: "support_github_repos_update",
+        method: :put,
+        path: "/v1/support/github-repos",
+        idempotent?: true,
+        summary: "Switch the GitHub issues of one repository of an app into the support inbox, or off again",
+        description:
+          "The repository must be one of the app's GitHub repositories and not switched on at another app; switching " <>
+            "on needs the GitHub App of the workspace with access to it and takes the open issues over in the " <>
+            "background. Switching off keeps the conversations readable and locks replies.",
+        input: %{
+          type: "object",
+          properties: %{
+            app_id: app_id(),
+            repository: %{type: "string", maxLength: 200, description: "`owner/name`"},
+            enabled: %{type: "boolean"}
+          },
+          required: ["app_id", "repository", "enabled"]
+        },
+        run: &__MODULE__.github_repo_update/2
       ),
       manage(
         name: "support_conversation_delete",
@@ -660,6 +698,39 @@ defmodule MetriOwl.Support.APIOperations do
          {:ok, updated} <- KnownIssues.unlink(actor, id) do
       {:ok, APIShapes.conversation(updated)}
     end
+  end
+
+  # ------------------------------------------------------------------------------------------------ GitHub
+
+  @doc false
+  def github_repos_list(%Actor{} = actor, %{"app_id" => app_id}) do
+    with :ok <- app(actor, app_id), do: {:ok, Enum.map(GitHubIssues.repos(actor, app_id), &github_repo/1)}
+  end
+
+  @doc false
+  def github_repo_update(%Actor{} = actor, %{"app_id" => app_id, "repository" => repo, "enabled" => enabled})
+      when is_boolean(enabled) do
+    with :ok <- app(actor, app_id),
+         {:ok, _row} <- GitHubIssues.set_repo(actor, app_id, repo, enabled) do
+      entry = Enum.find(GitHubIssues.repos(actor, app_id), &(String.downcase(&1.repo) == String.downcase(repo)))
+      {:ok, github_repo(entry)}
+    end
+  end
+
+  # `lastError` in both languages, like the web shows it in the language of the member.
+  defp github_repo(entry) do
+    %{
+      repository: entry.repo,
+      enabled: entry.enabled,
+      backfill_complete: entry.backfill_complete,
+      synced_at: entry.synced_at,
+      last_error: entry.last_error && %{de: entry.last_error.de, en: entry.last_error.en},
+      taken_by: entry.taken_by
+    }
+  end
+
+  defp app(actor, app_id) do
+    if Enum.any?(Inbox.apps(actor), &(&1.id == app_id)), do: :ok, else: {:error, :not_found}
   end
 
   # ------------------------------------------------------------------------------------------------ manage

@@ -17,6 +17,12 @@ defmodule MetriOwl.Support.Conversation do
     member) is the one rule the web inbox and the API share; `last_user_message_at` and `my_read_at` are its
     aggregates.
 
+  * `channel`: `in_app` (an installation, `installation_ref` set) or `github` (an issue of a repository that is switched
+    on for the inbox, change `add-github-issues-inbox`; no installation). The `github_*` columns describe the issue:
+    `github_issue_id` is GitHub's global id (unique), `github_state` is `open` or `closed`, `github_updated_at` the
+    newest state taken over (older events change nothing). A GitHub conversation is unread for every member who never
+    opened it, whoever answered last; reopening the issue on GitHub clears all read marks, so it is unread again.
+
   Written by the app endpoints (system actor); editors change status, assignee and the known issue link, admins
   delete.
   """
@@ -33,7 +39,9 @@ defmodule MetriOwl.Support.Conversation do
 
     migration_defaults id: "fragment(\"gen_random_uuid()::text\")",
                        hidden: "false",
-                       close_message_on_resolve: "false"
+                       close_message_on_resolve: "false",
+                       channel: "\"in_app\"",
+                       github_labels: "[]"
 
     references do
       reference :app, on_delete: :delete, index?: false
@@ -54,6 +62,13 @@ defmodule MetriOwl.Support.Conversation do
       check_constraint :rating, "support_conversations_rating_check",
         check: "rating IS NULL OR rating IN('helpful','not_helpful')",
         message: "is invalid"
+
+      check_constraint :channel, "support_conversations_channel_check",
+        check:
+          "channel IN('in_app','github') AND (channel <> 'in_app' OR installation_ref IS NOT NULL) AND " <>
+            "(channel <> 'github' OR (github_repo IS NOT NULL AND github_issue_id IS NOT NULL AND " <>
+            "github_issue_number IS NOT NULL AND github_state IN('open','closed')))",
+        message: "is invalid"
     end
 
     custom_indexes do
@@ -63,9 +78,11 @@ defmodule MetriOwl.Support.Conversation do
       index ["assignee_id"], name: "support_conversations_assignee_idx", where: "assignee_id IS NOT NULL"
       index ["known_issue_id"], name: "support_conversations_known_issue_idx", where: "known_issue_id IS NOT NULL"
       index ["last_message_at"], name: "support_conversations_retention_idx"
+      index ["github_repo"], name: "support_conversations_github_repo_idx", where: "github_repo IS NOT NULL"
     end
 
-    identity_index_names support_conversations_idempotency: "support_conversations_idempotency"
+    identity_index_names support_conversations_idempotency: "support_conversations_idempotency",
+                         support_conversations_github_issue: "support_conversations_github_issue"
   end
 
   actions do
@@ -150,8 +167,14 @@ defmodule MetriOwl.Support.Conversation do
 
     attribute :app_id, :string, allow_nil?: false, constraints: [allow_empty?: true, trim?: false], public?: true
 
-    attribute :installation_ref, :string,
+    attribute :channel, :string,
       allow_nil?: false,
+      default: "in_app",
+      constraints: [allow_empty?: true, trim?: false],
+      public?: true
+
+    attribute :installation_ref, :string,
+      allow_nil?: true,
       constraints: [allow_empty?: true, trim?: false],
       public?: true
 
@@ -183,6 +206,14 @@ defmodule MetriOwl.Support.Conversation do
       allow_nil?: true,
       constraints: [allow_empty?: true, trim?: false],
       public?: true
+
+    attribute :github_repo, :string, allow_nil?: true, constraints: [allow_empty?: true, trim?: false], public?: true
+    attribute :github_issue_id, :integer, allow_nil?: true, public?: true
+    attribute :github_issue_number, :integer, allow_nil?: true, public?: true
+    attribute :github_state, :string, allow_nil?: true, constraints: [allow_empty?: true, trim?: false], public?: true
+    attribute :github_labels, {:array, :string}, allow_nil?: false, default: [], public?: true
+    attribute :github_author, :string, allow_nil?: true, constraints: [allow_empty?: true, trim?: false], public?: true
+    attribute :github_updated_at, :utc_datetime_usec, allow_nil?: true, public?: true
 
     create_timestamp :created_at, writable?: true, public?: true
     update_timestamp :updated_at, writable?: true, public?: true
@@ -219,14 +250,17 @@ defmodule MetriOwl.Support.Conversation do
 
   calculations do
     # Unread for the acting member: the newest user message is newer than the read state. Without a row (state
-    # before the update) resolved conversations are read and the others unread when the user wrote last.
+    # before the update) resolved in-app conversations are read and the others unread when the user wrote last (a
+    # comment on a closed GitHub issue is news even when nobody opened the conversation yet).
     calculate :unread,
               :boolean,
               expr(
                 not is_nil(last_user_message_at) and
                   ((not is_nil(my_read_at) and last_user_message_at > my_read_at) or
-                     (is_nil(my_read_at) and status != "resolved" and
-                        (is_nil(last_team_message_at) or last_user_message_at > last_team_message_at)))
+                     (is_nil(my_read_at) and
+                        (channel == "github" or
+                           (status != "resolved" and
+                              (is_nil(last_team_message_at) or last_user_message_at > last_team_message_at)))))
               ) do
       public? true
     end
@@ -249,5 +283,6 @@ defmodule MetriOwl.Support.Conversation do
 
   identities do
     identity :support_conversations_idempotency, [:installation_ref, :idempotency_key]
+    identity :support_conversations_github_issue, [:github_issue_id]
   end
 end

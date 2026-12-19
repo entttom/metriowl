@@ -5,6 +5,10 @@ defmodule MetriOwl.Settings.IntegrationAPIOperations do
   Slack/Teams channels (through `MetriOwl.Auth.Integrations`), the GitHub App (check and remove; registering it is
   only possible in the web) and the ticket and signal sources of `MetriOwl.Settings.SourceAPIOperations`.
 
+  The caller's own GitHub account (`me_github_connection_get` / `_delete`, permission `support:read`, every role):
+  the connection under which replies in GitHub conversations of the support inbox are posted (change
+  `add-github-issues-inbox`). Connecting is only possible in the browser (`/security`); tokens never leave.
+
   Secrets are write-only (webhook URLs and secrets, channel webhooks and signing secrets, tokens). The only secret
   in an answer is the signing key of a new webhook (`signingKey`, shown once, like the web shows the new secret).
   Writes that need a step-up in the web call `MetriOwl.Auth.StepUp.verify/3`, which lets a confirmed credential
@@ -14,13 +18,15 @@ defmodule MetriOwl.Settings.IntegrationAPIOperations do
   alias MetriOwl.{Actor, UserError}
   alias MetriOwl.Auth.{Integrations, StepUp}
   alias MetriOwl.Public.Operation
-  alias MetriOwl.Settings.{GithubApp, SourceAPIOperations}
+  alias MetriOwl.Settings.{GithubApp, GithubUserAuth, SourceAPIOperations}
 
   @manage ["integrations:manage"]
   @id %{id: %{type: "string"}}
 
   def operations,
-    do: webhook_operations() ++ channel_operations() ++ github_operations() ++ SourceAPIOperations.operations()
+    do:
+      webhook_operations() ++
+        channel_operations() ++ github_operations() ++ me_github_operations() ++ SourceAPIOperations.operations()
 
   @doc "Operation with the defaults of this area (`integrations:manage`, admin)."
   def op(opts), do: Operation.new(Keyword.merge([permissions: @manage, min_role: "admin"], opts))
@@ -214,6 +220,56 @@ defmodule MetriOwl.Settings.IntegrationAPIOperations do
         run: &__MODULE__.github_remove/2
       )
     ]
+  end
+
+  defp me_github_operations do
+    [
+      Operation.new(
+        name: "me_github_connection_get",
+        method: :get,
+        path: "/v1/me/github-connection",
+        permissions: ["support:read"],
+        summary: "The caller's own GitHub account used for replies in GitHub conversations of the support inbox",
+        description:
+          "`connected: false` without a connection. Connecting is only possible in the browser (Security → GitHub " <>
+            "account); the tokens are never returned.",
+        run: &__MODULE__.me_github_get/2
+      ),
+      Operation.new(
+        name: "me_github_connection_delete",
+        method: :delete,
+        path: "/v1/me/github-connection",
+        permissions: ["support:read"],
+        read_only?: false,
+        destructive?: true,
+        idempotent?: true,
+        summary: "Disconnect the caller's own GitHub account (replies on GitHub need a new connection afterwards)",
+        run: &__MODULE__.me_github_delete/2
+      )
+    ]
+  end
+
+  @doc false
+  def me_github_get(%Actor{tenant_id: tenant_id, user_id: user_id}, _input) do
+    case GithubUserAuth.connection(tenant_id, user_id) do
+      nil ->
+        {:ok, %{connected: false}}
+
+      connection ->
+        {:ok,
+         %{
+           connected: true,
+           login: connection.github_login,
+           github_user_id: connection.github_user_id,
+           connected_at: connection.connected_at
+         }}
+    end
+  end
+
+  @doc false
+  def me_github_delete(%Actor{} = actor, _input) do
+    :ok = GithubUserAuth.disconnect(actor)
+    {:ok, %{connected: false}}
   end
 
   # ------------------------------------------------------------------------------------------- webhooks
