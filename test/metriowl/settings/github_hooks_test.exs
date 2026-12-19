@@ -115,6 +115,17 @@ defmodule MetriOwl.Settings.GithubHooksTest do
       assert {:error, error} = GithubWebhookSetup.configure_webhook(ctx.admin_actor, @origin)
       refute error.en =~ "secret upstream text"
       assert GithubWebhookSetup.webhook_secret(tenant.id) == "webhook-secret-1"
+
+      # an app without an active webhook: GitHub answers 404, the hint says what to do on GitHub
+      Req.Test.stub(MetriOwl.ExternalHTTP, fn conn -> Plug.Conn.send_resp(conn, 404, "Not Found") end)
+      assert {:error, error} = GithubWebhookSetup.configure_webhook(ctx.admin_actor, @origin)
+      assert error.en =~ "Active"
+      assert error.de =~ "Webhook-Adresse"
+
+      Req.Test.stub(MetriOwl.ExternalHTTP, fn conn -> Plug.Conn.send_resp(conn, 500, "boom") end)
+      assert {:error, error} = GithubWebhookSetup.configure_webhook(ctx.admin_actor, @origin)
+      assert error.en =~ "HTTP 500"
+      refute error.en =~ "boom"
     end
 
     test "without an app nothing can be set up", ctx do

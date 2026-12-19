@@ -21,6 +21,8 @@ defmodule MetriOwl.Settings.GithubWebhookSetup do
   wording.
   """
 
+  require Logger
+
   alias MetriOwl.{Audit, Crypto, ExternalHTTP, Tenancy, UserError}
   alias MetriOwl.Settings.{GithubApp, GithubAppConfig}
 
@@ -96,13 +98,7 @@ defmodule MetriOwl.Settings.GithubWebhookSetup do
     with :ok <- admin(actor),
          {:ok, config} <- config(tenant_id),
          {:ok, jwt} <- GithubApp.app_jwt(tenant_id, config),
-         {:ok, %{status: status}} when status in 200..299 <-
-           ExternalHTTP.vendor_request(:patch, "https://api.github.com/app/hook/config",
-             headers: GithubApp.headers(jwt),
-             json: %{url: url, content_type: "json", secret: secret, insecure_ssl: "0"},
-             max_body: 64 * 1024,
-             label: "GitHub"
-           ),
+         :ok <- patch_hook(jwt, url, secret),
          {:ok, _} <-
            config
            |> Ash.Changeset.for_update(:update, %{webhook_secret_encrypted: Crypto.encrypt_secret(tenant_id, secret)})
@@ -120,6 +116,56 @@ defmodule MetriOwl.Settings.GithubWebhookSetup do
       _ -> {:error, UserError.new("GitHub hat den Webhook nicht übernommen.", "GitHub did not accept the webhook.")}
     end
   end
+
+  # GitHub's answer decides the hint; only the status code goes to the log, never GitHub's wording.
+  defp patch_hook(jwt, url, secret) do
+    case ExternalHTTP.vendor_request(:patch, "https://api.github.com/app/hook/config",
+           headers: GithubApp.headers(jwt),
+           json: %{url: url, content_type: "json", secret: secret, insecure_ssl: "0"},
+           max_body: 64 * 1024,
+           label: "GitHub"
+         ) do
+      {:ok, %{status: status}} when status in 200..299 ->
+        :ok
+
+      {:ok, %{status: status}} ->
+        Logger.warning("[github] webhook config refused with HTTP #{status}")
+        {:error, hook_error(status)}
+
+      {:error, _} = error ->
+        Logger.warning("[github] webhook config request failed")
+        error
+    end
+  end
+
+  # 404: the app has no active webhook yet; the API can change its address but cannot switch it on.
+  defp hook_error(404),
+    do:
+      UserError.new(
+        "Bei GitHub ist für diese App noch kein Webhook aktiv. Öffne die App-Einstellungen auf GitHub, setze unter General beim Webhook den Haken „Active“, trage die Webhook-Adresse von hier ein, speichere und klicke dann erneut auf „Webhook einrichten“.",
+        "GitHub has no active webhook for this app yet. Open the app settings on GitHub, tick “Active” for the webhook under General, enter the webhook address from here, save, then click “Set up webhook” again."
+      )
+
+  defp hook_error(status) when status in [401, 403],
+    do:
+      UserError.new(
+        "GitHub hat die Anmeldung der App abgelehnt. Prüfe, ob die App auf GitHub noch existiert und der private Schlüssel stimmt.",
+        "GitHub refused the app's credentials. Check that the app still exists on GitHub and that its private key is valid."
+      )
+
+  defp hook_error(422),
+    do:
+      UserError.new(
+        "GitHub hat die Webhook-Adresse abgelehnt. Sie muss öffentlich per https erreichbar sein.",
+        "GitHub rejected the webhook address. It must be reachable publicly over https."
+      )
+
+  defp hook_error(status),
+    do:
+      UserError.new(
+        "GitHub hat den Webhook nicht übernommen (HTTP #{status}).",
+        "GitHub did not accept the webhook (HTTP #{status})."
+      )
 
   @doc "Stores the client secret of the app (admins). Returns `:ok` or `{:error, UserError}`."
   def save_client_secret(%MetriOwl.Actor{} = actor, secret) do
