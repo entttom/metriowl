@@ -76,7 +76,7 @@ Höchstens etwa eine Sekunde, nur beim Kaltstart, nie beim Start über Mitteilun
 
 | Zeit | Schritt |
 |---|---|
-| 0 ms | Startbild: `owl-launch.svg` mittig auf `bg`, Kachel 120 pt/dp. iOS: statisches Startbild, erster Bildschirm deckungsgleich; Android: Startbildschirm des Systems mit diesem Symbol |
+| 0 ms | Startbild: `owl-launch.svg` mittig auf `bg`, Kachel 152 pt/dp. iOS: statisches Startbild, erster Bildschirm deckungsgleich; Android: Startbildschirm des Systems mit diesem Symbol |
 | 0–200 ms | Augen öffnen: `pupil-left`/`pupil-right` von `ry` 4 auf 23 (Ease-out) |
 | 200–350 ms | Pause, die Eule schaut |
 | 350–550 ms | `tile`, `body` und `beak` blenden aus; `eye-left`/`eye-right` werden vom gefüllten Kreis zum Ring (Füllung → Strich 12 % des Durchmessers, Farbe `brand` → `accent`) |
