@@ -527,6 +527,35 @@ function rootPage() {
 `;
 }
 
+function notFoundPage() {
+  return `<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<meta name="color-scheme" content="light dark">
+<title>404 – MetriOwl</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script src="/theme-init.js"></script>
+<link rel="stylesheet" href="/style.css">
+</head>
+<body class="choose">
+<main class="choose-box">
+  ${logo}
+  <h1>404 – Page not found</h1>
+  <p lang="de">Diese Seite wurde nicht gefunden.</p>
+  <div class="actions actions-center">
+    <a class="btn btn-primary" href="/en/" hreflang="en">English home page</a>
+    <a class="btn btn-ghost" href="/de/" hreflang="de" lang="de">Deutsche Startseite</a>
+  </div>
+</main>
+<script src="/site.js" defer></script>
+</body>
+</html>
+`;
+}
+
 async function main() {
   await rm(out, { recursive: true, force: true });
   await mkdir(path.join(out, "de"), { recursive: true });
@@ -572,10 +601,7 @@ async function main() {
     .map((f) => `\n/.well-known/${f.name}\n  Content-Type: application/json\n  Cache-Control: public, max-age=3600\n`)
     .join("");
 
-  await writeFile(
-    path.join(out, "404.html"),
-    rootPage().replace("<title>MetriOwl</title>", "<title>404 – MetriOwl</title>"),
-  );
+  await writeFile(path.join(out, "404.html"), notFoundPage());
   await writeFile(path.join(out, "robots.txt"), `User-agent: *\nAllow: /\nSitemap: ${site.origin}/sitemap.xml\n`);
   const urls = ["/", "/de/", "/en/"].map((p) => `  <url><loc>${site.origin}${p}</loc></url>`).join("\n");
   await writeFile(

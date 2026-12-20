@@ -36,6 +36,13 @@ defmodule MetriOwl.AI.PrivacyTest do
     assert redact(%{}, "Max@example.com").text == "Max@example.com"
   end
 
+  test "email rule masks the full internationalized address and preserves surrounding punctuation" do
+    result = redact(%{redact_email: true}, "An (jürgen@beispiel.example), ju\u0308rgen@büro.example und Hilfe@büro.测试.")
+    assert result.text == "An ([EMAIL]), [EMAIL] und [EMAIL]."
+    assert result.redactions == [%{type: "email", count: 3}]
+    assert redact(%{redact_email: true}, "Grüße an @team!").text == "Grüße an @team!"
+  end
+
   test "phone rule" do
     result = redact(%{redact_phone: true}, "Ruf an: +43 664 123 45 67 oder (0664) 1234567. Version 4.2.1 ok")
     assert result.text == "Ruf an: [PHONE] oder ([PHONE]. Version 4.2.1 ok"
@@ -80,10 +87,9 @@ defmodule MetriOwl.AI.PrivacyTest do
       custom_patterns: "Grüße"
     }
 
-    # Same output as JavaScript: \b sees ü as a non-word character, and the phone rule (applied before the order
-    # rule) already takes "2024-001".
+    # The entire email address is masked; the phone rule (applied before the order rule) already takes "2024-001".
     result = redact(settings, "Grüße von jürgen@example.com, Tel 0664 1234567, Rechnung R-2024-001, Kunde K-77777 ✓")
-    assert result.text == "[REDACTED] von jü[EMAIL], Tel [PHONE], Rechnung R-[PHONE], [ACCOUNT_ID] ✓"
+    assert result.text == "[REDACTED] von [EMAIL], Tel [PHONE], Rechnung R-[PHONE], [ACCOUNT_ID] ✓"
     assert String.valid?(result.text)
     assert Enum.map(result.redactions, & &1.type) == ["email", "phone", "account_id", "custom"]
   end

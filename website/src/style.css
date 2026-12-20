@@ -825,18 +825,19 @@ ol {
 
 /* ---------- Reveal ---------- */
 
-.js .reveal {
+.reveal-enabled .reveal {
   opacity: 0;
   transform: translateY(14px);
   transition: opacity 0.6s ease, transform 0.6s ease;
 }
 
-.js .reveal.in {
+.reveal-enabled .reveal.in,
+.reveal-enabled .reveal:focus-within {
   opacity: 1;
   transform: none;
 }
 
-.js .card.reveal.in:hover {
+.reveal-enabled .card.reveal.in:hover {
   transform: translateY(-3px);
 }
 
@@ -912,7 +913,7 @@ ol {
     transition: none !important;
   }
 
-  .js .reveal {
+  .reveal-enabled .reveal {
     opacity: 1;
     transform: none;
   }

@@ -30,12 +30,7 @@
   // Reveal on scroll (skipped for reduced motion and without IntersectionObserver).
   var items = document.querySelectorAll(".reveal");
   var reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (!("IntersectionObserver" in window) || reduce) {
-    items.forEach(function (el) {
-      el.classList.add("in");
-    });
-    return;
-  }
+  if (!("IntersectionObserver" in window) || reduce || !items.length) return;
   var io = new IntersectionObserver(
     function (entries) {
       entries.forEach(function (e) {
@@ -50,4 +45,5 @@
   items.forEach(function (el) {
     io.observe(el);
   });
+  root.classList.add("reveal-enabled");
 })();

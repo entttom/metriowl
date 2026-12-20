@@ -1,7 +1,7 @@
 defmodule MetriOwl.Reviews.WorkQueue do
   @moduledoc """
   The /reviews work queue (`src/lib/review-work-queue.ts`): scopes, filters, localized search aliases, Unicode-aware
-  search (Postgres ILIKE folds case per locale), sorts, scope counts, id selection for "select all matching", export
+  search, sorts, scope counts, id selection for "select all matching", export
   rows and the headline summary used by the dashboard and Inbox Zero.
 
   Access filtering is part of every query: reads run with the actor, so the Review read policy restricts the rows to
@@ -151,14 +151,29 @@ defmodule MetriOwl.Reviews.WorkQueue do
     overdue? = aliases.overdue
     closed = Display.closed_statuses()
 
+    # PostgreSQL 17's built-in UTF-8 collation makes case folding independent of the database's default locale.
     Ash.Query.filter(
       query,
-      ilike(id, ^pattern) or ilike(title, ^pattern) or ilike(body, ^pattern) or
-        ilike(reviewer_nickname, ^pattern) or ilike(territory, ^pattern) or ilike(app_version, ^pattern) or
-        ilike(platform, ^pattern) or ilike(published_response_body, ^pattern) or ilike(status, ^pattern) or
-        exists(app, ilike(name, ^pattern)) or exists(assigned_user, ilike(display_name, ^pattern)) or
-        exists(triage_state, ilike(priority, ^pattern) or ilike(route, ^pattern)) or
-        exists(label_assignments, label.enabled == true and ilike(label.name, ^pattern)) or
+      fragment("?::text COLLATE pg_catalog.pg_c_utf8 ILIKE ?", id, ^pattern) or
+        fragment("?::text COLLATE pg_catalog.pg_c_utf8 ILIKE ?", title, ^pattern) or
+        fragment("?::text COLLATE pg_catalog.pg_c_utf8 ILIKE ?", body, ^pattern) or
+        fragment("?::text COLLATE pg_catalog.pg_c_utf8 ILIKE ?", reviewer_nickname, ^pattern) or
+        fragment("?::text COLLATE pg_catalog.pg_c_utf8 ILIKE ?", territory, ^pattern) or
+        fragment("?::text COLLATE pg_catalog.pg_c_utf8 ILIKE ?", app_version, ^pattern) or
+        fragment("?::text COLLATE pg_catalog.pg_c_utf8 ILIKE ?", platform, ^pattern) or
+        fragment("?::text COLLATE pg_catalog.pg_c_utf8 ILIKE ?", published_response_body, ^pattern) or
+        fragment("?::text COLLATE pg_catalog.pg_c_utf8 ILIKE ?", status, ^pattern) or
+        exists(app, fragment("?::text COLLATE pg_catalog.pg_c_utf8 ILIKE ?", name, ^pattern)) or
+        exists(assigned_user, fragment("?::text COLLATE pg_catalog.pg_c_utf8 ILIKE ?", display_name, ^pattern)) or
+        exists(
+          triage_state,
+          fragment("?::text COLLATE pg_catalog.pg_c_utf8 ILIKE ?", priority, ^pattern) or
+            fragment("?::text COLLATE pg_catalog.pg_c_utf8 ILIKE ?", route, ^pattern)
+        ) or
+        exists(
+          label_assignments,
+          label.enabled == true and fragment("?::text COLLATE pg_catalog.pg_c_utf8 ILIKE ?", label.name, ^pattern)
+        ) or
         status in ^alias_statuses or
         exists(triage_state, priority in ^alias_priorities or route in ^alias_routes) or
         (^overdue? and not is_nil(sla_due_at) and sla_due_at <= ^now and status not in ^closed)

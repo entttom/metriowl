@@ -31,6 +31,20 @@ defmodule MetriOwl.Reviews.WorkQueueTest do
       assert WorkQueue.query(actor, filters(query: "ÖSTERREICH")).matched_count == 1
     end
 
+    test "review search matches text across related records and treats LIKE wildcards literally", %{
+      tenant: tenant,
+      admin: admin
+    } do
+      app = app_fixture(tenant, %{name: "Größe 100%_klar"})
+      other_app = app_fixture(tenant, %{name: "Größe 100xxklar"})
+      review = review_fixture(tenant, app)
+      review_fixture(tenant, other_app)
+      actor = actor(tenant, admin)
+
+      assert WorkQueue.query(actor, filters(query: "GRÖẞE 100%_KLAR")).matched_count == 1
+      assert WorkQueue.query(actor, filters(query: review.id)).matched_count == 1
+    end
+
     test "non-blocking export: Review export streamed all 621 rows", %{tenant: tenant, admin: admin} do
       app = app_fixture(tenant)
       now = DateTime.utc_now()
