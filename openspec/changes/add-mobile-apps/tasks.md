@@ -121,8 +121,9 @@ ausgeführt.
 
 - [x] 10.1 Seite vor der Systemabfrage und Verhalten nach Ablehnung; Oberflächentest, der prüft, dass die Seite genau eine Schaltfläche „Weiter“ hat, keinen Weg zum Überspringen oder Schließen bietet und das Fortfahren auf jedem Weg die Systemabfrage auslöst; Tests für „Nach einer Ablehnung“
 - [x] 10.2 Schlüsselpaar des Geräts erzeugen, Adressen beim Relay anfordern, Push-Ziel an der Instanz anmelden und bei neuer Kennung erneuern; Tests für „Gerät für Mitteilungen anmelden“ mit gestubbtem Relay
-- [ ] 10.3 Entschlüsselung in der Erweiterung mit Rückfall auf den neutralen Text; Unit-Tests gegen alle Testvektoren aus 2.3 und Prüfung auf einem echten, gesperrten Gerät
-  (Erweiterung und Unit-Tests gegen alle Testvektoren erledigt; offen ist die Prüfung auf einem echten, gesperrten Gerät.)
+- [x] 10.3 Entschlüsselung in der Erweiterung mit Rückfall auf den neutralen Text; Unit-Tests gegen alle Testvektoren aus 2.3 und Prüfung auf einem echten, gesperrten Gerät
+  (Am 20.12.2026 auf einem gesperrten iPhone mit TestFlight-Build 1.0 geprüft: Eine Support-Nachricht kam über das Relay
+  (`kind=alert`, 201) an und zeigte den entschlüsselten Text.)
 - [x] 10.4 Dringlichkeit, Gruppierung, Ersetzen und Sprung zum Gegenstand einschließlich App-Sperre und entzogenem Zugriff; Tests für „Dringlichkeit und Zusammenfassen“ und „Sprung zum Gegenstand“
 - [ ] 10.5 Aktionen aus der Mitteilung (Antworten, Als gelesen, Übernehmen, Freigeben mit Entsperrung) nach Rolle, Fehlermitteilung bei Scheitern; Tests für „Aktionen aus der Mitteilung“ und Prüfung auf einem echten Gerät
   (Aktionen nach Rolle, Entsperren beim Freigeben und Fehlermitteilung mit Tests erledigt; offen ist die Prüfung auf einem echten Gerät.)
