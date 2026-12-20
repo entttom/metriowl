@@ -9,9 +9,9 @@ wie sie sich aktualisieren, wie sie mit Beträgen umgehen und wie sie sich ohne 
 
 ### Requirement: Angebotene Widgets
 
-Die Apps SHALL vier Widgets anbieten: „Umsatz“ (klein und mittel), „Bewertung“ (klein), „Offen“ (klein und mittel)
-und „Heute“ (groß). Jedes Widget MUST in Hell und Dunkel und in den vom System angebotenen Einfärbungen lesbar
-sein.
+Die Apps SHALL vier Widgets anbieten: „Umsatz“ (klein, mittel und groß), „Bewertung“ (klein und mittel), „Offen“
+(klein, mittel und groß) und „Heute“ (mittel und groß, auf dem iPad zusätzlich extragroß). Jedes Widget MUST in Hell
+und Dunkel und in den vom System angebotenen Einfärbungen lesbar sein.
 
 #### Scenario: Widget hinzufügen
 - **WHEN** eine angemeldete Person die Widget-Auswahl des Systems öffnet
@@ -27,14 +27,18 @@ sein.
 
 ### Requirement: Inhalte
 
-„Umsatz“ SHALL den Umsatz des letzten Tages mit Veränderung, in der mittleren Größe zusätzlich den Verlauf von 14
-Tagen und den Zielfortschritt zeigen. „Bewertung“ zeigt den Durchschnitt der letzten 30 Tage als Ring mit Trend,
-„Offen“ die Zahl offener Reviews, wartender Freigaben und ungelesener Support-Konversationen, „Heute“ alles
-zusammen mit den drei dringendsten Einträgen. Jedes Widget MUST den Zeitpunkt seines Standes zeigen.
+Ohne eigene Einstellungen SHALL „Umsatz“ den Umsatz des letzten Tages mit Veränderung, ab mittlerer Größe mit
+Verlauf von 14 Tagen und Zielfortschritt zeigen, „Bewertung“ den Durchschnitt von 30 Tagen als Ring, „Offen“
+offene Reviews, Freigaben und ungelesenen Support, „Heute“ alles mit den dringendsten Einträgen. Jedes Widget MUST
+den Zeitpunkt seines Standes zeigen, solange die Person ihn nicht ausgeblendet hat.
 
 #### Scenario: Stand sichtbar
 - **WHEN** ein Widget Daten von 9:30 Uhr zeigt
 - **THEN** steht diese Uhrzeit im Widget
+
+#### Scenario: Einträge je Größe
+- **WHEN** „Heute“ mittel, groß oder auf dem iPad extragroß platziert ist
+- **THEN** zeigt es einen, drei oder sechs der dringendsten Einträge
 
 #### Scenario: Editor und Freigaben
 - **WHEN** die Person keine Antworten freigeben darf
@@ -44,23 +48,103 @@ zusammen mit den drei dringendsten Einträgen. Jedes Widget MUST den Zeitpunkt s
 - **WHEN** nichts auf die Person wartet
 - **THEN** zeigt „Offen“ das als erledigt und nicht als leere Fläche
 
-### Requirement: Eine App oder alle
+### Requirement: Eine App, mehrere oder alle
 
-Für jedes Widget SHALL die Person einstellen können, ob es alle Apps oder eine bestimmte zeigt. Zur Wahl MUST nur
-stehen, worauf sie Zugriff hat.
+Für jedes Widget SHALL die Person einstellen können, ob es alle Apps, eine bestimmte oder mehrere ausgewählte zeigt.
+Zur Wahl MUST nur stehen, worauf sie Zugriff hat.
 
 #### Scenario: Zwei Umsatz-Widgets
 - **WHEN** die Person zwei „Umsatz“-Widgets für zwei verschiedene Apps platziert
 - **THEN** zeigt jedes den Umsatz seiner App
 
+#### Scenario: Mehrere Apps
+- **WHEN** die Person für „Offen“ zwei ihrer fünf Apps auswählt
+- **THEN** zählt das Widget nur Reviews, Freigaben und Support dieser zwei Apps
+
 #### Scenario: Zugriff entzogen
-- **WHEN** der Person der Zugriff auf die App eines Widgets entzogen wird
+- **WHEN** der Person der Zugriff auf eine ausgewählte App eines Widgets entzogen wird
 - **THEN** zeigt das Widget einen Hinweis, dass es neu eingestellt werden muss, und keine Zahlen dieser App
+
+### Requirement: Einstellungen je Widget
+
+Jedes platzierte Widget SHALL eigene Einstellungen haben, die die Person über die Widget-Bearbeitung des Systems
+ändert; für alle Widgets gibt es Apps und „Stand anzeigen“. Jede Einstellung MUST einen Standardwert haben, der dem
+Verhalten ohne Einstellungen entspricht. Was für Größe oder Rechte keine Wirkung hat, übergeht das Widget ohne
+Fehler.
+
+#### Scenario: Neues Widget
+- **WHEN** die Person ein Widget ohne Änderung der Einstellungen platziert
+- **THEN** zeigt es dasselbe wie vor Einführung der Einstellungen
+
+#### Scenario: Stand ausgeblendet
+- **WHEN** die Person „Stand anzeigen“ für ein Widget ausschaltet
+- **THEN** zeigt nur dieses Widget keine Uhrzeit, alle anderen weiter
+
+### Requirement: Einstellungen von „Umsatz“
+
+Bei „Umsatz“ SHALL die Person Kennzahl (Erlöse, Rückerstattungen, MRR, verkaufte Einheiten, Downloads,
+Installationen, neue Abos, aktive Abos, Kündigungen) und Zeitraum (letzter Tag, 7, 30, 90 Tage, laufender Monat,
+365 Tage) wählen. Eine Betrags-Kennzahl MUST ohne Finanzzugriff durch eine Stückzahl ersetzt werden.
+
+#### Scenario: Downloads der letzten 30 Tage
+- **WHEN** die Person Kennzahl „Downloads“ und Zeitraum „30 Tage“ wählt
+- **THEN** zeigt das Widget die Downloads der letzten 30 Tage, die Veränderung gegenüber den 30 Tagen davor und den
+  Verlauf dieser 30 Tage
+
+#### Scenario: Betrags-Kennzahl ohne Finanzzugriff
+- **WHEN** eine Person ohne Finanzzugriff „MRR“ wählt
+- **THEN** zeigt das Widget eine Stückzahl mit deren Bezeichnung und keinen Betrag
+
+### Requirement: Anzeige von „Umsatz“
+
+Bei „Umsatz“ SHALL die Person Vergleich mit dem Zeitraum davor, Verlauf (ab mittlerer Größe) und Monatsziel (nur
+bei Erlösen) je ein- und ausschalten können, Standard an. Beträge bei gesperrtem Gerät MUST sie auf „wie in der
+App“, „zeigen“ oder „verbergen“ stellen können.
+
+#### Scenario: Nur die Zahl
+- **WHEN** die Person Vergleich, Verlauf und Monatsziel ausschaltet
+- **THEN** zeigt das Widget nur den Wert mit Bezeichnung und Zeitraum
+
+### Requirement: Einstellungen von „Bewertung“
+
+„Bewertung“ SHALL zusätzlich einstellbar sein: Zeitraum 7, 30, 90 oder 365 Tage (Standard 30), Veränderung anzeigen,
+Zahl der Reviews anzeigen und Antwortquote anzeigen (je Standard an; Zahl und Antwortquote ab mittlerer Größe).
+
+#### Scenario: Bewertung über ein Jahr
+- **WHEN** die Person den Zeitraum „365 Tage“ wählt
+- **THEN** zeigt das Widget den Durchschnitt der letzten 365 Tage und die Veränderung gegenüber den 365 Tagen davor
+
+### Requirement: Einstellungen von „Offen“
+
+Bei „Offen“ SHALL die Person auswählen, welche Zahlen in welcher Reihenfolge erscheinen: offene Reviews, mir
+zugewiesen, überfällig, heute fällig, wartende Freigaben, ungelesener Support, offener Support (Standard: offene
+Reviews, Freigaben, ungelesener Support). Die kleine Fassung zeigt die ersten drei, die mittlere bis zu vier, die
+große alle gewählten. Freigaben MUST weiter nur erscheinen, wenn die Person freigeben darf.
+
+#### Scenario: Nur Überfälliges
+- **WHEN** die Person nur „überfällig“ und „heute fällig“ auswählt
+- **THEN** zeigt das Widget genau diese zwei Zahlen
+
+### Requirement: Einstellungen von „Heute“
+
+Bei „Heute“ SHALL die Person einstellen können: welche Einträge in der Liste stehen (Reviews, Freigaben, Support, je
+Standard an), welche Reviews (automatisch, nur mir zugewiesene oder alle offenen; Standard automatisch: mir
+zugewiesene, wenn es welche gibt), welche Zahlen in der Kopfzeile stehen (Auswahl wie bei „Offen“), ob „Übernehmen“
+angeboten wird (Standard an) und ob Beträge bei gesperrtem Gerät erscheinen (wie bei „Umsatz“).
+
+#### Scenario: Nur Support
+- **WHEN** die Person in „Heute“ Reviews und Freigaben abwählt
+- **THEN** stehen nur Support-Konversationen in der Liste
+
+#### Scenario: Ohne Übernehmen
+- **WHEN** die Person „Übernehmen“ für „Heute“ ausschaltet
+- **THEN** bietet das Widget keinen Knopf zum Übernehmen an, ein Tipp öffnet weiter das Review
 
 ### Requirement: Beträge
 
 Beträge SHALL in Widgets nur für Personen mit Finanzzugriff erscheinen. Auf dem Sperrbildschirm und bei gesperrtem
-Gerät MUST ein Betrag verborgen sein, solange die Person das nicht in den Einstellungen der App anders gewählt hat.
+Gerät MUST ein Betrag verborgen sein, solange die Person das nicht in den Einstellungen der App oder des Widgets
+anders gewählt hat; die Einstellung des Widgets geht der der App vor.
 
 #### Scenario: Ohne Finanzzugriff
 - **WHEN** eine Person ohne Finanzzugriff das Widget „Umsatz“ platziert
@@ -73,6 +157,10 @@ Gerät MUST ein Betrag verborgen sein, solange die Person das nicht in den Einst
 #### Scenario: Verbergen abgeschaltet
 - **WHEN** die Person das Verbergen in den Einstellungen abschaltet
 - **THEN** zeigt das Widget den Betrag auch bei gesperrtem Gerät
+
+#### Scenario: Ein Widget zeigt Beträge
+- **WHEN** das Verbergen in der App an ist und die Person für ein „Umsatz“-Widget „zeigen“ wählt
+- **THEN** zeigt nur dieses Widget den Betrag bei gesperrtem Gerät
 
 ### Requirement: Aktualisierung
 
@@ -112,7 +200,8 @@ Widgets MUST es kein Thema abonniert haben.
 ### Requirement: Antippen und Aktionen
 
 Ein Tipp auf ein Widget SHALL die App an der passenden Stelle öffnen. Die mittlere Fassung von „Offen“ und das
-Widget „Heute“ MUST beim dringendsten Review „Übernehmen“ anbieten, das ohne Öffnen der App wirkt.
+Widget „Heute“ MUST beim dringendsten Review „Übernehmen“ anbieten, das ohne Öffnen der App wirkt, solange die
+Person es für „Heute“ nicht ausgeschaltet hat.
 
 #### Scenario: Tipp auf Umsatz
 - **WHEN** die Person das Widget „Umsatz“ antippt

@@ -109,3 +109,33 @@ eingerichtet ist (`support_apps_list`). Bestehende Antworten von `support_conver
 #### Scenario: Kein Support eingerichtet
 - **WHEN** in keiner App der Person Support eingerichtet ist
 - **THEN** liefert `support_apps_list` eine leere Liste
+
+### Requirement: Einstellbare kompakte Übersicht
+
+`GET /api/v1/home/summary` SHALL optional `app_ids` (bis zu 50, durch Kommas getrennt), `rating_days` (7, 30, 90,
+365), `top_scope` (`auto`, `mine`, `open`) und `top_limit` (1 bis 6) annehmen. Ohne sie MUST die Antwort unverändert
+bleiben. Eine nicht zugängliche App in `app_ids` ergibt „nicht gefunden“, ein ungültiger Wert einen Eingabefehler.
+
+#### Scenario: Mehrere Apps
+- **WHEN** ein Gerät `app_ids` mit zwei zugänglichen Apps abruft
+- **THEN** zählen alle Blöcke nur diese zwei Apps
+
+#### Scenario: Bewertung über 90 Tage
+- **WHEN** ein Gerät `rating_days=90` abruft
+- **THEN** beziehen sich Durchschnitt, Zahl und Antwortquote im Block `rating` auf 90 Tage und `days` ist 90
+
+### Requirement: Frei gewählte Verkaufskennzahl
+
+Mit `figure_metric` und `figure_period` SHALL die kompakte Übersicht einen Block `figure` mit Kennzahl, Zeitraum,
+Wert, Wert des Zeitraums davor, Veränderung, Währung bei Beträgen und Verlauf enthalten. Betrags-Kennzahlen MUST ohne
+Finanzzugriff durch eine Stückzahl ersetzt werden; der Block nennt die gelieferte Kennzahl.
+
+#### Scenario: Kennzahl und Zeitraum
+- **WHEN** ein Gerät `figure_metric=downloads&figure_period=30d` abruft
+- **THEN** enthält `figure` die Downloads der letzten 30 gelieferten Tage, die der 30 Tage davor, die Veränderung und
+  30 Tageswerte
+
+#### Scenario: Betrag ohne Finanzzugriff
+- **WHEN** eine Person ohne Finanzzugriff `figure_metric=earnings` abruft
+- **THEN** enthält `figure` eine Stückzahl-Kennzahl und keinen Betrag
+

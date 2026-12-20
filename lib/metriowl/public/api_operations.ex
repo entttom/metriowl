@@ -51,7 +51,37 @@ defmodule MetriOwl.Public.APIOperations do
             "credential may see; app_id restricts it to one app. REST answers carry an ETag (If-None-Match gives 304).",
         input: %{
           type: "object",
-          properties: %{app_id: %{type: "string", minLength: 1, maxLength: 200, description: "Only this app"}},
+          properties: %{
+            app_id: %{type: "string", minLength: 1, maxLength: 200, description: "Only this app"},
+            app_ids: %{
+              type: "array",
+              items: %{type: "string", minLength: 1, maxLength: 200},
+              minItems: 1,
+              maxItems: 50,
+              description: "Only these apps (comma-separated in a query string); wins over app_id"
+            },
+            rating_days: %{
+              type: "integer",
+              enum: HomeSummary.choices().rating_days,
+              description: "Days of the rating block (default 30)"
+            },
+            top_scope: %{
+              type: "string",
+              enum: HomeSummary.choices().top_scope,
+              description: "Reviews in reviews.top: auto (assigned to me if any, default), mine or open"
+            },
+            top_limit: %{type: "integer", minimum: 1, maximum: 6, description: "Entries in every top list (default 3)"},
+            figure_metric: %{
+              type: "string",
+              enum: HomeSummary.choices().figure_metric,
+              description: "Adds the block figure with this sales measure (money measures need financial access)"
+            },
+            figure_period: %{
+              type: "string",
+              enum: HomeSummary.choices().figure_period,
+              description: "Period of figure, ending on the last delivered report day (default last_day)"
+            }
+          },
           additionalProperties: false
         },
         etag?: true,
@@ -61,7 +91,17 @@ defmodule MetriOwl.Public.APIOperations do
   end
 
   @doc false
-  def home_summary(%Actor{} = actor, input), do: HomeSummary.build(actor, app_id: input["app_id"])
+  def home_summary(%Actor{} = actor, input) do
+    HomeSummary.build(actor,
+      app_id: input["app_id"],
+      app_ids: input["app_ids"],
+      rating_days: input["rating_days"],
+      top_scope: input["top_scope"],
+      top_limit: input["top_limit"],
+      figure_metric: input["figure_metric"],
+      figure_period: input["figure_period"]
+    )
+  end
 
   @doc false
   def catalog(_actor, input) do

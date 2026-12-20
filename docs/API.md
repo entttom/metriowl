@@ -239,6 +239,20 @@ Blöcke berücksichtigen nur Apps, auf die der Benutzer Zugriff hat. Code: `Metr
 - `change` bei Verkäufen ist ein Verhältnis (`0.1` = +10 %) und vergleicht `lastDay` mit demselben Wochentag eine
   Woche davor (`previous`). Hat der Store den Bericht für gestern noch nicht geliefert, endet der Verlauf am letzten
   gelieferten Tag (`lastDay`).
+- Einstellungen der Widgets (alle optional, ohne sie bleibt die Antwort wie beschrieben; ungültige Werte → Eingabefehler):
+
+  | Parameter | Wirkung |
+  |---|---|
+  | `app_ids` | mehrere Apps, durch Kommas getrennt (höchstens 50), geht `app_id` vor; die Antwort nennt sie in `appIds`, eine App ohne Zugriff → 404 |
+  | `rating_days` | 7, 30, 90 oder 365 Tage für `rating` statt 30 (`days` nennt den Zeitraum) |
+  | `top_scope` | `auto` (Standard: mir zugewiesen, sonst offen), `mine` oder `open` für `reviews.top` |
+  | `top_limit` | 1 bis 6 Einträge in jedem `top` statt 3 |
+  | `figure_metric` | fügt den Block `figure` hinzu: `earnings`, `refunds`, `mrr`, `units_sold`, `downloads`, `installs`, `new_subscriptions`, `active_subscriptions` oder `cancellations` (Kennzahlen der Verkaufsdiagramme); Beträge ohne Finanzzugriff werden zu `units_sold` |
+  | `figure_period` | Zeitraum von `figure`, endet am letzten gelieferten Tag: `last_day` (Standard), `7d`, `30d`, `90d`, `month` (laufender Monat) oder `365d` |
+
+  `figure` enthält `metric` (die berechnete Kennzahl), `requestedMetric`, `money`, `currency` (nur bei Beträgen,
+  Team-Währung), `period`, `from`, `to`, `value`, `previous` (gleich langer Zeitraum davor), `change` (Verhältnis)
+  und `trend` (Tageswerte, bei `365d` Wochenwerte, bei `last_day` 14 Tage).
 - `generatedAt` ist der Zeitpunkt der Erstellung. Die Antwort trägt einen `ETag` (berechnet ohne `generatedAt`);
   ein Aufruf mit `If-None-Match: <ETag>` bekommt bei unverändertem Stand `304` ohne Inhalt.
 

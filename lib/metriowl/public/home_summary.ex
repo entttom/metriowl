@@ -16,8 +16,18 @@ defmodule MetriOwl.Public.HomeSummary do
   approvals also the stars (`rating`). The change of a sales figure (`change`, a ratio: `0.1` = +10 %) compares the
   last day with the same weekday one week earlier (`previous`), like the day tile of the web overview.
 
-  Options of `build/2`: `:app_id` (one app; `{:error, :not_found}` when the actor cannot see it) and `:now` (fixed
-  time, tests).
+  Settings of the widgets (all optional; without them the answer stays as above):
+
+  | option | effect |
+  |---|---|
+  | `:app_ids` | several apps (wins over `:app_id`); every block counts only them |
+  | `:rating_days` | 7, 30, 90 or 365 days for `rating` instead of 30 |
+  | `:top_scope` | `"auto"` (default), `"mine"` or `"open"`: which reviews `reviews.top` lists |
+  | `:top_limit` | 1 to 6 entries in every `top` instead of 3 |
+  | `:figure_metric`, `:figure_period` | adds the block `figure`: one sales measure of `MetriOwl.Sales.Charts` (#{Enum.join(~w(earnings refunds mrr units_sold downloads installs new_subscriptions active_subscriptions cancellations), ", ")}) over `last_day`, `7d`, `30d`, `90d`, `month` (the month of the last report day so far) or `365d` (default `last_day`), all ending on the last delivered report day: `metric` (what was computed: a money measure becomes `units_sold` without financial access), `requested_metric`, `money`, `currency` (money only), `period`, `from`, `to`, `value`, `previous` (the period of the same length before), `change` (ratio) and `trend` (daily values, weekly for `365d`; 14 days for `last_day`) |
+
+  Options of `build/2`: the settings above, `:app_id` (one app; `{:error, :not_found}` when the actor cannot see it
+  or any app of `:app_ids`) and `:now` (fixed time, tests).
   """
 
   alias MetriOwl.{Actor, Tenancy}
@@ -34,29 +44,90 @@ defmodule MetriOwl.Public.HomeSummary do
   @trend_days 14
   @day_ms 86_400_000
 
+  @rating_choices [7, 30, 90, 365]
+  @top_scopes ~w(auto mine open)
+  @figure_metrics ~w(earnings refunds mrr units_sold downloads installs new_subscriptions active_subscriptions
+    cancellations)
+  @money_figures ~w(earnings refunds mrr)
+  @figure_periods ~w(last_day 7d 30d 90d month 365d)
+
+  @doc "Choices of the widget settings, for the API schema."
+  def choices do
+    %{
+      rating_days: @rating_choices,
+      top_scope: @top_scopes,
+      figure_metric: @figure_metrics,
+      figure_period: @figure_periods
+    }
+  end
+
   @doc "The overview for `actor` (see moduledoc): `{:ok, map}` or `{:error, :not_found}` for an unknown `app_id`."
   @spec build(Actor.t(), keyword()) :: {:ok, map()} | {:error, :not_found}
   def build(%Actor{} = actor, opts \\ []) do
     now = Keyword.get_lazy(opts, :now, &DateTime.utc_now/0)
-    app_id = blank_to_nil(Keyword.get(opts, :app_id))
+    several = app_list(Keyword.get(opts, :app_ids))
+    app_id = if several, do: nil, else: blank_to_nil(Keyword.get(opts, :app_id))
+    app_ids = several || (app_id && [app_id])
     apps = accessible_apps(actor)
 
-    if app_id && not Map.has_key?(apps, app_id) do
+    if app_ids && not Enum.all?(app_ids, &Map.has_key?(apps, &1)) do
       {:error, :not_found}
     else
-      ctx = %{actor: actor, now: now, app_id: app_id, apps: apps, ids: if(app_id, do: [app_id], else: Map.keys(apps))}
+      figure_metric = choice(Keyword.get(opts, :figure_metric), @figure_metrics, nil)
+
+      ctx = %{
+        actor: actor,
+        now: now,
+        app_id: app_id,
+        app_ids: app_ids,
+        apps: apps,
+        ids: app_ids || Map.keys(apps),
+        rating_days: choice(Keyword.get(opts, :rating_days), @rating_choices, @rating_days),
+        top_scope: choice(Keyword.get(opts, :top_scope), @top_scopes, "auto"),
+        limit: opts |> Keyword.get(:top_limit, @top) |> limit(),
+        figure_metric: figure_metric,
+        figure_period: choice(Keyword.get(opts, :figure_period), @figure_periods, "last_day")
+      }
 
       summary =
         %{generated_at: now, app_id: app_id}
+        |> then(&if(several, do: Map.put(&1, :app_ids, several), else: &1))
         |> put_block(:reviews, permitted?(actor, "reviews:read"), fn -> reviews(ctx) end)
         |> put_block(:approvals, approver?(actor), fn -> approvals(ctx) end)
         |> put_block(:support, permitted?(actor, "support:read") and support_available?(), fn -> support(ctx) end)
         |> put_block(:rating, permitted?(actor, "reviews:read"), fn -> rating(ctx) end)
         |> put_block(:sales, permitted?(actor, "sales:read"), fn -> sales(ctx) end)
+        |> put_block(:figure, figure_metric != nil and permitted?(actor, "sales:read"), fn -> figure(ctx) end)
 
       {:ok, summary}
     end
   end
+
+  defp app_list(ids) when is_list(ids) do
+    case ids |> Enum.map(&blank_to_nil/1) |> Enum.reject(&is_nil/1) |> Enum.uniq() do
+      [] -> nil
+      list -> list
+    end
+  end
+
+  defp app_list(ids) when is_binary(ids), do: ids |> String.split(",") |> app_list()
+  defp app_list(_ids), do: nil
+
+  defp choice(value, allowed, default) do
+    value = if is_binary(value) and Enum.all?(allowed, &is_integer/1), do: parse_int(value), else: value
+    if value in allowed, do: value, else: default
+  end
+
+  defp parse_int(value) do
+    case Integer.parse(String.trim(value)) do
+      {int, ""} -> int
+      _ -> nil
+    end
+  end
+
+  defp limit(value) when is_integer(value), do: value |> max(1) |> min(6)
+  defp limit(value) when is_binary(value), do: value |> parse_int() |> then(&if(&1, do: limit(&1), else: @top))
+  defp limit(_value), do: @top
 
   defp put_block(summary, _key, false, _fun), do: summary
 
@@ -74,7 +145,9 @@ defmodule MetriOwl.Public.HomeSummary do
 
   defp support_available? do
     module = Contracts.support_summary()
-    Code.ensure_loaded?(module) and function_exported?(module, :home_summary, 2)
+
+    Code.ensure_loaded?(module) and
+      (function_exported?(module, :home_summary, 2) or function_exported?(module, :home_summary, 3))
   end
 
   defp accessible_apps(actor) do
@@ -92,7 +165,14 @@ defmodule MetriOwl.Public.HomeSummary do
     day_end =
       if is_binary(actor.user_id), do: Notifications.local_day_end(actor.tenant_id, actor.user_id, now)
 
-    counts = WorkQueue.home(actor, app_id: ctx.app_id, now: now, day_end: day_end, limit: @top)
+    counts =
+      WorkQueue.home(actor,
+        app_ids: ctx.app_ids,
+        scope: ctx.top_scope,
+        now: now,
+        day_end: day_end,
+        limit: ctx.limit
+      )
 
     %{
       open: counts.open,
@@ -126,7 +206,7 @@ defmodule MetriOwl.Public.HomeSummary do
   # ------------------------------------------------------------------------------------------------ approvals
 
   defp approvals(ctx) do
-    case Approvals.summary(ctx.actor, app_id: ctx.app_id, limit: @top) do
+    case Approvals.summary(ctx.actor, app_ids: ctx.app_ids, limit: ctx.limit) do
       %{pending: pending, top: drafts} ->
         %{
           pending: pending,
@@ -157,7 +237,7 @@ defmodule MetriOwl.Public.HomeSummary do
   defp support(ctx) do
     visible = MapSet.new(ctx.ids)
 
-    case Contracts.support_summary().home_summary(ctx.actor, ctx.app_id) do
+    case support_result(ctx) do
       %{} = result ->
         %{
           open: field(result, :open) || 0,
@@ -180,12 +260,28 @@ defmodule MetriOwl.Public.HomeSummary do
             end)
             # A second net: never an entry of an app the actor cannot see.
             |> Enum.filter(&MapSet.member?(visible, &1.app_id))
-            |> Enum.take(@top)
+            |> Enum.take(ctx.limit)
         }
 
       _ ->
         nil
     end
+  end
+
+  # One app keeps the plain id the contract always took; several go as a list. A module with `home_summary/3` gets
+  # the number of entries.
+  defp support_result(ctx) do
+    module = Contracts.support_summary()
+
+    scope =
+      case ctx.app_ids do
+        [one] -> one
+        ids -> ids
+      end
+
+    if function_exported?(module, :home_summary, 3) and ctx.limit != @top,
+      do: module.home_summary(ctx.actor, scope, limit: ctx.limit),
+      else: module.home_summary(ctx.actor, scope)
   end
 
   defp field(map, key) when is_map(map), do: Map.get(map, key, Map.get(map, Atom.to_string(key)))
@@ -209,13 +305,13 @@ defmodule MetriOwl.Public.HomeSummary do
         %{from: to - @day_ms, to: to}
       end)
 
-    data = Analytics.page_data(ctx.actor.tenant_id, ctx.ids, @rating_days, buckets, now: ctx.now)
+    data = Analytics.page_data(ctx.actor.tenant_id, ctx.ids, ctx.rating_days, buckets, now: ctx.now)
     %{cur: cur, prev: prev} = data
     average = if cur.total > 0, do: Float.round(cur.average_rating * 1.0, 2)
     previous = if prev.total > 0, do: Float.round(prev.average_rating * 1.0, 2)
 
     %{
-      days: @rating_days,
+      days: ctx.rating_days,
       count: cur.total,
       average: average,
       previous_average: previous,
@@ -246,7 +342,7 @@ defmodule MetriOwl.Public.HomeSummary do
     scope = Sales.Access.scope(actor)
     financial? = Actor.financial?(actor)
 
-    params = %{from: from, to: last, granularity: :day, compare: :none, apps: ctx.app_id && [ctx.app_id]}
+    params = %{from: from, to: last, granularity: :day, compare: :none, apps: ctx.app_ids}
     filters = Filters.normalize_filters(params, today: today, allowed_app_ids: scope.app_ids)
     series = actor |> Metrics.overview(filters, today: today) |> Map.get(:series, []) |> by_day()
     days = Enum.map(Date.range(from, last), & &1)
@@ -304,9 +400,9 @@ defmodule MetriOwl.Public.HomeSummary do
     progress = Sales.Home.goal_progress(ctx.actor, last_day: last, today: today)
 
     entry =
-      case {progress, ctx.app_id} do
+      case {progress, ctx.app_ids} do
         {%{total: total}, nil} -> total
-        {%{apps: apps}, app_id} -> Enum.find(apps, &(&1.app_id == app_id))
+        {%{apps: apps}, ids} -> apps |> Enum.filter(&(&1.app_id in ids)) |> combined_goal()
         _ -> nil
       end
 
@@ -320,6 +416,112 @@ defmodule MetriOwl.Public.HomeSummary do
         share: entry.share
       }
   end
+
+  defp combined_goal([]), do: nil
+  defp combined_goal([one]), do: one
+
+  defp combined_goal(entries) do
+    goal = sum_of(entries, :goal)
+    achieved = sum_of(entries, :achieved)
+
+    %{
+      goal: goal,
+      achieved: achieved,
+      forecast: sum_of(entries, :forecast),
+      share: if(is_number(goal) and goal > 0 and is_number(achieved), do: Float.round(achieved / goal, 4))
+    }
+  end
+
+  defp sum_of(entries, key) do
+    case entries |> Enum.map(&number(Map.get(&1, key))) |> Enum.filter(&is_number/1) do
+      [] -> nil
+      values -> Enum.sum(values)
+    end
+  end
+
+  # ------------------------------------------------------------------------------------------------ figure
+
+  # One measure chosen in a widget, over a period that ends on the last delivered report day, against the period of
+  # the same length before it.
+  defp figure(ctx) do
+    %{actor: actor} = ctx
+    financial? = Actor.financial?(actor)
+    metric = if ctx.figure_metric in @money_figures and not financial?, do: "units_sold", else: ctx.figure_metric
+    today = Filters.pacific_date(ctx.now)
+    last = Sales.Home.last_day(actor, today: today)
+    {from, to} = period_range(ctx.figure_period, last)
+    weekly? = ctx.figure_period == "365d"
+    target = Sales.Preferences.target_currency(actor)
+    scope = Sales.Access.scope(actor)
+
+    chart = fn range_from, compare ->
+      params = %{
+        from: range_from,
+        to: to,
+        granularity: if(weekly?, do: :week, else: :day),
+        compare: String.to_existing_atom(compare),
+        apps: ctx.app_ids
+      }
+
+      filters = Filters.normalize_filters(params, today: today, allowed_app_ids: scope.app_ids)
+
+      settings = %{
+        "metric" => metric,
+        "split" => "none",
+        "granularity" => if(weekly?, do: "week", else: "day"),
+        "compare" => compare,
+        "releases" => "off"
+      }
+
+      Charts.build(actor, %{filters | amounts: "converted"}, settings, target: target, today: today)
+    end
+
+    period = chart.(from, "previous_period")
+    trend = if ctx.figure_period == "last_day", do: chart.(Date.add(last, -(@trend_days - 1)), "none"), else: period
+    money? = period.money? == true
+    value = figure_value(period.total, money?)
+    previous = figure_value(period.previous_total, money?)
+
+    %{
+      metric: period.metric,
+      requested_metric: ctx.figure_metric,
+      money: money?,
+      currency: if(money?, do: period.currency || target),
+      period: ctx.figure_period,
+      from: from,
+      to: to,
+      value: value,
+      previous: previous,
+      change:
+        if(is_number(value) and is_number(previous) and previous != 0,
+          do: Float.round((value - previous) / previous, 4)
+        ),
+      trend:
+        trend.buckets
+        |> Enum.zip(trend.totals)
+        |> Enum.map(fn {bucket, total} -> %{date: bucket.date, value: figure_value(total, money?)} end)
+    }
+  end
+
+  defp period_range("last_day", last), do: {last, last}
+  defp period_range("month", last), do: {Date.beginning_of_month(last), last}
+
+  defp period_range(period, last) do
+    {days, "d"} = Integer.parse(period)
+    {Date.add(last, -(days - 1)), last}
+  end
+
+  defp figure_value(value, money?) do
+    case number(value) do
+      nil -> nil
+      number when money? -> Float.round(number * 1.0, 2)
+      number -> number |> round() |> trunc()
+    end
+  end
+
+  defp number(%Decimal{} = value), do: Decimal.to_float(value)
+  defp number(value) when is_number(value), do: value
+  defp number(_value), do: nil
 
   # The last value of a 14-day series against the same weekday one week earlier.
   defp change_of(values) do

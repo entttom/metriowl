@@ -438,15 +438,22 @@ defmodule MetriOwl.Reviews.WorkQueue do
   scope tabs: `%{open, mine, overdue, due_today, top_scope, top}`. `due_today` counts open reviews whose deadline is
   still ahead but falls before `:day_end` (end of the viewer's day; without it 0). `top` holds up to `:limit` (3)
   reviews (app loaded) in work-queue order (newest first) of the scope `"mine"` when reviews are assigned to the
-  actor, otherwise of `"open"` (`top_scope`). Options: `:app_id` (one app), `:now`, `:day_end`, `:limit`.
-  Access filtering as in every query here: only the actor's apps.
+  actor, otherwise of `"open"` (`top_scope`). Options: `:app_id` (one app), `:app_ids` (several apps, wins over
+  `:app_id`), `:scope` (`"auto"` as described, `"mine"` or `"open"` for a fixed scope of `top`), `:now`, `:day_end`,
+  `:limit`. Access filtering as in every query here: only the actor's apps.
   """
   def home(%Actor{} = actor, opts \\ []) do
     now = Keyword.get(opts, :now, DateTime.utc_now())
     day_end = Keyword.get(opts, :day_end)
     limit = max(1, Keyword.get(opts, :limit, 3))
-    filters = Map.merge(parse_params(%{}), %{app_id: Keyword.get(opts, :app_id) || ""})
-    base = base_query(filters, now)
+    app_ids = Keyword.get(opts, :app_ids)
+    filters = Map.merge(parse_params(%{}), %{app_id: (is_nil(app_ids) && Keyword.get(opts, :app_id)) || ""})
+
+    base =
+      filters
+      |> base_query(now)
+      |> then(&if(is_list(app_ids), do: Ash.Query.filter(&1, app_id in ^app_ids), else: &1))
+
     count = fn scope -> base |> scope_query(scope, actor.user_id, now) |> count(actor) end
     mine = if is_binary(actor.user_id), do: count.("mine"), else: 0
 
@@ -462,7 +469,12 @@ defmodule MetriOwl.Reviews.WorkQueue do
           0
       end
 
-    top_scope = if mine > 0, do: "mine", else: "open"
+    top_scope =
+      case Keyword.get(opts, :scope, "auto") do
+        "mine" -> "mine"
+        "open" -> "open"
+        _auto -> if mine > 0, do: "mine", else: "open"
+      end
 
     top =
       base

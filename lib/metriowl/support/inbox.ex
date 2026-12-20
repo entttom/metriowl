@@ -176,6 +176,7 @@ defmodule MetriOwl.Support.Inbox do
   defp escape_like(value), do: String.replace(value, ~r/[\\%_]/, fn match -> "\\" <> match end)
 
   defp filter_app(query, app) when is_binary(app) and app != "", do: Ash.Query.filter(query, app_id == ^app)
+  defp filter_app(query, [_ | _] = apps), do: Ash.Query.filter(query, app_id in ^apps)
   defp filter_app(query, _), do: query
 
   defp filter_channel(query, channel) when channel in @channels, do: Ash.Query.filter(query, channel == ^channel)
@@ -319,10 +320,12 @@ defmodule MetriOwl.Support.Inbox do
   Support block of the compact overview (`GET /v1/home/summary`): `open` (conversations with status `open`),
   `unread` (unread for the acting member) and `top`, the up to three unread conversations with the newest user
   message (`%{id, appId, preview, at}`, preview at most #{@preview} characters of that message). Only accessible apps
-  (and only `app_id` when given); hidden content of blocked installations never counts.
+  (and only `app_id` when given, a list of app ids for several apps); hidden content of blocked installations never
+  counts. `home_summary/3` takes `limit:` for more or fewer than three entries in `top`.
   """
-  @spec home_summary(Actor.t(), String.t() | nil) :: %{open: integer(), unread: integer(), top: [map()]}
-  def home_summary(%Actor{} = actor, app_id) do
+  @spec home_summary(Actor.t(), String.t() | [String.t()] | nil, keyword()) ::
+          %{open: integer(), unread: integer(), top: [map()]}
+  def home_summary(%Actor{} = actor, app_id, options \\ []) do
     opts = Tenancy.opts(actor)
     query = scoped(actor, %{"app" => app_id})
     unread = filter_unread(query, "true")
@@ -331,7 +334,7 @@ defmodule MetriOwl.Support.Inbox do
       unread
       |> Ash.Query.load(:last_user_message_at)
       |> Ash.Query.sort(last_user_message_at: :desc, id: :asc)
-      |> Ash.Query.limit(3)
+      |> Ash.Query.limit(max(1, Keyword.get(options, :limit, 3)))
       |> Ash.read!(opts)
 
     latest = latest_user_messages(opts, Enum.map(top, & &1.id))

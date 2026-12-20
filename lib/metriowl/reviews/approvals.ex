@@ -24,20 +24,21 @@ defmodule MetriOwl.Reviews.Approvals do
   @doc """
   Waiting approvals for the compact overview of the API: `%{pending, top}` with the drafts awaiting approval (review
   and app still exist, accessible apps only) and the `:limit` (3) longest waiting ones, oldest request first, each
-  with its review and app loaded. Options: `:app_id` (one app), `:limit`. Admins only (who decide approvals in the
+  with its review and app loaded. Options: `:app_id` (one app), `:app_ids` (several apps, wins over `:app_id`),
+  `:limit`. Admins only (who decide approvals in the
   web); `nil` for everybody else.
   """
   def summary(actor, opts \\ [])
 
   def summary(%Actor{role: "admin"} = actor, opts) do
-    app_id = Keyword.get(opts, :app_id)
+    app_ids = Keyword.get(opts, :app_ids) || (Keyword.get(opts, :app_id) && [Keyword.get(opts, :app_id)])
     limit = max(1, Keyword.get(opts, :limit, 3))
     ash_opts = Tenancy.opts(actor)
 
     base =
       ReviewDraft
       |> Ash.Query.filter(status == "awaiting_approval" and exists(review, exists(app, true)))
-      |> then(&if(app_id, do: Ash.Query.filter(&1, exists(review, app_id == ^app_id)), else: &1))
+      |> then(&if(app_ids, do: Ash.Query.filter(&1, exists(review, app_id in ^app_ids)), else: &1))
 
     top =
       base

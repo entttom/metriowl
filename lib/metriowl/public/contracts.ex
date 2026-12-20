@@ -27,7 +27,8 @@ defmodule MetriOwl.Public.Contracts do
   @doc """
   Support block of `GET /v1/home/summary`: a module with `home_summary(actor, app_id_or_nil)` returning
   `%{open: integer, unread: integer, top: [%{id, appId, preview, at}]}` (top: up to three newest unread
-  conversations of accessible apps, without hidden content of blocked installations).
+  conversations of accessible apps, without hidden content of blocked installations). The second argument may also
+  be a list of app ids; `home_summary/3` with `limit:` changes the number of entries in `top`.
   """
   def support_summary, do: get(:support_summary)
 end

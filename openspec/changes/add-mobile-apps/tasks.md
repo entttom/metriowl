@@ -53,6 +53,8 @@ ausgeführt.
 - [ ] 3.1 Seite „Mobile App verbinden“ im Bereich `settings` (QR-Code mit `https://metriowl.com/connect#<Adresse der Instanz>`, Adresse zum Abtippen, Links zu beiden Stores, Hinweis bei ausgeschaltetem Schalter „Mobile Apps erlauben“), Texte de/en; LiveView-Tests und Sichtprüfung in beiden Themes
 - [ ] 3.2 Website: Seite `/connect`, die ohne App die Store-Links zeigt und die Adresse hinter dem `#` nie an den Server sendet, sowie die Zuordnungsdateien für iOS und Android; prüfen mit den Prüfwerkzeugen von Apple und Google und einem Blick in die Zugriffsprotokolle, dass keine Adresse einer Instanz auftaucht
 - [ ] 3.3 Website und README: Abschnitt zu den Apps mit Bildern, Datenschutzerklärung um Relay und Nutzungsanalyse der Apps ergänzen; `docs/MOBILE.md` um die Bedienung der Apps erweitern; Gegenlesen in beiden Sprachen
+- [x] 3.4 Kompakte Übersicht mit `app_ids`, `rating_days`, `top_scope`, `top_limit` und dem Block `figure` (`figure_metric`, `figure_period`); ExUnit-Tests für „Einstellbare kompakte Übersicht“ einschließlich Finanzzugriff und fremder Apps, `docs/API.md` und `docs/MOBILE.md` ergänzen
+  (`MetriOwl.Public.HomeSummary` mit `app_ids`, `rating_days`, `top_scope`, `top_limit` und `figure` über `MetriOwl.Sales.Charts`; mehrere Apps auch in `WorkQueue.home/2`, `Approvals.summary/2` und `Support.Inbox.home_summary/3`; Tests in `home_summary_test.exs` und `home_summary_api_test.exs`, `docs/API.md` ergänzt.)
 
 ## 4. iOS: Grundgerüst
 
@@ -140,6 +142,8 @@ ausgeführt.
 - [x] 11.5 Steuerelement im Kontrollzentrum und Kurzbefehle („Offene Reviews zeigen“, „Support öffnen“, „Umsatz gestern“) mit Schutz der Beträge; Tests für „Schnellzugriffe des Systems“ und „Kurzbefehle und Systemsuche auf iOS“
 - [x] 11.6 iPad: Seitenleiste, zwei- und dreispaltige Ansichten, mehrere Fenster, Größenänderung, Tastenkürzel und Menüleiste; Tests für „Große Bildschirme“ und „Tastatur“ auf einem iPad-Simulator
   (Seitenleiste, Liste und Detail nebeneinander bei Reviews und Support, dritte Spalte mit Kontext bei Reviews und Diagnose bei Support, mehrere Fenster, Menü „Gehe zu“ mit ⌘1–⌘4, Menü „Eintrag“ mit ⌃⌘↓/⌃⌘↑ und ⌘R, ⌘F, ⌘⇧N und ⌘↩ zum Senden; Tests auf dem iPad-Simulator, iOS-Commit 5a674c3.)
+- [x] 11.9 Einstellungen je Widget: mehrere Apps, Stand, Kennzahl und Zeitraum bei „Umsatz“, Zeitraum und Angaben bei „Bewertung“, Auswahl der Zahlen bei „Offen“, Einträge, Kopfzeile und „Übernehmen“ bei „Heute“, Beträge je Widget, weitere Größen; Tests für „Einstellungen je Widget“ und die Einstellungen der vier Widgets, Referenzbilder der neuen Größen
+  (Eigener Intent je Widget mit allen Einstellungen, neue Größen samt Referenzbildern, Anfrage nur mit abweichenden Werten und einmal ohne neue Werte bei älteren Instanzen; im Simulator in Galerie und „Widget bearbeiten“ angesehen. Der Glass-Knopf „Übernehmen“ fehlt in den Referenzbildern, weil `ImageRenderer` kein Glass zeichnet; im echten Widget erscheint er. Bereits platzierte Widgets verlieren ihre alte App-Wahl.)
 - [x] 11.7 Bedienungshilfen, Fehler, Leerzustände und Verweise ins Web über alle Bereiche; Prüfung mit dem Bedienungshilfen-Audit von Xcode und Tests für „Bedienungshilfen“, „Fehler und Leerzustände“ und „Verweis ins Web“
   (Audit von Xcode über Heute, Reviews, Review, Support und Zahlen in normaler und größter Schrift, Kontrasttest der Palette; gemeinsamer Fehlerzustand „Keine Verbindung“/„Instanz nicht erreichbar“ mit „Erneut versuchen“ in Heute, Reviews, Support, Mitteilungen und Zahlen, „Arbeitsbereich verwalten“ für Admins; ErrorStatesUITests, iOS-Commit deb9aba. Zu viele Anfragen: APIClientTests.)
 - [ ] 11.8 `metriowl-swift` einbinden: Nutzungsanalyse mit Schalter und „Hilfe und Feedback“; Test, dass keine Meldung Inhalte, Namen oder die Adresse der Instanz enthält, und Tests für „Nutzungsanalyse der App“ und „Hilfe und Feedback“
@@ -218,6 +222,8 @@ Debug-Build, 103 Unit-Tests und Lint sind lokal grün. Noch nicht gelaufen sind 
 - [ ] 19.4 „Übernehmen“ im Widget, Hinweise ohne Anmeldung und ohne Verbindung; Tests wie in 11.4
 - [ ] 19.5 Kurzbefehle am App-Symbol für Reviews, Support und Zahlen; Test für „Schnellzugriffe des Systems“
 - [ ] 19.6 Tablets und Faltgeräte: Navigationsschiene, Liste und Detail nebeneinander, erhaltener Zustand beim Drehen und Falten, Tastenkürzel; Tests für „Große Bildschirme“ und „Tastatur“ auf Tablet- und Faltgerät-Emulator
+- [x] 19.9 Einstellungen je Widget wie in 11.9 auf der Einstellungsseite des Widgets; Tests wie in 11.9
+  (Einstellungsseite je Widget mit allen Einstellungen, Größenklassen klein/mittel/groß, Anfrage nur mit abweichenden Werten, bei älteren Instanzen einmal ohne; Unit-, Robolectric- und Gerätetests. Die neuen Größen sind noch nicht auf einem Startbildschirm angesehen und haben keine Referenzbilder; die Größenschwellen sind angenommen.)
 - [ ] 19.7 Bedienungshilfen, Fehler, Leerzustände und Verweise ins Web über alle Bereiche; Prüfung mit dem Bedienungshilfen-Scanner und Tests wie in 11.7
 - [ ] 19.8 `metriowl-kotlin` einbinden: Nutzungsanalyse mit Schalter und „Hilfe und Feedback“; Tests wie in 11.8
 

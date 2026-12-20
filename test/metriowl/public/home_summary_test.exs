@@ -272,4 +272,132 @@ defmodule MetriOwl.Public.HomeSummaryTest do
       assert summary(ctx.tenant, ctx.admin, app_id: ctx.app.id).sales.units.downloads.value == nil
     end
   end
+
+  describe "widget settings (Einstellbare kompakte Übersicht)" do
+    test "Mehrere Apps: app_ids restricts every block; one app without access is not found", ctx do
+      %{tenant: t, app: app, other: other} = ctx
+      third = app_fixture(t, %{name: "Gamma"})
+      review_fixture(t, app, %{apple_created_at: at(-1), rating: 5})
+      review_fixture(t, other, %{apple_created_at: at(-1), rating: 3})
+      review_fixture(t, third, %{apple_created_at: at(-1), rating: 1})
+
+      result = summary(t, ctx.admin, app_ids: [app.id, other.id])
+      assert result.app_ids == [app.id, other.id] and result.app_id == nil
+      assert %{open: 2} = result.reviews
+      assert %{count: 2, average: 4.0} = result.rating
+      assert_received {:support_summary, _user, [_, _] = ids}
+      assert Enum.sort(ids) == Enum.sort([app.id, other.id])
+
+      # One id in the list is the plain app id for the support contract; a comma-separated text works too.
+      summary(t, ctx.admin, app_ids: "#{other.id}, ")
+      assert_received {:support_summary, _user, id} when id == other.id
+
+      assert {:error, :not_found} = HomeSummary.build(actor(t, ctx.admin), app_ids: [app.id, "nope"], now: @now)
+    end
+
+    test "without settings the answer has no new keys", ctx do
+      result = summary(ctx.tenant, ctx.admin)
+      refute Map.has_key?(result, :app_ids) or Map.has_key?(result, :figure)
+      assert result.rating.days == 30
+    end
+
+    test "top_scope and top_limit choose the listed reviews", ctx do
+      %{tenant: t, app: app, editor: editor} = ctx
+      review_fixture(t, app, %{assigned_user_id: editor.id, apple_created_at: at(-1), body: "Mine"})
+      for hours <- 2..8, do: review_fixture(t, app, %{apple_created_at: at(-hours), body: "Open #{hours}"})
+
+      assert %{top_scope: "mine", top: [%{preview: "Mine"}]} = summary(t, editor).reviews
+
+      reviews = summary(t, editor, top_scope: "open", top_limit: 5).reviews
+      assert reviews.top_scope == "open"
+      assert Enum.map(reviews.top, & &1.preview) == ["Mine", "Open 2", "Open 3", "Open 4", "Open 5"]
+
+      assert length(summary(t, editor, top_scope: "open", top_limit: 99).reviews.top) == 6
+      assert %{top_scope: "mine"} = summary(t, editor, top_scope: "anything").reviews
+    end
+
+    test "top_limit also applies to approvals and is passed to the support area", ctx do
+      %{tenant: t, app: app} = ctx
+
+      for n <- 1..4 do
+        review = review_fixture(t, app, %{apple_created_at: at(-n)})
+        draft_fixture(t, review, %{status: "awaiting_approval", approval_requested_at: at(-n)})
+      end
+
+      assert %{pending: 4, top: top} = summary(t, ctx.admin, top_limit: 4).approvals
+      assert length(top) == 4
+      assert %{pending: 4, top: [_, _, _]} = summary(t, ctx.admin).approvals
+    end
+
+    test "Bewertung über 90 Tage: rating_days changes the period", ctx do
+      %{tenant: t, app: app} = ctx
+      review_fixture(t, app, %{rating: 5, apple_created_at: at(-24 * 2)})
+      review_fixture(t, app, %{rating: 1, apple_created_at: at(-24 * 60)})
+
+      assert %{days: 30, count: 1, average: 5.0} = summary(t, ctx.admin).rating
+      assert %{days: 90, count: 2, average: 3.0} = summary(t, ctx.admin, rating_days: 90).rating
+      assert %{days: 90} = summary(t, ctx.admin, rating_days: "90").rating
+      assert %{days: 30} = summary(t, ctx.admin, rating_days: 45).rating
+    end
+  end
+
+  describe "figure (Frei gewählte Verkaufskennzahl)" do
+    setup ctx do
+      app = app_fixture(ctx.tenant, %{name: "Delta", apple_id: "6450099302"})
+      source = SalesIntelFixtures.source!(ctx.tenant)
+      # 10 downloads a day and as many IAP units as the day of the month (2.00 EUR proceeds each).
+      SalesIntelFixtures.download_series(ctx.tenant, source, app, ~D[2026-08-01], ~D[2026-11-03], 10)
+      SalesIntelFixtures.sales_series(ctx.tenant, source, app, ~D[2026-08-01], ~D[2026-11-03], & &1.day)
+      %{figure_app: app}
+    end
+
+    test "Kennzahl und Zeitraum: downloads of 30 days against the 30 days before", ctx do
+      figure = summary(ctx.tenant, ctx.admin, figure_metric: "downloads", figure_period: "30d").figure
+
+      assert %{metric: "downloads", requested_metric: "downloads", money: false, currency: nil, period: "30d"} = figure
+      assert %{from: ~D[2026-10-05], to: ~D[2026-11-03], value: 300, previous: 300, change: +0.0} = figure
+      assert length(figure.trend) == 30
+      assert List.last(figure.trend) == %{date: ~D[2026-11-03], value: 10}
+    end
+
+    test "earnings of the last day with financial access, 14 days of trend", ctx do
+      figure = summary(ctx.tenant, ctx.admin, figure_metric: "earnings").figure
+
+      assert %{metric: "earnings", money: true, currency: "EUR", period: "last_day"} = figure
+      assert %{from: ~D[2026-11-03], to: ~D[2026-11-03], value: 6.0, previous: 4.0, change: 0.5} = figure
+      assert length(figure.trend) == 14
+      assert List.last(figure.trend) == %{date: ~D[2026-11-03], value: 6.0}
+    end
+
+    test "the running month and a weekly trend over 365 days", ctx do
+      month = summary(ctx.tenant, ctx.admin, figure_metric: "units_sold", figure_period: "month").figure
+      assert %{from: ~D[2026-11-01], to: ~D[2026-11-03], value: 6} = month
+
+      year = summary(ctx.tenant, ctx.admin, figure_metric: "downloads", figure_period: "365d").figure
+      assert year.from == ~D[2025-11-04]
+      assert length(year.trend) in 52..54
+    end
+
+    test "Betrag ohne Finanzzugriff: a money measure becomes units", ctx do
+      viewer = SalesFixtures.user_with_role(ctx.tenant, "viewer")
+      figure = summary(ctx.tenant, viewer, figure_metric: "mrr", figure_period: "7d").figure
+
+      assert %{metric: "units_sold", requested_metric: "mrr", money: false, currency: nil} = figure
+      json = figure |> MetriOwl.Public.APIJSON.clean() |> Jason.encode!()
+      refute json =~ "EUR"
+    end
+
+    test "figure of several apps sums only them", ctx do
+      %{tenant: t, figure_app: app} = ctx
+      figure = summary(t, ctx.admin, app_ids: [app.id, ctx.app.id], figure_metric: "downloads", figure_period: "7d")
+      assert figure.figure.value == 70
+      assert summary(t, ctx.admin, app_id: ctx.app.id, figure_metric: "downloads").figure.value in [nil, 0]
+    end
+
+    test "no figure without sales:read", ctx do
+      token = Access.actor_for_user(ctx.tenant, ctx.admin, kind: :api_token, scopes: ["reviews:read"], token_id: "t1")
+      {:ok, result} = HomeSummary.build(token, figure_metric: "downloads", now: @now)
+      refute Map.has_key?(result, :figure)
+    end
+  end
 end

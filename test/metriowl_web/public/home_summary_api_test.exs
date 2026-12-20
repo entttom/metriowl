@@ -199,6 +199,38 @@ defmodule MetriOwlWeb.Public.HomeSummaryAPITest do
     end
   end
 
+  describe "Einstellbare kompakte Übersicht" do
+    test "Mehrere Apps and widget settings in the query string", ctx do
+      %{a: a, app: app, admin: admin} = ctx
+      other = app_fixture(a, %{name: "Other"})
+      third = app_fixture(a, %{name: "Third"})
+      for target <- [app, other, third], do: review_fixture(a, target)
+      token = api_token(a, admin, ["reviews:read", "sales:read"])
+
+      query =
+        "?app_ids=#{app.id},#{other.id}&rating_days=90&top_scope=open&top_limit=5&figure_metric=downloads&figure_period=30d"
+
+      body = a |> summary(token, query) |> data()
+
+      assert %{"reviews" => %{"open" => 2, "topScope" => "open"}, "rating" => %{"days" => 90}} = body
+      assert Enum.sort(body["appIds"]) == Enum.sort([app.id, other.id])
+      assert %{"metric" => "downloads", "period" => "30d", "money" => false} = body["figure"]
+      assert length(body["figure"]["trend"]) == 30
+    end
+
+    test "invalid settings are input errors; an app of app_ids without access is 404", ctx do
+      %{a: a, app: app, admin: admin} = ctx
+      token = api_token(a, admin, ["reviews:read", "sales:read"])
+
+      for query <- ["?rating_days=45", "?top_limit=7", "?figure_metric=profit", "?figure_period=2d", "?top_scope=x"] do
+        conn = summary(a, token, query)
+        assert conn.status in [400, 422], query
+      end
+
+      assert %{"error" => "not_found"} = a |> summary(token, "?app_ids=#{app.id},unknown") |> json_response(404)
+    end
+  end
+
   test "MCP: the same overview as the tool home_summary_get", ctx do
     %{a: a, app: app, admin: admin} = ctx
     review_fixture(a, app)
