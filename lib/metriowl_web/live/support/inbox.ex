@@ -2,8 +2,11 @@ defmodule MetriOwlWeb.SupportLive.Inbox do
   @moduledoc """
   `/support` – the team inbox of in-app conversations and GitHub issues (channel `github`, change
   `add-github-issues-inbox`). Members see the conversations of the apps they can access, newest activity first,
-  filterable by app, channel, status, category and platform (query parameters `app`, `channel`, `status`,
-  `category`, `platform`; the status tabs carry counts). GitHub conversations carry a GitHub mark and
+  filterable by app, channel, status, category and platform and searchable as free text (query parameters `app`,
+  `channel`, `status`, `category`, `platform`, `q`; the status tabs carry counts; the search covers subject, messages,
+  internal notes, GitHub author and issue number, see `MetriOwl.Support.Inbox.list/3`). The whole row opens the
+  conversation. The view (tab, filters, search) is remembered per browser tab (hook `SupportListMemory`): a bare
+  `/support` – navigation, the back link of a conversation, after deleting one – reopens it. GitHub conversations carry a GitHub mark and
   `owner/repo#number`. Conversations unread for the member are highlighted, the tab
   "Unread" counts and filters them (`unread=true`; read state of `MetriOwl.Support.ConversationRead`, the same as in
   the API). New conversations and messages appear without reloading: the view subscribes to the support topics of the
@@ -18,7 +21,7 @@ defmodule MetriOwlWeb.SupportLive.Inbox do
   alias MetriOwl.Support.{Events, Inbox}
 
   @page 50
-  @filter_keys ~w(app channel status category platform unread)
+  @filter_keys ~w(app channel status category platform unread q)
 
   @impl true
   def mount(_params, _session, socket) do
@@ -44,12 +47,22 @@ defmodule MetriOwlWeb.SupportLive.Inbox do
       |> Map.take(@filter_keys)
       |> Map.reject(fn {k, v} -> v in [nil, ""] or (k == "unread" and v != "true") end)
 
-    {:noreply, socket |> assign(filters: filters, limit: @page) |> load()}
+    {:noreply, socket |> assign(filters: filters, limit: @page, restorable: params == %{}) |> load()}
   end
 
   @impl true
   def handle_event("filter", params, socket) do
     {:noreply, push_patch(socket, to: path(Map.merge(socket.assigns.filters, Map.take(params, @filter_keys))))}
+  end
+
+  # A bare /support reopens the view this browser tab used last (hook SupportListMemory).
+  def handle_event("restore_view", %{"query" => query}, socket) when is_binary(query) do
+    if socket.assigns.restorable and query != "" do
+      filters = query |> URI.decode_query() |> Map.take(@filter_keys)
+      {:noreply, push_patch(socket, to: path(filters), replace: true)}
+    else
+      {:noreply, socket}
+    end
   end
 
   def handle_event("more", _params, socket),
@@ -73,9 +86,14 @@ defmodule MetriOwlWeb.SupportLive.Inbox do
   end
 
   defp path(filters) do
-    query = filters |> Map.reject(fn {_k, v} -> v in [nil, ""] end) |> Enum.sort()
-    if query == [], do: "/support", else: "/support?" <> URI.encode_query(query)
+    case query_string(filters) do
+      "" -> "/support"
+      query -> "/support?" <> query
+    end
   end
+
+  defp query_string(filters),
+    do: filters |> Map.reject(fn {_k, v} -> v in [nil, ""] end) |> Enum.sort() |> URI.encode_query()
 
   defp tab_path(filters, status), do: filters |> Map.delete("unread") |> Map.put("status", status) |> path()
   defp unread_path(filters), do: filters |> Map.delete("status") |> Map.put("unread", "true") |> path()
@@ -119,6 +137,15 @@ defmodule MetriOwlWeb.SupportLive.Inbox do
           </:actions>
         </.page_header>
 
+        <div
+          id="support-list-memory"
+          phx-hook="SupportListMemory"
+          data-query={query_string(@filters)}
+          data-restorable={if @restorable, do: "1"}
+          hidden
+        >
+        </div>
+
         <.tabs
           label={dgettext("support", "Conversation status")}
           current={current_tab(@filters)}
@@ -149,7 +176,18 @@ defmodule MetriOwlWeb.SupportLive.Inbox do
           ]}
         />
 
-        <form id="support-filters" phx-change="filter" class="spFilters">
+        <form id="support-filters" phx-change="filter" phx-submit="filter" class="spFilters">
+          <label class="admField spSearch">
+            <span class="admLabel">{dgettext("support", "Search")}</span>
+            <input
+              type="search"
+              name="q"
+              value={@filters["q"]}
+              placeholder={dgettext("support", "Subject, message, note, GitHub author or #number")}
+              autocomplete="off"
+              phx-debounce="300"
+            />
+          </label>
           <label class="admField">
             <span class="admLabel">{dgettext("support", "App")}</span>
             <select name="app">
@@ -211,7 +249,7 @@ defmodule MetriOwlWeb.SupportLive.Inbox do
             >
               <div class="spRowMain">
                 <div class="spRowTitle">
-                  <.link navigate={"/support/#{row.conversation.id}"}>
+                  <.link navigate={"/support/#{row.conversation.id}"} class="spRowLink">
                     {row.conversation.subject || row_title(row)}
                   </.link>
                   <.status_pill :if={row.unread} tone="accent" class="spUnreadPill">
@@ -265,6 +303,9 @@ defmodule MetriOwlWeb.SupportLive.Inbox do
                     "support",
                     "As soon as a user writes from inside an app or opens an issue in a connected repository, the conversation appears here."
                   )
+
+                Inbox.search_term(@filters["q"]) ->
+                  dgettext("support", "No conversation matches “%{query}”.", query: Inbox.search_term(@filters["q"]))
 
                 @filters["unread"] == "true" ->
                   dgettext("support", "You have read every conversation.")

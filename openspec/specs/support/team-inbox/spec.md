@@ -21,6 +21,22 @@ Kategorie und Plattform und sortiert nach letzter Aktivität. Neue Nachrichten M
 - **WHEN** ein Mitglied ohne Zugriff auf App A den Posteingang öffnet
 - **THEN** enthält er keine Konversationen von App A, auch nicht über Filter oder direkte Links
 
+### Requirement: Suche und gemerkte Ansicht
+
+Der Posteingang SHALL eine Freitextsuche über Betreff, Nachrichten, interne Notizen, GitHub-Autor und Issue-Nummer
+bieten; ein Klick irgendwo auf eine Zeile MUST die Konversation öffnen. Tab, Filter und Suche SHALL je Browser-Tab
+gemerkt werden: Wer den Posteingang ohne Parameter öffnet (Navigation, Zurück aus einer Konversation), MUST in der
+zuletzt genutzten Ansicht landen.
+
+#### Scenario: Suche
+- **WHEN** ein Mitglied „Absturz“ in die Suche eingibt
+- **THEN** zeigt die Liste nur Konversationen, in deren Betreff, Nachrichten oder Notizen „Absturz“ vorkommt, und die
+  Suche steht in der Adresse
+
+#### Scenario: Zurück aus einer Konversation
+- **WHEN** ein Mitglied im Tab „Ungelesen“ mit einer Suche eine Konversation öffnet und über „Support“ zurückgeht
+- **THEN** zeigt der Posteingang wieder den Tab „Ungelesen“ mit derselben Suche
+
 ### Requirement: Antworten
 
 Mitglieder mit Rolle Editor oder Admin SHALL auf Konversationen antworten können, mit Text und Bildern. Beim Antworten

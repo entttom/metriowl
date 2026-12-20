@@ -6,7 +6,13 @@
 /* ---- inbox ---- */
 .spFilters{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(200px,100%),1fr));gap:var(--space-3);align-items:end}
 .spRows{list-style:none;margin:0;padding:0;display:grid}
-.spRow{display:grid;gap:6px;padding:var(--space-3) var(--space-4);border-top:1px solid var(--line);min-width:0}
+.spRow{position:relative;display:grid;gap:6px;padding:var(--space-3) var(--space-4);border-top:1px solid var(--line);min-width:0;cursor:pointer}
+/* the title link covers the whole row: a click anywhere opens the conversation, cmd/middle click a new tab */
+.spRowLink::after{content:"";position:absolute;inset:0}
+.spRowLink:focus-visible{outline:none}
+.spRow:has(.spRowLink:focus-visible){outline:2px solid var(--accent);outline-offset:-2px}
+.spRow:hover .spRowTitle a{color:var(--accent)}
+.spSearch{grid-column:1/-1}
 .spRows>.spRow:first-child{border-top:0}
 .spRow:hover{background:var(--panel2)}
 .spRow.spUnread{box-shadow:inset 3px 0 0 var(--accent)}

@@ -2,7 +2,7 @@ defmodule MetriOwl.Notifications.PushVectorsTest do
   @moduledoc """
   Test vectors for the push decryption of the MetriOwl apps (`add-mobile-apps`, task 2.3): `docs/mobile/push-vectors.json`.
 
-  For every kind of message the server builds the real plaintext (`DevicePush.payload/3`, `summary_payload/2`) and
+  For every kind of message the server builds the real plaintext (`DevicePush.payload/3`, `summary_payload/3`) and
   encrypts it with `WebPush.encrypt/4` for a fixed device key; ids and `sentAt` are fixed so the file is reproducible.
   The test fails when the file no longer matches what the server produces. Regenerate it with
 
@@ -29,7 +29,7 @@ defmodule MetriOwl.Notifications.PushVectorsTest do
   @review_types ~w(new_review assigned mention draft_ready publish_error approval_required sla_warning sla_breach escalation)
 
   test "docs/mobile/push-vectors.json matches what the server encrypts" do
-    content = Jason.encode!(document(), pretty: true) <> "\n"
+    content = document() |> ordered() |> Jason.encode!(pretty: true) |> Kernel.<>("\n")
 
     if System.get_env("METRIOWL_WRITE_PUSH_VECTORS") == "1" do
       File.mkdir_p!(Path.dirname(@file_path))
@@ -79,7 +79,7 @@ defmodule MetriOwl.Notifications.PushVectorsTest do
             payload(tenant.id, row("sales_alert", editor.id), editor)},
            {"summary", "summary",
             "3 neue Mitteilungen"
-            |> DevicePush.summary_payload("2 Reviews, 1 Support-Nachricht")
+            |> DevicePush.summary_payload("2 Reviews, 1 Support-Nachricht", 2)
             |> normalize("summary")}
          ])
       |> Enum.with_index(1)
@@ -114,7 +114,9 @@ defmodule MetriOwl.Notifications.PushVectorsTest do
             "(APNs: top-level key `e`; FCM: data message {\"k\": \"alert\", \"e\": ...}).",
         plaintext:
           "UTF-8 JSON, at most #{DevicePush.max_payload()} bytes, followed by the padding delimiter 0x02 inside the " <>
-            "record (strip it and any trailing zero bytes). `v` is the format version; ignore unknown fields.",
+            "record (strip it and any trailing zero bytes). `v` is the format version; ignore unknown fields. " <>
+            "`badge` is the recipient's count of unread action notifications at sending time: set it as the app " <>
+            "icon count unless the person switched the count off on the device.",
         fallback:
           "If decryption fails, keep the neutral text of the notification (iOS: loc-key METRIOWL_NEW_NOTIFICATION) " <>
             "and register the push target again at the next start.",
@@ -135,6 +137,18 @@ defmodule MetriOwl.Notifications.PushVectorsTest do
       ]
     }
   end
+
+  # Keys sorted by name: the order of atom keys in small maps follows the atoms' creation order in the VM, which
+  # depends on which modules loaded first, so the file would change between runs.
+  defp ordered(map) when is_map(map) do
+    map
+    |> Enum.map(fn {key, value} -> {to_string(key), ordered(value)} end)
+    |> Enum.sort_by(&elem(&1, 0))
+    |> Jason.OrderedObject.new()
+  end
+
+  defp ordered(list) when is_list(list), do: Enum.map(list, &ordered/1)
+  defp ordered(value), do: value
 
   defp row(type, user_id) do
     body =

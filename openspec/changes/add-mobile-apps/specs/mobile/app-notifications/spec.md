@@ -167,6 +167,10 @@ Einträge als gelesen markieren lassen. Der Stand MUST derselbe sein wie im Web.
 - **WHEN** im Posteingang ungelesene Einträge der Klasse Handeln liegen
 - **THEN** zeigt das App-Symbol deren Anzahl nach dem zuletzt bekannten Stand, sofern die Person das in den Einstellungen nicht abgeschaltet hat
 
+#### Scenario: Neue Mitteilung bei geschlossener App
+- **WHEN** eine Mitteilung eintrifft, während die App nicht läuft
+- **THEN** übernimmt das App-Symbol die Zahl, die die Meldung mitbringt, sofern die Person die Zahl nicht abgeschaltet hat
+
 #### Scenario: Im Web gelesen
 - **WHEN** die Person alle Einträge im Web gelesen hat und die App danach öffnet
 - **THEN** verschwindet die Zahl am App-Symbol

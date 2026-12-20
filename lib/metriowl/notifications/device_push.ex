@@ -9,7 +9,8 @@ defmodule MetriOwl.Notifications.DevicePush do
     the tenant key. It signs the VAPID header for the relay (`aud` = relay origin). Rotating the Web Push VAPID pair
     never touches it.
   * **Messages** go out from `MetriOwl.Notifications.WebPush.process_pending/2` next to browser subscriptions and
-    follow the same channel rules. The plaintext (`payload/3`) carries ids for the app and is capped at
+    follow the same channel rules. The plaintext (`payload/3`) carries ids for the app and the count for the app
+    icon (`badge`), and is capped at
     #{2800} bytes; only `Urgency` (from the class) and an opaque `Topic` are visible to the relay.
   * **Signals** (`process_signals/2`): one empty request per device and 15 minutes when one of its topics was
     touched (`MetriOwl.Notifications.Signals.touch/3`).
@@ -28,6 +29,7 @@ defmodule MetriOwl.Notifications.DevicePush do
   alias MetriOwl.Notifications.{
     Data,
     DevicePushKey,
+    Inbox,
     NotificationPreference,
     Preferences,
     PushSubscription,
@@ -359,14 +361,15 @@ defmodule MetriOwl.Notifications.DevicePush do
   @doc "Sends a summary text (hourly budget) to a device target."
   def deliver_summary(tenant_id, subscription, title, body, sender) do
     if OAuth.device_active?(tenant_id, subscription.device_id) do
-      send_encrypted(subscription, summary_payload(title, body), sender, "normal", @ttl, "metriowl-summary")
+      badge = Inbox.action_badge(tenant_id, subscription.user_id)
+      send_encrypted(subscription, summary_payload(title, body, badge), sender, "normal", @ttl, "metriowl-summary")
     else
       {:gone, "Gerätesitzung beendet"}
     end
   end
 
   @doc "Plaintext of a summary message (several notifications at once); same fields as `payload/3`."
-  def summary_payload(title, body) do
+  def summary_payload(title, body, badge) do
     fit(%{
       v: 1,
       id: nil,
@@ -380,13 +383,15 @@ defmodule MetriOwl.Notifications.DevicePush do
       reviewId: nil,
       draftId: nil,
       conversationId: nil,
+      badge: badge,
       sentAt: DateTime.utc_now() |> DateTime.to_iso8601()
     })
   end
 
   @doc """
   Plaintext of a device message (JSON, at most #{@max_payload} bytes; text is shortened to fit). Amounts are
-  withheld from users without financial access, like in the inbox.
+  withheld from users without financial access, like in the inbox. `badge` is the recipient's count of unread
+  action notifications at sending time (`Inbox.action_badge/2`); the apps put it on the app icon.
   """
   def payload(tenant_id, row, user) do
     {body, link} = WebPush.link(row)
@@ -405,6 +410,7 @@ defmodule MetriOwl.Notifications.DevicePush do
       reviewId: row.review_id,
       draftId: draft_id(tenant_id, row),
       conversationId: conversation_id(link),
+      badge: Inbox.action_badge(tenant_id, row.user_id),
       sentAt: DateTime.utc_now() |> DateTime.to_iso8601()
     })
   end

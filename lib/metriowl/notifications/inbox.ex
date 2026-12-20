@@ -40,6 +40,29 @@ defmodule MetriOwl.Notifications.Inbox do
 
   def unread_count(_actor), do: 0
 
+  @doc """
+  Unread notifications of the class action that the user's inbox shows: the count on the app icon, carried in every
+  device message (`MetriOwl.Notifications.DevicePush.payload/3`). 0 when the inbox is switched off.
+  """
+  @spec action_badge(String.t(), String.t()) :: non_neg_integer()
+  def action_badge(tenant_id, user_id) when is_binary(tenant_id) and is_binary(user_id) do
+    ctx = Preferences.load(tenant_id, user_id)
+
+    if ctx.prefs.web_enabled do
+      types =
+        Enum.filter(
+          Preferences.types(),
+          &(Preferences.class(&1) == :action and Preferences.channel_enabled?(ctx, &1, "web"))
+        )
+
+      Notification
+      |> Ash.Query.filter(user_id == ^user_id and is_nil(read_at) and type in ^types)
+      |> Ash.count!(Tenancy.system_opts(tenant_id))
+    else
+      0
+    end
+  end
+
   # Types whose web delivery is off (event toggles are always on since the matrix replaced them).
   defp hidden_types(ctx) do
     Enum.reject(Preferences.types(), &Preferences.channel_enabled?(ctx, &1, "web"))

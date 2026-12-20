@@ -382,7 +382,56 @@ defmodule MetriOwl.Notifications.DevicePushTest do
 
       payloads = Enum.map(requests(recorder), &decrypt(&1.body, device.keys))
       assert Enum.count(payloads, &(&1["type"] == "new_review")) == MetriOwl.Notifications.Throttle.hourly_budget()
-      assert [%{"type" => "summary"}] = Enum.filter(payloads, &(&1["type"] == "summary"))
+      assert [%{"type" => "summary", "badge" => 0}] = Enum.filter(payloads, &(&1["type"] == "summary"))
+    end
+
+    test "every message carries the count of unread action notifications for the app icon",
+         %{tenant: t, editor: editor, recorder: recorder} do
+      device = register(t, editor)
+      stub_relay(recorder)
+      # Counted: unread actions. Not counted: a read action and an unread hint.
+      notification_fixture(t, editor, %{type: "mention"})
+      notification_fixture(t, editor, %{type: "mention", read_at: DateTime.utc_now()})
+      notification_fixture(t, editor, %{type: "new_review"})
+      notification_fixture(t, editor, %{type: "assigned", push_status: "pending"})
+
+      assert %{sent: 1} = WebPush.process_pending(t.id)
+      [request] = requests(recorder)
+      assert %{"type" => "assigned", "badge" => 2} = decrypt(request.body, device.keys)
+    end
+
+    test "an action whose inbox entry is switched off does not count", %{tenant: t, editor: editor, recorder: recorder} do
+      device = register(t, editor)
+      matrix_cell(t, editor, "mention", "web", false)
+      stub_relay(recorder)
+      notification_fixture(t, editor, %{type: "mention"})
+      notification_fixture(t, editor, %{type: "assigned", push_status: "pending"})
+
+      WebPush.process_pending(t.id)
+      [request] = requests(recorder)
+      assert decrypt(request.body, device.keys)["badge"] == 1
+    end
+
+    test "with the inbox switched off the count is 0", %{tenant: t, editor: editor, recorder: recorder} do
+      preferences_fixture(t, editor, %{web_enabled: false})
+      device = register(t, editor)
+      stub_relay(recorder)
+      notification_fixture(t, editor, %{type: "assigned", push_status: "pending"})
+
+      WebPush.process_pending(t.id)
+      [request] = requests(recorder)
+      assert decrypt(request.body, device.keys)["badge"] == 0
+    end
+
+    test "the count belongs to the recipient", %{tenant: t, editor: editor, admin: admin, recorder: recorder} do
+      device = register(t, editor)
+      stub_relay(recorder)
+      notification_fixture(t, admin, %{type: "mention"})
+      notification_fixture(t, editor, %{type: "assigned", push_status: "pending"})
+
+      WebPush.process_pending(t.id)
+      [request] = requests(recorder)
+      assert decrypt(request.body, device.keys)["badge"] == 1
     end
 
     test "a sales alert without financial access carries no amounts", %{tenant: t, editor: editor, recorder: recorder} do

@@ -10,7 +10,8 @@ defmodule MetriOwl.Support.Inbox do
 
   * `list/3` – conversations of the accessible apps, newest activity first. Filters (string keys, all optional):
     `"app"`, `"channel"` (`in_app` or `github`), `"status"`, `"category"`, `"platform"`, `"q"` (text, at least #{2} characters after trimming, else
-    ignored; case-insensitive over subject, messages and internal notes), `"assigned"` (`"me"`: assigned to the
+    ignored; case-insensitive over subject, messages, internal notes and the GitHub author; `12` or `#12` also
+    finds GitHub issue 12), `"assigned"` (`"me"`: assigned to the
     acting member) and `"unread"` (`"true"`: unread for the acting member). Every row carries `unread`.
   * `counts/2` – open, waiting, resolved and unread counts for the same filters (without the status and unread
     filter).
@@ -147,10 +148,29 @@ defmodule MetriOwl.Support.Inbox do
   defp filter_text(query, term) do
     pattern = "%" <> escape_like(term) <> "%"
 
-    Ash.Query.filter(
-      query,
-      ilike(subject, ^pattern) or exists(messages, hidden == false and ilike(body, ^pattern))
-    )
+    case issue_number(term) do
+      nil ->
+        Ash.Query.filter(
+          query,
+          ilike(subject, ^pattern) or ilike(github_author, ^pattern) or
+            exists(messages, hidden == false and ilike(body, ^pattern))
+        )
+
+      number ->
+        Ash.Query.filter(
+          query,
+          github_issue_number == ^number or ilike(subject, ^pattern) or ilike(github_author, ^pattern) or
+            exists(messages, hidden == false and ilike(body, ^pattern))
+        )
+    end
+  end
+
+  # "12" or "#12" also finds GitHub issue 12.
+  defp issue_number(term) do
+    case Regex.run(~r/\A#?(\d{1,9})\z/, term) do
+      [_, digits] -> String.to_integer(digits)
+      _ -> nil
+    end
   end
 
   defp escape_like(value), do: String.replace(value, ~r/[\\%_]/, fn match -> "\\" <> match end)

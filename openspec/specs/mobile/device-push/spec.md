@@ -66,11 +66,18 @@ sobald ein Ziel der Person sie angenommen hat.
 
 Jede Meldung SHALL so für den Schlüssel des Geräts verschlüsselt sein, dass weder das Relay noch die Push-Dienste
 sie lesen können. Sie MUST Titel, Text, Art, Dringlichkeitsklasse und die Kennungen des betroffenen Objekts
-enthalten, damit die App es direkt öffnen kann.
+enthalten, damit die App es direkt öffnen kann. Sie MUST außerdem die Zahl der ungelesenen Einträge der Klasse
+Handeln enthalten, die der Posteingang der Person beim Versand zeigt, damit die App die Zahl am App-Symbol auch dann
+aktualisieren kann, wenn sie nicht läuft.
 
 #### Scenario: Zuweisung eines Reviews
 - **WHEN** einer Person ein Review zugewiesen wird
 - **THEN** enthält die Meldung für ihr Gerät die Kennung des Reviews und der App
+
+#### Scenario: Zahl für das App-Symbol
+- **WHEN** eine Person zwei ungelesene Erwähnungen, eine gelesene Erwähnung und ein ungelesenes neues Review im
+  Posteingang hat und ihr ein Review zugewiesen wird
+- **THEN** nennt die Meldung für ihr Gerät die Zahl 3, und bei abgeschaltetem Posteingang die Zahl 0
 
 #### Scenario: Langer Text
 - **WHEN** der Text einer Meldung die Größengrenze überschreitet
