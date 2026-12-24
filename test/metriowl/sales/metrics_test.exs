@@ -188,7 +188,7 @@ defmodule MetriOwl.Sales.MetricsTest do
       assert availability.status == :stale
       assert availability.data_through == ~D[2026-10-20]
       assert availability.note.en =~ "2026-10-20"
-      assert availability.note.de =~ "2026-10-20"
+      assert availability.note.de =~ "bis 20.10.2026"
     end
 
     test "is ok when the source is current and the range is covered", %{admin: admin} do

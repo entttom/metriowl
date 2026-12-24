@@ -48,7 +48,7 @@ defmodule MetriOwl.Sales.Metrics do
 
   alias MetriOwl.Actor
   alias MetriOwl.Insights.SQL
-  alias MetriOwl.Sales.{Access, Availability, Filters, Kpis, Money, Query, Rollup, Stats}
+  alias MetriOwl.Sales.{Access, AlertText, Availability, Filters, Kpis, Money, Query, Rollup, Stats}
   alias MetriOwl.Sales.Google.Errors, as: GoogleErrors
 
   @stores ~w(apple google_play)
@@ -1826,13 +1826,13 @@ defmodule MetriOwl.Sales.Metrics do
     cond do
       status == :stale and google? ->
         text(
-          "Die Daten reichen nur bis #{through} (letzter Tag der importierten Monatsdatei); Google aktualisiert die Datei des laufenden Monats einmal täglich.",
+          "Die Daten reichen nur bis #{AlertText.date(through, "de")} (letzter Tag der importierten Monatsdatei); Google aktualisiert die Datei des laufenden Monats einmal täglich.",
           "Data is only available through #{through} (last day of the imported monthly file); Google updates the file of the running month once a day."
         )
 
       status == :stale ->
         text(
-          "Die Daten reichen nur bis #{through} (Apple-Berichtstag, PT); neuere Berichte fehlen noch.",
+          "Die Daten reichen nur bis #{AlertText.date(through, "de")} (Apple-Berichtstag, PT); neuere Berichte fehlen noch.",
           "Data is only available through #{through} (Apple report day, PT); newer reports are missing."
         )
 

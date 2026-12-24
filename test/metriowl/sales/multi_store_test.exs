@@ -211,6 +211,7 @@ defmodule MetriOwl.Sales.MultiStoreTest do
       assert availability.data_through == through
       assert availability.stores["apple"].status == :ok
       assert availability.stores["google_play"].status == :stale
+      assert availability.stores["google_play"].note.de =~ ~r/bis \d{2}\.\d{2}\.\d{4} \(letzter Tag/
       assert [apple, google] = stores
       assert apple.availability.status == :ok and google.availability.status == :stale
 
