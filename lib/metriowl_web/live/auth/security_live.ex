@@ -191,7 +191,7 @@ defmodule MetriOwlWeb.SecurityLive.Index do
           apps={@connected_apps}
           locale={@locale}
         />
-        <.devices_section :if={@devices != [] or @admin?} devices={@devices} locale={@locale} />
+        <.devices_section :if={@devices != [] or @admin?} devices={@devices} locale={@locale} connect />
         <.live_component
           module={MetriOwlWeb.SettingsLive.GithubAccountComponent}
           id="github-account"

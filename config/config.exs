@@ -96,6 +96,9 @@ config :metriowl,
 # Mobile apps: device sign-in on by default; push to devices through this relay (see config/runtime.exs).
 config :metriowl, mobile_apps: true, push_relay_url: "https://push.metriowl.com"
 
+# Store pages of the apps for "Connect mobile app" (/mobile); nil shows "coming soon" (add-mobile-apps 20.5).
+config :metriowl, mobile_store_urls: [ios: nil, android: nil]
+
 # Configure the endpoint
 config :metriowl, MetriOwlWeb.Endpoint,
   url: [host: "localhost"],

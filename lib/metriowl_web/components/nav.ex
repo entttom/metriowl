@@ -116,6 +116,7 @@ defmodule MetriOwlWeb.Nav do
         user: user && %{display_name: user.display_name, username: user.username, role_label: role_label},
         account_links: [
           %{href: "/security", label: t.("Sicherheit", "Security"), icon: "security"},
+          %{href: "/mobile", label: t.("Mobile App verbinden", "Connect mobile app"), icon: "phone"},
           %{
             href: "/notification-settings",
             label: t.("Meine Benachrichtigungen", "My notifications"),

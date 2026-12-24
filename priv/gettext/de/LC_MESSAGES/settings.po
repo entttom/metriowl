@@ -2009,3 +2009,102 @@ msgstr "Nicht verbunden"
 
 msgid "Replies to GitHub issues in the support inbox appear under your own GitHub name. MetriOwl may only write to issues of the repositories the GitHub App can reach."
 msgstr "Antworten auf GitHub-Issues im Support-Posteingang erscheinen unter deinem eigenen GitHub-Namen. MetriOwl schreibt nur in Issues der Repositories, die die GitHub App erreicht."
+
+msgid "Connect mobile app"
+msgstr "Mobile App verbinden"
+
+msgid "Answer reviews and support messages, approve drafts and see your numbers on iPhone, iPad and Android."
+msgstr "Beantworte Reviews und Support-Nachrichten, gib Entwürfe frei und sieh deine Zahlen auf iPhone, iPad und Android."
+
+msgid "%{device} is connected."
+msgstr "%{device} ist verbunden."
+
+msgid "You can put this page away and continue in the app."
+msgstr "Du kannst diese Seite schließen und in der App weitermachen."
+
+msgid "QR code to connect the app with %{address}"
+msgstr "QR-Code zum Verbinden der App mit %{address}"
+
+msgid "Waiting for your device …"
+msgstr "Warte auf dein Gerät …"
+
+msgid "Connected in three steps"
+msgstr "In drei Schritten verbunden"
+
+msgid "You have signed in %{count} devices, the most possible. Remove one before you connect another."
+msgstr "Du hast %{count} Geräte angemeldet, mehr sind nicht möglich. Entferne eines, bevor du ein weiteres verbindest."
+
+msgid "Manage devices"
+msgstr "Geräte verwalten"
+
+msgid "Install the app"
+msgstr "App installieren"
+
+msgid "Download on the App Store"
+msgstr "Im App Store laden"
+
+msgid "Soon on the App Store"
+msgstr "Bald im App Store"
+
+msgid "Get it on Google Play"
+msgstr "Bei Google Play laden"
+
+msgid "Soon on Google Play"
+msgstr "Bald bei Google Play"
+
+msgid "Scan the code with the camera"
+msgstr "Code mit der Kamera scannen"
+
+msgid "Point your phone's normal camera at the code and tap the link."
+msgstr "Richte die normale Kamera deines Telefons auf den Code und tippe auf den Link."
+
+msgid "Is this the phone you want to connect? Then you need no code."
+msgstr "Ist das hier das Telefon, das du verbinden willst? Dann brauchst du keinen Code."
+
+msgid "Open in the app"
+msgstr "In der App öffnen"
+
+msgid "Sign in and confirm the device"
+msgstr "Anmelden und Gerät bestätigen"
+
+msgid "Sign in the way you do here, also with a passkey or 2FA."
+msgstr "Melde dich an wie hier im Web, auch mit Passkey oder 2FA."
+
+msgid "No camera at hand? Type this address into the app:"
+msgstr "Keine Kamera zur Hand? Tippe diese Adresse in der App ein:"
+
+msgid "Copying failed"
+msgstr "Kopieren fehlgeschlagen"
+
+msgid "Your devices"
+msgstr "Deine Geräte"
+
+msgid "The code only holds the address of this instance, no password. Your browser never sends the address to metriowl.com."
+msgstr "Der Code enthält nur die Adresse dieser Instanz, kein Passwort. Dein Browser sendet die Adresse nie an metriowl.com."
+
+msgid "Mobile apps are switched off on this server"
+msgstr "Mobile Apps sind auf diesem Server ausgeschaltet"
+
+msgid "The server operator can allow them again with METRIOWL_MOBILE_APPS=on."
+msgstr "Der Serverbetreiber kann sie mit METRIOWL_MOBILE_APPS=on wieder erlauben."
+
+msgid "Mobile apps are switched off in this workspace"
+msgstr "Mobile Apps sind in diesem Arbeitsbereich ausgeschaltet"
+
+msgid "You can allow them under Security. Then every user can sign in with the app."
+msgstr "Du kannst sie unter Sicherheit erlauben. Danach kann sich jeder Benutzer mit der App anmelden."
+
+msgid "Ask an admin of this workspace to allow them."
+msgstr "Bitte einen Admin dieses Arbeitsbereichs, sie zu erlauben."
+
+msgid "Open Security"
+msgstr "Sicherheit öffnen"
+
+msgid "Your phone cannot reach this address"
+msgstr "Dein Telefon erreicht diese Adresse nicht"
+
+msgid "The app needs an https address that also works outside this computer. This instance names %{address}. The server operator sets it with METRIOWL_BASE_URL."
+msgstr "Die App braucht eine https-Adresse, die auch außerhalb dieses Computers funktioniert. Diese Instanz nennt %{address}. Der Serverbetreiber legt sie mit METRIOWL_BASE_URL fest."
+
+msgid "Open the app with this address"
+msgstr "App mit dieser Adresse öffnen"

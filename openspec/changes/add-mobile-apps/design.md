@@ -16,8 +16,8 @@ Bestätigte Entscheidungen:
 - Mindestversionen iOS 26 und iPadOS 26 sowie Android 13 (API 33).
 - Rechte wie im Web ohne Verwalten; Push über das eigene Relay, Ende-zu-Ende verschlüsselt.
 - Widgets aktualisieren sich über Signale der Instanz, höchstens eines je Gerät in 15 Minuten.
-- Vier Stufen: 1 Server und Relay, 2 App 1.0 mit Widgets, 3 Apple Watch und Wear OS, 4 Release-Wache als
-  Live-Aktivität. Jede Stufe ist ein eigener Change.
+- Drei Stufen: 1 Server und Relay, 2 App 1.0 mit Widgets, 3 Apple Watch und Wear OS. Jede Stufe ist ein eigener
+  Change.
 - Vier Bereiche (Heute, Reviews, Support, Zahlen) plus Suche; Support ist ein eigener Bereich.
 - Version 1.0 kennt genau ein Konto; die Datenhaltung ist für mehrere vorbereitet.
 - Android verwendet ein festes Farbschema aus dem Marken-Blau, keine dynamischen Systemfarben.
@@ -314,15 +314,13 @@ Inhalte, Namen von Apps oder die Adresse der Instanz.
   Verschlüsselung beruhte auf Zusagen); Unterordner im Server-Repository (drei Build-Systeme und lange CI-Läufe an
   einem Ort); Specs in den App-Repositories (dieselbe Anforderung stünde zweimal da und liefe auseinander).
 
-### 20. Ausblick auf Stufe 3 und 4
+### 20. Ausblick auf Stufe 3
 
 - **Stufe 3, Uhr**: Apple Watch mit Mitteilungen samt Aktionen, Komplikationen mit den Ringen und einem Widget im
   Smart-Stapel; Wear OS mit Kacheln und Komplikationen. Die Uhr spricht über das Telefon oder direkt mit der
   Instanz; das entscheidet der Change der Stufe 3.
-- **Stufe 4, Release-Wache**: Nach einem neuen Release zeigt eine Live-Aktivität (iOS) beziehungsweise eine
-  laufende Mitteilung (Android) für begrenzte Zeit, wie sich Bewertungen, Abstürze und Reviews entwickeln. Dafür
-  braucht der Server eine Release-Wache und das Relay eine weitere Art von Adresse. Deshalb sind Adressen im Relay
-  schon jetzt nach Art getrennt.
+- Verworfen am 23.12.2026: die früher als Stufe 4 geplante Release-Wache als Live-Aktivität (iOS) beziehungsweise
+  laufende Mitteilung (Android). Sie wird nicht gebraucht.
 
 ## Risks / Trade-offs
 

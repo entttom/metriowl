@@ -387,6 +387,7 @@ defmodule MetriOwlWeb.AuthComponents do
   attr :title, :string, default: nil
   attr :description, :string, default: nil
   attr :empty_text, :string, default: nil
+  attr :connect, :boolean, default: false, doc: "link to /mobile (own devices)"
 
   def devices_section(assigns) do
     ~H"""
@@ -406,6 +407,11 @@ defmodule MetriOwlWeb.AuthComponents do
             else: dgettext("auth", "%{count} devices", count: length(@devices))}
         </.status_pill>
       </:status>
+      <:action>
+        <.link :if={@connect} navigate="/mobile" class="button secondary small">
+          {dgettext("auth", "Connect mobile app")}
+        </.link>
+      </:action>
       <div :if={@devices != []} class="admList">
         <details :for={device <- @devices} class="admDisclosure" id={"#{@id}-#{device.id}"}>
           <summary>

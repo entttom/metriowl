@@ -50,7 +50,8 @@ ausgeführt.
 
 ## 3. Server und Website
 
-- [ ] 3.1 Seite „Mobile App verbinden“ im Bereich `settings` (QR-Code mit `https://metriowl.com/connect#<Adresse der Instanz>`, Adresse zum Abtippen, Links zu beiden Stores, Hinweis bei ausgeschaltetem Schalter „Mobile Apps erlauben“), Texte de/en; LiveView-Tests und Sichtprüfung in beiden Themes
+- [x] 3.1 Seite „Mobile App verbinden“ im Bereich `settings` (QR-Code mit `https://metriowl.com/connect#<Adresse der Instanz>`, Adresse zum Abtippen, Links zu beiden Stores, Hinweis bei ausgeschaltetem Schalter „Mobile Apps erlauben“), Texte de/en; LiveView-Tests und Sichtprüfung in beiden Themes
+  (`/mobile` für alle Rollen, im Konto-Menü und auf `/security` verlinkt: `MetriOwlWeb.SettingsLive.MobileConnect`, `MetriOwl.Settings.MobileConnect`. Bestätigt neu angemeldete Geräte von selbst; auf dem Telefon „In der App öffnen“ statt Code. Store-Links über `config :metriowl, :mobile_store_urls`, bis zur Veröffentlichung „Bald im …“, siehe 20.5. Tests in `mobile_connect_live_test.exs`, hell/dunkel und schmal angesehen, QR-Code maschinell gelesen; der Scan mit der Kamera gehört zu 5.2 und 13.2.)
 - [ ] 3.2 Website: Seite `/connect`, die ohne App die Store-Links zeigt und die Adresse hinter dem `#` nie an den Server sendet, sowie die Zuordnungsdateien für iOS und Android; prüfen mit den Prüfwerkzeugen von Apple und Google und einem Blick in die Zugriffsprotokolle, dass keine Adresse einer Instanz auftaucht
 - [ ] 3.3 Website und README: Abschnitt zu den Apps mit Bildern, Datenschutzerklärung um Relay und Nutzungsanalyse der Apps ergänzen; `docs/MOBILE.md` um die Bedienung der Apps erweitern; Gegenlesen in beiden Sprachen
 - [x] 3.4 Kompakte Übersicht mit `app_ids`, `rating_days`, `top_scope`, `top_limit` und dem Block `figure` (`figure_metric`, `figure_period`); ExUnit-Tests für „Einstellbare kompakte Übersicht“ einschließlich Finanzzugriff und fremder Apps, `docs/API.md` und `docs/MOBILE.md` ergänzen
@@ -244,4 +245,4 @@ Debug-Build, 103 Unit-Tests und Lint sind lokal grün. Noch nicht gelaufen sind 
 ## Workflow follow-up
 
 - Nach dem Archivieren entstehen die Specs `mobile/app-connection`, `mobile/app-home`, `mobile/app-reviews`, `mobile/app-support`, `mobile/app-metrics`, `mobile/app-notifications`, `mobile/app-widgets` und `mobile/app-experience`.
-- Stufe 3 (Apple Watch und Wear OS) und Stufe 4 (Release-Wache als Live-Aktivität) bekommen je einen eigenen Change.
+- Stufe 3 (Apple Watch und Wear OS) bekommt einen eigenen Change. Die Release-Wache als Live-Aktivität (früher Stufe 4) ist verworfen.

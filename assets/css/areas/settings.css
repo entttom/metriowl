@@ -124,3 +124,40 @@
 .ghCheck .button{justify-self:start;margin-top:4px}
 .ghInline{display:flex;gap:var(--space-2);align-items:center;margin-top:4px}
 .ghInline input{max-width:320px}
+
+/* ---------- Connect mobile app (/mobile): QR code beside the steps, on narrow screens below them ---------- */
+.mcCard{display:grid;grid-template-columns:minmax(200px,260px) minmax(0,1fr);gap:var(--space-6);align-items:start;padding:var(--space-6)}
+.mcCode{display:grid;gap:var(--space-3);justify-items:center}
+.qrCode{display:block;width:100%;height:auto;border-radius:var(--radius-lg);border:1px solid var(--line);background:#fff}
+.mcWaiting{display:flex;align-items:center;gap:var(--space-2);margin:0;color:var(--muted);font-size:var(--text-sm)}
+.mcPulse{width:8px;height:8px;border-radius:50%;background:var(--accent);animation:mc-pulse 1.8s ease-in-out infinite}
+@keyframes mc-pulse{0%,100%{opacity:1}50%{opacity:.25}}
+.mcSteps{display:grid;gap:var(--space-5);min-width:0}
+.mcSteps h2,.mcSteps .notice{margin:0}
+.mcSteps ol{display:grid;gap:var(--space-4);margin:0;padding:0;list-style:none;counter-reset:mc}
+.mcSteps li{position:relative;display:grid;gap:var(--space-1);min-height:26px;padding-left:38px;counter-increment:mc}
+.mcSteps li::before{content:counter(mc);position:absolute;left:0;top:-2px;display:grid;place-items:center;width:26px;height:26px;border-radius:50%;background:var(--accent-soft);color:var(--accent);font-size:var(--text-sm);font-weight:var(--weight-semibold)}
+.mcSteps li p{margin:0;color:var(--text-secondary);font-size:var(--text-sm)}
+.mcStores{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-1)}
+.mcTouch{display:none;gap:var(--space-2);justify-items:start}
+.mcAddress{display:grid;gap:var(--space-2);padding-top:var(--space-4);border-top:1px solid var(--line)}
+.mcAddressRow{display:flex;flex-wrap:wrap;align-items:center;gap:var(--space-2) var(--space-3)}
+.mcAddressRow code{min-width:0;overflow-wrap:anywhere;font-size:var(--text-base);user-select:all}
+.mcDevices{margin:0;padding:0;list-style:none}
+.mcDevices li{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-5);color:var(--muted)}
+.mcDevices li + li{border-top:1px solid var(--line)}
+.mcSuccess{display:flex;align-items:center;gap:var(--space-3);animation:mc-in 320ms cubic-bezier(.2,.8,.2,1) both}
+.mcSuccess p{margin:0}
+.mcSuccessIcon{display:grid;place-items:center;flex:none;width:32px;height:32px;border-radius:50%;background:var(--success);color:var(--panel)}
+@keyframes mc-in{from{opacity:0;transform:translateY(-6px)}}
+.mcPrivacy{margin:0}
+@media (max-width:760px){
+  .mcCard{grid-template-columns:minmax(0,1fr);padding:var(--space-5)}
+  .mcCode{order:2;max-width:240px;width:100%;justify-self:center}
+}
+/* A phone or tablet cannot scan its own screen: it opens the app directly. */
+@media (hover:none) and (pointer:coarse){
+  .mcTouch{display:grid}
+  .mcDesktop{display:none}
+}
+@media (prefers-reduced-motion:reduce){.mcPulse,.mcSuccess{animation:none}}

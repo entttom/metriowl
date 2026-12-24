@@ -6,6 +6,7 @@ defmodule MetriOwlWeb.SettingsComponents do
       `WelcomeCard.tsx`); `welcome_card/1` pushes the `welcome_dismiss` event, which the hosting LiveView forwards
       to `MetriOwl.Onboarding.dismiss_welcome/2`.
     * `copy_button/1` – `CopyButton.tsx` (hook `CopyButton`)
+    * `qr_code/1` – QR code as inline SVG
     * `focus_link/1` – `FocusTargetLink.tsx` (hook `FocusTargetLink`)
     * `backup_button/1` – `BackupButton.tsx` (hook `BackupButton`, encrypted download with inline step-up)
     * `step_up_fieldset/1` – `StepUpFields.tsx` (variant "adm") for forms that need a step-up
@@ -282,6 +283,45 @@ defmodule MetriOwlWeb.SettingsComponents do
     </button>
     <span class="srOnly" role="status" aria-live="polite" id={"#{@id}-status"}></span>
     """
+  end
+
+  attr :id, :string, required: true
+  attr :text, :string, required: true
+  attr :label, :string, required: true, doc: "text alternative"
+
+  @doc "QR code as inline SVG: always dark on white with the full quiet zone, so cameras read it in the dark theme too."
+  def qr_code(assigns) do
+    rows = EQRCode.encode(assigns.text, :m).matrix |> Tuple.to_list() |> Enum.map(&Tuple.to_list/1)
+    assigns = assign(assigns, size: length(rows), path: qr_path(rows))
+
+    ~H"""
+    <svg
+      id={@id}
+      class="qrCode"
+      viewBox={"-2 -2 #{@size + 4} #{@size + 4}"}
+      role="img"
+      aria-label={@label}
+      shape-rendering="crispEdges"
+    >
+      <rect x="-2" y="-2" width={@size + 4} height={@size + 4} fill="#fff" />
+      <path d={@path} fill="#0b1220" />
+    </svg>
+    """
+  end
+
+  # One rectangle per run of dark modules (the matrix brings two of the four quiet modules, the viewBox the others).
+  defp qr_path(rows) do
+    for {row, y} <- Enum.with_index(rows), {x, width} <- dark_runs(row), into: "" do
+      "M#{x} #{y}h#{width}v1h-#{width}z"
+    end
+  end
+
+  defp dark_runs(row) do
+    row
+    |> Enum.with_index()
+    |> Enum.chunk_by(fn {module, _x} -> module == 1 end)
+    |> Enum.filter(fn [{module, _x} | _] -> module == 1 end)
+    |> Enum.map(fn [{_module, x} | _] = run -> {x, length(run)} end)
   end
 
   attr :id, :string, required: true

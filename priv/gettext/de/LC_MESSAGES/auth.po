@@ -1283,3 +1283,6 @@ msgstr "Alle Geräte, die Personen dieses Arbeitsbereichs angemeldet haben. Jede
 
 msgid "Nobody has signed in with the app yet."
 msgstr "Noch niemand hat sich mit der App angemeldet."
+
+msgid "Connect mobile app"
+msgstr "Mobile App verbinden"

@@ -71,6 +71,7 @@ defmodule MetriOwl.MixProject do
       {:argon2_elixir, "~> 4.1"},
       {:wax_, "~> 0.7.0"},
       {:nimble_totp, "~> 1.0"},
+      {:eqrcode, "~> 0.2.1"},
       {:joken, "~> 2.7"},
       {:jose, "~> 1.11"},
       {:gen_smtp, "~> 1.3"},

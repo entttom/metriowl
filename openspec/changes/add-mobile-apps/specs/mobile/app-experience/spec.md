@@ -81,7 +81,12 @@ Farben des Hintergrundbilds.
 
 Beim Kaltstart SHALL die App eine Animation von höchstens etwa einer Sekunde zeigen, in der die Eule die Augen
 öffnet und ihre Augenringe zu den beiden Ringen von „Heute“ werden. Sie MUST das Laden nicht verzögern und bei
-reduzierter Bewegung durch eine Überblendung ersetzt werden.
+reduzierter Bewegung durch eine Überblendung ersetzt werden. Die Einstellungen der App MUST einen Schalter zum
+Abschalten enthalten; Voreinstellung ist an.
+
+#### Scenario: Abgeschaltet
+- **WHEN** die Person „Startanimation“ in den Einstellungen ausschaltet und die App neu startet
+- **THEN** erscheint „Heute“ ohne Animation, auch nach weiteren Neustarts
 
 #### Scenario: Kaltstart mit bekannten Daten
 - **WHEN** die App gestartet wird und Daten vom letzten Mal vorliegen

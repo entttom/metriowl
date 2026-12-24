@@ -18,7 +18,11 @@ defmodule MetriOwlWeb.Routes.Settings do
     end
   end
 
-  defmacro tenant_live, do: quote(do: nil)
+  defmacro tenant_live do
+    quote do
+      live "/mobile", MetriOwlWeb.SettingsLive.MobileConnect
+    end
+  end
 
   defmacro tenant_admin_live do
     quote do

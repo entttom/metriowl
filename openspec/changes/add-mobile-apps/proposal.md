@@ -7,7 +7,7 @@ wartenden Freigabe oder einer Support-Nachricht per Web-Push oder Telegram und m
 nicht für das Telefon gemacht ist. Teams wollen in Sekunden antworten, freigeben und ihre Zahlen sehen, ohne sich
 jedes Mal anzumelden.
 
-Diese Änderung ist Stufe 2 von vier: native Apps für iOS und Android als Begleiter zur Weboberfläche. Sie setzt den
+Diese Änderung ist Stufe 2 von drei: native Apps für iOS und Android als Begleiter zur Weboberfläche. Sie setzt den
 Change `add-mobile-app-foundation` voraus (Geräte-Anmeldung, Push über das Relay, Versionsabgleich, Support über die
 API, kompakte Übersicht).
 
@@ -45,8 +45,7 @@ sind der nächste Schritt.
   Unterstützung für Bedienungshilfen.
 - **Eigene Werkzeuge**: Die Apps verwenden das MetriOwl SDK selbst für Nutzungsanalyse und Hilfe in der App.
 
-Nicht Teil dieser Änderung: Apple Watch und Wear OS (Stufe 3), die Release-Wache als Live-Aktivität (Stufe 4),
-Verwaltung in der App, mehrere Konten nebeneinander, Schreiben ohne Verbindung, eine dauerhafte Live-Verbindung,
+Nicht Teil dieser Änderung: Apple Watch und Wear OS (Stufe 3), Live-Aktivitäten, Verwaltung in der App, mehrere Konten nebeneinander, Schreiben ohne Verbindung, eine dauerhafte Live-Verbindung,
 ein eigenes iPad- oder Mac-Programm über die iPad-App hinaus sowie Android unter 13 und iOS unter 26.
 
 ## Capabilities

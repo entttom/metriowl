@@ -34,6 +34,16 @@ Mit `support-reply-images` enthält die Antwort `supportImages`: `formats` (`ima
 (8 000 000) und `maxImagesPerReply` (5). Die Operationen, aus denen die Apps ihren Client erzeugen, stehen in
 `docs/mobile/operations.txt`.
 
+## Mobile App verbinden
+
+Die Seite `/mobile` (Konto-Menü → „Mobile App verbinden“, alle Rollen) zeigt einen QR-Code mit
+`https://metriowl.com/connect#<Adresse der Instanz>`, die Adresse zum Abtippen, die Store-Links und die eigenen Geräte.
+Die Adresse ist der Aussteller der OAuth-Anmeldung (`METRIOWL_BASE_URL`); nur dafür gelten die Tokens der App. Solange
+die Seite offen ist, sucht sie alle 4 Sekunden (höchstens 15 Minuten) nach einem neu angemeldeten Gerät und bestätigt
+es. Keinen Code gibt es, wenn der Server oder der Arbeitsbereich mobile Apps ausgeschaltet hat oder kein Telefon die
+Adresse erreichen kann (kein https, `localhost`, Name ohne Punkt); die Seite nennt dann den Grund. Die Store-Links
+stehen in `config :metriowl, :mobile_store_urls`; ohne Eintrag steht dort „Bald im App Store“ bzw. „Bald bei Google Play“.
+
 ## Anmeldung der Geräte
 
 Die App öffnet im Browser die OAuth-Autorisierung des Servers (Client `metriowl-ios` bzw. `metriowl-android`,
