@@ -4,6 +4,10 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
   sessions, events, trends, breakdowns), `events` (top events, trend and properties of one event), `features`
   (feature adoption of one app), `retention` (cohorts). Filters live in the URL (`MetriOwl.ProductAnalytics.Filters`);
   every figure comes from the domain modules, which apply the app permissions of the actor.
+
+  Without a selected app and with data of several apps (`Metrics.mixed?/2`, assign `mixed`) the overview compares the
+  apps instead of listing version and build numbers, the version filter is off and lists name the app of each row.
+  Feature adoption and retention always show one app.
   """
   use MetriOwlWeb, :live_view
 
@@ -17,6 +21,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
   alias MetriOwlWeb.SalesLive.Board
 
   @tabs ~w(overview events sessions errors features retention live export)
+  @one_app_tabs ~w(features retention)
   @live_refresh_ms 10_000
 
   @impl true
@@ -28,6 +33,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
      assign(socket,
        page_title: dgettext("product_analytics", "Product analytics"),
        apps: Enum.map(apps, & &1.app),
+       app_names: Map.new(apps, &{&1.app.id, &1.app.name}),
        app_rows: apps,
        any_data?: Enum.any?(apps, & &1.has_data),
        is_admin: Actor.admin?(actor),
@@ -42,8 +48,11 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
     actor = socket.assigns.current_actor
     tab = if params["tab"] in @tabs, do: params["tab"], else: "overview"
 
-    filters =
-      params |> Filters.parse() |> default_app(tab, socket.assigns.app_rows) |> then(&Metrics.resolve(actor, &1))
+    rows = socket.assigns.app_rows
+    requested = Filters.parse(params)
+    selected = default_app(requested, tab, rows)
+    mixed? = Metrics.mixed?(selected, rows)
+    filters = Metrics.resolve(actor, if(mixed?, do: %{selected | version: nil}, else: selected))
 
     reset? = tab != socket.assigns.tab
     session = live_session_param(params)
@@ -54,6 +63,9 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
        tab: tab,
        filters: filters,
        query: Filters.to_query(filters),
+       # The app a tab picked by itself does not stick to the other tabs.
+       tabs_query: Filters.to_query(%{filters | app_id: requested.app_id}),
+       mixed: mixed?,
        live_session: session,
        tab_params: params,
        dims: Metrics.dimension_values(actor, filters)
@@ -64,7 +76,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
 
   defp load(socket, tab, filters, session, params, reset?) do
     actor = socket.assigns.current_actor
-    params = Map.put(params, "__layout", socket.assigns.board_layout)
+    params = Map.merge(params, %{"__layout" => socket.assigns.board_layout, "__mixed" => socket.assigns.mixed})
     assign_async(socket, :data, fn -> {:ok, %{data: fetch(tab, actor, filters, session, params)}} end, reset: reset?)
   end
 
@@ -101,8 +113,8 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
     end
   end
 
-  # The feature tab needs one app: the selected one, else the first app with data, else the first app.
-  defp default_app(%{app_id: nil} = filters, "features", rows) do
+  # Feature adoption and retention need one app: the selected one, else the first app with data, else the first app.
+  defp default_app(%{app_id: nil} = filters, tab, rows) when tab in @one_app_tabs do
     case Enum.find(rows, & &1.has_data) || List.first(rows) do
       nil -> filters
       row -> %{filters | app_id: row.app.id}
@@ -123,7 +135,8 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
 
   defp fetch("overview", actor, filters, _session, params) do
     layout = params["__layout"] || DashboardLayout.default()
-    shown = layout |> DashboardLayout.visible() |> Enum.map(& &1.id)
+    mixed? = params["__mixed"] == true
+    shown = layout |> DashboardLayout.visible(DashboardLayout.available(mixed?)) |> Enum.map(& &1.id)
 
     breakdowns =
       for {id, dim} <- [
@@ -143,6 +156,8 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
     events = DashboardLayout.events(layout)
 
     %{
+      mixed: mixed?,
+      apps: if("apps" in shown, do: Metrics.by_app(actor, filters), else: []),
       overview: Metrics.overview(actor, filters),
       series: Metrics.series(actor, filters),
       breakdowns: breakdowns,
@@ -213,7 +228,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
     do: change_layout(socket, &DashboardLayout.update(&1, id, fn b -> %{b | collapsed: !b.collapsed} end))
 
   def handle_event("block_move", %{"id" => id, "dir" => dir}, socket),
-    do: change_layout(socket, &DashboardLayout.move(&1, id, dir))
+    do: change_layout(socket, &DashboardLayout.move(&1, id, dir, DashboardLayout.available(socket.assigns.mixed)))
 
   def handle_event("block_order", %{"ids" => ids}, socket) when is_list(ids),
     do: change_layout(socket, &DashboardLayout.reorder(&1, ids))
@@ -262,6 +277,10 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
     end
   end
 
+  # Version numbers of several apps have nothing in common: the filter needs an app.
+  defp filter_fields(tab, true), do: filter_fields(tab, false) -- [:version]
+  defp filter_fields(tab, false), do: filter_fields(tab)
+
   # Tabs built on installations or the live window do not apply the dashboard-wide raw-event filters.
   defp filter_fields(tab) when tab in ~w(features retention live),
     do: [:range, :app, :platform, :version, :os, :debug]
@@ -272,11 +291,13 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
   defp filter_fields(_tab),
     do: [:range, :granularity, :app, :platform, :version, :os, :event_name, :device, :country, :browser, :debug]
 
+  defp one_app_tabs, do: @one_app_tabs
+
   defp tab_param("overview"), do: %{}
   defp tab_param(tab), do: %{"tab" => tab}
 
   defp tab_items(assigns) do
-    query = Map.drop(assigns.query, ["event", "prop_key", "prop_value"])
+    query = Map.drop(assigns.tabs_query, ["event", "prop_key", "prop_value"])
 
     for {key, label} <- [
           {"overview", dgettext("product_analytics", "Overview")},
@@ -291,6 +312,9 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
       %{key: key, label: label, href: href("/usage", query, tab_param(key))}
     end
   end
+
+  defp export_kinds("overview", true), do: ~w(daily os)
+  defp export_kinds(tab, _mixed?), do: export_kinds(tab)
 
   defp export_kinds("overview"), do: ~w(daily versions builds os)
   defp export_kinds("events"), do: ~w(events)
@@ -325,7 +349,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
           }
         >
           <:actions>
-            <.export_menu query={Map.merge(@query, tab_param(@tab))} kinds={export_kinds(@tab)} raw={@is_admin} />
+            <.export_menu query={Map.merge(@query, tab_param(@tab))} kinds={export_kinds(@tab, @mixed)} raw={@is_admin} />
             <.link
               :if={@filters.app_id}
               navigate={"/usage/apps/#{@filters.app_id}"}
@@ -345,9 +369,9 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
           path="/usage"
           apps={@apps}
           dims={@dims}
-          require_app={@tab == "features"}
+          require_app={@tab in one_app_tabs()}
           query_extra={tab_param(@tab)}
-          fields={filter_fields(@tab)}
+          fields={filter_fields(@tab, @mixed)}
         />
         <.tabs items={@tabs} current={@tab} label={dgettext("product_analytics", "Sections")} />
 
@@ -362,6 +386,8 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
             board_layout={@board_layout}
             editing={@editing}
             dims={@dims}
+            app_names={@app_names}
+            show_app={@mixed}
           />
         </.async_boundary>
       </div>
@@ -378,16 +404,32 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
   attr :board_layout, :list, default: []
   attr :editing, :boolean, default: false
   attr :dims, :map, default: %{}
+  attr :app_names, :map, default: %{}
+  attr :show_app, :boolean, default: false, doc: "lists name the app of each row"
 
   defp tab(%{tab: "errors", data: %{groups: groups}} = assigns) when not is_nil(groups) do
     ~H"""
-    <ErrorsTab.render data={@data} filters={@filters} query={@query} locale={@locale} />
+    <ErrorsTab.render
+      data={@data}
+      filters={@filters}
+      query={@query}
+      locale={@locale}
+      app_names={@app_names}
+      show_app={@show_app}
+    />
     """
   end
 
   defp tab(%{tab: "sessions", data: %{sessions: sessions}} = assigns) when not is_nil(sessions) do
     ~H"""
-    <SessionsTab.render data={@data} filters={@filters} query={@query} locale={@locale} />
+    <SessionsTab.render
+      data={@data}
+      filters={@filters}
+      query={@query}
+      locale={@locale}
+      app_names={@app_names}
+      show_app={@show_app}
+    />
     """
   end
 
@@ -404,11 +446,13 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
   end
 
   defp tab(%{tab: "overview"} = assigns) do
-    visible = DashboardLayout.visible(assigns.board_layout)
+    available = DashboardLayout.available(assigns.data.mixed)
+    visible = DashboardLayout.visible(assigns.board_layout, available)
 
     assigns =
       assign(assigns,
         ov: assigns.data.overview,
+        available: available,
         visible: visible,
         first_id: visible |> List.first(%{id: nil}) |> Map.get(:id),
         last_id: visible |> List.last(%{id: nil}) |> Map.get(:id)
@@ -425,7 +469,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
     <Board.customize_panel
       :if={@editing}
       layout={@board_layout}
-      available={DashboardLayout.ids()}
+      available={@available}
       titles={&block_title/1}
       id="usage-customize"
       can_add_chart={false}
@@ -453,6 +497,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
           query={@query}
           locale={@locale}
           dims={@dims}
+          app_names={@app_names}
         />
       </Board.block>
     </div>
@@ -1007,6 +1052,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
               <thead>
                 <tr>
                   <th scope="col">{dgettext("product_analytics", "Session")}</th>
+                  <th :if={@show_app} scope="col">{dgettext("product_analytics", "App")}</th>
                   <th scope="col">{dgettext("product_analytics", "Platform")}</th>
                   <th scope="col">{dgettext("product_analytics", "Version")}</th>
                   <th scope="col" class="num">{dgettext("product_analytics", "Events")}</th>
@@ -1024,6 +1070,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
                     >…{s.session}</.link>
                     <small :if={s.is_debug} class="muted">debug</small>
                   </th>
+                  <td :if={@show_app}>{app_name(@app_names, s.app_id)}</td>
                   <td>{platform_name(s.platform)}</td>
                   <td>{value_label(s.app_version)}</td>
                   <td class="num">{count(s.event_count, @locale)}</td>
@@ -1047,6 +1094,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
                 <tr>
                   <th scope="col">{dgettext("product_analytics", "Received (UTC)")}</th>
                   <th scope="col">{dgettext("product_analytics", "Event")}</th>
+                  <th :if={@show_app} scope="col">{dgettext("product_analytics", "App")}</th>
                   <th scope="col">{dgettext("product_analytics", "Session")}</th>
                 </tr>
               </thead>
@@ -1054,6 +1102,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
                 <tr :for={e <- @live.recent_events}>
                   <td class="paMono">{clock(e.received_at)}</td>
                   <th scope="row" class="paMono">{e.name}</th>
+                  <td :if={@show_app}>{app_name(@app_names, e.app_id)}</td>
                   <td>
                     <.link
                       patch={
@@ -1168,6 +1217,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
   def block_title("countries"), do: dgettext("product_analytics", "Countries")
   def block_title("regions"), do: dgettext("product_analytics", "Regions")
   def block_title("os"), do: dgettext("product_analytics", "Operating systems")
+  def block_title("apps"), do: dgettext("product_analytics", "Apps compared")
   def block_title("versions"), do: dgettext("product_analytics", "App versions")
   def block_title("builds"), do: dgettext("product_analytics", "Builds")
   def block_title("platforms"), do: dgettext("product_analytics", "Platforms")
@@ -1182,6 +1232,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
   attr :query, :map, required: true
   attr :locale, :string, required: true
   attr :dims, :map, required: true
+  attr :app_names, :map, required: true
 
   defp overview_block(%{block: %{id: "kpis"}} = assigns) do
     assigns =
@@ -1453,6 +1504,54 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
       filter={@filter}
       query={@query}
     />
+    """
+  end
+
+  defp overview_block(%{block: %{id: "apps"}} = assigns) do
+    ~H"""
+    <section class="sxSection" aria-labelledby="usage-apps-title">
+      <.section_head
+        id="usage-apps-title"
+        title={block_title("apps")}
+        description={
+          dgettext(
+            "product_analytics",
+            "Change compared with the previous period of the same length. Choose an app to see its versions and builds."
+          )
+        }
+        level={3}
+      />
+      <p :if={@data.apps == []} class="sxChartEmpty">{dgettext("product_analytics", "No data in this period.")}</p>
+      <div :if={@data.apps != []} class="sxCard flush">
+        <div class="tableWrap sxTableWrap">
+          <table class="compact">
+            <caption class="srOnly">{block_title("apps")}</caption>
+            <thead>
+              <tr>
+                <th scope="col">{dgettext("product_analytics", "App")}</th>
+                <th scope="col" class="num">{dgettext("product_analytics", "Active installations")}</th>
+                <th scope="col" class="num">{dgettext("product_analytics", "Change")}</th>
+                <th scope="col" class="num">{dgettext("product_analytics", "Sessions")}</th>
+                <th scope="col" class="num">{dgettext("product_analytics", "Change")}</th>
+                <th scope="col" class="num">{dgettext("product_analytics", "Events")}</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr :for={row <- @data.apps} data-app={row.app_id}>
+                <th scope="row">
+                  <.link patch={href("/usage", @query, %{"app" => row.app_id})}>{app_name(@app_names, row.app_id)}</.link>
+                </th>
+                <td class="num">{count(row.active_installations, @locale)}</td>
+                <td class="num">{signed(row.installations_change, @locale) || dash()}</td>
+                <td class="num">{count(row.sessions, @locale)}</td>
+                <td class="num">{signed(row.sessions_change, @locale) || dash()}</td>
+                <td class="num">{count(row.events, @locale)}</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </section>
     """
   end
 

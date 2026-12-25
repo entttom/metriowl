@@ -19,7 +19,8 @@ defmodule MetriOwl.ProductAnalytics.DashboardAPIOperations do
         id: %{
           type: "string",
           maxLength: 40,
-          description: "Block id (unknown ids are dropped): #{Enum.join(DashboardLayout.ids(), ", ")}"
+          description:
+            "Block id (unknown ids are dropped): #{Enum.join(DashboardLayout.ids(), ", ")}. `apps` shows for several apps, `versions` and `builds` for one app"
         },
         width: %{type: "string", enum: ["full", "half"]},
         collapsed: %{type: "boolean"},
@@ -47,7 +48,7 @@ defmodule MetriOwl.ProductAnalytics.DashboardAPIOperations do
         permissions: @permissions,
         read_only?: false,
         idempotent?: true,
-        summary: "Save the own layout of the product analytics overview (unknown blocks are dropped, missing appended)",
+        summary: "Save the own layout of the product analytics overview (unknown blocks are dropped, missing added)",
         input: %{
           type: "object",
           properties: %{blocks: %{type: "array", items: block, maxItems: 50}},

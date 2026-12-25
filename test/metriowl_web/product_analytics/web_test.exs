@@ -264,6 +264,58 @@ defmodule MetriOwlWeb.ProductAnalytics.WebTest do
       assert_patch(view)
     end
 
+    test "all apps: comparison instead of versions, no version filter, app column in lists", %{
+      conn: conn,
+      tenant: t,
+      viewer: viewer,
+      app: app,
+      hidden: hidden
+    } do
+      admin = log_in_user(conn, t, TestTenants.admin(t))
+
+      {:ok, view, _} = live(admin, "/usage?version=2.4.0")
+      html = render_async(view, 10_000)
+      assert has_element?(view, "#usage-block-apps tr[data-app='#{app.id}'] a[href*='app=#{app.id}']", "Timai")
+      assert has_element?(view, "#usage-block-apps tr[data-app='#{hidden.id}']", "Hidden")
+      refute has_element?(view, "#usage-versions-title")
+      refute has_element?(view, "#usage-builds-title")
+      refute has_element?(view, "#usage-filters input[name=version]")
+      refute has_element?(view, "[data-export-kind=versions]")
+      refute html =~ "version=2.4.0"
+
+      # choosing an app brings versions and builds back
+      view |> element("#usage-block-apps tr[data-app='#{app.id}'] a") |> render_click()
+      render_async(view, 10_000)
+      assert has_element?(view, "#usage-versions-title")
+      assert has_element?(view, "#usage-builds-title")
+      assert has_element?(view, "#usage-filters input[name=version]")
+      refute has_element?(view, "#usage-block-apps")
+
+      for tab <- ~w(sessions live) do
+        {:ok, view, _} = live(admin, "/usage?tab=#{tab}&debug=1")
+        render_async(view, 10_000)
+        assert has_element?(view, "table td", "Timai")
+        assert has_element?(view, "table td", "Hidden")
+        {:ok, view, _} = live(admin, "/usage?tab=#{tab}&debug=1&app=#{app.id}")
+        render_async(view, 10_000)
+        refute has_element?(view, "table td", "Timai")
+      end
+
+      # one accessible app: nothing is mixed
+      {:ok, view, _} = build_conn() |> log_in_user(t, viewer) |> live("/usage")
+      render_async(view, 10_000)
+      assert has_element?(view, "#usage-versions-title")
+      refute has_element?(view, "#usage-block-apps")
+    end
+
+    test "retention always shows one app, the other tabs keep all apps", %{conn: conn, tenant: t} do
+      {:ok, view, _} = conn |> log_in_user(t, TestTenants.admin(t)) |> live("/usage?tab=retention")
+      render_async(view, 10_000)
+      refute has_element?(view, "#usage-filters select[name=app] option[value='']")
+      assert has_element?(view, "#usage-filters select[name=app] option[selected]")
+      refute has_element?(view, ".tabs a[href*='app=']")
+    end
+
     test "app overview renders and 404s for inaccessible apps", %{
       conn: conn,
       tenant: t,
@@ -359,6 +411,15 @@ defmodule MetriOwlWeb.ProductAnalytics.WebTest do
              |> log_in_user(t, viewer)
              |> get("/api/usage/export?kind=daily&app=#{hidden.id}")
              |> response(404)
+
+      # version numbers and cohorts of several apps are not mixed
+      admin = fn path -> build_conn() |> log_in_user(t, TestTenants.admin(t)) |> get(path) end
+
+      for kind <- ~w(versions builds retention) do
+        assert admin.("/api/usage/export?kind=#{kind}") |> response(400)
+        assert admin.("/api/usage/export?kind=#{kind}&app=#{app.id}") |> response(200)
+        assert build_conn() |> log_in_user(t, viewer) |> get("/api/usage/export?kind=#{kind}") |> response(200)
+      end
 
       cross =
         build_conn()

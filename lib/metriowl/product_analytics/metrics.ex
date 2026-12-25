@@ -698,6 +698,117 @@ defmodule MetriOwl.ProductAnalytics.Metrics do
         params
       )
 
+  # ------------------------------------------------------------------------------------------------ apps compared
+
+  @doc """
+  Whether the figures of `filters` mix several apps: no app is selected and more than one of `apps` (rows of
+  `apps/2`) has data. Version numbers, builds and retention are only shown per app then.
+  """
+  def mixed?(%{app_id: nil}, apps), do: Enum.count(apps, & &1.has_data) > 1
+  def mixed?(_filters, _apps), do: false
+
+  @doc """
+  The apps of the scope side by side: `[%{app_id, active_installations, installations_change, sessions,
+  sessions_change, events}]` for every app with events in the range or in the period before, most active
+  installations first. Same definitions as `overview/3`: installations are nil without installation ids and for
+  ranges that reach into the aggregated days; changes compare with the period of equal length right before.
+  """
+  def by_app(actor, filters, opts \\ []) do
+    with %{} = ctx <- Query.ctx(actor, opts),
+         scope when scope != :none <- Query.scope(ctx, filters.app_id) do
+      raw_from = Retention.raw_from(ctx.today, Config.get(ctx.tenant_id))
+      prev = Filters.previous(filters)
+
+      Query.run(ctx, fn ->
+        current = app_totals(scope, filters, filters.from, filters.to, raw_from)
+        previous = app_totals(scope, prev, prev.from, prev.to, raw_from)
+
+        (Map.keys(current) ++ Map.keys(previous))
+        |> Enum.uniq()
+        |> Enum.map(fn app_id ->
+          now = app_figures(current[app_id], Date.compare(filters.from, raw_from) != :lt)
+          before = app_figures(previous[app_id], Date.compare(prev.from, raw_from) != :lt)
+
+          %{
+            app_id: app_id,
+            active_installations: now.active,
+            installations_change: pct(now.active, before.active),
+            sessions: now.sessions,
+            sessions_change: pct(now.sessions, before.sessions),
+            events: now.events
+          }
+        end)
+        |> Enum.sort_by(&{-(&1.active_installations || 0), -&1.sessions, -&1.events, &1.app_id})
+      end)
+    else
+      _ -> []
+    end
+  end
+
+  # An app without events in the period has no active installations (0); events without installation ids say nothing
+  # about installations (nil), and neither do aggregated days.
+  defp app_figures(nil, complete?), do: %{active: if(complete?, do: 0), sessions: 0, events: 0}
+
+  defp app_figures(row, complete?) do
+    %{
+      active: if(complete? and row.with_installation > 0, do: row.active),
+      sessions: row.sessions,
+      events: row.events
+    }
+  end
+
+  # Raw days plus the daily aggregates before `raw_from` (events and sessions are additive there).
+  defp app_totals(scope, filters, from, to, raw_from) do
+    raw_start = Enum.max([from, raw_from], Date)
+    old_end = Enum.min([to, Date.add(raw_from, -1)], Date)
+
+    raw =
+      if Date.compare(raw_start, to) == :gt do
+        []
+      else
+        sql(
+          """
+          SELECT e.app_id, COUNT(DISTINCT e.installation_id COLLATE "C")::bigint AS active,
+                 COUNT(DISTINCT e.session_id COLLATE "C")::bigint AS sessions, COUNT(*)::bigint AS events,
+                 COUNT(e.installation_id)::bigint AS with_installation
+          FROM pa_events e WHERE
+          """ <> @ef <> " GROUP BY 1",
+          filter_params(scope, filters, raw_start, to)
+        )
+      end
+
+    old =
+      if Date.compare(from, old_end) == :gt do
+        []
+      else
+        sql(
+          """
+          SELECT r.app_id, 0::bigint AS active, SUM(r.sessions)::bigint AS sessions, SUM(r.events)::bigint AS events,
+                 SUM(r.events_with_installation)::bigint AS with_installation
+          FROM pa_daily_rollups r
+          WHERE ($1::text[] IS NULL OR r.app_id = ANY($1::text[])) AND r.day BETWEEN $2::date AND $3::date
+            AND #{@rollup_rows}
+          GROUP BY 1
+          """,
+          filter_params(scope, filters, from, old_end)
+        )
+      end
+
+    (raw ++ old)
+    |> Enum.group_by(& &1["app_id"])
+    |> Map.new(fn {app_id, rows} ->
+      sum = fn key -> rows |> Enum.map(& &1[key]) |> Enum.sum() end
+
+      {app_id,
+       %{
+         active: sum.("active"),
+         sessions: sum.("sessions"),
+         events: sum.("events"),
+         with_installation: sum.("with_installation")
+       }}
+    end)
+  end
+
   # ------------------------------------------------------------------------------------------------ range
 
   @doc "Resolves the `all` range to the first day with data of the scope (other ranges unchanged)."

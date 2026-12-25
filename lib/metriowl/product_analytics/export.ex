@@ -2,7 +2,8 @@ defmodule MetriOwl.ProductAnalytics.Export do
   @moduledoc """
   CSV export of the dashboard figures (`GET /api/usage/export?kind=…&<filters>`). Kinds: `daily`, `events`,
   `versions`, `builds`, `os`, `countries`, `errors` (error groups, at most 100), `features`, `retention`. Every export is built from the same access-checked reads as the pages;
-  it contains aggregated figures only (never installation or session ids). Header row in English (stable column
+  it contains aggregated figures only (never installation or session ids). `versions`, `builds` and `retention` need
+  an app when the data of several apps would be mixed, `features` always does (`:app_required`). Header row in English (stable column
   names for tools), empty cell = not available. Cells are encoded by `CSV.encode_row/1` (quoting,
   formula-injection protection).
   """
@@ -16,13 +17,19 @@ defmodule MetriOwl.ProductAnalytics.Export do
 
   @kinds ~w(daily events versions builds os countries errors features retention)
 
+  # Meaningless across apps: equal version numbers of different apps would fall into one row.
+  @per_app ~w(versions builds retention)
+
   def kinds, do: @kinds
 
   @doc "`{:ok, [row], filename}` or `{:error, :unknown_kind | :no_access | :app_required}`."
   def rows(actor, kind, filters) when kind in @kinds do
-    case build(actor, kind, filters) do
+    with false <- kind in @per_app and Metrics.mixed?(filters, Metrics.apps(actor)),
+         [_ | _] = rows <- build(actor, kind, filters) do
+      {:ok, rows, "usage-#{kind}-#{filters.from}-#{filters.to}.csv"}
+    else
+      true -> {:error, :app_required}
       {:error, _} = error -> error
-      rows -> {:ok, rows, "usage-#{kind}-#{filters.from}-#{filters.to}.csv"}
     end
   end
 

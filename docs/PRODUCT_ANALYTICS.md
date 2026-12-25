@@ -301,6 +301,12 @@ dashboard says so when a range reaches into aggregated days.
   raw CSV/JSON Lines for admins while the raw data exists). Parquet is not offered: convert a CSV with DuckDB.
 * **Numeric properties** (tab *Events* with an event selected, REST `events` → `numeric`, MCP `usage_events`): count,
   sum, average, median, minimum and maximum of every property that carries JSON numbers (raw data period only).
+* **Several apps**: without a selected app, and when more than one accessible app has data, the overview shows the block
+  *Apps compared* (active installations and sessions with their change, events per app) instead of versions and
+  builds: equal version numbers of different apps would fall into one row. The version filter and the CSV kinds
+  `versions`, `builds` and `retention` then need an app (400 otherwise), *Retention* picks one like *Feature adoption*,
+  and the lists of *Sessions*, *Errors* and *Live* name the app of each row. REST and MCP are unchanged: pass `appId`
+  for versions, builds and retention.
 * **Builds** (overview table, CSV `builds`, REST `versions?by=build`, MCP `usage_versions` → `builds`): active
   installations, sessions and events per app version and build number.
 * **Raw export** (export menu, admins only; `GET /api/usage/export/raw?format=csv|json&<filters>`): every raw event of

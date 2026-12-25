@@ -5,7 +5,11 @@ defmodule MetriOwl.ProductAnalytics.DashboardLayout do
   `pa_dashboard_layouts` (`MetriOwl.ProductAnalytics.DashboardLayoutRecord`, owner-only policy).
 
   A block is `%{id, width ("full" | "half"), collapsed, hidden, settings}`. Unknown ids are dropped, missing blocks are
-  appended with their defaults, so new blocks appear for everyone after an update. The rendering reuses the block
+  added with their defaults, so new blocks appear for everyone after an update.
+
+  One layout serves both views of the overview: version and build numbers only mean something within one app, so the
+  view of several apps shows the block `apps` (comparison of the apps) instead of `versions` and `builds`
+  (`available/1`). Blocks of the other view keep their place. The rendering reuses the block
   frame of the sales area (`MetriOwlWeb.SalesLive.Board`), which only needs these fields.
   """
 
@@ -22,6 +26,7 @@ defmodule MetriOwl.ProductAnalytics.DashboardLayout do
     {"activity", "full"},
     {"countries", "half"},
     {"os", "half"},
+    {"apps", "full"},
     {"versions", "half"},
     {"devices", "half"},
     {"builds", "half"},
@@ -30,11 +35,17 @@ defmodule MetriOwl.ProductAnalytics.DashboardLayout do
     {"regions", "half"}
   ]
   @ids Enum.map(@blocks, &elem(&1, 0))
+  @one_app_only ~w(versions builds)
+  @several_apps_only ~w(apps)
   @widths ~w(full half)
   @max_events 8
 
   @doc "Block ids in default order."
   def ids, do: @ids
+
+  @doc "Block ids of the view of several apps (`mixed?`, see `Metrics.mixed?/2`) or of one app."
+  def available(true), do: @ids -- @one_app_only
+  def available(false), do: @ids -- @several_apps_only
 
   @doc "Default layout."
   def default, do: Enum.map(@blocks, fn {id, width} -> block(id, width) end)
@@ -66,10 +77,18 @@ defmodule MetriOwl.ProductAnalytics.DashboardLayout do
         }
       end)
 
-    known ++ Enum.reject(default(), fn b -> Enum.any?(known, &(&1.id == b.id)) end)
+    missing = Enum.reject(default(), fn b -> Enum.any?(known, &(&1.id == b.id)) end)
+    place_apps(known, missing)
   end
 
   def normalize(_), do: default()
+
+  # Layouts stored before the block `apps` existed get it where the versions are, which it replaces.
+  defp place_apps(known, missing) do
+    index = Enum.find_index(known, &(&1.id == "versions"))
+    {apps, rest} = Enum.split_with(missing, &(&1.id == "apps"))
+    if index && apps != [], do: List.insert_at(known, index, hd(apps)) ++ rest, else: known ++ missing
+  end
 
   defp settings("compare", %{"events" => events}) when is_list(events) do
     %{
@@ -81,12 +100,19 @@ defmodule MetriOwl.ProductAnalytics.DashboardLayout do
   defp settings("compare", _), do: %{"events" => []}
   defp settings(_id, _), do: %{}
 
-  @doc "Moves a block one place up or down."
-  def move(layout, id, dir) do
+  @doc "Moves a block one place up or down among the visible blocks of `available`."
+  def move(layout, id, dir, available \\ @ids) do
     index = Enum.find_index(layout, &(&1.id == id))
-    target = if dir == "up", do: index && index - 1, else: index && index + 1
+    shown = for {b, i} <- Enum.with_index(layout), not b.hidden and b.id in available, do: i
 
-    if is_integer(index) and target >= 0 and target < length(layout) do
+    target =
+      cond do
+        is_nil(index) -> nil
+        dir == "up" -> shown |> Enum.filter(&(&1 < index)) |> List.last()
+        true -> Enum.find(shown, &(&1 > index))
+      end
+
+    if target do
       a = Enum.at(layout, index)
       b = Enum.at(layout, target)
       layout |> List.replace_at(index, b) |> List.replace_at(target, a)
@@ -95,10 +121,17 @@ defmodule MetriOwl.ProductAnalytics.DashboardLayout do
     end
   end
 
-  @doc "Puts the blocks in the order of `ids` (from drag and drop); blocks not listed keep their relative order at the end."
+  @doc "Puts the blocks in the order of `ids` (from drag and drop); blocks not listed keep their place."
   def reorder(layout, ids) when is_list(ids) do
-    ordered = Enum.flat_map(ids, fn id -> Enum.filter(layout, &(&1.id == id)) end)
-    ordered ++ Enum.reject(layout, &(&1 in ordered))
+    ordered = ids |> Enum.uniq() |> Enum.flat_map(fn id -> Enum.filter(layout, &(&1.id == id)) end)
+    listed = Enum.map(ordered, & &1.id)
+
+    {layout, []} =
+      Enum.map_reduce(layout, ordered, fn block, rest ->
+        if block.id in listed, do: {hd(rest), tl(rest)}, else: {block, rest}
+      end)
+
+    layout
   end
 
   @doc "Changes one block with `fun`."
@@ -111,8 +144,8 @@ defmodule MetriOwl.ProductAnalytics.DashboardLayout do
   @doc "Events of the comparison chart."
   def events(layout), do: get_in(Enum.find(layout, &(&1.id == "compare")) || %{}, [:settings, "events"]) || []
 
-  @doc "Visible blocks."
-  def visible(layout), do: Enum.reject(layout, & &1.hidden)
+  @doc "Visible blocks of `available` (default: of both views)."
+  def visible(layout, available \\ @ids), do: Enum.filter(layout, &(not &1.hidden and &1.id in available))
 
   # ------------------------------------------------------------------------------------------------ storage
 

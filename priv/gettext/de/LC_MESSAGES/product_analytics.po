@@ -117,6 +117,12 @@ msgstr "App-Version"
 msgid "App versions"
 msgstr "App-Versionen"
 
+msgid "Apps compared"
+msgstr "Apps im Vergleich"
+
+msgid "Change compared with the previous period of the same length. Choose an app to see its versions and builds."
+msgstr "Veränderung gegenüber dem gleich langen Zeitraum davor. Wähle eine App, um ihre Versionen und Builds zu sehen."
+
 msgid "Apply"
 msgstr "Anwenden"
 

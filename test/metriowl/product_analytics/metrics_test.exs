@@ -67,6 +67,58 @@ defmodule MetriOwl.ProductAnalytics.MetricsTest do
     end
   end
 
+  describe "several apps" do
+    test "by_app compares the apps, equal versions stay apart", %{tenant: tenant, admin: admin, app: app, key: key} do
+      other = app_fixture(tenant)
+      other_key = key_fixture(tenant, other)
+      quiet = app_fixture(tenant)
+      quiet_key = key_fixture(tenant, quiet)
+
+      for {install, day} <- [{"install-a1", 1}, {"install-a2", 2}, {"install-a1", 9}],
+          do: track(key, "x", day, install: install)
+
+      track(other_key, "x", 1, install: "install-a1")
+      track(quiet_key, "x", 9, install: "install-q1")
+      all = Filters.parse(%{"range" => "7d"}, today())
+
+      assert [first, second, third] = Metrics.by_app(admin, all)
+      assert %{active_installations: 2, installations_change: 1.0, sessions: 2, sessions_change: 1.0, events: 2} = first
+      assert first.app_id == app.id
+      assert %{active_installations: 1, installations_change: nil, sessions: 1, events: 1} = second
+      assert second.app_id == other.id
+
+      assert %{active_installations: 0, installations_change: -1.0, sessions: 0, sessions_change: -1.0, events: 0} =
+               third
+
+      assert third.app_id == quiet.id
+
+      # the sum is the figure of the overview
+      assert Metrics.overview(admin, all).current.active_installations == 3
+
+      apps = Metrics.apps(admin)
+      assert Metrics.mixed?(all, apps)
+      refute Metrics.mixed?(filters(app), apps)
+      refute Metrics.mixed?(all, Enum.filter(apps, &(&1.app.id == app.id)))
+    end
+
+    test "installations are not available without ids, sessions are", %{admin: admin, key: key} do
+      track(key, "x", 1)
+
+      assert [%{active_installations: nil, installations_change: nil, sessions: 1}] =
+               Metrics.by_app(admin, Filters.parse(%{"range" => "7d"}, today()))
+    end
+
+    test "only accessible apps", %{tenant: tenant, app: app, key: key} do
+      other = app_fixture(tenant)
+      track(key, "x", 1)
+      track(key_fixture(tenant, other), "x", 1)
+      viewer = %{admin_actor(tenant) | app_ids: [app.id]}
+      assert [%{app_id: id}] = Metrics.by_app(viewer, Filters.parse(%{"range" => "7d"}, today()))
+      assert id == app.id
+      assert Metrics.by_app(admin_actor(TestTenants.b()), Filters.parse(%{"range" => "7d"}, today())) == []
+    end
+  end
+
   describe "granularity, users and session duration" do
     test "hours, months, the daily user hash and the median duration", %{admin: admin, app: app, key: key} do
       t = at(0, 9)

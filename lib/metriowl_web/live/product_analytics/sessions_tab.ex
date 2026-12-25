@@ -30,6 +30,8 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.SessionsTab do
   attr :filters, :map, required: true
   attr :query, :map, required: true
   attr :locale, :string, required: true
+  attr :app_names, :map, default: %{}
+  attr :show_app, :boolean, default: false, doc: "name the app of each row (several apps)"
 
   def render(assigns) do
     assigns = assign(assigns, list: assigns.data.sessions, t: assigns.data.timeline)
@@ -39,7 +41,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.SessionsTab do
       <.section_head
         id="usage-session-head"
         title={dgettext("product_analytics", "Session …%{id}", id: @t.session.session)}
-        description={session_summary(@t.session, @locale)}
+        description={session_summary(@t.session, @show_app && app_name(@app_names, @t.session.app_id), @locale)}
       >
         <:actions>
           <.link patch={href("/usage", @query, %{"tab" => "sessions"})} class="button ghost sm">
@@ -104,6 +106,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.SessionsTab do
             <thead>
               <tr>
                 <th scope="col">{dgettext("product_analytics", "Started (UTC)")}</th>
+                <th :if={@show_app} scope="col">{dgettext("product_analytics", "App")}</th>
                 <th scope="col" class="num">{dgettext("product_analytics", "Duration")}</th>
                 <th scope="col" class="num">{dgettext("product_analytics", "Events")}</th>
                 <th scope="col">{dgettext("product_analytics", "Version")}</th>
@@ -125,6 +128,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.SessionsTab do
                   </.link>
                   <small :if={s.is_debug} class="muted">debug</small>
                 </th>
+                <td :if={@show_app}>{app_name(@app_names, s.app_id)}</td>
                 <td class="num">{duration(s.duration_s)}</td>
                 <td class="num">{count(s.event_count, @locale)}</td>
                 <td>{value_label(s.app_version)}</td>
@@ -157,8 +161,9 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.SessionsTab do
     """
   end
 
-  defp session_summary(s, locale) do
+  defp session_summary(s, app, locale) do
     [
+      app,
       platform_name(s.platform),
       value_label(s.app_version),
       String.trim("#{s.os_name} #{s.os_version}"),
@@ -167,7 +172,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.SessionsTab do
       dgettext("product_analytics", "%{n} events", n: count(s.event_count, locale)),
       duration(s.duration_s)
     ]
-    |> Enum.reject(&(&1 in [nil, ""]))
+    |> Enum.reject(&(&1 in [nil, false, ""]))
     |> Enum.join(" · ")
   end
 

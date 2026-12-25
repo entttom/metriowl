@@ -68,6 +68,9 @@ defmodule MetriOwlWeb.ProductAnalyticsComponents do
 
   def country_name(_), do: dgettext("product_analytics", "Unknown")
 
+  @doc "Name of an app from a map of names by id."
+  def app_name(names, app_id), do: Map.get(names, app_id) || @dash
+
   def value_label(""), do: dgettext("product_analytics", "(not sent)")
   def value_label(nil), do: dgettext("product_analytics", "(not sent)")
   def value_label(value), do: value

@@ -26,6 +26,38 @@ defmodule MetriOwl.ProductAnalytics.DashboardLayoutTest do
     assert DashboardLayout.events(DashboardLayout.get(other)) == []
   end
 
+  test "the apps comparison replaces versions and builds in the view of several apps" do
+    ids = fn layout, mixed? ->
+      layout |> DashboardLayout.visible(DashboardLayout.available(mixed?)) |> Enum.map(& &1.id)
+    end
+
+    several = ids.(DashboardLayout.default(), true)
+    assert "apps" in several and "versions" not in several and "builds" not in several
+    one = ids.(DashboardLayout.default(), false)
+    assert "apps" not in one and "versions" in one and "builds" in one
+
+    # a layout stored before the block existed gets it where the versions are
+    old = for id <- ~w(kpis versions countries), do: %{"id" => id}
+    assert ["kpis", "apps", "versions", "countries" | _] = old |> DashboardLayout.normalize() |> Enum.map(& &1.id)
+  end
+
+  test "moving and dragging skip the blocks of the other view and hidden ones" do
+    layout =
+      ~w(kpis versions builds countries os)
+      |> Enum.map(&%{"id" => &1, "hidden" => &1 == "builds"})
+      |> DashboardLayout.normalize()
+
+    order = fn layout -> layout |> Enum.map(& &1.id) |> Enum.filter(&(&1 in ~w(kpis versions builds countries os))) end
+
+    up = DashboardLayout.move(layout, "countries", "up", DashboardLayout.available(true) -- ["apps"])
+    assert order.(up) == ~w(countries versions builds kpis os)
+
+    assert order.(DashboardLayout.move(layout, "countries", "up", DashboardLayout.available(false))) ==
+             ~w(kpis countries builds versions os)
+
+    assert order.(DashboardLayout.reorder(layout, ~w(os countries kpis))) == ~w(os versions builds countries kpis)
+  end
+
   test "an API token reads and stores the layout of its own user" do
     tenant = TestTenants.a()
     user = user_fixture(tenant)

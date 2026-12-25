@@ -58,6 +58,8 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.ErrorsTab do
   attr :filters, :map, required: true
   attr :query, :map, required: true
   attr :locale, :string, required: true
+  attr :app_names, :map, default: %{}
+  attr :show_app, :boolean, default: false, doc: "name the app of each row (several apps)"
 
   def render(assigns) do
     d = assigns.data
@@ -158,6 +160,9 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.ErrorsTab do
       <div class="sxCard">
         <p class="paErrorMessage">{@d.report.message}</p>
         <dl class="paFacts">
+          <div :if={@show_app}>
+            <dt>{dgettext("product_analytics", "App")}</dt><dd>{app_name(@app_names, @d.report.app_id)}</dd>
+          </div>
           <div>
             <dt>{dgettext("product_analytics", "Severity")}</dt><dd>{severity_label(@d.report.severity)}</dd>
           </div>
@@ -219,6 +224,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.ErrorsTab do
             <thead>
               <tr>
                 <th scope="col">{dgettext("product_analytics", "Time (UTC)")}</th>
+                <th :if={@show_app} scope="col">{dgettext("product_analytics", "App")}</th>
                 <th scope="col">{dgettext("product_analytics", "Message")}</th>
                 <th scope="col">{dgettext("product_analytics", "Version")}</th>
                 <th scope="col">{dgettext("product_analytics", "Operating system")}</th>
@@ -232,6 +238,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.ErrorsTab do
                   </.link>
                   <small :if={r.is_debug} class="muted">debug</small>
                 </td>
+                <td :if={@show_app}>{app_name(@app_names, r.app_id)}</td>
                 <td class="paErrorCell">{r.message}</td>
                 <td>{value_label(r.app_version)}</td>
                 <td>{value_label(String.trim("#{r.os_name} #{r.os_version}"))}</td>
@@ -267,6 +274,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.ErrorsTab do
             <thead>
               <tr>
                 <th scope="col">{dgettext("product_analytics", "Error")}</th>
+                <th :if={@show_app} scope="col">{dgettext("product_analytics", "App")}</th>
                 <th scope="col" class="num">{dgettext("product_analytics", "Reports")}</th>
                 <th scope="col" class="num">{dgettext("product_analytics", "Sessions")}</th>
                 <th scope="col" class="num">{dgettext("product_analytics", "Users")}</th>
@@ -283,6 +291,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.ErrorsTab do
                   <.status_pill :if={g.severity == "fatal"} tone="bad">{severity_label("fatal")}</.status_pill>
                   <small class="muted">{String.slice(g.message, 0, 160)}</small>
                 </th>
+                <td :if={@show_app}>{app_name(@app_names, g.app_id)}</td>
                 <td class="num">{count(g.count, @locale)}</td>
                 <td class="num">{count(g.sessions, @locale)}</td>
                 <td class="num">{count(g.users, @locale)}</td>

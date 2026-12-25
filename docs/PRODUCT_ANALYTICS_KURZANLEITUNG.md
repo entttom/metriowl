@@ -37,6 +37,8 @@ Weitere Aufgaben:
   in den Datenschutzangaben der Stores „ungefährer Standort“ angeben). Die IP-Adresse wird nie gespeichert.
 * **Übersicht anpassen:** *Anpassen* auf der Übersicht – Blöcke verschieben, ein-/ausklappen, ausblenden, Breite
   ändern; *Ereignisse vergleichen* zeigt bis zu 8 Ereignisse nebeneinander. Gilt pro Nutzer.
+* **Alle Apps:** Ohne gewählte App vergleicht die Übersicht die Apps (*Apps im Vergleich*). Versionen, Builds und der
+  Versionsfilter erscheinen, sobald eine App gewählt ist; *Retention* zeigt immer eine App.
 * **Sitzungen:** Reiter *Sitzungen* – vergangene Sitzungen mit Dauer, Gerät und Land, Ablauf jeder Sitzung.
 * **Abgewiesene Anfragen:** bei jedem App-Schlüssel die Abweisungen der letzten 7 Tage nach Grund.
 * **Aufbewahrung:** Rohdaten 180 Tage (60–730), Tagesaggregate ohne Kennungen unbegrenzt (oder 365–3650 Tage).

@@ -82,6 +82,13 @@ defmodule MetriOwlWeb.ProductAnalytics.ErrorsSessionsTest do
     html = render_async(view, 10_000)
     assert html =~ "/api/usage/export/raw?" and html =~ "format=json"
 
+    # with data of a second app the error list names the app of each row
+    other = app_fixture(t, %{name: "Zweite App"})
+    ingest!(key_fixture(t, other), [swift_event("app_started")])
+    {:ok, view, _html} = live(conn, "/usage?tab=errors")
+    render_async(view, 10_000)
+    assert has_element?(view, "table td", app.name)
+
     # crafted parameters do not crash the LiveView
     {:ok, view, _html} = live(conn, "/usage?tab=sessions&page[a]=1&app=#{app.id}")
     assert render_async(view, 10_000) =~ "usage-sessions-head"
