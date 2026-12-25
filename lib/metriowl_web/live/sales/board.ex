@@ -174,10 +174,18 @@ defmodule MetriOwlWeb.SalesLive.Board do
   attr :id, :string, default: "sales-customize-panel"
   attr :can_add_chart, :boolean, default: true
 
+  attr :limited, :boolean,
+    default: true,
+    doc: "false for boards without charts: every fixed block may be visible (no `max_visible/0`)"
+
   @doc "Shown in the customise mode: what can be done, the hidden blocks to add again, add a chart, reset."
   def customize_panel(assigns) do
     hidden = Enum.filter(assigns.layout, &(&1.hidden and (&1.id in assigns.available or DashboardLayout.chart?(&1.id))))
-    full? = DashboardLayout.visible_count(assigns.layout, assigns.available) >= DashboardLayout.max_visible()
+
+    full? =
+      assigns.limited and
+        DashboardLayout.visible_count(assigns.layout, assigns.available) >= DashboardLayout.max_visible()
+
     assigns = assign(assigns, hidden: hidden, full?: full?)
 
     ~H"""

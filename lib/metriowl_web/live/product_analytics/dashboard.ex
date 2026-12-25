@@ -473,6 +473,7 @@ defmodule MetriOwlWeb.ProductAnalyticsLive.Dashboard do
       titles={&block_title/1}
       id="usage-customize"
       can_add_chart={false}
+      limited={false}
     />
     <div
       class={["sxBoard", @editing && "sxBoardEditing"]}

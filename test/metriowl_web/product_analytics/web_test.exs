@@ -308,6 +308,19 @@ defmodule MetriOwlWeb.ProductAnalytics.WebTest do
       refute has_element?(view, "#usage-block-apps")
     end
 
+    test "a hidden block can be shown again", %{conn: conn, tenant: t, app: app} do
+      {:ok, view, _} = conn |> log_in_user(t, TestTenants.admin(t)) |> live("/usage?app=#{app.id}")
+      render_async(view, 10_000)
+      render_click(view, "customize")
+      render_hook(view, "block_hide", %{"id" => "regions"})
+      render_async(view, 10_000)
+      refute has_element?(view, "#usage-block-regions")
+
+      view |> element("#usage-customize [data-show-block=regions]:not([disabled])") |> render_click()
+      render_async(view, 10_000)
+      assert has_element?(view, "#usage-block-regions")
+    end
+
     test "retention always shows one app, the other tabs keep all apps", %{conn: conn, tenant: t} do
       {:ok, view, _} = conn |> log_in_user(t, TestTenants.admin(t)) |> live("/usage?tab=retention")
       render_async(view, 10_000)
