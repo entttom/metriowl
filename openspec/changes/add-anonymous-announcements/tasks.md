@@ -15,4 +15,4 @@
 
 ## 3. Auslieferung
 
-- [ ] 3.1 Server auf app.metriowl.com, danach Swift- und Android-Paket 0.4.0 veröffentlichen
+- [x] 3.1 Server auf app.metriowl.com, danach Swift- und Android-Paket 0.4.0 veröffentlichen
