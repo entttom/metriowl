@@ -1,0 +1,26 @@
+{
+  "description": "Reports what the user did with an announcement without an installation id. Raises a sum by one; the app sends each kind once.",
+  "name": "anonymous_announcement_receipt",
+  "request": {
+    "body": {
+      "kind": "shown"
+    },
+    "headers": {
+      "App-Key": "{app_key}",
+      "Content-Type": "application/json"
+    },
+    "method": "POST",
+    "path": "/api/v0/support/anonymous/announcements/{announcement_id}/receipt"
+  },
+  "response": {
+    "body": {
+      "id": "00000000-0000-4000-8000-000000000001",
+      "kind": "shown"
+    },
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 200
+  }
+}

@@ -9,7 +9,7 @@ everything on top.
 | | Swift (iOS, iPadOS, macOS 26+) | Kotlin (Android, minSdk 26) |
 |---|---|---|
 | Repository | `https://github.com/entttom/metriowl-swift` | `https://github.com/entttom/metriowl-kotlin` |
-| Version of this guide | tag `0.3.0`, Swift 6.2 | `0.2.0` via JitPack, `compileSdk` 37.2 for the UI module |
+| Version of this guide | tag `0.4.0`, Swift 6.2 | `0.4.0` via JitPack, `compileSdk` 37.2 for the UI module |
 | Analytics core | product `MetriOwl` | module `metriowl` |
 | Support client (no UI) | product `MetriOwlSupport` | module `metriowl-support` |
 | Screens (SwiftUI / Compose) | product `MetriOwlSupportUI` | module `metriowl-support-ui` |
@@ -78,7 +78,7 @@ Everything is available in German and English, in light, dark and automatic mode
 
 ```swift
 // Package.swift – or Xcode: File → Add Package Dependencies…
-.package(url: "https://github.com/entttom/metriowl-swift", from: "0.3.0")
+.package(url: "https://github.com/entttom/metriowl-swift", from: "0.4.0")
 ```
 
 Add the products `MetriOwl`, `MetriOwlSupport` and `MetriOwlSupportUI` to your app target. Requires iOS, iPadOS or macOS
@@ -172,7 +172,7 @@ dependencyResolutionManagement { repositories { google(); mavenCentral(); maven 
 
 // app/build.gradle
 dependencies {
-    implementation 'com.github.entttom.metriowl-kotlin:metriowl-support-ui:0.2.0'   // brings metriowl and metriowl-support
+    implementation 'com.github.entttom.metriowl-kotlin:metriowl-support-ui:0.4.0'   // brings metriowl and metriowl-support
 }
 ```
 
@@ -337,6 +337,49 @@ it does not come back when the receipt could not be sent (offline); the receipt 
 (section 11) still receive announcements. An app that uses `MetriOwlSupport` without the messenger calls
 `announcementToPresent()` and `reportAnnouncement(_:kind:)` itself.
 
+### When to announce something
+
+Prepare an announcement ("What's new") together with every release that brings **major** new features, a fundamental
+change or an important fix. Leave it out for small changes, minor bug fixes and anything users would not miss. Write
+it in German and English, restrict it with *From version* to the release that contains the news, add a picture when it
+explains more than words, and publish it once the release is available in the store. Every app offers the latest
+announcement again in its settings (`MetriOwlAnnouncements.shared.showLatest()`).
+
+### Announcements without an installation id (both SDKs, from 0.4.0)
+
+For apps that promise to send no id at all. Instead of the messenger attach
+
+```swift
+ContentView().metriowlAnnouncements(isEnabled: hasConsent)
+```
+
+or on Android, on the main screen,
+
+```kotlin
+MetriOwlAnnouncementHost(isEnabled = hasConsent)
+```
+
+It needs an initialised client and works with `InitOptions(sendsInstallationId: false)`: the SDK neither
+creates nor reads an installation id and does not register. It sends the app key, platform, app version and language,
+MetriOwl answers with the matching announcements, and the device remembers which ones were shown (one per app start).
+With `isEnabled: false` it sends nothing. Call `AnnouncementFeed.shared.skipCurrent()` once after a **new** user finished your
+onboarding, so that news of versions they never used do not appear.
+
+The latest announcement and its picture stay on the device. Offer them in your settings: when
+`MetriOwlAnnouncements.shared.hasLatest` is `true`, a button calls `showLatest()`. That sends nothing.
+
+**Consent:** with `InitOptions(requiresConsent: true)` events, error reports and these announcements wait until the user
+agreed. `.metriowlConsentPrompt(MetriOwlConsentDetails(…))` asks once and lists what is sent and what never is;
+`MetriOwlConsentToggle()` belongs on your privacy screen, `MetriOwlConsentView` into your own onboarding.
+
+**Android** uses the same names: `MetriOwlAnnouncements.hasLatest` / `showLatest()`, `InitOptions(requiresConsent = true)`,
+`MetriOwlConsentPrompt(MetriOwlConsentDetails(…))`, `MetriOwlConsentToggle()` and `MetriOwlConsentView`.
+
+Differences: *Countries* and *Feature flag* cannot be checked, so announcements restricted by them never appear; there is
+no push; the counts are plain sums (a reinstalled app counts again) and are added to those of installations. If the app
+also uses the messenger, pass `MessengerOptions(showsAnnouncements: false)`, otherwise users see announcements twice.
+The protocol is described in [`SUPPORT_PROTOCOL.md`](SUPPORT_PROTOCOL.md), section 3.12.
+
 ## 9. Push notifications
 
 Push is optional. Without it everything works; the app checks at start, in the foreground and while the chat is open.
@@ -458,7 +501,7 @@ pushed once the user allowed notifications; the switch is only about announcemen
 
 * **Limits per installation** (the server counts in memory; a refused request counts nothing): 5 new conversations per
   day, 30 messages per hour, 20 pictures per day (5 per message, 8 MB each), checks of the state 120 per hour (also
-  `304`), push-token calls 30 per hour, announcement receipts 120 per hour; registrations 600 per minute per app key;
+  `304`), push-token calls 30 per hour, announcement receipts 120 per hour; per app key registrations 600 and announcement receipts without an id 1200 per minute;
   generous per-IP and per-key limits for all `/api/v0/` paths. A refused request returns `429` with `Retry-After`; the
   SDK queues and retries, the user only sees that the message is waiting. While testing you can hit “5 conversations
   per day”: use a fresh installation (reinstall or reset the installation id).
@@ -519,6 +562,7 @@ the MCP tools (`support_*`) follow from them, see [`MCP.md`](MCP.md). The app pr
 | **Diagnostics** (switch on): app version, analytics session id, optional `app_state`; the server adds OS, device model, feature state, names of recent events, recent errors | only with the user's switch | `MetriOwlSupport(UI)` | optional; on by default, visible switch | yes, with the message |
 | **Push token** (APNs or FCM) and the announcement opt-in | after the user allowed notifications | `MetriOwlSupport(UI)`, your delegate/service | optional | yes, encrypted |
 | **Announcement receipts**: shown, closed, button tapped | when an announcement is shown | `MetriOwlSupport(UI)` | yes while announcements are on (`showsAnnouncements`) | yes, per installation and announcement |
+| **Announcements without an id**: app key, platform, app version, language; then shown, closed, button tapped | when `metriowlAnnouncements(isEnabled:)` / `MetriOwlAnnouncementHost` is on | `MetriOwlSupport(UI)` | your decision (consent, setting) | only three sums per announcement, nothing about the device |
 
 Not collected by the SDKs: advertising id, vendor id (`identifierForVendor`), Android ID, account data, contacts,
 location, camera or microphone. The IP address and the User-Agent reach the server with every request like with any

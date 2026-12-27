@@ -6,6 +6,8 @@ defmodule MetriOwlWeb.Support.AttachmentController do
     unknown attachments and paths that would leave the support directory are 404.
   * `GET /api/v0/support/announcements/:id/image` – the image of an announcement of the installation's app (not of a
     draft), 404 for everything else.
+  * `GET /api/v0/support/anonymous/announcements/:id/image` – the same image for apps without an installation id; only
+    the app key is checked.
 
   The image is sent inline with its stored content type (only `image/jpeg` and `image/png`; anything else is a download
   as `application/octet-stream`), `X-Content-Type-Options: nosniff` and a CSP that allows nothing but the image itself,
@@ -18,7 +20,8 @@ defmodule MetriOwlWeb.Support.AttachmentController do
 
   @csp "default-src 'none'; img-src 'self'; style-src 'none'; sandbox"
 
-  plug AppAuth, installation: true
+  plug AppAuth, [installation: true] when action != :anonymous_announcement
+  plug AppAuth, [installation: false] when action == :anonymous_announcement
 
   def show(conn, %{"id" => id}) do
     ctx = ctx(conn)
@@ -29,8 +32,15 @@ defmodule MetriOwlWeb.Support.AttachmentController do
     end
   end
 
-  def announcement(conn, %{"id" => id}) do
-    case Announcements.image(ctx(conn), id) do
+  def announcement(conn, %{"id" => id}), do: send_announcement(conn, Announcements.image(ctx(conn), id))
+
+  def anonymous_announcement(conn, %{"id" => id}) do
+    %{tenant_id: tenant_id, app_id: app_id} = conn.assigns.support
+    send_announcement(conn, Announcements.anonymous_image(tenant_id, app_id, id))
+  end
+
+  defp send_announcement(conn, result) do
+    case result do
       {:ok, announcement, data} ->
         type = if String.ends_with?(announcement.image_path, ".png"), do: "image/png", else: "image/jpeg"
         send_image(conn, data, type, announcement.id)

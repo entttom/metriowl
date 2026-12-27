@@ -6,6 +6,9 @@ defmodule MetriOwlWeb.Routes.Support do
       `POST register`, `GET|POST conversations`, `GET conversations/:id`, `POST conversations/:id/messages|read|rating`,
       `GET attachments/:id`, `POST announcements/:id/receipt`, `GET announcements/:id/image`, `PUT|DELETE push-token`,
       `DELETE installation` (`MetriOwlWeb.Support.AppController`, `AttachmentController`)
+    * `/api/v0/support/anonymous/*` – announcements for apps without an installation id (only `App-Key`):
+      `GET announcements`, `GET announcements/:id/image`, `POST announcements/:id/receipt`
+      (`MetriOwlWeb.Support.AnonymousController`, `AttachmentController`)
 
     * `/support` (inbox), `/support/announcements` (announcements; members read, admins manage),
       `/support/blocked` (blocked installations, admins), `/support/:id` (conversation) – members with access to the
@@ -56,6 +59,13 @@ defmodule MetriOwlWeb.Routes.Support do
       put "/v0/support/push-token", MetriOwlWeb.Support.AppController, :put_push_token
       delete "/v0/support/push-token", MetriOwlWeb.Support.AppController, :delete_push_token
       delete "/v0/support/installation", MetriOwlWeb.Support.AppController, :delete_installation
+      get "/v0/support/anonymous/announcements", MetriOwlWeb.Support.AnonymousController, :index
+
+      get "/v0/support/anonymous/announcements/:id/image",
+          MetriOwlWeb.Support.AttachmentController,
+          :anonymous_announcement
+
+      post "/v0/support/anonymous/announcements/:id/receipt", MetriOwlWeb.Support.AnonymousController, :receipt
     end
   end
 end

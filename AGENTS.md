@@ -35,6 +35,10 @@ Postgres läuft lokal auf `localhost:5432` (postgres/postgres). Parallele Arbeit
 * Gemeinsame Dateien (Router, Layouts, CoreComponents, Nav, Actor/Policies/Tenancy, ExternalHTTP, PushGateway, Crypto,
   Audit, config, mix.exs, Migrationen, application.ex, `rel/`, Dockerfile) gehören dem Fundament. Wer dort etwas ändert, prüft die Wirkung auf alle
   Bereiche (alle Tests, Seiten in beiden Themes und Sprachen).
+* **„Was ist neu“ in Apps mit MetriOwl:** Bei großen neuen Funktionen, grundlegenden Änderungen oder wichtigen
+  Fehlerbehebungen gehört zur neuen App-Version eine Ankündigung (Deutsch und Englisch). Bei kleinen Änderungen, kleinen
+  Bugfixes und Unwichtigem entfällt sie. Die letzte Ankündigung ist in den Einstellungen der App erneut aufrufbar. Details:
+  `docs/SUPPORT_SDK.md`, Abschnitt 8.
 * **Schnittstellen zwischen Bereichen** sind die Schnittstellenmodule der Bereiche (z. B. `MetriOwl.Reviews.Publishing`,
   `MetriOwl.Notifications.Core`, `MetriOwl.AI.Drafts`, `MetriOwl.Insights.Analyst`, `MetriOwl.Auth.StepUp`).
   Andere Bereiche rufen nur diese Funktionen auf; ihre Signaturen bleiben stabil, weitere öffentliche Funktionen

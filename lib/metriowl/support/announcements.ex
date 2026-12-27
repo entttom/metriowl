@@ -28,6 +28,16 @@ defmodule MetriOwl.Support.Announcements do
     part of `GET /state`: `MetriOwl.Support.State`.
   * `receipt/4` – `shown`, `dismissed` or `clicked`, each set once per installation in one atomic statement.
   * `image/2` – the image of an announcement of the installation's app.
+
+  ## App side without an installation id (system, after the app key was checked)
+
+  For apps that must not create an id: the app remembers itself what the user has seen, the server stores nothing about
+  the device.
+
+  * `anonymous_list/3` – the published announcements that match the platform, version and language of the request.
+    Country and feature flag are unknown here, so an announcement restricted by them is never part of the list.
+  * `anonymous_receipt/4` – raises the sum of `shown`, `dismissed` or `clicked` by one.
+  * `anonymous_image/3` – the image of an announcement of the app.
   """
 
   require Ash.Query
@@ -45,6 +55,8 @@ defmodule MetriOwl.Support.Announcements do
   @unsafe_schemes ~w(http javascript data file vbscript blob about ftp ws wss)
   @scheme ~r/^([a-z][a-z0-9+.\-]{1,31}):\/\/\S+$/
   @candidates 20
+  @anonymous_candidates 200
+  @anonymous_listed 20
 
   @doc "The kinds of receipts."
   def kinds, do: @kinds
@@ -500,9 +512,12 @@ defmodule MetriOwl.Support.Announcements do
 
   defp primary_tag(_), do: nil
 
-  @doc "The JSON of an announcement for `GET /state` in a device language (fallback English)."
-  @spec state_json(Announcement.t(), String.t()) :: map()
-  def state_json(%Announcement{} = announcement, language) do
+  @doc """
+  The JSON of an announcement for the app in a device language (fallback English). `base` is the path the image is
+  served below (with or without an installation).
+  """
+  @spec state_json(Announcement.t(), String.t(), String.t()) :: map()
+  def state_json(%Announcement{} = announcement, language, base \\ "/api/v0/support/announcements") do
     {used, entry} = text_for(announcement, language)
 
     %{
@@ -510,7 +525,7 @@ defmodule MetriOwl.Support.Announcements do
       language: used,
       title: entry["title"],
       body: entry["body"],
-      image_path: if(announcement.image_path, do: "/api/v0/support/announcements/#{announcement.id}/image"),
+      image_path: if(announcement.image_path, do: "#{base}/#{announcement.id}/image"),
       cta:
         if(announcement.cta_url, do: %{label: entry["cta_label"] || announcement.cta_label, url: announcement.cta_url}),
       published_at: iso(announcement.published_at)
@@ -602,17 +617,70 @@ defmodule MetriOwl.Support.Announcements do
 
   @doc "The stored image of an announcement of the installation's app: `{:ok, announcement, data}` or `{:error, :not_found}`."
   @spec image(map(), String.t()) :: {:ok, Announcement.t(), binary()} | {:error, :not_found}
-  def image(%{tenant_id: tenant_id, installation: installation}, id) when is_binary(id) do
-    with %Announcement{image_path: path} = announcement when is_binary(path) <-
-           visible(tenant_id, installation.app_id, id),
+  def image(%{tenant_id: tenant_id, installation: installation}, id),
+    do: anonymous_image(tenant_id, installation.app_id, id)
+
+  # ------------------------------------------------------------------------------------------------ without an id
+
+  @doc """
+  The announcements for an app that sends no installation id, oldest first (the newest #{@anonymous_listed} when there
+  are more). `facts`: `:platform`, `:app_version` and `:language` as the request states them; nothing of it is stored.
+  `opts`: `:now` (tests).
+  """
+  @spec anonymous_list(String.t(), String.t(), Targeting.facts(), keyword()) :: [Announcement.t()]
+  def anonymous_list(tenant_id, app_id, facts, opts \\ []) do
+    now = Keyword.get(opts, :now, DateTime.utc_now())
+    facts = Map.take(facts, [:platform, :app_version, :language])
+
+    Announcement
+    |> Ash.Query.filter(
+      app_id == ^app_id and status == "published" and (is_nil(starts_at) or starts_at <= ^now) and
+        (is_nil(ends_at) or ends_at > ^now)
+    )
+    |> Ash.Query.sort(published_at: :desc, id: :desc)
+    |> Ash.Query.limit(@anonymous_candidates)
+    |> Ash.read!(Tenancy.system_opts(tenant_id))
+    |> Enum.filter(&Targeting.match?(&1.targeting, facts))
+    |> Enum.take(@anonymous_listed)
+    |> Enum.reverse()
+  end
+
+  @doc """
+  Counts one report of an app without an installation id. Only a sum is raised (not `updated_at`, so the state of other
+  installations keeps its ETag). The app reports each kind once per device. `:not_found` as for `receipt/4`.
+  """
+  @spec anonymous_receipt(String.t(), String.t(), String.t(), term()) :: :ok | {:error, :not_found | :invalid_receipt}
+  def anonymous_receipt(tenant_id, app_id, id, kind) when kind in @kinds do
+    result =
+      SQL.run(tenant_id, fn ->
+        MetriOwl.Repo.query!(
+          """
+          UPDATE support_announcements SET
+            anonymous_shown = anonymous_shown + ($3::text = 'shown')::int,
+            anonymous_dismissed = anonymous_dismissed + ($3::text = 'dismissed')::int,
+            anonymous_clicked = anonymous_clicked + ($3::text = 'clicked')::int
+          WHERE id = $1 AND app_id = $2 AND status <> 'draft'
+          """,
+          [id, app_id, kind]
+        )
+      end)
+
+    if result.num_rows == 1, do: :ok, else: {:error, :not_found}
+  end
+
+  def anonymous_receipt(_tenant_id, _app_id, _id, _kind), do: {:error, :invalid_receipt}
+
+  @doc "The stored image of an announcement of an app: `{:ok, announcement, data}` or `{:error, :not_found}`."
+  @spec anonymous_image(String.t(), String.t(), String.t()) ::
+          {:ok, Announcement.t(), binary()} | {:error, :not_found}
+  def anonymous_image(tenant_id, app_id, id) do
+    with %Announcement{image_path: path} = announcement when is_binary(path) <- visible(tenant_id, app_id, id),
          {:ok, data} <- Storage.read(tenant_id, path) do
       {:ok, announcement, data}
     else
       _ -> {:error, :not_found}
     end
   end
-
-  def image(_ctx, _id), do: {:error, :not_found}
 
   # ------------------------------------------------------------------------------------------------ helpers
 

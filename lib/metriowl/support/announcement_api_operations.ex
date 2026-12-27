@@ -57,7 +57,8 @@ defmodule MetriOwl.Support.AnnouncementAPIOperations do
         type: "object",
         description:
           "Audience: `platforms`, `min_version`, `max_version`, `languages`, `countries` and `flag`; empty means " <>
-            "every installation of the app",
+            "every installation of the app. Apps without an installation id never get an announcement restricted " <>
+            "by `countries` or `flag`",
         properties: %{
           platforms: %{type: "array", items: %{type: "string"}, maxItems: 50},
           min_version: %{type: ["string", "null"]},
@@ -79,7 +80,7 @@ defmodule MetriOwl.Support.AnnouncementAPIOperations do
         summary: "List the announcements of an app with how many installations saw, dismissed and clicked them",
         description:
           "Newest first. The counts are installations (each installation counts once per kind), also of blocked " <>
-            "installations.",
+            "installations. Apps without an installation id add their reports as plain sums.",
         paginated?: true,
         input: %{type: "object", properties: %{app_id: app_id()}, required: ["app_id"]},
         run: &__MODULE__.announcements_list/2

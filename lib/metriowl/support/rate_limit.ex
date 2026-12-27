@@ -13,6 +13,7 @@ defmodule MetriOwl.Support.RateLimit do
   | `:state` | installation | 120 per hour |
   | `:push_token` | installation | 30 per hour |
   | `:receipts` | installation | 120 per hour |
+  | `:anonymous_receipts` | app key (no installation is known) | 1200 per minute |
 
   Per message at most #{5} images of at most 8 MB each (`max_images/0`, `max_image_bytes/0`). The limits can be changed
   with `config :metriowl, MetriOwl.Support.RateLimit, messages: {limit, window_ms}` (tests use this).
@@ -32,13 +33,22 @@ defmodule MetriOwl.Support.RateLimit do
     register: {600, @minute},
     state: {120, @hour},
     push_token: {30, @hour},
-    receipts: {120, @hour}
+    receipts: {120, @hour},
+    anonymous_receipts: {1200, @minute}
   }
 
   @max_images 5
   @max_image_bytes 8_000_000
 
-  @type bucket :: :conversations | :messages | :attachments | :register | :state | :push_token | :receipts
+  @type bucket ::
+          :conversations
+          | :messages
+          | :attachments
+          | :register
+          | :state
+          | :push_token
+          | :receipts
+          | :anonymous_receipts
 
   @doc "Maximum number of images per message."
   def max_images, do: @max_images

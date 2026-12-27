@@ -1,0 +1,35 @@
+{
+  "description": "Announcements for an app without an installation id: only the app key, platform, version and language. The app remembers itself which ones the user has seen.",
+  "name": "anonymous_announcements",
+  "request": {
+    "headers": {
+      "Accept-Language": "de",
+      "App-Key": "{app_key}"
+    },
+    "method": "GET",
+    "path": "/api/v0/support/anonymous/announcements?app_version=2.4.1&platform=ios"
+  },
+  "response": {
+    "body": {
+      "announcements": [
+        {
+          "body": "Schalte ihn in den Einstellungen ein.",
+          "cta": {
+            "label": "Open settings",
+            "url": "https://example.com/settings"
+          },
+          "id": "00000000-0000-4000-8000-000000000001",
+          "image_path": "/api/v0/support/anonymous/announcements/00000000-0000-4000-8000-000000000001/image",
+          "language": "de",
+          "published_at": "2026-12-09T10:00:00.000000Z",
+          "title": "Der dunkle Modus ist da"
+        }
+      ]
+    },
+    "headers": {
+      "cache-control": "no-store",
+      "content-type": "application/json; charset=utf-8"
+    },
+    "status": 200
+  }
+}

@@ -672,8 +672,8 @@ msgstr "Adresse"
 msgid "Audience"
 msgstr "Zielgruppe"
 
-msgid "Leave everything empty to reach every installation of the app."
-msgstr "Ohne Angaben erreicht die Ankündigung jede Installation der App."
+msgid "Leave everything empty to reach every installation of the app. Apps that load announcements without an installation ID know neither country nor feature flag and never show announcements restricted by them; they get no push either."
+msgstr "Ohne Angaben erreicht die Ankündigung jede Installation der App. Apps, die Ankündigungen ohne Installations-ID laden, kennen weder Land noch Feature-Flag und zeigen darauf eingeschränkte Ankündigungen nie; auch Push bekommen sie nicht."
 
 msgid "Platforms"
 msgstr "Plattformen"

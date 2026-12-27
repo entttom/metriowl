@@ -29,8 +29,8 @@ Das Team-Postfach (Weboberfläche, REST-API und MCP unter `/api/v1/support/…`)
 | Header | Pflicht | Bedeutung |
 |---|---|---|
 | `App-Key` | immer | Öffentlicher Schlüssel der App (derselbe wie für die Nutzungsanalyse, Format `A-SH-…`) |
-| `X-Installation-Id` | außer bei `register` | ID der Installation (8 bis 64 Zeichen `A-Z a-z 0-9 _ -`, der Server schreibt sie klein) |
-| `X-Installation-Secret` | außer bei `register` | Das Geheimnis aus `register` |
+| `X-Installation-Id` | außer bei `register` und Abschnitt 3.12 | ID der Installation (8 bis 64 Zeichen `A-Z a-z 0-9 _ -`, der Server schreibt sie klein) |
+| `X-Installation-Secret` | außer bei `register` und Abschnitt 3.12 | Das Geheimnis aus `register` |
 | `Idempotency-Key` | optional | Beim Anlegen einer Konversation und beim Senden einer Nachricht, siehe Abschnitt 5 |
 | `If-None-Match` | optional | Bei `GET /api/v0/support/state` der zuletzt erhaltene `ETag` |
 | `Accept-Language` | optional | Sprache der Texte (siehe oben); Ankündigungen erscheinen in dieser Sprache, sonst in der bei `register` gemeldeten, sonst Englisch |
@@ -319,7 +319,27 @@ eine pausierte oder beendete nimmt Meldungen noch an. `12_announcement_receipt.j
 
 Das Bild einer Ankündigung der eigenen App (Pfad aus `image_path`), sonst wie 3.9; 404 `not_found` ohne Bild.
 
-### 3.12 `PUT /api/v0/support/push-token`
+### 3.12 Ankündigungen ohne Kennung
+
+Für Apps, die keine Installations-ID anlegen. Diese drei Wege prüfen **nur** den `App-Key`; `register` und
+`X-Installation-*` entfallen. Die Anfrage enthält nichts, was ein Gerät wiedererkennbar macht, und der Server speichert
+nichts über sie. Was der Nutzer schon gesehen hat, merkt sich die App selbst.
+
+`GET /api/v0/support/anonymous/announcements?platform=ios&app_version=1.2.0` liefert `{"announcements": […]}`: alle
+veröffentlichten Ankündigungen im Zeitfenster, die zu `platform`, `app_version` und der Sprache aus `Accept-Language`
+passen, älteste zuerst, höchstens die 20 neuesten. Ein Eintrag hat dieselben Felder wie in 3.2; `image_path` zeigt auf
+den Weg unten. Eine Einschränkung, zu der die Anfrage nichts sagt, passt nicht: Ankündigungen mit Land oder Feature-Flag
+fehlen immer, solche mit Plattform oder Version, wenn die Angabe fehlt. Die App zeigt die erste, die sie noch nicht
+gezeigt hat. `25_anonymous_announcements.json`.
+
+`POST /api/v0/support/anonymous/announcements/:id/receipt` mit `{"kind": "shown"}`, `"dismissed"` oder `"clicked"` erhöht
+eine Summe um eins und antwortet `{id, kind}`. Der Server kann Wiederholungen nicht erkennen: Die App sendet jede Art je
+Ankündigung höchstens einmal und wiederholt eine Meldung nicht, deren Antwort ausblieb. Fehler wie in 3.10.
+`26_anonymous_announcement_receipt.json`.
+
+`GET /api/v0/support/anonymous/announcements/:id/image` liefert das Bild wie 3.11.
+
+### 3.13 `PUT /api/v0/support/push-token`
 
 Meldet das Push-Token der Installation an (ersetzt das frühere). Body: `provider` (`apns` oder `fcm`), `token`,
 `environment` (`production` oder `sandbox`, nur für `apns`, Standard `production`; bei `fcm` ignoriert), optional
@@ -329,11 +349,11 @@ sonst 422 `invalid_push_token`. Der Server speichert das Token verschlüsselt un
 für die App hinterlegt hat. Antwort 200 `{provider, environment, announcements}`: `13_push_token_put.json`,
 `24_error_invalid_push_token.json`.
 
-### 3.13 `DELETE /api/v0/support/push-token`
+### 3.14 `DELETE /api/v0/support/push-token`
 
 Entfernt das Token und die Zustimmung für Ankündigungen. Antwort 204 ohne Inhalt: `14_push_token_delete.json`.
 
-### 3.14 `DELETE /api/v0/support/installation`
+### 3.15 `DELETE /api/v0/support/installation`
 
 Löscht alles, was die Installation im Support hat (Registrierung, Konversationen, Nachrichten, Bilder, Push-Token,
 Ankündigungsbelege). Antwort 204: `15_installation_delete.json`. Danach ist das Geheimnis ungültig.
@@ -391,6 +411,7 @@ Grenzen.
 | Abfragen von `state` je Installation | 120 pro Stunde (auch `304`) |
 | Push-Token-Aufrufe je Installation | 30 pro Stunde |
 | Ankündigungsbelege je Installation | 120 pro Stunde |
+| Ankündigungsbelege ohne Kennung je App-Key | 1200 pro Minute |
 | Bilder je Nachricht | 5 Bilder, je höchstens 8 MB |
 | Text einer Nachricht / Betreff | 8000 / 200 Zeichen |
 | JSON-Anfrage / multipart insgesamt | 64 KB / 10 MB |
@@ -477,5 +498,7 @@ mit Einträgen hat jeder Eintrag den Aufbau des ersten. Header mit dem Wert `<pr
 | `22_error_rating_not_allowed.json` | Only a resolved conversation can be rated. |
 | `23_error_rate_limited.json` | A limit was reached: 429 with Retry-After (seconds). Shown for the limit of messages per hour. |
 | `24_error_invalid_push_token.json` | A push token that is not valid for its provider. |
+| `25_anonymous_announcements.json` | Announcements for an app without an installation id: only the app key, platform, version and language. The app remembers itself which ones the user has seen. |
+| `26_anonymous_announcement_receipt.json` | Reports what the user did with an announcement without an installation id. Raises a sum by one; the app sends each kind once. |
 
 Die SDK-Tests füttern ihre Parser mit `response.body` und prüfen die Anfrage, die das SDK baut, gegen `request`.

@@ -11,7 +11,9 @@ defmodule MetriOwl.Support.Announcement do
   * `targeting`: `%{"platforms", "min_version", "max_version", "languages", "countries", "flag"}`, all optional.
   * `push`: additionally send a push to installations that opted in (`push_sent_at`: once, when it was sent).
   * `image_path`: below `support/<app_id>/announcements/` in the tenant file directory.
-  * Counts of shown, dismissed and clicked come from the receipts (aggregates, one per installation and kind).
+  * `shown_count`, `dismissed_count`, `clicked_count`: the receipts (one per installation and kind) plus the reports of
+    apps that load announcements without an installation id. Those are plain sums in `anonymous_shown`,
+    `anonymous_dismissed` and `anonymous_clicked`; nothing says which device a report came from.
 
   Members with access to the app read, tenant admins write (always limited to apps they can access); the system
   actor delivers and marks the push as sent.
@@ -30,7 +32,10 @@ defmodule MetriOwl.Support.Announcement do
                        status: "\"draft\"",
                        translations: "fragment(\"'{}'::jsonb\")",
                        targeting: "fragment(\"'{}'::jsonb\")",
-                       push: "false"
+                       push: "false",
+                       anonymous_shown: "0",
+                       anonymous_dismissed: "0",
+                       anonymous_clicked: "0"
 
     references do
       reference :app, on_delete: :delete, index?: false
@@ -99,6 +104,11 @@ defmodule MetriOwl.Support.Announcement do
     attribute :push, :boolean, allow_nil?: false, default: false, public?: true
     attribute :push_sent_at, :utc_datetime_usec, allow_nil?: true, public?: true
 
+    # Only ever raised by `MetriOwl.Support.Announcements.anonymous_receipt/4`.
+    attribute :anonymous_shown, :integer, allow_nil?: false, default: 0, public?: true, writable?: false
+    attribute :anonymous_dismissed, :integer, allow_nil?: false, default: 0, public?: true, writable?: false
+    attribute :anonymous_clicked, :integer, allow_nil?: false, default: 0, public?: true, writable?: false
+
     attribute :created_by_id, :string,
       allow_nil?: true,
       constraints: [allow_empty?: true, trim?: false],
@@ -124,18 +134,24 @@ defmodule MetriOwl.Support.Announcement do
     has_many :receipts, MetriOwl.Support.AnnouncementReceipt, destination_attribute: :announcement_id, public?: true
   end
 
+  calculations do
+    calculate :shown_count, :integer, expr(installation_shown_count + anonymous_shown), public?: true
+    calculate :dismissed_count, :integer, expr(installation_dismissed_count + anonymous_dismissed), public?: true
+    calculate :clicked_count, :integer, expr(installation_clicked_count + anonymous_clicked), public?: true
+  end
+
   aggregates do
-    count :shown_count, :receipts do
+    count :installation_shown_count, :receipts do
       public? true
       filter expr(not is_nil(shown_at))
     end
 
-    count :dismissed_count, :receipts do
+    count :installation_dismissed_count, :receipts do
       public? true
       filter expr(not is_nil(dismissed_at))
     end
 
-    count :clicked_count, :receipts do
+    count :installation_clicked_count, :receipts do
       public? true
       filter expr(not is_nil(clicked_at))
     end

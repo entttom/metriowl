@@ -85,6 +85,15 @@ defmodule MetriOwlWeb.Support.ProtocolTest do
   defp prepare("register", %{key: key}), do: %{"app_key" => key, "installation_id" => "sdk-demo-installation-01"}
   defp prepare("error_missing_app_key", _ctx), do: %{}
   defp prepare("error_invalid_app_key", _ctx), do: %{}
+
+  defp prepare("anonymous_announcements", %{key: key} = ctx) do
+    publish_announcement(ctx)
+    %{"app_key" => key}
+  end
+
+  defp prepare("anonymous_announcement_receipt", %{key: key} = ctx),
+    do: %{"app_key" => key, "announcement_id" => publish_announcement(ctx).id}
+
   defp prepare("push_token_put", ctx), do: ctx |> creds() |> Map.put("apns_token", @apns_token)
 
   defp prepare("state_with_unread_and_announcement", ctx) do
@@ -357,7 +366,8 @@ defmodule MetriOwlWeb.Support.ProtocolTest do
             register: "600 pro Minute",
             state: "120 pro Stunde",
             push_token: "30 pro Stunde",
-            receipts: "120 pro Stunde"
+            receipts: "120 pro Stunde",
+            anonymous_receipts: "1200 pro Minute"
           ] do
         {limit, window} = RateLimit.limit(bucket)
         unit = %{60_000 => "Minute", 3_600_000 => "Stunde", 86_400_000 => "Tag"}[window]

@@ -402,7 +402,12 @@ defmodule MetriOwlWeb.SupportLive.Announcements do
 
           <.adm_section
             title={dgettext("support", "Audience")}
-            description={dgettext("support", "Leave everything empty to reach every installation of the app.")}
+            description={
+              dgettext(
+                "support",
+                "Leave everything empty to reach every installation of the app. Apps that load announcements without an installation ID know neither country nor feature flag and never show announcements restricted by them; they get no push either."
+              )
+            }
           >
             <div class="spFormGrid">
               <.field label={dgettext("support", "Platforms")} hint={dgettext("support", "For example ios, android")}>
