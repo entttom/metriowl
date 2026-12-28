@@ -97,6 +97,10 @@
 .spFormGrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(260px,100%),1fr));gap:var(--space-3);align-items:start}
 .spFormGrid.spPairs{grid-template-columns:repeat(2,minmax(0,1fr))}
 @media (max-width:640px){.spFormGrid.spPairs{grid-template-columns:1fr}}
+.spLanguage{display:grid;gap:var(--space-3);justify-items:start}
+.spLanguage>.spFormGrid{width:100%}
+.spLanguageShort{display:grid;gap:var(--space-3);min-width:0}
+.spAddLanguage{display:flex;flex-wrap:wrap;gap:var(--space-3);align-items:flex-end}
 .spAnnRow{grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:var(--space-3)}
 .spAnnActions{display:flex;flex-wrap:wrap;gap:var(--space-2);justify-content:flex-end}
 .spCounts{margin:var(--space-1) 0 0;display:flex;flex-wrap:wrap;gap:var(--space-2) var(--space-5)}

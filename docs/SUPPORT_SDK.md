@@ -313,11 +313,13 @@ Announcements are written in MetriOwl and shown once per installation.
 **Create one:** **Support → Announcements** (`/support/announcements`; everybody with access reads, admins manage).
 *New announcement* creates a draft; **nothing reaches the app until you *Publish* it**. Fields:
 
-* *Title* and *Text* in English (also used for every language without its own text) and German. The text supports
-  inline Markdown (bold, italic, links). Optional *Image* (JPEG or PNG up to 8 MB, metadata removed; uploads in the web
-  only).
-* *Button* – optional *Label* (English and German) and *Address*: an `https://…` link or a deep link of your app. The
-  app opens it when the user taps the button; register the URL scheme in your app for deep links.
+* *Title* and *Text* in English (also used for every language without its own text) and German. *Add language* adds
+  title, text and button label in a further language; the app shows the language of the device. Regional variants are
+  one language (`pt` covers Brazil and Portugal). The text supports inline Markdown (bold, italic, links). Optional
+  *Image* (JPEG or PNG up to 8 MB, metadata removed; uploads in the web only).
+* *Button* – optional *Label* (without one in the language of the device the app shows the English one) and *Address*:
+  an `https://…` link or a deep link of your app. The app opens it when the user taps the button; register the URL
+  scheme in your app for deep links.
 * *Audience* – leave everything empty to reach every installation of the app, or restrict by *Platforms* (`ios`,
   `android`, `macos`), *Device languages* (`de`, `en`), *From version* / *Up to version* (numeric, inclusive: `2.3`
   also covers `2.3.1`), *Countries* (ISO codes) and *Feature flag* (only installations whose last `feature_state` has

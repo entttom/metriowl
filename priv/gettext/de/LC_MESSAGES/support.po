@@ -639,6 +639,30 @@ msgstr "Markdown wird unterstützt. Gilt auch für jede Sprache ohne eigenen Tex
 msgid "Text (German)"
 msgstr "Text (Deutsch)"
 
+msgid "Title (%{language})"
+msgstr "Titel (%{language})"
+
+msgid "Text (%{language})"
+msgstr "Text (%{language})"
+
+msgid "Button label (%{language})"
+msgstr "Beschriftung der Schaltfläche (%{language})"
+
+msgid "Without a label of its own the app shows the English one."
+msgstr "Ohne eigene Beschriftung zeigt die App die englische."
+
+msgid "Remove %{language}"
+msgstr "%{language} entfernen"
+
+msgid "Further language"
+msgstr "Weitere Sprache"
+
+msgid "Choose a language"
+msgstr "Sprache wählen"
+
+msgid "Add language"
+msgstr "Sprache hinzufügen"
+
 msgid "Image"
 msgstr "Bild"
 

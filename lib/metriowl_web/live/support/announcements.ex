@@ -2,16 +2,22 @@ defmodule MetriOwlWeb.SupportLive.Announcements do
   @moduledoc """
   `/support/announcements` – announcements of an app (`MetriOwl.Support.Announcements`). Members with access to the app see the list with its counts
   (installations that saw, dismissed and clicked each announcement; one installation counts once per kind). Tenant
-  admins create and change announcements (title and text in English and German, optional image, optional button with
-  an `https://` address or a deep link, audience, time window in UTC, optional push) and publish, pause, end and delete
-  them. Everything the page does goes through the context module, which checks role and app access again and audits
-  `support.announcement_<action>`. The app is chosen with `?app=`, the form is opened with `?edit=new` or `?edit=<id>`.
+  admins create and change announcements (title and text in English, German and any further language that is added to
+  the form, optional image, optional button with an `https://` address or a deep link, audience, time window in UTC,
+  optional push) and publish, pause, end and delete them. Everything the page does goes through the context module,
+  which checks role and app access again and audits `support.announcement_<action>`. The app is chosen with `?app=`, the
+  form is opened with `?edit=new` or `?edit=<id>`.
   """
   use MetriOwlWeb, :live_view
 
   alias MetriOwl.Actor
   alias MetriOwl.Support.{Announcements, Inbox, PushCredentials}
   alias MetriOwlWeb.Format
+  alias MetriOwlWeb.SupportLive.AnnouncementLanguages, as: Languages
+
+  # Languages with fields of their own; every other one is a block of the form (`translations[<code>][…]`).
+  @fixed_languages ["en", "de"]
+  @blank_text %{"title" => "", "body" => "", "cta_label" => ""}
 
   @impl true
   def mount(_params, _session, socket) do
@@ -25,6 +31,7 @@ defmodule MetriOwlWeb.SupportLive.Announcements do
        is_admin: Actor.admin?(actor),
        editing: nil,
        form: %{},
+       new_language: "",
        push_ready: false
      )
      |> allow_upload(:image, accept: ~w(.jpg .jpeg .png), max_entries: 1, max_file_size: 8_000_000)}
@@ -37,7 +44,7 @@ defmodule MetriOwlWeb.SupportLive.Announcements do
 
     socket =
       socket
-      |> assign(app: app, edit_param: params["edit"])
+      |> assign(app: app, edit_param: params["edit"], new_language: "")
       |> load()
       |> open_editor(params["edit"])
 
@@ -87,6 +94,7 @@ defmodule MetriOwlWeb.SupportLive.Announcements do
       "body_de" => "",
       "cta_label" => "",
       "cta_label_de" => "",
+      "translations" => %{},
       "cta_url" => "",
       "starts_at" => "",
       "ends_at" => "",
@@ -109,8 +117,10 @@ defmodule MetriOwlWeb.SupportLive.Announcements do
       "body_en" => get_in(texts, ["en", "body"]) || "",
       "title_de" => get_in(texts, ["de", "title"]) || "",
       "body_de" => get_in(texts, ["de", "body"]) || "",
-      "cta_label" => announcement.cta_label || "",
+      # The API can give English a label of its own: the field shows what English devices get.
+      "cta_label" => get_in(texts, ["en", "cta_label"]) || announcement.cta_label || "",
       "cta_label_de" => get_in(texts, ["de", "cta_label"]) || "",
+      "translations" => further_texts(texts),
       "cta_url" => announcement.cta_url || "",
       "starts_at" => input_time(announcement.starts_at),
       "ends_at" => input_time(announcement.ends_at),
@@ -122,6 +132,12 @@ defmodule MetriOwlWeb.SupportLive.Announcements do
       "countries" => Enum.join(targeting["countries"] || [], ", "),
       "flag" => targeting["flag"] || ""
     }
+  end
+
+  defp further_texts(texts) do
+    for {language, entry} <- texts, language not in @fixed_languages, into: %{} do
+      {language, Map.merge(@blank_text, Map.take(entry, Map.keys(@blank_text)))}
+    end
   end
 
   defp input_time(nil), do: ""
@@ -142,8 +158,32 @@ defmodule MetriOwlWeb.SupportLive.Announcements do
   def handle_event("cancel", _params, socket),
     do: {:noreply, push_patch(socket, to: page_path(socket.assigns.app.id, nil))}
 
-  def handle_event("validate", params, socket),
-    do: {:noreply, assign(socket, form: merge_form(socket.assigns.form, params))}
+  def handle_event("validate", params, socket) do
+    {:noreply,
+     assign(socket,
+       form: merge_form(socket.assigns.form, params),
+       new_language: params["new_language"] || ""
+     )}
+  end
+
+  def handle_event("add_language", _params, socket) do
+    %{form: form, new_language: language, editing: editing} = socket.assigns
+
+    if editing != nil and Languages.offered?(language) do
+      texts = Map.put_new(form["translations"], language, @blank_text)
+      {:noreply, assign(socket, form: %{form | "translations" => texts}, new_language: "")}
+    else
+      {:noreply, socket}
+    end
+  end
+
+  def handle_event("remove_language", %{"language" => language}, %{assigns: %{editing: editing}} = socket)
+      when editing != nil do
+    form = Map.update!(socket.assigns.form, "translations", &Map.delete(&1, language))
+    {:noreply, assign(socket, form: form)}
+  end
+
+  def handle_event("remove_language", _params, socket), do: {:noreply, socket}
 
   def handle_event("cancel_upload", %{"ref" => ref}, socket), do: {:noreply, cancel_upload(socket, :image, ref)}
 
@@ -217,11 +257,24 @@ defmodule MetriOwlWeb.SupportLive.Announcements do
   defp error_text(error, locale), do: MetriOwlWeb.I18n.error_message(error, locale)
 
   defp merge_form(form, params) do
-    keys = Map.keys(blank_form())
+    keys = Map.keys(blank_form()) -- ["translations"]
     given = Map.take(params, keys)
+    texts = merge_texts(form["translations"] || %{}, params["translations"])
     # An unchecked checkbox is not sent: the hidden field `push` = false comes first, a checked box overrides it.
-    Map.merge(form, given)
+    form |> Map.merge(given) |> Map.put("translations", texts)
   end
+
+  # Only the languages the form has: a late change event must not bring back a removed one.
+  defp merge_texts(texts, %{} = given) do
+    Map.new(texts, fn {language, entry} ->
+      case given[language] do
+        %{} = sent -> {language, Map.merge(entry, Map.take(sent, Map.keys(@blank_text)))}
+        _ -> {language, entry}
+      end
+    end)
+  end
+
+  defp merge_texts(texts, _), do: texts
 
   defp read_upload(path) do
     case :file.read_file(path) do
@@ -257,6 +310,10 @@ defmodule MetriOwlWeb.SupportLive.Announcements do
   defp upload_error(:too_many_files), do: dgettext("support", "Only one image per announcement.")
   defp upload_error(:not_accepted), do: dgettext("support", "Only JPEG and PNG images are accepted.")
   defp upload_error(_), do: dgettext("support", "The image could not be uploaded.")
+
+  defp further_languages(form, locale), do: Languages.sorted(Map.keys(form["translations"]), locale)
+
+  defp addable_languages(form, locale), do: Languages.addable(Map.keys(form["translations"]), locale)
 
   defp editing_id(%{id: id}), do: id
   defp editing_id(_), do: nil
@@ -339,6 +396,71 @@ defmodule MetriOwlWeb.SupportLive.Announcements do
               <.field label={dgettext("support", "Text (German)")} optional={dgettext("support", "optional")}>
                 <textarea name="body_de" rows="5" maxlength="2000">{@form["body_de"]}</textarea>
               </.field>
+            </div>
+
+            <fieldset
+              :for={{code, name} <- further_languages(@form, @locale)}
+              id={"announcement-language-#{code}"}
+              class="spLanguage"
+            >
+              <legend>{name}</legend>
+              <div class="spFormGrid spPairs">
+                <div class="spLanguageShort">
+                  <.field label={dgettext("support", "Title (%{language})", language: name)}>
+                    <input
+                      type="text"
+                      name={"translations[#{code}][title]"}
+                      value={@form["translations"][code]["title"]}
+                      maxlength="120"
+                      lang={code}
+                      dir="auto"
+                    />
+                  </.field>
+                  <.field
+                    label={dgettext("support", "Button label (%{language})", language: name)}
+                    optional={dgettext("support", "optional")}
+                    hint={dgettext("support", "Without a label of its own the app shows the English one.")}
+                  >
+                    <input
+                      type="text"
+                      name={"translations[#{code}][cta_label]"}
+                      value={@form["translations"][code]["cta_label"]}
+                      maxlength="40"
+                      lang={code}
+                      dir="auto"
+                    />
+                  </.field>
+                </div>
+                <.field label={dgettext("support", "Text (%{language})", language: name)}>
+                  <textarea name={"translations[#{code}][body]"} rows="5" maxlength="2000" lang={code} dir="auto">{@form["translations"][code]["body"]}</textarea>
+                </.field>
+              </div>
+              <button
+                type="button"
+                class="button ghost sm"
+                phx-click="remove_language"
+                phx-value-language={code}
+              >
+                {dgettext("support", "Remove %{language}", language: name)}
+              </button>
+            </fieldset>
+
+            <div class="spAddLanguage">
+              <.field label={dgettext("support", "Further language")}>
+                <select name="new_language">
+                  <option value="">{dgettext("support", "Choose a language")}</option>
+                  <option
+                    :for={{code, name} <- addable_languages(@form, @locale)}
+                    value={code}
+                    selected={code == @new_language}
+                  >
+                    {name}
+                  </option>
+                </select>
+              </.field>
+              <button type="button" class="button secondary" phx-click="add_language" disabled={@new_language == ""}>
+                {dgettext("support", "Add language")}
+              </button>
             </div>
 
             <div class="spUploads">

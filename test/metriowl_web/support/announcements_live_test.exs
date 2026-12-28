@@ -184,6 +184,107 @@ defmodule MetriOwlWeb.Support.AnnouncementsLiveTest do
     assert [%{translations: %{"en" => %{"title" => "Renamed"}}}] = all(ctx)
   end
 
+  describe "further languages" do
+    defp choose_language(view, code) do
+      view |> form("#announcement-form") |> render_change(%{"new_language" => code})
+      view |> element("button[phx-click=add_language]") |> render_click()
+    end
+
+    test "a language can be added, is saved with its button label and reaches the app", ctx do
+      {:ok, view, _} = live(login(ctx, :admin), page(ctx))
+      view |> element("button[phx-click=new]") |> render_click()
+      assert has_element?(view, "button[phx-click=add_language][disabled]")
+
+      # What was typed before the language is added stays.
+      view |> form("#announcement-form", form_params()) |> render_change()
+      choose_language(view, "fr")
+      assert has_element?(view, "#announcement-language-fr legend", "French")
+      assert has_element?(view, "input[name=title_en][value='Big news']")
+      refute has_element?(view, "select[name=new_language] option[value=fr]")
+
+      html =
+        view
+        |> form(
+          "#announcement-form",
+          form_params(%{
+            "cta_label" => "Open",
+            "cta_url" => "myapp://offers",
+            "translations" => %{"fr" => %{"title" => "Nouveau", "body" => "Voilà", "cta_label" => "Ouvrir"}}
+          })
+        )
+        |> render_submit()
+
+      assert html =~ "Announcement saved"
+      assert [a] = all(ctx)
+      assert a.translations["fr"] == %{"title" => "Nouveau", "body" => "Voilà", "cta_label" => "Ouvrir"}
+      assert %{language: "fr", title: "Nouveau", cta: %{label: "Ouvrir"}} = Announcements.state_json(a, "fr")
+    end
+
+    test "saving keeps the languages the API stored, also one the form does not offer", ctx do
+      a =
+        announcement_fixture(ctx.tenant, ctx.app, %{
+          translations: %{
+            "en" => %{"title" => "Hello", "body" => "Text"},
+            "es" => %{"title" => "Hola", "body" => "Texto", "cta_label" => "Abrir"},
+            "gsw" => %{"title" => "Grüezi", "body" => "Täxt"}
+          }
+        })
+
+      {:ok, view, _} = live(login(ctx, :admin), page(ctx) <> "&edit=#{a.id}")
+      assert has_element?(view, "#announcement-language-es legend", "Spanish")
+      assert has_element?(view, "#announcement-language-gsw legend", "GSW")
+
+      view |> form("#announcement-form", form_params(%{"title_en" => "Renamed"})) |> render_submit()
+      assert [%{translations: texts}] = all(ctx)
+      assert texts["en"]["title"] == "Renamed"
+      assert texts["es"] == %{"title" => "Hola", "body" => "Texto", "cta_label" => "Abrir"}
+      assert texts["gsw"] == %{"title" => "Grüezi", "body" => "Täxt"}
+    end
+
+    test "a removed language is gone after saving; a late change event does not bring it back", ctx do
+      a =
+        announcement_fixture(ctx.tenant, ctx.app, %{
+          translations: %{
+            "en" => %{"title" => "Hello", "body" => "Text"},
+            "fr" => %{"title" => "Salut", "body" => "Texte"}
+          }
+        })
+
+      {:ok, view, _} = live(login(ctx, :admin), page(ctx) <> "&edit=#{a.id}")
+      view |> element("button[phx-click=remove_language][phx-value-language=fr]") |> render_click()
+      render_change(view, "validate", %{"translations" => %{"fr" => %{"title" => "Salut", "body" => "Texte"}}})
+      refute has_element?(view, "#announcement-language-fr")
+      assert has_element?(view, "select[name=new_language] option[value=fr]")
+
+      view |> form("#announcement-form") |> render_submit()
+      assert [%{translations: texts}] = all(ctx)
+      assert Map.keys(texts) == ["en"]
+    end
+
+    test "a language needs title and text; unknown codes and wrong shapes are ignored", ctx do
+      {:ok, view, _} = live(login(ctx, :admin, locale: "de"), page(ctx))
+      view |> element("button[phx-click=new]") |> render_click()
+
+      for code <- ["xx", "en", "de", "<script>"] do
+        render_change(view, "validate", %{"new_language" => code, "translations" => "x"})
+        render_click(view, "add_language", %{})
+        refute has_element?(view, "fieldset.spLanguage")
+      end
+
+      choose_language(view, "it")
+      assert has_element?(view, "#announcement-language-it legend", "Italienisch")
+
+      html =
+        view
+        |> form("#announcement-form", form_params(%{"translations" => %{"it" => %{"title" => "Ciao"}}}))
+        |> render_submit()
+
+      assert html =~ "Titel und"
+      assert has_element?(view, "input[name='translations[it][title]'][value=Ciao]")
+      assert all(ctx) == []
+    end
+  end
+
   test "counts of shown, closed and tapped announcements are shown once per installation", ctx do
     a = announcement_fixture(ctx.tenant, ctx.app)
     one = installation_fixture(ctx.tenant, ctx.app)
