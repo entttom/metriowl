@@ -11,6 +11,8 @@ defmodule MetriOwl.Support.GitHubIssues do
   * **Polling** (`MetriOwl.Workers.SupportGitHubSync`): `sync_tenant/1` takes over the open issues of newly switched-on
     repositories (backfill, in pages, without notifications) and catches up on missed events of the others (`since`
     the last run minus 5 minutes).
+  * **Members' own comments:** `adopt_member_messages/2` turns comments that were taken over before their author
+    connected the GitHub account into messages of the team (on connecting, and in every `sync_tenant/1`).
   * **Switching repositories** (`repos/2`, `set_repo/4`, admins) and `writable/2`, the reason why a GitHub
     conversation cannot be answered right now (or `:ok`).
   """
@@ -145,6 +147,7 @@ defmodule MetriOwl.Support.GitHubIssues do
   def sync_tenant(tenant_id) do
     rows = enabled_rows(tenant_id)
     accounts = GithubUserAuth.team_accounts(tenant_id)
+    adopt_member_messages(tenant_id, GithubUserAuth.team_logins(tenant_id))
 
     more =
       Enum.reduce(rows, false, fn row, more ->
@@ -158,6 +161,13 @@ defmodule MetriOwl.Support.GitHubIssues do
 
     %{repos: length(rows), more: more or switched_on_meanwhile?(tenant_id, rows)}
   end
+
+  @doc """
+  Messages of GitHub conversations written by the connected accounts `logins` (`%{github_login => user_id}`) that still
+  count as messages of a user become messages of the team. Notifies nobody and changes nothing the second time. `:ok`.
+  """
+  def adopt_member_messages(tenant_id, logins) when is_binary(tenant_id) and is_map(logins),
+    do: GitHubChannel.adopt_messages(tenant_id, logins)
 
   defp enabled_rows(tenant_id),
     do: GithubRepo |> Ash.Query.filter(enabled == true) |> Ash.read!(Tenancy.system_opts(tenant_id))

@@ -19,6 +19,8 @@ defmodule MetriOwl.Support.GitHubChannel do
     (notification, a waiting conversation becomes `open`; a resolved one stays resolved but turns unread). Edits
     change the text in place.
   * `delete_comment/3`, `delete_issue/2`.
+  * `adopt_messages/2` – messages of a GitHub account that was connected to a member after they were taken over become
+    messages of the team.
 
   Option `notify: false` (taking over on switching on) creates no notification and no refresh signal; the
   conversations are unread anyway.
@@ -429,6 +431,57 @@ defmodule MetriOwl.Support.GitHubChannel do
     end
 
     :ok
+  end
+
+  # ------------------------------------------------------------------------------------------------ own accounts
+
+  @doc """
+  Turns the messages written by the GitHub logins of `logins` (`%{github_login => user_id}`) that count as messages of
+  a user into messages of the team, and brings the conversations in line: time of the last team message, and
+  `waiting_for_user` for an open conversation that ends with such a comment. No notifications. Idempotent. `:ok`.
+  """
+  def adopt_messages(_tenant_id, logins) when map_size(logins) == 0, do: :ok
+
+  def adopt_messages(tenant_id, logins) do
+    names = Map.keys(logins)
+
+    Message
+    |> Ash.Query.for_read(:read_any)
+    |> Ash.Query.filter(author_kind == "user" and not is_nil(external_id) and external_author in ^names)
+    |> Ash.read!(Tenancy.system_opts(tenant_id))
+    |> Enum.group_by(& &1.conversation_id)
+    |> Enum.each(fn {conversation_id, messages} ->
+      Enum.each(messages, fn message ->
+        message
+        |> Ash.Changeset.for_update(:adopt, %{author_user_id: logins[message.external_author]})
+        |> Ash.update!(Tenancy.system_opts(tenant_id))
+      end)
+
+      follow_adopted(tenant_id, conversation_id, messages)
+    end)
+  end
+
+  defp follow_adopted(tenant_id, conversation_id, messages) do
+    conversation =
+      Conversation
+      |> Ash.Query.for_read(:read_any)
+      |> Ash.Query.filter(id == ^conversation_id)
+      |> Ash.read_one!(Tenancy.system_opts(tenant_id))
+
+    newest = Enum.max_by(messages, & &1.created_at, DateTime)
+    ends_with_it? = DateTime.compare(newest.created_at, conversation.last_message_at) != :lt
+    # An issue the member opened stays open (as in `create_issue/4`); only a comment is an answer.
+    answered? = ends_with_it? and String.starts_with?(newest.external_id, "comment:")
+
+    attrs = %{
+      last_team_message_at: later(conversation.last_team_message_at, newest.created_at),
+      status: if(answered? and conversation.status == "open", do: "waiting_for_user", else: conversation.status)
+    }
+
+    with {:ok, updated} <- update_conversation(tenant_id, conversation, attrs) do
+      Events.changed(tenant_id, updated)
+      Events.status_changed(tenant_id, conversation.status, updated)
+    end
   end
 
   # ------------------------------------------------------------------------------------------------ writes

@@ -259,8 +259,9 @@ GitHub account; closing and reopening follow in both directions.
 | Tests | `test/metriowl/support/github_{schema,scope,channel,sync,team,purge}_test.exs`, `test/metriowl/settings/github_hooks_test.exs`, `test/metriowl_web/support/github_{live,api}_test.exs`, `test/metriowl_web/settings/github_{hooks_live,webhook}_test.exs` |
 
 Rules: unread = never opened or a user comment after the member's last read (reopening clears the read states);
-team comments do not notify; comments of the tenant's own GitHub App (automatic messages) are skipped on the webhook
-echo; a switched-off repository keeps its conversations readable and locks replies and status. New issues land in the
+team comments do not notify; comments taken over before a member connected the GitHub account become team messages on
+connecting and in the hourly sync (`adopt_member_messages/2`); comments of the tenant's own GitHub App (automatic
+messages) are skipped on the webhook echo; a switched-off repository keeps its conversations readable and locks replies and status. New issues land in the
 feedback hub once: linked to an existing feedback item of the same issue, else in the built-in source `support_github`.
 
 Audit events: `support.github_repo_enabled`, `support.github_repo_disabled`, `support.github_conversations_purged`,

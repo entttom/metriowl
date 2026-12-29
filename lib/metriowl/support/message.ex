@@ -83,6 +83,13 @@ defmodule MetriOwl.Support.Message do
       atomic_upgrade_with :read_any
     end
 
+    update :adopt do
+      description "A GitHub comment turned out to be written by a member (account connected later); system use only."
+      accept [:author_user_id]
+      change set_attribute(:author_kind, "team")
+      atomic_upgrade_with :read_any
+    end
+
     create :reply do
       description "A reply or internal note of a team member (author kind `team`, author = the acting user)."
       accept [:conversation_id, :app_id, :body, :internal, :idempotency_key, :external_id, :external_author]
@@ -124,7 +131,7 @@ defmodule MetriOwl.Support.Message do
     end
 
     # Messages of the app, system messages, GitHub sync and retention are system work.
-    policy action([:create, :update]) do
+    policy action([:create, :update, :adopt]) do
       forbid_if always()
     end
   end

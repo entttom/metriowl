@@ -57,6 +57,10 @@ Der Issue-Text MUST die erste Nachricht sein, jeder Kommentar eine weitere. Die 
 - **WHEN** ein Teammitglied, das sein GitHub-Konto verbunden hat, direkt auf github.com kommentiert
 - **THEN** erscheint der Kommentar im Gespräch als Nachricht des Teams und macht das Gespräch für andere nicht ungelesen
 
+#### Scenario: GitHub-Konto erst nach der Übernahme verbunden
+- **WHEN** ein Mitglied sein GitHub-Konto verbindet, nachdem seine Kommentare schon übernommen wurden
+- **THEN** werden diese Kommentare zu Nachrichten des Teams, ohne eine Benachrichtigung auszulösen
+
 ### Requirement: Sofortige Übernahme per Webhook
 
 Neue Issues, neue, geänderte und gelöschte Kommentare sowie Änderungen an Titel, Text, Labels und Status SHALL kurz nach

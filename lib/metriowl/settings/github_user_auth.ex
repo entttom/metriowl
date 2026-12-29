@@ -12,7 +12,7 @@ defmodule MetriOwl.Settings.GithubUserAuth do
   * `token/2` – a valid access token of a member: renews an expiring token with the refresh token inside a
     transaction that holds `SELECT … FOR UPDATE` on the row, because GitHub accepts a refresh token once. When GitHub
     refuses the renewal the connection is deleted (the member connects again).
-  * `connection/2`, `disconnect/1`, `delete_all/1`, `team_logins/1`.
+  * `connection/2`, `disconnect/1`, `delete_all/1`, `team_accounts/1`, `team_logins/1`.
 
   Tokens never leave this module except as the return value of `token/2`; errors are in the user's words.
   """
@@ -22,6 +22,7 @@ defmodule MetriOwl.Settings.GithubUserAuth do
   alias MetriOwl.{Actor, Audit, Crypto, ExternalHTTP, Repo, Tenancy, UserError}
   alias MetriOwl.Insights.SQL
   alias MetriOwl.Settings.{GithubUserConnection, GithubWebhookSetup}
+  alias MetriOwl.Support.GitHubIssues
 
   @state_ttl_ms 10 * 60_000
   @renew_margin_s 120
@@ -135,6 +136,8 @@ defmodule MetriOwl.Settings.GithubUserAuth do
         detail: %{github_login: login}
       )
 
+      # Comments taken over before the account was connected count as messages of a user until now.
+      GitHubIssues.adopt_member_messages(tenant_id, %{login => user_id})
       {:ok, connection}
     else
       {:error, %UserError{}} = error -> error
@@ -311,6 +314,13 @@ defmodule MetriOwl.Settings.GithubUserAuth do
     GithubUserConnection
     |> Ash.read!(Tenancy.system_opts(tenant_id))
     |> Map.new(&{&1.github_user_id, &1.user_id})
+  end
+
+  @doc "`%{github_login => user_id}` of every connected member of the tenant (`GitHubIssues.adopt_member_messages/2`)."
+  def team_logins(tenant_id) do
+    GithubUserConnection
+    |> Ash.read!(Tenancy.system_opts(tenant_id))
+    |> Map.new(&{&1.github_login, &1.user_id})
   end
 
   @doc "Removes the connection of the member behind `actor`. Audit `settings.github_account_disconnected`."

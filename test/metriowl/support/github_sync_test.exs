@@ -3,7 +3,7 @@ defmodule MetriOwl.Support.GitHubSyncTest do
   use MetriOwl.DataCase, async: false
   use Oban.Testing, repo: MetriOwl.Repo
 
-  import MetriOwl.SettingsFixtures, only: [github_app_fixture: 1]
+  import MetriOwl.SettingsFixtures, only: [github_app_fixture: 1, github_connection_fixture: 3]
   import MetriOwl.SupportFixtures
 
   alias MetriOwl.Insights.SQL
@@ -151,6 +151,27 @@ defmodule MetriOwl.Support.GitHubSyncTest do
     # a second run over the same span adds nothing
     GitHubIssues.sync_tenant(tenant.id)
     assert count(tenant, "SELECT id FROM support_messages") == 2
+  end
+
+  test "a pass turns comments a member wrote before connecting the account into team messages", ctx do
+    %{tenant: tenant, app: app} = ctx
+    github_repo_fixture(tenant, app, %{repo: "acme/app-public"})
+
+    stub(self(), fn
+      "/repos/acme/app-public/issues", %{"state" => "open"} -> [raw_issue(1001)]
+      "/repos/acme/app-public/issues/1/comments", _ -> [raw_comment(9001, 1)]
+      _path, _query -> []
+    end)
+
+    kinds = "SELECT author_kind FROM support_messages WHERE external_id = 'comment:9001' AND author_kind = 'team'"
+    GitHubIssues.sync_tenant(tenant.id)
+    assert count(tenant, kinds) == 0
+
+    github_connection_fixture(tenant, user_fixture(tenant, %{role: "editor"}), %{login: "someone", github_user_id: 5})
+    GitHubIssues.sync_tenant(tenant.id)
+    assert count(tenant, kinds) == 1
+    assert count(tenant, "SELECT id FROM support_conversations WHERE status = 'waiting_for_user'") == 1
+    assert count(tenant, "SELECT id FROM notifications") == 0
   end
 
   test "a GitHub error is kept on the repository in both languages", ctx do

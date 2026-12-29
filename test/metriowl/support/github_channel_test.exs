@@ -231,6 +231,55 @@ defmodule MetriOwl.Support.GitHubChannelTest do
     end
   end
 
+  describe "comments taken over before the account was connected" do
+    setup %{tenant: tenant} do
+      run(tenant, "issues", "opened", issue())
+      member = user_fixture(tenant, %{role: "editor"})
+      mine = %{"id" => 9002, "user" => %{"login" => "team-tom", "id" => 777}}
+      %{member: member, mine: Map.put(mine, "created_at", "2026-12-01T12:00:00Z")}
+    end
+
+    test "become messages of the team; the conversation waits for the user", ctx do
+      %{tenant: tenant, member: member} = ctx
+      run(tenant, "issue_comment", "created", issue(), comment(%{}))
+      run(tenant, "issue_comment", "created", issue(), comment(ctx.mine))
+      before = conversation(tenant)
+      assert before.status == "open" and is_nil(before.last_team_message_at)
+
+      assert :ok = GitHubIssues.adopt_member_messages(tenant.id, %{"team-tom" => member.id})
+
+      assert [{"user", nil}, {"user", nil}, {"team", id}] =
+               tenant |> messages(conversation(tenant)) |> Enum.map(&{&1.author_kind, &1.author_user_id})
+
+      assert id == member.id
+      conversation = conversation(tenant)
+      assert conversation.status == "waiting_for_user"
+      assert DateTime.compare(conversation.last_team_message_at, ~U[2026-12-01 12:00:00Z]) == :eq
+      assert conversation.last_message_at == before.last_message_at
+
+      # The second time nothing changes, not even a status the team has set since.
+      conversation
+      |> Ash.Changeset.for_update(:update, %{status: "open"})
+      |> Ash.update!(Tenancy.system_opts(tenant.id))
+
+      assert :ok = GitHubIssues.adopt_member_messages(tenant.id, %{"team-tom" => member.id})
+      assert %{status: "open"} = conversation(tenant)
+    end
+
+    test "a later comment of the user keeps the conversation open; other tenants stay untouched", ctx do
+      %{tenant: tenant, member: member} = ctx
+      run(tenant, "issue_comment", "created", issue(), comment(ctx.mine))
+      run(tenant, "issue_comment", "created", issue(), comment(%{"id" => 9003, "created_at" => "2026-12-01T13:00:00Z"}))
+
+      assert :ok = GitHubIssues.adopt_member_messages(TestTenants.b().id, %{"team-tom" => member.id})
+      assert Enum.all?(messages(tenant, conversation(tenant)), &(&1.author_kind == "user"))
+
+      assert :ok = GitHubIssues.adopt_member_messages(tenant.id, %{"team-tom" => member.id})
+      assert ["user", "team", "user"] = tenant |> messages(conversation(tenant)) |> Enum.map(& &1.author_kind)
+      assert %{status: "open"} = conversation(tenant)
+    end
+  end
+
   describe "status in both directions" do
     test "closed on GitHub resolves; reopened opens and is unread again", %{tenant: tenant} do
       admin = member_actor(tenant, "admin")

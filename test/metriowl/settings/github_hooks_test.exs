@@ -245,7 +245,26 @@ defmodule MetriOwl.Settings.GithubHooksTest do
         end
       end)
 
+      # A comment of this account that was taken over before it was connected.
+      app = app_fixture(tenant, %{github_repo: "acme/app-public"})
+      conversation = MetriOwl.SupportFixtures.github_conversation_fixture(tenant, app)
+
+      earlier =
+        MetriOwl.Fixtures.create!(tenant, MetriOwl.Support.Message, %{
+          conversation_id: conversation.id,
+          app_id: app.id,
+          author_kind: "user",
+          body: "My answer",
+          external_id: "comment:1",
+          external_author: "editor-gh"
+        })
+
       assert {:ok, _} = GithubUserAuth.complete(ctx.editor_actor, "the-code", @origin)
+
+      assert %{author_kind: "team", author_user_id: author} =
+               Ash.get!(MetriOwl.Support.Message, earlier.id, Tenancy.system_opts(tenant.id))
+
+      assert author == editor.id
       assert_received {:exchange, params}
       assert params["code"] == "the-code"
       assert params["client_secret"] == "client-secret-1"
