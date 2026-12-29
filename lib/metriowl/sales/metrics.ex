@@ -1341,9 +1341,12 @@ defmodule MetriOwl.Sales.Metrics do
         rows
         |> Enum.group_by(&{&1.app_id, &1.product})
         |> Enum.map(fn {{app_id, _product}, list} ->
+          app = Map.get(app_refs, app_id)
+
           %{
-            app: Map.get(app_refs, app_id),
-            title: list |> Enum.map(& &1.title) |> Enum.find(& &1),
+            app: app,
+            # The lines of an app are summed over its products: the report title of one of them would be misleading.
+            title: (app && app.name) || Enum.find_value(list, & &1.title),
             quantity: list |> Enum.map(& &1.quantity) |> Enum.sum(),
             earnings: list |> money_of() |> keep.()
           }

@@ -475,7 +475,7 @@ defmodule MetriOwl.Sales.MetricsTest do
       month = %{fiscal_month: "2026-10", region_code: "ZZ"}
 
       for {ref, sku, title, quantity} <- [
-            {app, "a", "Pulse", 1},
+            {app, "a", "Pulse Report", 1},
             {app, "a.pro", "Pro", 2},
             {nil, "x.monthly", "Monatlich", 3},
             {nil, "x.yearly", "Jährlich", 4}
@@ -487,7 +487,10 @@ defmodule MetriOwl.Sales.MetricsTest do
       assert {:ok, %{months: [oct]}} =
                Metrics.payouts(admin, filters(%{from: ~D[2026-10-01], to: ~D[2026-10-31]}), @opts)
 
-      assert [%{quantity: 3}] = Enum.filter(oct.by_app, & &1.app)
+      # The app line sums its products and is named after the app, not after one of the report titles.
+      assert [%{quantity: 3, title: title, app: %{name: title}}] = Enum.filter(oct.by_app, & &1.app)
+      assert title == app.name
+      refute title in ["Pulse Report", "Pro"]
 
       assert oct.by_app |> Enum.reject(& &1.app) |> Enum.map(&{&1.title, &1.quantity}) ==
                [{"Jährlich", 4}, {"Monatlich", 3}]
