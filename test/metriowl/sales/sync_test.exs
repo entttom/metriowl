@@ -8,7 +8,18 @@ defmodule MetriOwl.Sales.SyncTest do
   import MetriOwl.SalesAppleFixtures
 
   alias MetriOwl.Sales.Apple.Client
-  alias MetriOwl.Sales.{SalesDaily, SalesEngagement, SalesFact, SalesFinanceLine, SalesImport, SalesSource, Sync}
+
+  alias MetriOwl.Sales.{
+    SalesDaily,
+    SalesEngagement,
+    SalesFact,
+    SalesFinanceLine,
+    SalesImport,
+    SalesSource,
+    Sources,
+    Sync
+  }
+
   alias MetriOwl.Workers.SalesSync
 
   @today ~D[2026-11-04]
@@ -825,6 +836,88 @@ defmodule MetriOwl.Sales.SyncTest do
       stub_apple(sales_handler(%{}))
       assert :ok = perform_job(SalesSync, %{"tenant_id" => tenant.id, "force" => true})
     end
+  end
+
+  describe "requests of an admin (sync now, resync)" do
+    setup %{tenant: tenant, source: source} do
+      update!(tenant, source, %{finance_enabled: true, history_from: ~D[2026-10-01]})
+      stub_finance(finance_tsv([finance_row()], total_rows: 5))
+      assert %{sources: [%{status: "attention"}]} = run(tenant)
+      requests()
+      %{admin: MetriOwl.Fixtures.actor(tenant, TestTenants.admin(tenant))}
+    end
+
+    test "a request made while a job is already waiting is served by that job", %{
+      tenant: tenant,
+      source: source,
+      admin: admin
+    } do
+      stub_finance(finance_tsv([finance_row()]))
+      {:ok, _} = SalesSync.new(%{tenant_id: tenant.id}) |> Oban.insert()
+
+      # without a request the back-off holds
+      run(tenant)
+      refute finance_requested?()
+
+      assert :ok = Sources.sync_now(admin, source.id)
+      assert [%{args: args}] = all_enqueued(worker: SalesSync)
+      refute args["force"]
+
+      assert %{sources: [%{status: "ok"}]} = run(tenant)
+      assert finance_requested?()
+      assert [_] = rows(tenant, SalesFinanceLine)
+      assert reload(tenant, source).resync_requested_at == nil
+    end
+
+    test "a request made during a pass is kept and leads to exactly one more pass", %{
+      tenant: tenant,
+      source: source,
+      admin: admin
+    } do
+      asked = :counters.new(1, [])
+
+      stub_apple(fn
+        %{path: "/v1/financeReports"} ->
+          {:report, finance_tsv([finance_row()])}
+
+        _ ->
+          if :counters.get(asked, 1) == 0 do
+            :counters.add(asked, 1, 1)
+            :ok = Sources.sync_now(admin, source.id)
+          end
+
+          {:status, 404}
+      end)
+
+      # a resync request from before the pass must not take the newer one with it
+      update!(tenant, source, %{resync_requested_at: DateTime.utc_now()})
+
+      assert %{snooze: 1, sources: [%{requested_again?: true}]} = run(tenant)
+      assert reload(tenant, source).resync_requested_at
+      requests()
+
+      assert %{snooze: nil, sources: [%{requested_again?: false}]} = run(tenant)
+      assert Enum.any?(requests(), &(&1.path == "/v1/salesReports"))
+      assert reload(tenant, source).resync_requested_at == nil
+    end
+
+    test "a request is served once, also when the pass fails", %{tenant: tenant, source: source, admin: admin} do
+      assert :ok = Sources.sync_now(admin, source.id)
+      assert %{snooze: nil, sources: [%{status: "attention"}]} = run(tenant)
+      assert finance_requested?()
+
+      run(tenant)
+      refute finance_requested?()
+    end
+
+    defp stub_finance(body) do
+      stub_apple(fn
+        %{path: "/v1/financeReports"} -> {:report, body}
+        _ -> {:status, 404}
+      end)
+    end
+
+    defp finance_requested?, do: Enum.any?(requests(), &(&1.path == "/v1/financeReports"))
   end
 
   # ------------------------------------------------------------------------------------------------ helpers

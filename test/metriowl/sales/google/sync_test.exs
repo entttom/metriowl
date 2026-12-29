@@ -432,6 +432,26 @@ defmodule MetriOwl.Sales.Google.SyncTest do
     end
   end
 
+  describe "requests of an admin" do
+    test "a request makes the next pass a forced one and is cleared by its success", %{tenant: tenant, source: source} do
+      stub_bucket(full_bucket())
+      run(tenant)
+
+      [failed | _] = rows(tenant, SalesImport)
+      later = DateTime.add(DateTime.utc_now(), 3600, :second)
+      update!(tenant, failed, %{status: "pending", checksum: nil, next_attempt_at: later})
+      requests()
+
+      run(tenant)
+      assert downloads(requests()) == []
+
+      update!(tenant, source, %{resync_requested_at: DateTime.utc_now()})
+      assert %{sources: [%{requested_again?: false}]} = run(tenant)
+      assert [_] = downloads(requests())
+      assert reload(tenant, source).resync_requested_at == nil
+    end
+  end
+
   describe "worker and follow-up steps" do
     test "the worker runs a Google pass and the analysis steps once for the tenant", %{tenant: tenant, source: source} do
       stub_bucket(full_bucket())

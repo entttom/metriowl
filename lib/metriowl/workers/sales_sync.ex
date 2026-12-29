@@ -13,6 +13,10 @@ defmodule MetriOwl.Workers.SalesSync do
   `rate_limited_until` (60 s to 1 h), and while a backfill is still running and made progress it comes back after 2
   minutes (`Sales.Sync.pass/2` decides). A snoozed job is `scheduled`, which is a unique state: the 30 minute scheduler
   tick cannot pile up behind it.
+
+  **Requests are not lost to uniqueness:** `enqueue_now/2` brings a waiting job (snoozed or to be retried) forward to
+  now. "Sync now" and resync also note the request with the source (`Sales.SyncRequest`): the waiting job then runs
+  forced, and a pass that is already running is followed by another one.
   """
   use Oban.Worker,
     queue: :sales,
@@ -61,7 +65,15 @@ defmodule MetriOwl.Workers.SalesSync do
   @spec job(String.t(), boolean()) :: Ecto.Changeset.t()
   def job(tenant_id, force? \\ false), do: new(%{"tenant_id" => tenant_id, "force" => force?})
 
-  @doc "Enqueues a sync right now; a unique conflict means a pass is already queued or running."
+  @doc """
+  Enqueues a sync right now. A unique conflict means a pass is already queued or running; a job that waits for a
+  later time is brought forward.
+  """
   @spec enqueue_now(String.t(), boolean()) :: {:ok, Oban.Job.t()} | {:error, term()}
-  def enqueue_now(tenant_id, force? \\ true), do: tenant_id |> job(force?) |> Oban.insert()
+  def enqueue_now(tenant_id, force? \\ true) do
+    %{"tenant_id" => tenant_id, "force" => force?}
+    |> new(replace: [scheduled: [:scheduled_at], retryable: [:scheduled_at]])
+    |> Ecto.Changeset.put_change(:scheduled_at, DateTime.utc_now())
+    |> Oban.insert()
+  end
 end

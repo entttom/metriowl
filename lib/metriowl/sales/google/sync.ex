@@ -56,7 +56,7 @@ defmodule MetriOwl.Sales.Google.Sync do
   alias MetriOwl.Repo
   alias MetriOwl.Reviews.{App, GooglePlayConnection}
   alias MetriOwl.Sales.Google.{Archive, Client, Errors}
-  alias MetriOwl.Sales.{Importer, Insights, SalesSource}
+  alias MetriOwl.Sales.{Importer, Insights, SalesSource, SyncRequest}
   alias MetriOwl.Tenancy
   alias MetriOwl.Workers.TenantJob
 
@@ -120,7 +120,7 @@ defmodule MetriOwl.Sales.Google.Sync do
   # ------------------------------------------------------------------------------------------------ pass
 
   defp run(tenant_id, source, connection, now, opts) do
-    update_source(tenant_id, source, %{last_sync_started_at: now})
+    {source, requested?} = SyncRequest.start(tenant_id, source, now)
     TenantJob.step(%{slug: tenant_id}, "sales relink (google)", fn -> Importer.relink_google(tenant_id, source) end)
 
     TenantJob.step(%{slug: tenant_id}, "sales reset installs (google)", fn ->
@@ -133,7 +133,7 @@ defmodule MetriOwl.Sales.Google.Sync do
       ctx: Client.ctx(tenant_id, connection, source.gcs_bucket),
       now: now,
       today: opts[:today] || Date.utc_today(),
-      force?: opts[:force] == true,
+      force?: opts[:force] == true or requested?,
       deadline: System.monotonic_time(:millisecond) + (opts[:time_budget_ms] || @time_budget_ms),
       requests_left: opts[:request_budget] || @request_budget,
       halted: nil,
@@ -414,7 +414,6 @@ defmodule MetriOwl.Sales.Google.Sync do
       |> Map.merge(caps_change(pass, source))
       |> Map.merge(outcome.error_attrs)
       |> Map.merge(if outcome.success?, do: %{last_success_at: now}, else: %{})
-      |> Map.merge(if source.resync_requested_at && outcome.success?, do: %{resync_requested_at: nil}, else: %{})
 
     update_source(tenant_id, source, attrs)
     notify_health(pass, outcome)
@@ -426,6 +425,7 @@ defmodule MetriOwl.Sales.Google.Sync do
       stats: pass.stats,
       more_work?: pass.more_work,
       rate_limited_until: outcome.rate_limited_until,
+      requested_again?: SyncRequest.settle(tenant_id, source, outcome.success?),
       synced_through: through
     }
   end

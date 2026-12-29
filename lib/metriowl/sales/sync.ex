@@ -65,7 +65,19 @@ defmodule MetriOwl.Sales.Sync do
 
   alias MetriOwl.{DemoMode, Tenancy, Tenants}
   alias MetriOwl.Reviews.AppStoreConnection
-  alias MetriOwl.Sales.{Alerts, Filters, Importer, Insights, ReportDelivery, Reports, SalesProduct, SalesSource}
+
+  alias MetriOwl.Sales.{
+    Alerts,
+    Filters,
+    Importer,
+    Insights,
+    ReportDelivery,
+    Reports,
+    SalesProduct,
+    SalesSource,
+    SyncRequest
+  }
+
   alias MetriOwl.Sales.Apple.{AnalyticsReports, Client, Errors}
   alias MetriOwl.Sales.Google
   alias MetriOwl.Workers.TenantJob
@@ -93,6 +105,8 @@ defmodule MetriOwl.Sales.Sync do
   @report_ready_hour 5
   # Below the 30 minutes between two passes, so the next pass asks again.
   @yesterday_retry_seconds 25 * 60
+  # An admin asked for a sync while the pass was running: once more, right away.
+  @requested_again_seconds 1
   @analytics_recheck_seconds 24 * 3600
   @reports_recheck_seconds 6 * 3600
 
@@ -105,8 +119,9 @@ defmodule MetriOwl.Sales.Sync do
 
   @doc """
   Like `run_tenant/2`, but returns what the worker needs to schedule itself: `%{snooze: seconds | nil, sources:
-  [summary]}`. `snooze` is set while a source is rate limited (until `rate_limited_until`, 1 minute at least) or
-  while a backfill made progress but is not finished (2 minutes); never a tight loop.
+  [summary]}`. `snooze` is set while a source is rate limited (until `rate_limited_until`, 1 minute at least), while
+  a backfill made progress but is not finished (2 minutes) or when an admin requested a sync during the pass (1
+  second, once per request, see `Sales.SyncRequest`); never a tight loop.
   """
   @spec pass(String.t(), opts()) :: %{snooze: pos_integer() | nil, sources: [map()]}
   def pass(tenant_id, opts \\ []) do
@@ -194,7 +209,10 @@ defmodule MetriOwl.Sales.Sync do
       end)
       |> Enum.filter(&(&1 > 0))
 
+    requested_again? = Enum.any?(summaries, &(Map.get(&1, :requested_again?, false) and is_nil(&1.rate_limited_until)))
+
     cond do
+      requested_again? -> @requested_again_seconds
       limited != [] -> limited |> Enum.min() |> max(60) |> min(3600)
       Enum.any?(summaries, &(&1.more_work? and &1.fetched > 0 and &1.status in ["backfilling", "ok"])) -> 120
       true -> nil
@@ -225,8 +243,9 @@ defmodule MetriOwl.Sales.Sync do
     case usable_connection(tenant_id, source, now) do
       {:ok, connection} ->
         Client.reset_rate()
+        {source, requested?} = SyncRequest.start(tenant_id, source, now)
+        opts = if requested?, do: Keyword.put(opts, :force, true), else: opts
         pass = new_pass(tenant_id, source, connection, now, opts)
-        update_source(tenant_id, source, %{last_sync_started_at: now})
 
         TenantJob.step(%{slug: tenant_id}, "sales relink", fn -> Importer.relink(tenant_id, source) end)
 
@@ -1023,7 +1042,6 @@ defmodule MetriOwl.Sales.Sync do
       |> Map.merge(changed_json(:analytics_json, pass.analytics, source.analytics_json))
       |> Map.merge(outcome.error_attrs)
       |> Map.merge(if outcome.success?, do: %{last_success_at: now}, else: %{})
-      |> Map.merge(if source.resync_requested_at && outcome.success?, do: %{resync_requested_at: nil}, else: %{})
 
     update_source(tenant_id, source, attrs)
     notify_health(pass, outcome)
@@ -1035,6 +1053,7 @@ defmodule MetriOwl.Sales.Sync do
       stats: pass.stats,
       more_work?: pass.more_work,
       rate_limited_until: outcome.rate_limited_until,
+      requested_again?: SyncRequest.settle(tenant_id, source, outcome.success?),
       synced_through: through
     }
   end

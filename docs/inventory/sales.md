@@ -284,7 +284,9 @@ results (never fake numbers).
   per-pass time budget (~4 min) and request budget, resumable (`sales_synced_through` only advances over a contiguous run of
   `complete`/`not_available(old)` days), backoff with `rate_limited_until`, `Retry-After`, 5xx → retry next pass, 401/403 →
   `status: "attention"` + friendly error (never retry in a tight loop). Demo sources and `DemoMode.outbound_allowed?() == false` → skip.
-  A node-global lock per source (see `Reviews.Poller`) prevents concurrent passes.
+  A node-global lock per source (see `Reviews.Poller`) prevents concurrent passes. "Sync now" and resync are noted in
+  `resync_requested_at` (`Sales.SyncRequest`): a request newer than the last start of a pass forces the next pass; one made
+  during a pass leads to one more pass right after it. A waiting job is brought forward (`SalesSync.enqueue_now/2`).
 * **Deletion/deactivation**: connection disabled → source `paused` (data kept); connection deleted → FK nilify → `disconnected`
   (data kept, read-only); `Sources.purge/2` deletes the source and (cascade) all of its data; app deleted → its facts cascade.
   All audited (`sales.source_connected|updated|disconnected|purged`, `sales.sync_requested`).

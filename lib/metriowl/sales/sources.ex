@@ -1120,12 +1120,16 @@ defmodule MetriOwl.Sales.Sources do
     end)
   end
 
-  @doc "Queues a sync pass for the tenant right now (\"sync now\"); audits `sales.sync_requested`."
+  @doc """
+  Queues a forced sync pass right now ("sync now"); audits `sales.sync_requested`. The request is stored with the
+  source, so it is served even if a pass of the tenant is already waiting or running (`Sales.SyncRequest`).
+  """
   @spec sync_now(Actor.t(), String.t()) :: :ok | {:error, UserError.t()}
   def sync_now(actor, id) do
     with :ok <- require_admin(actor),
          {:ok, source} <- fetch(actor, id),
          :ok <- syncable(source) do
+      {:ok, _} = save(actor, source, %{resync_requested_at: DateTime.utc_now()})
       audit(actor, "sales.sync_requested", source, %{})
       enqueue(actor.tenant_id)
       :ok
