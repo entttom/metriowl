@@ -541,18 +541,21 @@ defmodule MetriOwl.Sales.Query do
 
   # ------------------------------------------------------------------------------------------------ finance
 
-  @doc "Finance lines grouped for the payout view. Callers must have checked financial access and `app_ids == :all`."
+  @doc """
+  Finance lines grouped for the payout view; lines without an app stay apart per product (`product` = SKU, otherwise
+  `nil`). Callers must have checked financial access and `app_ids == :all`.
+  """
   @spec finance_rows(ctx(), nil | [String.t()], String.t(), String.t()) :: [map()]
   def finance_rows(_ctx, apps, from_month, to_month) do
     """
     SELECT fiscal_month, region_code, COALESCE(partner_share_currency, '') AS currency, app_id,
-           MAX(title) AS title, COALESCE(country_of_sale, '') AS country, COALESCE(sale_or_return, '') AS sale_or_return,
+           CASE WHEN app_id IS NULL THEN sku END AS product, MAX(title) AS title, COALESCE(country_of_sale, '') AS country, COALESCE(sale_or_return, '') AS sale_or_return,
            COUNT(*)::bigint AS lines, COALESCE(SUM(quantity), 0)::bigint AS quantity,
            COALESCE(SUM(extended_partner_share), 0)::text AS earnings
     FROM sales_finance_lines
     WHERE store = 'apple' AND fiscal_month BETWEEN $1 AND $2 AND ($3::text[] IS NULL OR app_id = ANY($3))
-    GROUP BY fiscal_month, region_code, COALESCE(partner_share_currency, ''), app_id, COALESCE(country_of_sale, ''),
-             COALESCE(sale_or_return, '')
+    GROUP BY fiscal_month, region_code, COALESCE(partner_share_currency, ''), app_id,
+             CASE WHEN app_id IS NULL THEN sku END, COALESCE(country_of_sale, ''), COALESCE(sale_or_return, '')
     """
     |> sql([from_month, to_month, apps])
     |> Enum.map(fn row -> row |> atomize() |> Map.update!(:earnings, &Money.to_decimal/1) end)

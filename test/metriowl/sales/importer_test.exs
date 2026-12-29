@@ -414,6 +414,53 @@ defmodule MetriOwl.Sales.ImporterTest do
 
       assert length(rows(tenant, SalesFinanceLine)) == 2
     end
+
+    test "finance lines of subscriptions get the app of their product", %{tenant: tenant, source: source, app: app} do
+      MetriOwl.SalesFixtures.product_fixture(tenant, source, app, %{
+        sku: "pulse.monthly",
+        apple_identifier: "501",
+        kind: "subscription"
+      })
+
+      body =
+        finance_tsv([
+          finance_row(%{"Apple Identifier" => "501", "Vendor Identifier" => "pulse.renamed", "Title" => "Monatlich"}),
+          finance_row(%{"Apple Identifier" => "", "Vendor Identifier" => "pulse.monthly", "Title" => "Monatlich"}),
+          finance_row(%{"Apple Identifier" => "777", "Vendor Identifier" => "unknown", "Title" => "Jährlich"})
+        ])
+
+      assert {:ok, %{rows: 3}} = Importer.import_finance(tenant.id, source, "2026-10", "ZZ", body)
+
+      assert tenant |> rows(SalesFinanceLine) |> Map.new(&{&1.sku, &1.app_id}) ==
+               %{"pulse.renamed" => app.id, "pulse.monthly" => app.id, "unknown" => nil}
+    end
+
+    test "relink assigns stored finance lines once their product is known, only within the source", %{
+      tenant: tenant,
+      source: source,
+      app: app
+    } do
+      other_app = MetriOwl.Fixtures.app_fixture(tenant)
+      other_source = MetriOwl.SalesFixtures.source_fixture(tenant)
+      line = &MetriOwl.SalesFixtures.finance_line_fixture(tenant, &1, nil, &2)
+
+      line.(source, %{sku: "pulse.monthly", apple_identifier: "501", fiscal_month: "2026-08"})
+      line.(source, %{sku: "pulse.yearly", apple_identifier: nil, fiscal_month: "2026-09"})
+      line.(source, %{sku: "unknown", apple_identifier: "777", fiscal_month: "2026-10"})
+      line.(other_source, %{sku: "pulse.monthly", apple_identifier: "501", fiscal_month: "2026-11"})
+
+      # the Apple ID wins over a product of another app with the same SKU
+      MetriOwl.SalesFixtures.product_fixture(tenant, source, app, %{sku: "501-product", apple_identifier: "501"})
+
+      MetriOwl.SalesFixtures.product_fixture(tenant, source, other_app, %{sku: "pulse.monthly", apple_identifier: "502"})
+
+      MetriOwl.SalesFixtures.product_fixture(tenant, source, app, %{sku: "pulse.yearly", apple_identifier: "503"})
+
+      Importer.relink(tenant.id, source)
+
+      assert tenant |> rows(SalesFinanceLine) |> Map.new(&{&1.fiscal_month, &1.app_id}) ==
+               %{"2026-08" => app.id, "2026-09" => app.id, "2026-10" => nil, "2026-11" => nil}
+    end
   end
 
   describe "analytics engagement: replace, not merge" do

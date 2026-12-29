@@ -256,7 +256,9 @@ results (never fake numbers).
   fiscal month closed (about the first Friday of the next fiscal month); retry monthly until available. Money columns:
   Quantity, Partner Share (per unit), Extended Partner Share, Partner Share Currency, Sale or Return, Country of Sale,
   Customer Price/Currency … After the data rows of `ZZ` come `Total_Rows` and a summary per country with its own header
-  line (not documented by Apple; skipped, `Total_Rows` counts the data rows only). The report is *earnings per fiscal
+  line (not documented by Apple; skipped, `Total_Rows` counts the data rows only). There is no parent column either: lines
+  of in-app purchases and subscriptions carry their own Apple ID and SKU and get their app from `sales_products` (Apple ID,
+  then SKU), at import or by `Importer.relink/2` at the start of the next pass. The report is *earnings per fiscal
   month*; the actual bank transfer is not exposed.
 * **Analytics Reports** (needs an `ONGOING` `analyticsReportRequests` per app; **creating a request needs the Admin
   role, listing/downloading works with Sales/Finance/Admin**): `POST /v1/analyticsReportRequests` (accessType ONGOING; a

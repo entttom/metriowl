@@ -1339,8 +1339,8 @@ defmodule MetriOwl.Sales.Metrics do
       returns: rows |> Enum.filter(&(&1.sale_or_return == "R")) |> money_of() |> keep.(),
       by_app:
         rows
-        |> Enum.group_by(& &1.app_id)
-        |> Enum.map(fn {app_id, list} ->
+        |> Enum.group_by(&{&1.app_id, &1.product})
+        |> Enum.map(fn {{app_id, _product}, list} ->
           %{
             app: Map.get(app_refs, app_id),
             title: list |> Enum.map(& &1.title) |> Enum.find(& &1),

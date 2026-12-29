@@ -180,13 +180,18 @@ defmodule MetriOwl.Sales.Importer do
     end)
   end
 
-  @doc "Imports the Finance report of a fiscal month and region."
+  @doc """
+  Imports the Finance report of a fiscal month and region. The report has no parent column: the lines of an in-app
+  purchase or subscription carry its own Apple ID and SKU, their app comes from the products of the sales reports
+  (`relink/2` assigns lines whose product becomes known later).
+  """
   @spec import_finance(String.t(), struct(), String.t(), String.t(), binary(), keyword()) :: result()
   def import_finance(tenant_id, source, fiscal_month, region, body, _opts \\ []) do
     spec = finance_spec(fiscal_month, region)
 
     run(tenant_id, source, spec, body, &FinanceReport.parse(&1, fiscal_month, region), fn imp, rows, prefix ->
       apps = app_map(source, prefix)
+      products = product_app_maps(source, prefix)
 
       insert_rows(
         "sales_finance_lines",
@@ -210,7 +215,9 @@ defmodule MetriOwl.Sales.Importer do
             sale_or_return: row.sale_or_return,
             customer_price: row.customer_price,
             customer_currency: row.customer_currency,
-            app_id: Map.get(apps, row.apple_identifier),
+            app_id:
+              Map.get(apps, row.apple_identifier) || Map.get(products.by_apple_id, row.apple_identifier) ||
+                Map.get(products.by_sku, row.sku),
             row_key: row.row_key
           }
         end),
@@ -881,6 +888,22 @@ defmodule MetriOwl.Sales.Importer do
     |> Enum.reduce(%{}, fn {apple_id, id, _connection}, acc -> Map.put_new(acc, apple_id, id) end)
   end
 
+  defp product_app_maps(source, prefix) do
+    rows =
+      Repo.all(
+        from(p in "sales_products",
+          where: p.source_id == ^source.id and not is_nil(p.app_id),
+          select: {p.apple_identifier, p.sku, p.app_id}
+        ),
+        prefix: prefix
+      )
+
+    %{
+      by_apple_id: for({apple_id, _sku, app_id} <- rows, apple_id, into: %{}, do: {apple_id, app_id}),
+      by_sku: Map.new(rows, fn {_apple_id, sku, app_id} -> {sku, app_id} end)
+    }
+  end
+
   defp app_kind?(kind), do: kind in ["download", "redownload", "update"]
 
   defp app_rows_by_sku(rows, apps) do
@@ -987,8 +1010,9 @@ defmodule MetriOwl.Sales.Importer do
   end
 
   @doc """
-  Assigns facts and products that have no app yet (`app_id` is `nil`) after an app sync or when the parent app product
-  appeared, and rebuilds `sales_daily` for the affected days. Returns the number of facts that were linked.
+  Assigns facts, products and finance lines that have no app yet (`app_id` is `nil`) after an app sync or when the
+  parent app product appeared, and rebuilds `sales_daily` for the affected days. Returns the number of facts that were
+  linked.
   """
   @spec relink(String.t(), struct()) :: non_neg_integer()
   def relink(tenant_id, %SalesSource{} = source) do
@@ -1014,6 +1038,24 @@ defmodule MetriOwl.Sales.Importer do
         FROM sales_products p
         WHERE c.source_id = $1 AND c.app_id IS NULL AND p.source_id = $1 AND p.app_id IS NOT NULL
           AND p.sku = c.parent_sku
+        """,
+        [source.id]
+      )
+
+      # The Apple ID is the more specific match, the SKU serves lines or products without one.
+      Repo.query!(
+        """
+        WITH picked AS (
+          SELECT DISTINCT ON (l.id) l.id, p.app_id
+          FROM sales_finance_lines l
+          JOIN sales_products p ON p.source_id = l.source_id AND p.app_id IS NOT NULL
+            AND (p.apple_identifier = l.apple_identifier OR p.sku = l.sku)
+          WHERE l.source_id = $1 AND l.app_id IS NULL AND l.store = 'apple'
+          ORDER BY l.id, (p.apple_identifier = l.apple_identifier) DESC NULLS LAST, p.id
+        )
+        UPDATE sales_finance_lines l SET app_id = picked.app_id, updated_at = (now() AT TIME ZONE 'utc')
+        FROM picked
+        WHERE l.id = picked.id
         """,
         [source.id]
       )

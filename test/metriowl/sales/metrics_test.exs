@@ -466,6 +466,33 @@ defmodule MetriOwl.Sales.MetricsTest do
       assert sep.earnings == nil
     end
 
+    test "lines without an app stay apart per product instead of sharing one title", %{
+      admin: admin,
+      tenant: tenant,
+      source: source,
+      app: app
+    } do
+      month = %{fiscal_month: "2026-10", region_code: "ZZ"}
+
+      for {ref, sku, title, quantity} <- [
+            {app, "a", "Pulse", 1},
+            {app, "a.pro", "Pro", 2},
+            {nil, "x.monthly", "Monatlich", 3},
+            {nil, "x.yearly", "Jährlich", 4}
+          ] do
+        attrs = Map.merge(month, %{sku: sku, title: title, quantity: quantity})
+        SalesFixtures.finance_line_fixture(tenant, source, ref, attrs)
+      end
+
+      assert {:ok, %{months: [oct]}} =
+               Metrics.payouts(admin, filters(%{from: ~D[2026-10-01], to: ~D[2026-10-31]}), @opts)
+
+      assert [%{quantity: 3}] = Enum.filter(oct.by_app, & &1.app)
+
+      assert oct.by_app |> Enum.reject(& &1.app) |> Enum.map(&{&1.title, &1.quantity}) ==
+               [{"Jährlich", 4}, {"Monatlich", 3}]
+    end
+
     test "non-financial and restricted actors get :forbidden", %{viewer: viewer, tenant: tenant, app: app} do
       assert {:error, :forbidden} = Metrics.payouts(viewer, filters(), @opts)
 
