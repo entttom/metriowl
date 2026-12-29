@@ -332,6 +332,26 @@ defmodule MetriOwl.SalesAppleFixtures do
     Enum.join([Enum.join(@finance_headers, "\t") | lines] ++ trailer, "\n") <> "\n"
   end
 
+  @doc """
+  Consolidated finance report (region `ZZ`) as Apple delivers it: data rows, `Total_Rows` and a summary per country with
+  its own header line. Options as `finance_tsv/2`.
+  """
+  def consolidated_finance_tsv(rows, opts \\ []) do
+    total = Keyword.get(opts, :total_rows, length(rows))
+
+    countries =
+      rows
+      |> Enum.group_by(&{&1["Country Of Sale"], &1["Partner Share Currency"]})
+      |> Enum.map(fn {{country, currency}, group} ->
+        quantity = group |> Enum.map(&String.to_integer(&1["Quantity"])) |> Enum.sum()
+        share = group |> Enum.map(&Decimal.new(&1["Extended Partner Share"])) |> Enum.reduce(&Decimal.add/2)
+        Enum.join([country, currency, quantity, share], "\t")
+      end)
+
+    summary = ["Country Of Sale\tPartner Share Currency\tQuantity\tExtended Partner Share" | countries]
+    finance_tsv(rows, total_rows: :none) <> Enum.join(["Total_Rows\t#{total}" | summary], "\n") <> "\n"
+  end
+
   def discovery_tsv(rows) do
     headers = [
       "Date",

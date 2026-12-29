@@ -11,9 +11,13 @@ defmodule MetriOwl.Sales.Apple.FinanceReport do
   ## Trailing total rows
 
   Apple ends the file with summary lines such as `Total_Rows<TAB>12` and `Total_Amount<TAB>...`. Lines whose first
-  cell starts with `Total` are **never** data rows. A consolidated report (region `ZZ`) can hold several sections (one
-  per currency), each with its own summary lines and possibly its own repeated header line; repeated header lines are
-  skipped and the `Total_Rows` numbers of all sections are added up. If `Total_Rows` lines are present their sum must
+  cell starts with `Total` are **never** data rows. In the consolidated report (region `ZZ`) a summary per country
+  follows `Total_Rows`, a second table with its own header line (`Country Of Sale`, `Partner Share Currency`,
+  `Quantity`, `Extended Partner Share`): it repeats the amounts of the data rows and is skipped up to the end of the
+  file or the next header line of data rows.
+
+  Several sections, each with its own summary lines and possibly its own repeated header line, are accepted as well:
+  the `Total_Rows` numbers of all sections are added up. If `Total_Rows` lines are present their sum must
   equal the number of data rows, otherwise the report is rejected (`{:error, {:invalid_report, "total rows ..."}}`: a
   truncated download is not imported). Amount totals are skipped.
 
@@ -28,6 +32,9 @@ defmodule MetriOwl.Sales.Apple.FinanceReport do
 
   @required ["start date", "end date", "vendor identifier", "quantity", "partner share", "extended partner share"] ++
               ["partner share currency", "country of sale"]
+
+  # Header line of the summary per country at the end of a consolidated report.
+  @country_summary ["country of sale", "partner share currency", "quantity", "extended partner share"]
 
   @doc "Parses the report of `fiscal_month` (`\"YYYY-MM\"`) and `region`."
   @spec parse(binary(), String.t(), String.t()) ::
@@ -50,12 +57,25 @@ defmodule MetriOwl.Sales.Apple.FinanceReport do
     if "sales or return" in headers, do: [], else: ["sale or return"]
   end
 
-  # Summary lines go to `totals`; a repeated header line (first cell equals the first header) of a further section is
-  # dropped.
-  defp split_totals([first | _], rows) do
-    rows
-    |> Enum.reject(&(TSV.norm(Map.get(&1, first) || "") == first))
-    |> Enum.split_with(fn row -> not total_row?(Map.get(row, first)) end)
+  # Summary lines go to `totals`. A repeated header line (first cell equals the first header) of a further section is
+  # dropped, the summary per country with its header line and all its rows too.
+  defp split_totals([first | _] = headers, rows) do
+    {data, totals, _part} =
+      Enum.reduce(rows, {[], [], :data}, fn row, {data, totals, part} ->
+        cond do
+          TSV.norm(Map.get(row, first, "")) == first -> {data, totals, :data}
+          total_row?(Map.get(row, first)) -> {data, [row | totals], part}
+          part == :countries or country_header?(headers, row) -> {data, totals, :countries}
+          true -> {[row | data], totals, part}
+        end
+      end)
+
+    {Enum.reverse(data), Enum.reverse(totals)}
+  end
+
+  defp country_header?(headers, row) do
+    cells = headers |> Enum.take(length(@country_summary)) |> Enum.map(&TSV.norm(Map.get(row, &1, "")))
+    cells == @country_summary
   end
 
   defp total_row?(cell) when is_binary(cell),

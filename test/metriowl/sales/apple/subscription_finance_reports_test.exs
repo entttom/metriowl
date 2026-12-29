@@ -134,6 +134,26 @@ defmodule MetriOwl.Sales.Apple.SubscriptionFinanceReportsTest do
                FinanceReport.parse(truncated, "2026-10", "ZZ")
     end
 
+    test "the summary per country at the end of a consolidated report is no data" do
+      de = finance_row()
+      us = finance_row(%{"Partner Share Currency" => "USD", "Customer Currency" => "USD", "Country Of Sale" => "US"})
+      tsv = consolidated_finance_tsv([de, us])
+
+      # The file of the bug report: 2 data rows, then the header line and 2 rows of the summary ("2 does not match 5").
+      assert tsv =~ "Total_Rows\t2\nCountry Of Sale\tPartner Share Currency\tQuantity\tExtended Partner Share\n"
+      assert {:ok, %{rows: rows, raw_rows: 2, declared_rows: 2}} = FinanceReport.parse(tsv, "2026-10", "ZZ")
+      assert rows |> Enum.map(& &1.country_of_sale) |> Enum.sort() == ["DE", "US"]
+      assert Enum.all?(rows, &(&1.quantity == 10 and &1.extended_partner_share == Decimal.new("7.00")))
+
+      # A further section with its own header line is read again, with or without a blank line before.
+      assert {:ok, %{raw_rows: 3, declared_rows: 3}} =
+               FinanceReport.parse(tsv <> consolidated_finance_tsv([de]), "2026-10", "ZZ")
+
+      # A truncated download is still rejected.
+      assert {:error, {:invalid_report, "total rows 3 does not match 2 data rows"}} =
+               FinanceReport.parse(consolidated_finance_tsv([de, us], total_rows: 3), "2026-10", "ZZ")
+    end
+
     test "works without total lines and sums identical lines" do
       tsv = finance_tsv([finance_row(), finance_row()], total_rows: :none)
       assert {:ok, %{rows: [row], declared_rows: nil}} = FinanceReport.parse(tsv, "2026-10", "ZZ")

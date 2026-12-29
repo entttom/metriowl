@@ -255,7 +255,9 @@ results (never fake numbers).
   Account Holder). Only when `finance_enabled` and the probe says allowed. Fiscal month report is published after the
   fiscal month closed (about the first Friday of the next fiscal month); retry monthly until available. Money columns:
   Quantity, Partner Share (per unit), Extended Partner Share, Partner Share Currency, Sale or Return, Country of Sale,
-  Customer Price/Currency … The report is *earnings per fiscal month*; the actual bank transfer is not exposed.
+  Customer Price/Currency … After the data rows of `ZZ` come `Total_Rows` and a summary per country with its own header
+  line (not documented by Apple; skipped, `Total_Rows` counts the data rows only). The report is *earnings per fiscal
+  month*; the actual bank transfer is not exposed.
 * **Analytics Reports** (needs an `ONGOING` `analyticsReportRequests` per app; **creating a request needs the Admin
   role, listing/downloading works with Sales/Finance/Admin**): `POST /v1/analyticsReportRequests` (accessType ONGOING; a
   one-time snapshot for history is optional, 409 STATE_ERROR must be handled), `GET /v1/apps/{id}/analyticsReportRequests`,
