@@ -28,7 +28,7 @@ defmodule MetriOwl.Public.MetaTest do
              ~w(device-sign-in device-push refresh-signals support-reply-aids support-reply-images
                 support-read-state support-search home-summary review-notes rating-distribution usage-read
                 anomaly-acknowledge sales-goal-read support-message-paging support-apps
-                insights-app-filter support-github)
+                insights-app-filter last-day support-github)
 
     assert %{service: "metriowl", apiLevel: 3, demo: false, push: %{relay: "https://push.metriowl.com"}} =
              Meta.describe()
@@ -39,7 +39,7 @@ defmodule MetriOwl.Public.MetaTest do
   test "a new instance names every capability of the apps 1.0, also without device sign-in" do
     apps_1_0 =
       ~w(review-notes rating-distribution usage-read anomaly-acknowledge sales-goal-read support-message-paging
-         support-apps insights-app-filter)
+         support-apps insights-app-filter last-day)
 
     assert apps_1_0 -- Meta.capabilities() == []
     Application.put_env(:metriowl, :mobile_apps, false)
@@ -112,7 +112,7 @@ defmodule MetriOwl.Public.MetaTest do
 
     level_2 =
       ~w(review-notes rating-distribution usage-read anomaly-acknowledge sales-goal-read support-message-paging
-         support-apps insights-app-filter)
+         support-apps insights-app-filter last-day)
 
     assert level_2 -- Meta.all_capabilities() == []
     assert ["support-github"] -- Meta.all_capabilities() == []

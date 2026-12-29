@@ -1592,11 +1592,19 @@ defmodule MetriOwl.Sales.Metrics do
     currency = filters.currency
 
     acc =
-      if has_rows? do
-        data.sales_by_day
-        |> Enum.filter(fn {date, _} -> in_range?(date, from, to) end)
-        |> Enum.map(&elem(&1, 1))
-        |> Rollup.merge_all()
+      cond do
+        has_rows? ->
+          data.sales_by_day
+          |> Enum.filter(fn {date, _} -> in_range?(date, from, to) end)
+          |> Enum.map(&elem(&1, 1))
+          |> Rollup.merge_all()
+
+        # A single day the stores have delivered without any sale is zero, not unknown.
+        from == to and MapSet.member?(data.covered, from) ->
+          Rollup.new(if(data.stores == ["google_play"], do: "google_play"))
+
+        true ->
+          nil
       end
 
     %{
@@ -1604,7 +1612,7 @@ defmodule MetriOwl.Sales.Metrics do
       series:
         from
         |> Filters.buckets(to, filters.granularity)
-        |> Enum.map(&bucket_entry(data, &1, has_rows?, financial?, currency))
+        |> Enum.map(&bucket_entry(data, &1, not is_nil(acc), financial?, currency))
     }
   end
 

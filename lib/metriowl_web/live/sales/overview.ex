@@ -24,7 +24,7 @@ defmodule MetriOwlWeb.SalesLive.Overview do
 
   alias MetriOwl.Actor
   alias MetriOwl.Reviews.AppMerge
-  alias MetriOwl.Sales.{Access, Charts, Combined, DashboardLayout, Dashboards, HomeViews, Metrics, Preferences}
+  alias MetriOwl.Sales.{Access, Charts, Combined, DashboardLayout, Dashboards, Filters, HomeViews, Metrics, Preferences}
   alias MetriOwlWeb.I18n
   alias MetriOwlWeb.SalesLive.{Board, ChartBlock, Sections, State}
 
@@ -165,7 +165,7 @@ defmodule MetriOwlWeb.SalesLive.Overview do
     )
     |> assign_async(
       :combined,
-      fn -> {:ok, %{combined: if(on?.("combined"), do: Combined.series(actor, filters))}} end,
+      fn -> {:ok, %{combined: if(on?.("combined"), do: Combined.series(actor, Filters.trend_filters(filters)))}} end,
       reset: false
     )
     |> load_charts()
@@ -174,7 +174,7 @@ defmodule MetriOwlWeb.SalesLive.Overview do
   # Builds every open chart block in the background (also after a legend click or a currency switch).
   defp load_charts(socket) do
     actor = socket.assigns.current_actor
-    filters = socket.assigns.filters
+    filters = Filters.trend_filters(socket.assigns.filters)
     target = socket.assigns.target
     ui = socket.assigns.chart_ui
 
@@ -272,7 +272,11 @@ defmodule MetriOwlWeb.SalesLive.Overview do
       block = DashboardLayout.get(socket.assigns.board_layout, id)
 
       detail =
-        Charts.detail(socket.assigns.current_actor, socket.assigns.filters, block.settings, bucket,
+        Charts.detail(
+          socket.assigns.current_actor,
+          Filters.trend_filters(socket.assigns.filters),
+          block.settings,
+          bucket,
           target: socket.assigns.target
         )
 

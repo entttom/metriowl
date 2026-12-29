@@ -25,6 +25,7 @@ prüft damit vor der Anmeldung, ob sie mit dem Server arbeiten kann; ein zu nied
 | `support-message-paging` | Nachrichten seitenweise, neueste zuerst (`support_conversation_messages_list`) | – |
 | `support-apps` | Apps mit eingerichtetem Support (`support_apps_list`) | – |
 | `insights-app-filter` | Bewertungsübersicht für eine App (`insights_overview_get` mit `app_id`) | – |
+| `last-day` | Zahlen eines einzelnen Tages, des letzten Berichtstags der Stores: `period=1` bei `sales_*`, `insights_overview_get` und `insights_rating_distribution_get`, `range=last_day` bei `usage_app_*` | – |
 | `support-github` | GitHub-Gespräche im Support-Posteingang (Stand 3): Gespräche tragen `channel` und `github`, Antworten und Status laufen unter dem eigenen GitHub-Konto (`me_github_connection_get`, `me_github_connection_delete`; verbinden nur im Browser unter Sicherheit) | Demo-Modus |
 
 Ohne verbundenes GitHub-Konto antworten Antwort und Statuswechsel in einem GitHub-Gespräch mit 422 und einem Hinweis;

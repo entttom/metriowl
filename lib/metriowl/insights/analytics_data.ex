@@ -14,13 +14,14 @@ defmodule MetriOwl.Insights.AnalyticsData do
   @day 86_400_000
 
   @doc """
-  Time buckets of the overview for a period of 7, 30 or 90 days (14 daily, 12 or 26 weekly buckets ending today):
+  Time buckets of the overview for a period of 1, 7, 30 or 90 days (14 daily for 1 and 7, 12 or 26 weekly buckets
+  ending with `last_day`, default today):
   `{bucket_days, [%{from_ms, to_ms, from, to}]}` with `from`/`to` as naive UTC datetimes.
   """
-  def buckets(period) when period in [7, 30, 90] do
-    bucket_days = if period == 7, do: 1, else: 7
-    bucket_count = %{7 => 14, 30 => 12, 90 => 26}[period]
-    end_ms = Date.utc_today() |> NaiveDateTime.new!(~T[23:59:59.999]) |> SQL.ms()
+  def buckets(period, last_day \\ Date.utc_today()) when period in [1, 7, 30, 90] do
+    bucket_days = if period in [1, 7], do: 1, else: 7
+    bucket_count = %{1 => 14, 7 => 14, 30 => 12, 90 => 26}[period]
+    end_ms = last_day |> NaiveDateTime.new!(~T[23:59:59.999]) |> SQL.ms()
 
     buckets =
       for i <- 0..(bucket_count - 1) do
@@ -69,6 +70,21 @@ defmodule MetriOwl.Insights.AnalyticsData do
         Repo.query!(
           "SELECT rating,COUNT(*) n FROM reviews WHERE app_id=$1 AND rating BETWEEN 1 AND 5 AND COALESCE(apple_created_at,created_at)>$2 GROUP BY rating",
           [app_id, SQL.days_ago(days)]
+        )
+        |> rows()
+        |> Map.new(&{num(&1["rating"]), num(&1["n"])})
+      end)
+
+    Map.new(1..5, &{&1, Map.get(counts, &1, 0)})
+  end
+
+  @doc "Like `rating_distribution/3` for the reviews of one UTC day."
+  def rating_distribution_on(tenant_id, app_id, %Date{} = day) when is_binary(app_id) do
+    counts =
+      SQL.run(tenant_id, fn ->
+        Repo.query!(
+          "SELECT rating,COUNT(*) n FROM reviews WHERE app_id=$1 AND rating BETWEEN 1 AND 5 AND COALESCE(apple_created_at,created_at)>=$2 AND COALESCE(apple_created_at,created_at)<$3 GROUP BY rating",
+          [app_id, NaiveDateTime.new!(day, ~T[00:00:00]), NaiveDateTime.new!(Date.add(day, 1), ~T[00:00:00])]
         )
         |> rows()
         |> Map.new(&{num(&1["rating"]), num(&1["n"])})

@@ -263,16 +263,15 @@ defmodule MetriOwl.Intelligence.Analytics do
   Data for the analytics page, aggregated in SQL (`analyticsPageData`). `app_ids`: visible apps (`nil` = all);
   `period` in days; `buckets` are `%{from: ms, to: ms}` (ranges `(from, to]`). Windows: current = age ∈ (−1d, period],
   previous = (period, 2·period]. Returns `%{metrics, cur, prev, per_app, buckets}`. Option `:now` fixes the reference
-  time (compact overview of the API, tests).
+  time (compact overview of the API, tests). Option `:day` (a `Date`) replaces the windows: current = that UTC day,
+  previous = the day before.
   """
   def page_data(tenant_id, app_ids, period, buckets, opts \\ []) do
     ids = app_ids || Util.all(tenant_id, from(a in "apps", select: a.id))
     now = Keyword.get_lazy(opts, :now, &Util.now/0)
     cut7 = DateTime.add(now, -7 * @day, :second)
     cut30 = DateTime.add(now, -30 * @day, :second)
-    cur_from = DateTime.add(now, -period * @day, :second)
-    cur_to = DateTime.add(now, @day, :second)
-    prev_from = DateTime.add(now, -2 * period * @day, :second)
+    {prev_from, cur_from, cur_to} = time_windows(opts[:day], now, period)
 
     per_app_rows =
       Util.all(
@@ -358,6 +357,17 @@ defmodule MetriOwl.Intelligence.Analytics do
         end),
       buckets: bucket_stats(tenant_id, ids, buckets)
     }
+  end
+
+  # The bounds are exclusive at the start: a day begins with the last microsecond of the day before.
+  defp time_windows(%Date{} = day, _now, _period) do
+    start = day |> DateTime.new!(~T[00:00:00.000000], "Etc/UTC") |> DateTime.add(-1, :microsecond)
+    {DateTime.add(start, -@day, :second), start, DateTime.add(start, @day, :second)}
+  end
+
+  defp time_windows(nil, now, period) do
+    {DateTime.add(now, -2 * period * @day, :second), DateTime.add(now, -period * @day, :second),
+     DateTime.add(now, @day, :second)}
   end
 
   defp ratio(_n, 0), do: 0.0

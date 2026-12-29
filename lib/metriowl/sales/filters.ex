@@ -16,7 +16,7 @@ defmodule MetriOwl.Sales.Filters do
   | `platform` | `nil \\| "ios" \\| "macos" \\| "tvos" \\| "visionos" \\| "android" \\| "other"` | lower-cased; anything else `nil`. `"android"` is Google Play |
   | `store` | `nil \\| "apple" \\| "google_play"` | `nil` = both stores. Other values become `nil`. Platform `"android"` belongs to `"google_play"`, every other platform to `"apple"`: a contradicting pair (`store: "apple"`, `platform: "android"`) is allowed and simply yields no rows |
   | `currency` | `nil \\| "EUR"` | three letters, upper-cased; anything else `nil`. Filters money to one currency; never converts |
-  | `period` | `nil \\| 7 \\| 30 \\| 90 \\| 365` | a relative preset ("the last n days up to yesterday PT"): wins over `from`/`to`, which are then computed from it, so a stored filter set rolls on every day. Anything else `nil` |
+  | `period` | `nil \\| 1 \\| 7 \\| 30 \\| 90 \\| 365` | a relative preset ("the last n days up to yesterday PT"): wins over `from`/`to`, which are then computed from it, so a stored filter set rolls on every day. `1` is the **last report day**: the day of the option `:last_day` (the last day every store has delivered, `MetriOwl.Sales.Home.last_day/2`), yesterday PT without it. Anything else `nil` |
   | `kind` | `nil \\| "app" \\| "iap" \\| "subscription"` | product kind: `"app"` = downloads, re-downloads, updates and paid apps, `"iap"` = in-app purchases, `"subscription"` = auto-renewable subscriptions. Restricts the sales rows; app-level statistics (impressions, page views, Google installs) are kept for `"app"` only, subscription reports for `"subscription"` only |
   | `amounts` | `nil \\| "converted" \\| "payouts"` | how money is shown: `nil` = per currency (never converted, the default), `"converted"` = converted into the target currency (`MetriOwl.Sales.Preferences`), `"payouts"` = actual payouts per month. Read by the earnings views only (`MetriOwl.Sales.Charts`, `MetriOwl.Sales.Home`); every other figure stays per currency |
   | `activity` | `nil \\| "active" \\| "revenue"` | only apps with activity in the period: `"active"` = any download, install, unit sold or money, `"revenue"` = money (financial actors only, the UI drops it otherwise). Applies to the app list, never to totals |
@@ -63,7 +63,9 @@ defmodule MetriOwl.Sales.Filters do
   @compares [:previous_period, :previous_year, :none]
   @platforms ~w(ios macos tvos visionos android other)
   @stores ~w(apple google_play)
-  @periods [7, 30, 90, 365]
+  @periods [1, 7, 30, 90, 365]
+  # Days of history that charts show for the single day of `period: 1`.
+  @trend_days 14
   @kinds ~w(app iap subscription)
   @activities ~w(active revenue)
   @amounts ~w(converted payouts)
@@ -156,7 +158,8 @@ defmodule MetriOwl.Sales.Filters do
   Builds a valid filters map from URL params or a partial map (string or atom keys, strings or typed values).
 
   Options: `:today` (a `Date`, default `pacific_today/0` – pass it in tests), `:allowed_app_ids` (`:all` or the list of
-  app ids of `Sales.Access.scope(actor)`; default `:all`).
+  app ids of `Sales.Access.scope(actor)`; default `:all`), `:last_day` (the day of `period: 1`: a `Date` or a function
+  without arguments, only called for that period).
 
       iex> f = MetriOwl.Sales.Filters.normalize_filters(%{}, today: ~D[2026-11-04])
       iex> {f.from, f.to, f.granularity, f.compare, f.app_ids}
@@ -183,6 +186,10 @@ defmodule MetriOwl.Sales.Filters do
           from = (date(params, :from) || Date.add(to, -(@default_days - 1))) |> clamp_day(latest)
           from |> order(to) |> limit_range()
 
+        1 ->
+          day = opts |> Keyword.get(:last_day) |> last_day(latest) |> clamp_day(latest)
+          {day, day}
+
         days ->
           preset_range(days, today)
       end
@@ -203,6 +210,27 @@ defmodule MetriOwl.Sales.Filters do
       amounts: one_of(fetch(params, :amounts), @amounts)
     }
   end
+
+  defp last_day(fun, latest) when is_function(fun, 0), do: last_day(fun.(), latest)
+  defp last_day(%Date{} = day, _latest), do: day
+  defp last_day(_, latest), do: latest
+
+  @doc """
+  The filters for charts: a single day (`period: 1`) is no curve, so charts show the #{@trend_days} days that end with
+  it, day by day. Every other filter map is returned unchanged.
+
+      iex> f = MetriOwl.Sales.Filters.normalize_filters(%{"period" => "1"}, today: ~D[2026-11-04], last_day: ~D[2026-11-02])
+      iex> {f.from, f.to}
+      {~D[2026-11-02], ~D[2026-11-02]}
+      iex> t = MetriOwl.Sales.Filters.trend_filters(f)
+      iex> {t.from, t.to, t.granularity}
+      {~D[2026-10-20], ~D[2026-11-02], :day}
+  """
+  @spec trend_filters(t()) :: t()
+  def trend_filters(%{period: 1, to: to} = filters),
+    do: %{filters | period: nil, from: Date.add(to, -(@trend_days - 1)), granularity: :day}
+
+  def trend_filters(filters), do: filters
 
   @doc """
   Range for a preset of `days` days ending yesterday (7, 30, 90, 365 or any positive number).

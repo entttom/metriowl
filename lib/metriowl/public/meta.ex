@@ -10,6 +10,8 @@ defmodule MetriOwl.Public.Meta do
   * Level 2 (apps 1.0) added `review-notes`, `rating-distribution`, `usage-read`, `anomaly-acknowledge`,
     `sales-goal-read`, `support-message-paging` and `support-apps` (spec `mobile/server-compatibility`).
     `insights-app-filter` (the ratings overview for one app) came later within level 2; the apps ask for the name.
+  * `last-day` (within level 3): the figures of one day, the last report day of the stores (`period=1` of the sales and
+    ratings reads, `range=last_day` of the usage reads).
   * With `support-reply-images` the answer carries `supportImages`: formats, the largest file in bytes and the most
     images per reply, the limits of `MetriOwl.Support.Uploads` and `MetriOwl.Support.RateLimit`.
   * `support-github` (change `add-github-issues-inbox`, level 3): support conversations carry `channel` and `github`,
@@ -27,7 +29,7 @@ defmodule MetriOwl.Public.Meta do
   @support_github "support-github"
   @always ~w(support-reply-aids support-reply-images support-read-state support-search home-summary) ++
             ~w(review-notes rating-distribution usage-read anomaly-acknowledge sales-goal-read support-message-paging
-               support-apps insights-app-filter)
+               support-apps insights-app-filter last-day)
 
   @doc "API level of this server (integer, starts with 1)."
   def api_level, do: @api_level

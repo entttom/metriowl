@@ -6,12 +6,13 @@
 
 Eine Instanz SHALL in `GET /api/v1/meta` die Fähigkeiten `review-notes` (Notizen und Wiedereröffnen von Reviews),
 `rating-distribution`, `usage-read`, `anomaly-acknowledge`, `sales-goal-read`, `support-message-paging`,
-`support-apps` und `insights-app-filter` (Bewertungsübersicht für eine App) nennen, sobald sie die zugehörigen
+`support-apps`, `insights-app-filter` (Bewertungsübersicht für eine App) und `last-day` (Zahlen des letzten
+Berichtstags) nennen, sobald sie die zugehörigen
 Operationen anbietet. Apps blenden Funktionen aus, deren Fähigkeit fehlt.
 
 #### Scenario: Neue Instanz
 - **WHEN** eine Instanz mit dieser Version `GET /api/v1/meta` beantwortet
-- **THEN** enthält die Liste alle acht neuen Fähigkeiten
+- **THEN** enthält die Liste alle neun neuen Fähigkeiten
 
 #### Scenario: Ältere Instanz
 - **WHEN** eine App mit einer Instanz verbunden ist, deren Liste `usage-read` nicht enthält

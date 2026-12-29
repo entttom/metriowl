@@ -9,7 +9,7 @@ defmodule MetriOwlWeb.SalesLive.App do
   import MetriOwlWeb.SalesComponents
 
   alias MetriOwl.Actor
-  alias MetriOwl.Sales.{Access, Combined, Metrics, ReleaseImpact}
+  alias MetriOwl.Sales.{Access, Combined, Filters, Metrics, ReleaseImpact}
   alias MetriOwlWeb.SalesLive.{Sections, State}
 
   @tabs ~w(overview geo funnel subscriptions releases reviews)
@@ -55,7 +55,10 @@ defmodule MetriOwlWeb.SalesLive.App do
 
   defp fetch("overview", actor, _app, filters) do
     by_store = if "google_play" in Metrics.stores(actor), do: Metrics.by_store(actor, filters), else: []
-    %{ov: Metrics.overview(actor, filters), by_store: by_store}
+    ov = Metrics.overview(actor, filters)
+    # One day is no curve: the charts then show the days before it, too.
+    trend = if filters.period == 1, do: Metrics.overview(actor, Filters.trend_filters(filters)), else: ov
+    %{ov: ov, trend: trend, by_store: by_store}
   end
 
   defp fetch("geo", actor, _app, filters) do
@@ -81,7 +84,7 @@ defmodule MetriOwlWeb.SalesLive.App do
     }
   end
 
-  defp fetch("reviews", actor, _app, filters), do: %{combined: Combined.series(actor, filters)}
+  defp fetch("reviews", actor, _app, filters), do: %{combined: Combined.series(actor, Filters.trend_filters(filters))}
 
   @impl true
   def handle_event("filter", params, socket) do
@@ -217,7 +220,7 @@ defmodule MetriOwlWeb.SalesLive.App do
     ~H"""
     <Sections.kpi_section ov={@data.ov} locale={@locale} financial={@financial} />
     <Sections.stores_section by_store={@data.by_store} ov={@data.ov} locale={@locale} financial={@financial} />
-    <Sections.series_section ov={@data.ov} locale={@locale} financial={@financial} />
+    <Sections.series_section ov={@data.trend} locale={@locale} financial={@financial} />
     """
   end
 

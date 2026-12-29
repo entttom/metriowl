@@ -790,7 +790,7 @@ defmodule MetriOwlWeb.SalesComponents do
           class={["sxPreset", p.active && "active"]}
           aria-current={if p.active, do: "true"}
         >
-          {dgettext("sales", "%{days} days", days: p.days)}
+          {if p.days == 1, do: dgettext("sales", "Last day"), else: dgettext("sales", "%{days} days", days: p.days)}
         </.link>
       </div>
       <fieldset :if={@show_stores} class="sxStoreChips" id={"#{@id}-store"}>

@@ -25,7 +25,7 @@ defmodule MetriOwl.ProductAnalytics.APIOperations do
   alias MetriOwl.{Tenancy, UserError}
 
   @manage ["usage:manage"]
-  @ranges ~w(today 7d 14d 30d 90d 180d 365d)
+  @ranges ~w(last_day today 7d 14d 30d 90d 180d 365d)
 
   defp id, do: %{type: "string"}
   defp app_id, do: %{type: "string", description: "App id"}
@@ -41,7 +41,13 @@ defmodule MetriOwl.ProductAnalytics.APIOperations do
   # Usage figures of one app for the MetriOwl apps (`usage:read`, every role). The other reading endpoints stay
   # `GET /v1/usage/*` and the `usage_*` MCP tools.
   defp reads do
-    range = %{type: "string", enum: @ranges, description: "Period ending today (UTC), default 30d"}
+    range = %{
+      type: "string",
+      enum: @ranges,
+      description:
+        "Period ending today (UTC), default 30d; last_day (capability last-day) is the last report day of the stores"
+    }
+
     read = fn opts -> Operation.new(Keyword.merge([method: :get, permissions: ["usage:read"]], opts)) end
 
     [
@@ -396,8 +402,9 @@ defmodule MetriOwl.ProductAnalytics.APIOperations do
         {:error, :not_found}
 
       app ->
-        filters = Filters.parse(%{"app" => app.id, "range" => input["range"] || "30d"})
-        base = %{app_id: app.id, configured: configured?(actor, app.id), range: filters.range}
+        range = input["range"] || "30d"
+        filters = range_filters(actor, app.id, range)
+        base = %{app_id: app.id, configured: configured?(actor, app.id), range: range}
         base = Map.merge(base, %{from: filters.from, to: filters.to})
 
         if base.configured do
@@ -410,6 +417,14 @@ defmodule MetriOwl.ProductAnalytics.APIOperations do
         end
     end
   end
+
+  # The same day as in the sales figures (`MetriOwl.Sales.Home.last_day/2`), here as a UTC day.
+  defp range_filters(actor, app_id, "last_day") do
+    day = actor |> MetriOwl.Sales.Home.last_day() |> Date.to_iso8601()
+    Filters.parse(%{"app" => app_id, "range" => "custom", "from" => day, "to" => day})
+  end
+
+  defp range_filters(_actor, app_id, range), do: Filters.parse(%{"app" => app_id, "range" => range})
 
   # Set up: the app has an app key that is not revoked, or analytics data arrived for it.
   defp configured?(actor, app_id) do

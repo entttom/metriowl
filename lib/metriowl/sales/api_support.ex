@@ -17,7 +17,7 @@ defmodule MetriOwl.Sales.APISupport do
   alias MetriOwl.{Actor, Tenancy}
   alias MetriOwl.Public.Executor
   alias MetriOwl.Reviews.App
-  alias MetriOwl.Sales.{Access, Filters}
+  alias MetriOwl.Sales.{Access, Filters, Home}
 
   @money_keys ~w(proceeds revenue refund_proceeds customer_billing customer_total customer_price developer_proceeds
     earnings refunds payouts returns leftover mrr amount goal achieved forecast partner_share extended_partner_share
@@ -32,7 +32,7 @@ defmodule MetriOwl.Sales.APISupport do
       period: %{
         type: "integer",
         enum: Filters.periods(),
-        description: "Last n days up to yesterday (wins over from/to)"
+        description: "Last n days up to yesterday (wins over from/to); 1 = the last day every store has delivered"
       },
       from: %{type: "string", format: "date", description: "First report day (Pacific time)"},
       to: %{type: "string", format: "date", description: "Last report day, at most yesterday"},
@@ -77,7 +77,8 @@ defmodule MetriOwl.Sales.APISupport do
         end
       end)
 
-    filters = Filters.normalize_filters(params, allowed_app_ids: scope.app_ids)
+    filters =
+      Filters.normalize_filters(params, allowed_app_ids: scope.app_ids, last_day: fn -> Home.last_day(actor) end)
 
     if scope.financial?,
       do: filters,

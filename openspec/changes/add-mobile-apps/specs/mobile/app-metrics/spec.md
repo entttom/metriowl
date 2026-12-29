@@ -12,7 +12,7 @@ Weboberfläche.
 
 „Zahlen“ SHALL für alle Apps oder eine gewählte App die Abschnitte Umsatz, Bewertungen, Nutzung und Auffälligkeiten
 zeigen, jeweils mit der wichtigsten Kennzahl, ihrer Veränderung zum Vorzeitraum und einem Verlauf. Der Zeitraum
-MUST zwischen 7, 30 und 90 Tagen wählbar sein.
+MUST zwischen dem letzten Tag, 7, 30 und 90 Tagen wählbar sein.
 
 #### Scenario: Zeitraum wechseln
 - **WHEN** die Person von 30 auf 90 Tage wechselt
@@ -25,6 +25,20 @@ MUST zwischen 7, 30 und 90 Tagen wählbar sein.
 #### Scenario: Abschnitt ohne Daten
 - **WHEN** für eine App keine Nutzungsanalyse eingerichtet ist
 - **THEN** erklärt der Abschnitt Nutzung das in einem Satz, statt leere Diagramme zu zeigen
+
+### Requirement: Letzter Tag
+„Letzter Tag“ SHALL der letzte Tag sein, für den alle Stores ihre Verkaufsberichte geliefert haben. Alle Abschnitte MUST
+denselben Tag zeigen und mit dem Tag davor vergleichen, die App MUST sein Datum nennen. Verlaufsdiagramme MUST die 14
+Tage bis dahin zeigen. Ein gelieferter Tag ohne Verkauf MUST als null erscheinen, nicht als fehlend.
+
+#### Scenario: Tag vor zwei Tagen
+- **WHEN** die Person „Letzter Tag“ wählt und der Store zuletzt den 27. Dezember geliefert hat
+- **THEN** zeigen Umsatz, Bewertungen und Nutzung die Werte vom 27. Dezember, die Veränderung zum 26. Dezember und das
+  Datum
+
+#### Scenario: Ältere Instanz ohne letzten Tag
+- **WHEN** die Instanz die Fähigkeit `last-day` nicht nennt
+- **THEN** stehen nur 7, 30 und 90 Tage zur Wahl
 
 ### Requirement: Umsatz nur mit Finanzzugriff
 

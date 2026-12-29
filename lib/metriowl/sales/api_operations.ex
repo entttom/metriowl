@@ -628,8 +628,17 @@ defmodule MetriOwl.Sales.APIOperations do
        stores_connected: Metrics.stores(actor),
        financial: APISupport.financial?(actor)
      })
+     |> Map.merge(last_day(actor, filters))
      |> APISupport.scrub(actor)}
   end
+
+  # `period=1`: which day it is, and the days up to it for a chart (`series` is only that day).
+  defp last_day(actor, %{period: 1} = filters) do
+    trend = Metrics.overview(actor, %{Filters.trend_filters(filters) | compare: :none})
+    %{day: filters.to, trend: trend.series}
+  end
+
+  defp last_day(_actor, _filters), do: %{}
 
   @doc false
   def apps(actor, input) do

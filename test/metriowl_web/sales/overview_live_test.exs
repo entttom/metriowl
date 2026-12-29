@@ -186,6 +186,26 @@ defmodule MetriOwlWeb.Sales.OverviewLiveTest do
       assert has_element?(view, ~s(input[name=to][value="#{Date.to_iso8601(to)}"]))
     end
 
+    test "the button for the last day shows the last day the stores delivered", %{
+      conn: conn,
+      tenant: tenant,
+      admin: admin
+    } do
+      last = Date.add(Filters.pacific_today(), -3)
+      MetriOwl.SalesIntelFixtures.source!(tenant, %{sales_synced_through: last})
+      {view, _html} = open(conn, tenant, admin, "/sales")
+      view |> element("a.sxPreset", "Letzter Tag") |> render_click()
+      {_path, query} = view |> assert_patch() |> split_url()
+
+      assert query["period"] == "1"
+      refute Map.has_key?(query, "from")
+      assert has_element?(view, "a.sxPreset.active", "Letzter Tag")
+
+      day = Date.to_iso8601(last)
+      assert has_element?(view, ~s(input[name=from][value="#{day}"]))
+      assert has_element?(view, ~s(input[name=to][value="#{day}"]))
+    end
+
     test "reset returns to the default filters of the dashboard", %{conn: conn, tenant: tenant, admin: admin} do
       {view, _html} = open(conn, tenant, admin, "/sales?country=DE")
       view |> element("#sales-filters a", "Zurücksetzen") |> render_click()

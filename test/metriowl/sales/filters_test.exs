@@ -39,6 +39,32 @@ defmodule MetriOwl.Sales.FiltersTest do
     end
   end
 
+  describe "period 1, the last report day" do
+    test "is the day of :last_day, a date or a function" do
+      for last <- [~D[2026-11-01], fn -> ~D[2026-11-01] end] do
+        f = norm(%{"period" => "1"}, last_day: last)
+        assert {f.from, f.to, f.period, f.granularity} == {~D[2026-11-01], ~D[2026-11-01], 1, :day}
+        assert Filters.compare_range(f) == {~D[2026-10-31], ~D[2026-10-31]}
+        assert Filters.to_params(f)["period"] == "1"
+      end
+    end
+
+    test "is yesterday without :last_day and never later" do
+      assert norm(%{"period" => 1}).from == @yesterday
+      assert norm(%{"period" => 1}, last_day: @today).to == @yesterday
+    end
+
+    test "other periods never ask for the last day" do
+      assert norm(%{"period" => "7"}, last_day: fn -> flunk("asked") end).from == ~D[2026-10-28]
+    end
+
+    test "charts show the 14 days up to it, other filters stay" do
+      trend = %{"period" => "1"} |> norm(last_day: ~D[2026-11-01]) |> Filters.trend_filters()
+      assert {trend.from, trend.to} == {~D[2026-10-19], ~D[2026-11-01]}
+      assert Filters.trend_filters(norm(%{"period" => "7"})) == norm(%{"period" => "7"})
+    end
+  end
+
   describe "dates" do
     test "to is never later than yesterday (Apple has no report for today)" do
       assert norm(%{"to" => "2026-12-31"}).to == @yesterday

@@ -33,8 +33,8 @@ defmodule MetriOwl.Insights.APIOperations do
         summary: "Analytics overview: trends, review and response metrics per period, weekly ratings, open incidents",
         description:
           "With `app_id` every figure covers only that app (capability `insights-app-filter`); apps the caller " <>
-            "cannot access are 404.",
-        input: obj(%{period: %{type: "integer", enum: [7, 30, 90]}, app_id: str(200), locale: locale()}),
+            "cannot access are 404. `period=1` (capability `last-day`) is the last report day of the stores (`day`).",
+        input: obj(%{period: %{type: "integer", enum: [1, 7, 30, 90]}, app_id: str(200), locale: locale()}),
         run: &__MODULE__.overview/2
       ),
       read(
@@ -98,11 +98,12 @@ defmodule MetriOwl.Insights.APIOperations do
       read(
         name: "insights_rating_distribution_get",
         path: "/v1/insights/apps/:app_id/rating-distribution",
-        summary: "Number of reviews per star rating (1 to 5) of an app in the last 7, 30, 90 or 365 days",
+        summary:
+          "Number of reviews per star rating (1 to 5) of an app on the last report day or in the last 7, 30, 90 or 365 days",
         description:
           "Reviews counted by their store date. `total` is the sum of the five counts. Apps the caller cannot " <>
-            "access are 404.",
-        input: obj(%{app_id: str(200), period: %{type: "integer", enum: [7, 30, 90, 365]}}, ["app_id"]),
+            "access are 404. `period=1` (capability `last-day`) is the last report day of the stores (`day`).",
+        input: obj(%{app_id: str(200), period: %{type: "integer", enum: [1, 7, 30, 90, 365]}}, ["app_id"]),
         run: &__MODULE__.rating_distribution/2
       ),
       read(
@@ -294,14 +295,16 @@ defmodule MetriOwl.Insights.APIOperations do
       |> Enum.filter(&MapSet.member?(visible, &1.app_id))
       |> Enum.sort_by(&if(&1.severity == "critical", do: 0, else: 1))
 
-    {bucket_days, buckets} = AnalyticsData.buckets(period)
+    day = last_day(actor, period)
+    {bucket_days, buckets} = AnalyticsData.buckets(period, day || Date.utc_today())
 
     metrics =
       MetriOwl.Intelligence.Analytics.page_data(
         actor.tenant_id,
         ids,
         period,
-        Enum.map(buckets, &%{from: &1.from_ms, to: &1.to_ms})
+        Enum.map(buckets, &%{from: &1.from_ms, to: &1.to_ms}),
+        day: day
       )
 
     %{weekly: weekly, incidents: incidents} = AnalyticsData.weekly_and_incidents(actor.tenant_id, ids)
@@ -320,9 +323,17 @@ defmodule MetriOwl.Insights.APIOperations do
         |> Enum.sort_by(&{&1.app_id, &1.weeks_ago}),
       open_incidents: Enum.map(incidents, fn {app_id, n} -> %{app_id: app_id, count: n} end)
     }
+    |> with_day(day)
     |> localized(lang(input))
     |> then(&{:ok, &1})
   end
+
+  # `period=1` is the same day as in the sales figures, so that every section of the apps shows one day.
+  defp last_day(actor, 1), do: MetriOwl.Sales.Home.last_day(actor)
+  defp last_day(_actor, _period), do: nil
+
+  defp with_day(answer, nil), do: answer
+  defp with_day(answer, day), do: Map.put(answer, :day, day)
 
   @doc false
   def reports(actor, input) do
@@ -410,7 +421,12 @@ defmodule MetriOwl.Insights.APIOperations do
   def rating_distribution(actor, %{"app_id" => app_id} = input) do
     if app_id in app_ids(actor) do
       days = input["period"] || 30
-      counts = AnalyticsData.rating_distribution(actor.tenant_id, app_id, days)
+      day = last_day(actor, days)
+
+      counts =
+        if day,
+          do: AnalyticsData.rating_distribution_on(actor.tenant_id, app_id, day),
+          else: AnalyticsData.rating_distribution(actor.tenant_id, app_id, days)
 
       {:ok,
        %{
@@ -418,7 +434,8 @@ defmodule MetriOwl.Insights.APIOperations do
          period: days,
          total: counts |> Map.values() |> Enum.sum(),
          ratings: Enum.map(5..1//-1, &%{rating: &1, count: Map.fetch!(counts, &1)})
-       }}
+       }
+       |> with_day(day)}
     else
       {:error, :not_found}
     end

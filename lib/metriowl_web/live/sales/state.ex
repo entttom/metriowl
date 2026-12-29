@@ -11,12 +11,12 @@ defmodule MetriOwlWeb.SalesLive.State do
 
   alias MetriOwl.{Actor, Tenancy}
   alias MetriOwl.Reviews.App
-  alias MetriOwl.Sales.{Access, Filters}
+  alias MetriOwl.Sales.{Access, Filters, Home}
 
   @form_keys ~w(from to granularity compare store country platform currency kind activity amounts)
-  @presets [7, 30, 90, 365]
+  @presets [1, 7, 30, 90, 365]
 
-  @doc "Preset lengths in days, in display order."
+  @doc "Preset lengths in days, in display order (1 = the last report day)."
   def presets, do: @presets
 
   @doc "Apps the actor may select (access-restricted by the Ash policy of `apps`), sorted by name."
@@ -59,7 +59,11 @@ defmodule MetriOwlWeb.SalesLive.State do
       end
 
     filters =
-      Filters.normalize_filters(params, allowed_app_ids: allowed, today: opts[:today] || Filters.pacific_today())
+      Filters.normalize_filters(params,
+        allowed_app_ids: allowed,
+        today: opts[:today] || Filters.pacific_today(),
+        last_day: fn -> Home.last_day(actor, Keyword.take(opts, [:today])) end
+      )
 
     if scope.financial?,
       do: filters,
@@ -98,9 +102,15 @@ defmodule MetriOwlWeb.SalesLive.State do
     |> Map.put("period", Integer.to_string(days))
   end
 
-  @doc "True when the filter range is the preset of `days` days (relative, or the same fixed dates)."
+  @doc """
+  True when the filter range is the preset of `days` days (relative, or the same fixed dates; the last report day only
+  relative, its date depends on the deliveries of the stores).
+  """
   @spec preset_active?(Filters.t(), pos_integer(), keyword()) :: boolean()
-  def preset_active?(filters, days, opts \\ []) do
+  def preset_active?(filters, days, opts \\ [])
+  def preset_active?(filters, 1, _opts), do: Map.get(filters, :period) == 1
+
+  def preset_active?(filters, days, opts) do
     case Map.get(filters, :period) do
       nil -> Filters.preset_range(days, opts[:today] || Filters.pacific_today()) == {filters.from, filters.to}
       period -> period == days

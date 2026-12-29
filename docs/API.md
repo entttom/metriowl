@@ -85,6 +85,13 @@ Operationen für die Apps 1.0 (API-Stand 2), jede mit eigener Fähigkeit in `met
 | `support_conversation_messages_list` | `GET /v1/support/conversations/:id/messages` | `support:read` | `support-message-paging` |
 | `support_apps_list` | `GET /v1/support/apps` | `support:read` | `support-apps` |
 
+Mit der Fähigkeit `last-day` gibt es zusätzlich zu 7, 30, 90 (365) Tagen einen einzelnen Tag: `period=1` bei den
+Verkaufsabfragen, `insights_overview_get` und `insights_rating_distribution_get`, `range=last_day` bei `usage_app_*`.
+Es ist überall derselbe Tag: der letzte, für den alle Stores ihre Verkaufsberichte geliefert haben (ohne Verkaufsquelle
+gestern, Pazifikzeit). Verkäufe zählen nach dem Berichtstag des Stores, Bewertungen und Nutzung nach dem UTC-Tag mit
+demselben Datum. Verglichen wird mit dem Tag davor. `sales_overview_get` und die Bewertungsabfragen nennen den Tag in
+`day`; `sales_overview_get` liefert außerdem `trend`, die Tageswerte der 14 Tage bis dahin.
+
 Ab API-Stand 3 (Fähigkeit `support-github`, nicht im Demo-Modus) liefern alle Support-Gespräche `channel` (`in_app`
 oder `github`) und `github` (`repository`, `number`, `url`, `state`, `labels`, `author`; bei In-App-Gesprächen `null`),
 Nachrichten zusätzlich `externalAuthor` (GitHub-Login). Antworten und Statuswechsel in GitHub-Gesprächen laufen unter
