@@ -186,7 +186,7 @@ deletes use to look the record up (`atomic_upgrade_with`), so admins can still c
 |---|---|
 | Operations | `lib/metriowl/support/api_operations.ex` (conversations, replies, notes, status, assignment, known issue link, blocked installations, block/unblock/erase, delete), `lib/metriowl/support/announcement_api_operations.ex` (announcements, support settings, push settings and credentials), `lib/metriowl/support/api_shapes.ex` (JSON shapes: no secrets, no paths). Registered in `MetriOwl.Public.Operations`; REST, MCP and OpenAPI follow from them. |
 | Permissions | `support:read` (lists, gets, blocked list, announcements, settings, push status), `support:write` (reply, note, status, assign, known issue link), `support:manage` (block/unblock/erase, delete, announcements, settings, push credentials; needs a token with `expires_at`). |
-| Downloads | `support_attachment_download` is REST only (`GET /api/v1/support/attachments/:id`); `MetriOwl.Public.MCP` lists no tool for any `response: :file` operation. |
+| Downloads | `support_attachment_download` is a file download over REST (`GET /api/v1/support/attachments/:id`) and an image block over MCP (`mcp_image?: true`, JPEG/PNG up to 3.75 MB, same policies). `MetriOwl.Public.MCP` lists no tool for any other `response: :file` operation. |
 | Known issue texts | `publicText` / `resolvedText` in `intelligence_known_issue_create/update`. |
 | Protocol | `docs/SUPPORT_PROTOCOL.md`, fixtures `test/support/fixtures/support_protocol/*.json`, check `test/metriowl_web/support/protocol_test.exs` (re-record with `RECORD_SUPPORT_PROTOCOL=1`). |
 | Tests | `test/metriowl_web/support/api_test.exs`, `protocol_test.exs` |

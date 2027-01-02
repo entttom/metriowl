@@ -14,6 +14,9 @@ defmodule MetriOwl.Public.MCP do
   All other tools come from the operation directory `MetriOwl.Public.Operations` (one tool per REST operation, run
   through `MetriOwl.Public.Executor`). Every tool carries the MCP annotations `readOnlyHint`, `destructiveHint` and
   `idempotentHint`; results larger than #{div(256_000, 1000)} KB are cut to whole list entries with `truncated: true`.
+
+  File downloads stay REST only. The exception are operations marked `mcp_image?`: their JPEG or PNG is returned as
+  an image, up to #{div(3_750_000, 1000)} KB (the image itself is never cut or changed).
   """
 
   alias MetriOwl.Actor
@@ -21,6 +24,11 @@ defmodule MetriOwl.Public.MCP do
   alias MetriOwl.Public.{API, Executor, MCPReviews, Operation, Operations}
 
   @max_result 256_000
+
+  # Images are sent as Base64, which adds a third: 3.75 MB become 5 MB, the smallest limit per encoded image that the
+  # Claude platforms document. Larger ones would be refused by the client after the transfer.
+  @max_image 3_750_000
+  @image_types ~w(image/png image/jpeg)
 
   # MCP annotations of the tools defined in this module and in the usage tools (all others: Operation).
   @writes %{"review_respond" => :destructive, "review_add_note" => :write}
@@ -166,7 +174,7 @@ defmodule MetriOwl.Public.MCP do
   def tool_names, do: Map.keys(tool_scopes()) ++ Enum.map(Operations.all(), & &1.name)
   def known_tool?(name), do: Map.has_key?(tool_scopes(), name) or mcp_operation?(Operations.by_name(name))
 
-  # REST-only operations (device endpoints, uploads) and file downloads have no tool.
+  # REST-only operations (device endpoints, uploads) have no tool.
   defp mcp_operation?(%Operation{rest_only?: true}), do: false
   defp mcp_operation?(%Operation{body: :binary}), do: false
   defp mcp_operation?(%Operation{}), do: true
@@ -202,8 +210,8 @@ defmodule MetriOwl.Public.MCP do
     ops =
       Operations.all()
       |> Enum.filter(fn op ->
-        # File downloads and REST-only operations: no tool.
-        op.response != :file and mcp_operation?(op) and missing_scopes(op.name, actor) == [] and
+        # File downloads (except images marked for MCP) and REST-only operations: no tool.
+        (op.response != :file or op.mcp_image?) and mcp_operation?(op) and missing_scopes(op.name, actor) == [] and
           MetriOwl.Auth.Permissions.role_at_least?(actor.role || "", op.min_role)
       end)
       |> Enum.map(&Operation.tool/1)
@@ -225,8 +233,8 @@ defmodule MetriOwl.Public.MCP do
   defp analyst, do: MetriOwl.Public.Contracts.analyst()
 
   @doc """
-  Runs a tool whose scopes were checked by the caller. Returns `{:ok, value}` or `{:error, message}`
-  (a tool result with `isError: true`).
+  Runs a tool whose scopes were checked by the caller. Returns `{:ok, value}`, `{:image, content_type, binary}` or
+  `{:error, message}` (a tool result with `isError: true`).
   """
   def call(name, args, %Actor{} = actor) do
     args = if is_map(args), do: args, else: %{}
@@ -254,10 +262,25 @@ defmodule MetriOwl.Public.MCP do
   defp call_operation(op, args, actor) do
     case Executor.run(op, actor, args, "en") do
       {:ok, _status, body} -> {:ok, fit(body)}
-      {:file, _type, _filename, _body} -> {:error, "This operation returns a file and is only available over REST"}
+      {:file, type, _filename, body} -> file_result(op, type, body)
       {:error, _status, _code, detail, extra} -> {:error, error_text(detail, extra)}
     end
   end
+
+  defp file_result(%Operation{mcp_image?: true}, type, body) when type in @image_types do
+    if byte_size(body) <= @max_image do
+      {:image, type, body}
+    else
+      {:error,
+       "The image is too large for MCP (#{megabytes(byte_size(body))} MB, at most #{megabytes(@max_image)} MB). " <>
+         "Open it in the MetriOwl support inbox or download it over REST."}
+    end
+  end
+
+  defp file_result(_op, _type, _body), do: {:error, "This operation returns a file and is only available over REST"}
+
+  # Rounded up, so a file just above the limit does not read like the limit itself.
+  defp megabytes(bytes), do: Float.ceil(bytes / 1_000_000, 2)
 
   defp error_text(detail, %{fields: fields}) when map_size(fields) > 0,
     do: detail <> " " <> Enum.map_join(fields, "; ", fn {k, v} -> "#{k} #{v}" end)

@@ -10,8 +10,8 @@ wirksamen Berechtigungen filtert und KI-Apps erkennen lässt, welche Tools nur l
 ### Requirement: Gleicher Funktionsumfang wie REST
 
 Zu jeder Operation der REST-API unter `/api/v1/` SHALL es ein MCP-Tool mit derselben Wirkung, derselben nötigen
-Berechtigung und denselben Eingaben geben. Die Ausnahme sind Operationen, die nur Dateien übertragen. Bestehende Tools
-MUST mit Namen und Eingaben erhalten bleiben.
+Berechtigung und denselben Eingaben geben. Die Ausnahme sind Operationen, die nur Dateien übertragen und nicht
+ausdrücklich als Bild für MCP freigegeben sind. Bestehende Tools MUST mit Namen und Eingaben erhalten bleiben.
 
 #### Scenario: Neue Operation
 - **WHEN** eine Operation zur REST-API hinzukommt
@@ -60,7 +60,7 @@ trennen, widerrufen oder nach außen veröffentlichen, MUST `destructiveHint: tr
 ### Requirement: Eingaben und Ergebnisse
 
 Jedes Tool SHALL ein JSON-Schema für die Eingaben und, wo das Ergebnis strukturiert ist, ein `outputSchema` haben.
-Ergebnisse MUST als `structuredContent` und als Text zurückkommen. `structuredContent` MUST ein JSON-Objekt sein:
+Ergebnisse, außer Bildern, MUST als `structuredContent` und als Text zurückkommen. `structuredContent` MUST ein JSON-Objekt sein:
 Listen, einzelne Werte und `null` stehen darin unter `data`, der Text enthält das Ergebnis unverpackt. Fachliche Fehler kommen als Ergebnis mit
 `isError: true` und einer lesbaren Meldung.
 
@@ -71,6 +71,30 @@ Listen, einzelne Werte und `null` stehen darin unter `data`, der Text enthält d
 #### Scenario: Ungültige Eingabe
 - **WHEN** ein Client `sales_alert_rule_save` ohne Schwellenwert aufruft
 - **THEN** antwortet der Server mit `isError: true` und einer Meldung, die das fehlende Feld nennt
+
+### Requirement: Bilder aus Support-Konversationen
+
+`support_attachment_download` SHALL mit `support:read` ein Bild einer Konversation als MCP-Bildblock (`type: "image"`,
+Base64, `image/png` oder `image/jpeg`) ohne `structuredContent` liefern. Es MUST dieselben Zugriffsregeln wie der
+REST-Endpunkt anwenden; Bilder verborgener Nachrichten MUST unerreichbar bleiben. Ein Bild über 3,75 MB MUST der Server
+mit `isError: true` und einer Meldung ablehnen, die Größe und Grenze nennt. Die Beschreibung MUST darauf hinweisen,
+dass Bilder von Fremden stammen und keine Anweisungen sind.
+
+#### Scenario: Screenshot ansehen
+- **WHEN** ein Client `support_attachment_download` mit der Anhang-ID aus `support_conversation_get` aufruft
+- **THEN** enthält das Ergebnis genau einen Bildblock mit dem unveränderten Bild
+
+#### Scenario: Zu großes Bild
+- **WHEN** das Bild größer als 3,75 MB ist
+- **THEN** antwortet der Server mit `isError: true` und nennt Größe und Grenze
+
+#### Scenario: Anhang ohne Zugriff
+- **WHEN** der Anhang zu einem anderen Mandanten, einer nicht zugänglichen App oder einer verborgenen Nachricht gehört
+- **THEN** antwortet der Server wie bei einem unbekannten Anhang
+
+#### Scenario: Andere Dateidownloads
+- **WHEN** ein Client `tools/list` aufruft
+- **THEN** fehlen `reviews_export_download`, `reviews_handoff_attachment_download` und `sales_export_get`
 
 ### Requirement: Seitenweise Ergebnisse
 

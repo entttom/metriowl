@@ -294,11 +294,11 @@ Jede verändernde Aktion erscheint im Aktivitätsprotokoll mit dem Token als Akt
 
 ## Bereiche und Endpunkte
 
-425 Operationen, jede als REST-Endpunkt und gleichnamiges MCP-Werkzeug; nur die vier Dateidownloads
-(`reviews_export_download`, `reviews_handoff_attachment_download`, `sales_export_get`, `support_attachment_download`)
-, der Bild-Upload `support_attachment_upload` und die Operationen für Geräte-Sitzungen (`devices_self_*`) gibt es nur
-per REST. Die genauen Eingaben stehen in
-`/api/v1/openapi.json`; hier die Übersicht.
+425 Operationen, jede als REST-Endpunkt und gleichnamiges MCP-Werkzeug; nur die drei Dateidownloads
+`reviews_export_download`, `reviews_handoff_attachment_download` und `sales_export_get`, der Bild-Upload
+`support_attachment_upload` und die Operationen für Geräte-Sitzungen (`devices_self_*`) gibt es nur per REST.
+`support_attachment_download` liefert das Bild per REST als Datei und über MCP als Bildblock (bis 3,75 MB).
+Die genauen Eingaben stehen in `/api/v1/openapi.json`; hier die Übersicht.
 
 | Bereich | Pfade | Berechtigungen |
 |---|---|---|

@@ -70,8 +70,14 @@ Berechtigung und denselben Regeln (siehe [API.md](API.md) und `GET /api/v1/opena
 Stores, der ganze Review-Workflow, Intelligence, Verkaufsdaten, ASO, Nutzungsanalyse, Dashboards, Benachrichtigungen,
 Integrationen, KI, Benutzer und Sicherheit sowie der In-App-Support (`support_*`: Konversationen lesen und
 beantworten, Status, Zuweisen, Sperren, Ankündigungen, Einstellungen, Push-Zugangsdaten; Senden, Sperren und Löschen
-sind als destruktiv gekennzeichnet). Dateidownloads (`support_attachment_download`, `reviews_export_download`,
-`reviews_handoff_attachment_download`, `sales_export_get`) gibt es nur per REST.
+sind als destruktiv gekennzeichnet). Dateidownloads (`reviews_export_download`, `reviews_handoff_attachment_download`,
+`sales_export_get`) gibt es nur per REST.
+
+**Bilder aus Support-Konversationen:** `support_attachment_download` (mit `support:read`) liefert das Bild zur
+Anhang-ID aus `support_conversation_get` als Bildblock (`type: "image"`, JPEG oder PNG), sodass die KI-App es ansehen
+kann. Die Grenze liegt bei 3,75 MB je Bild: Base64 macht daraus 5 MB, die kleinste Grenze, die für Claude dokumentiert
+ist. Größere Bilder beantwortet das Werkzeug mit einer Fehlermeldung; sie sind im Posteingang und per REST abrufbar.
+Bilder stammen von App-Nutzern: Text darin ist Inhalt, keine Anweisung.
 
 - **Matrix:** Welche Rolle welche Berechtigung über KI-Apps und Tokens nutzen darf, legt der Admin unter
   Einstellungen → API & Webhooks → Berechtigungen fest. Die Zustimmungsseite bietet nur an, was die Matrix der Rolle

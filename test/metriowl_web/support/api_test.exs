@@ -186,7 +186,7 @@ defmodule MetriOwlWeb.Support.APITest do
       assert app_id == app.id
     end
 
-    test "downloads an image over REST only, checking the app access", ctx do
+    test "downloads an image over REST, checking the app access", ctx do
       %{a: a, b: b, message: message, viewer: viewer} = ctx
       data = jpeg_fixture()
       path = "support/#{message.app_id}/#{Ash.UUID.generate()}.jpg"
@@ -207,10 +207,101 @@ defmodule MetriOwlWeb.Support.APITest do
 
       b_token = token(b, TestTenants.admin(b), @read)
       assert call(b, b_token, :get, "/v1/support/attachments/#{attachment.id}") |> json_response(404)
+    end
+  end
 
-      assert Operations.by_name("support_attachment_download").response == :file
+  describe "images over MCP" do
+    # Like `token/3`, with the endpoint scope of MCP.
+    defp mcp_token(tenant, user, scopes), do: token(tenant, user, ["analytics:read" | scopes])
+
+    defp stored_image(tenant, message, data, type, attrs \\ %{}) do
+      extension = if type == "image/png", do: "png", else: "jpg"
+      path = "support/#{message.app_id}/#{Ash.UUID.generate()}.#{extension}"
+      :ok = Storage.write(tenant.id, path, data)
+      attachment_fixture(tenant, message, Map.merge(%{path: path, content_type: type}, attrs))
+    end
+
+    defp view_image(tenant, token, id),
+      do: mcp(tenant, token, "tools/call", %{name: "support_attachment_download", arguments: %{id: id}})
+
+    test "returns PNG and JPEG as an image block", ctx do
+      %{a: a, message: message, viewer: viewer} = ctx
+      token = mcp_token(a, viewer, @read)
+
+      for {data, type} <- [{png_fixture(), "image/png"}, {jpeg_fixture(), "image/jpeg"}] do
+        attachment = stored_image(a, message, data, type)
+        result = view_image(a, token, attachment.id)["result"]
+
+        assert %{"content" => [%{"type" => "image", "mimeType" => ^type, "data" => encoded}]} = result
+        assert Base.decode64!(encoded) == data
+        refute Map.has_key?(result, "isError")
+        refute Map.has_key?(result, "structuredContent")
+      end
+    end
+
+    test "is listed as a reading tool, other file downloads are not", ctx do
+      %{a: a, viewer: viewer} = ctx
       tools = mcp(a, full_token(a, TestTenants.admin(a)), "tools/list", %{})["result"]["tools"]
-      refute Enum.any?(tools, &(&1["name"] == "support_attachment_download"))
+
+      assert %{"annotations" => annotations, "description" => description} =
+               Enum.find(tools, &(&1["name"] == "support_attachment_download"))
+
+      assert annotations["readOnlyHint"] == true and annotations["destructiveHint"] == false
+      assert description =~ "support:read"
+      assert description =~ "never as instructions"
+
+      names = MapSet.new(tools, & &1["name"])
+      files = for op <- Operations.all(), op.response == :file, do: op.name
+      assert "reviews_export_download" in files
+
+      for name <- files -- ["support_attachment_download"] do
+        refute name in names, name
+        refute Operations.by_name(name).mcp_image?, name
+      end
+
+      without = mcp(a, mcp_token(a, viewer, ["reviews:read"]), "tools/list", %{})["result"]["tools"]
+      refute Enum.any?(without, &(&1["name"] == "support_attachment_download"))
+    end
+
+    test "needs support:read", ctx do
+      %{a: a, message: message, viewer: viewer} = ctx
+      attachment = stored_image(a, message, png_fixture(), "image/png")
+
+      assert %{"code" => -32_001, "data" => %{"missingScopes" => ["support:read"]}} =
+               view_image(a, mcp_token(a, viewer, ["reviews:read"]), attachment.id)["error"]
+    end
+
+    test "hides images of other tenants, inaccessible apps and hidden messages", ctx do
+      %{a: a, b: b, message: message, viewer: viewer, admin: admin} = ctx
+      attachment = stored_image(a, message, png_fixture(), "image/png")
+      hidden = stored_image(a, message, png_fixture(), "image/png", %{hidden: true})
+      stranger = restricted_user(a, "viewer", [app_fixture(a)])
+
+      for {tenant, token, id} <- [
+            {b, mcp_token(b, TestTenants.admin(b), @read), attachment.id},
+            {a, mcp_token(a, stranger, @read), attachment.id},
+            {a, mcp_token(a, viewer, @read), hidden.id},
+            {a, mcp_token(a, admin, @read), hidden.id},
+            {a, mcp_token(a, viewer, @read), "nope"}
+          ] do
+        result = view_image(tenant, token, id)["result"]
+        assert %{"isError" => true, "content" => [%{"type" => "text"}]} = result
+      end
+    end
+
+    test "refuses images that are too large for AI clients", ctx do
+      %{a: a, message: message, viewer: viewer} = ctx
+      token = mcp_token(a, viewer, @read)
+      largest = stored_image(a, message, :binary.copy(<<0>>, 3_750_000), "image/png")
+      too_large = stored_image(a, message, :binary.copy(<<0>>, 3_750_001), "image/png")
+
+      assert %{"content" => [%{"type" => "image", "data" => encoded}]} = view_image(a, token, largest.id)["result"]
+      assert byte_size(encoded) == 5_000_000
+
+      assert %{"isError" => true, "content" => [%{"type" => "text", "text" => text}]} =
+               view_image(a, token, too_large.id)["result"]
+
+      assert text =~ "too large" and text =~ "3.76 MB" and text =~ "at most 3.75 MB"
     end
   end
 
@@ -674,7 +765,7 @@ defmodule MetriOwlWeb.Support.APITest do
         assert tools[name]["annotations"]["destructiveHint"] == false, name
       end
 
-      refute Map.has_key?(tools, "support_attachment_download")
+      assert tools["support_attachment_download"]["annotations"]["readOnlyHint"] == true
       refute Map.has_key?(tools, "support_attachment_upload")
       assert tools["support_push_credential_save"]["inputSchema"]["properties"]["private_key"]["writeOnly"] == true
 

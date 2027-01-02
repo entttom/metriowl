@@ -15,7 +15,9 @@ defmodule MetriOwl.Public.Operation do
     * `read_only?`, `destructive?`, `idempotent?` – MCP annotations
     * `paginated?` – list result, sliced with `limit`/`cursor` unless the operation pages itself
     * `max_body` – request size limit in bytes (default 64 000)
-    * `response` – `:json` (default) or `:file` (REST only, `run` returns `{:file, type, filename, body}`)
+    * `response` – `:json` (default) or `:file` (`run` returns `{:file, type, filename, body}`; REST only unless
+      `mcp_image?` is set)
+    * `mcp_image?` – a `:file` operation that is also an MCP tool: its JPEG or PNG is returned as an image block
     * `rest_only?` – REST endpoint without an MCP tool (device endpoints, uploads)
     * `etag?` – REST answers carry an `ETag` of the body; `If-None-Match` with the same value gives 304
     * `body` – `:json` (default) or `:binary`: the raw request body is passed as `input["body"]` with its content
@@ -42,6 +44,7 @@ defmodule MetriOwl.Public.Operation do
             paginated?: false,
             max_body: 64_000,
             response: :json,
+            mcp_image?: false,
             rest_only?: false,
             etag?: false,
             body: :json,

@@ -13,7 +13,8 @@ defmodule MetriOwlWeb.MCPController do
   Methods: `initialize` (protocol "2025-06-18"), `ping` (empty result), notifications (`notifications/*`, 202 without
   body), `tools/list` (only tools the token can call), `tools/call` (unknown tool -32602, missing scope -32001 with
   `{requiredScopes, missingScopes}`); anything else -32601. A tool that runs but fails answers a regular result with
-  `isError: true` and the message as text, so the calling model can read it.
+  `isError: true` and the message as text, so the calling model can read it. An image is a single content block
+  `{type: "image", data: <Base64>, mimeType}` without `structuredContent`.
   """
   use MetriOwlWeb, :controller
 
@@ -140,6 +141,9 @@ defmodule MetriOwlWeb.MCPController do
           {:error, _} ->
             error(conn, id, -32_000, "Tool result could not be encoded")
         end
+
+      {:image, type, data} ->
+        result(conn, id, %{content: [%{type: "image", data: Base.encode64(data), mimeType: type}]})
 
       {:error, message} ->
         result(conn, id, %{content: [%{type: "text", text: message}], isError: true})
